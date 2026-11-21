@@ -108,7 +108,7 @@ func _refresh_stat_info() -> void:
 			_style_info.text = "%d dodges" % meter_max
 		EntityConfig.DefenseStyle.ARMOR:
 			_style_info.text = "Poise %d   ·   Launchers ×%.1f poise damage and interrupt" % [meter_max, SkirmishEntity.ARMOR_LAUNCHER_POISE_SCALE]
-	_style_info.text += "   ·   Exhausted %ds when empty" % ExhaustedState.EXHAUSTED_SECONDS
+	_style_info.text += "   ·   Exhausted %ds when empty" % SkirmishEntity.EXHAUSTED_SECONDS
 
 func _on_build_changed() -> void:
 	_refresh_points_label()

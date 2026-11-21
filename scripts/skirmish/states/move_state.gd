@@ -17,7 +17,7 @@ func physics_update(delta: float) -> void:
 			state_machine.transition_to(next_state)
 			return
 
-	if intent != null and intent.dash != 0.0:
+	if intent != null and intent.dash != 0.0 and e.exhausted_time_left <= 0.0:
 		var dash_slot := e.dash_cooldowns.find(0.0)
 		if dash_slot != -1:
 			e.dash_cooldowns[dash_slot] = SkirmishEntity.DASH_COOLDOWN
@@ -25,11 +25,12 @@ func physics_update(delta: float) -> void:
 			return
 
 	var direction := intent.direction if intent != null else Vector2.ZERO
-	# # If entity is wounded, they can only walk
-	# if e.entity_config.curr_health <= 0:
-	# 	direction = direction.limit_length(IdleBrainState.SPEED)
+	var speed := e.move_speed
+	if e.exhausted_time_left > 0.0:
+		direction = direction.limit_length(IdleBrainState.SPEED)
+		speed *= SkirmishEntity.EXHAUSTED_SPEED_SCALE
 
-	e.absolute_velocity = direction * e.move_speed
+	e.absolute_velocity = direction * speed
 	if e.absolute_velocity == Vector2.ZERO:
 		if e.rig.anim_player.current_animation != "male-rig/idle":
 			e.rig.play_animation("male-rig/idle")

@@ -96,7 +96,7 @@ func update(delta: float) -> void:
 	if phase == Phase.RECOVERING:
 		recovering_timer -= delta
 		if recovering_timer <= 0.0:
-			state_machine.transition_to(e.exhausted_state if e.exhausted_time_left > 0.0 else move_state)
+			state_machine.transition_to(move_state)
 
 func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase

@@ -26,6 +26,9 @@ const DEFENSE_METER_MAX := {
 const BLOCK_REDUCTION := 3.0
 const COUNTER_HIT_METER_DAMAGE_SCALE := 1.5
 const ARMOR_LAUNCHER_POISE_SCALE := 2.0
+const EXHAUSTED_SECONDS := 5.0
+const EXHAUSTED_SPEED_SCALE := 0.5
+const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
 # Max depth-axis spread on a knockdown
 const LAUNCH_Y_SPREAD := 0.25
 const DAMAGE_NUMBER_OFFSET := Vector2(0.0, -160.0)
@@ -54,7 +57,6 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 @export var tag_in_state: TagInState
 @export var block_state: BlockState
 @export var dodge_state: DodgeState
-@export var exhausted_state: ExhaustedState
 @export var dash_state: DashState
 @export var character_moment_state: CharacterMomentState
 @export var brain: Brain:
@@ -102,8 +104,7 @@ func _ready() -> void:
 	state_machine.transitioned.connect(_on_state_transitioned, CONNECT_DEFERRED)
 
 func _on_state_transitioned(_state_name: String) -> void:
-	if combo_hits == 0 or state_machine.state == hurt_state or state_machine.state == ragdoll_state \
-		or state_machine.state == exhausted_state:
+	if combo_hits == 0 or state_machine.state == hurt_state or state_machine.state == ragdoll_state:
 		return
 	combo_hits = 0
 	combo_ended.emit()
@@ -158,12 +159,14 @@ func _physics_process(delta: float) -> void:
 		dash_cooldowns[i] = maxf(dash_cooldowns[i] - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
-		defense_meter = DEFENSE_METER_MAX[entity_config.defense_style] * (1.0 - exhausted_time_left / ExhaustedState.EXHAUSTED_SECONDS)
-		if exhausted_time_left <= 0.0 and state_machine.state == ragdoll_state:
-			hurtbox.set_deferred("monitorable", false)
-	elif defense_meter <= 0.0 and z >= 0.0 and (state_machine.state == move_state or state_machine.state == dash_state \
-		or state_machine.state is AbilityState):
-		state_machine.transition_to(exhausted_state)
+		defense_meter = DEFENSE_METER_MAX[entity_config.defense_style] * (1.0 - exhausted_time_left / EXHAUSTED_SECONDS)
+		if exhausted_time_left <= 0.0:
+			rig.modulate = VILLAIN_TINT if entity_type == EntityConfig.EntityType.VILLAIN else Color.WHITE
+			if state_machine.state == ragdoll_state:
+				hurtbox.set_deferred("monitorable", false)
+	elif defense_meter <= 0.0:
+		exhausted_time_left = EXHAUSTED_SECONDS
+		rig.modulate *= EXHAUSTED_TINT
 	velocity = IsometryUtils.scale_velocity(absolute_velocity) * hitstop_scale
 	move_and_slide()
 
@@ -201,8 +204,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 			return false
 
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
-	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
-		or state_machine.state == exhausted_state
+	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
 	var is_counter_hit := ability_state != null and ability_state.phase != AbilityState.Phase.RECOVERY
