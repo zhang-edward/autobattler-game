@@ -115,19 +115,13 @@ func _refresh_stat_info() -> void:
 	]
 
 	var resilience := _resilience.value
-	var escape_fraction := RagdollState.RAGDOLL_ESCAPE_HEALTH_FRACTION \
-		* RagdollState.RESILIENCE_SCALE / (RagdollState.RESILIENCE_SCALE + resilience)
 	var ignore_hitstun_threshold := resilience * SkirmishEntity.IGNORE_HITSTUN_DAMAGE_PER_RESILIENCE
 	var ignore_hitstun_percent := func(damage: float) -> int:
 		return roundi(100.0 / (1.0 + pow(damage / ignore_hitstun_threshold, SkirmishEntity.IGNORE_HITSTUN_STEEPNESS)))
-	_resilience_info.text = "Escape after %d dmg (%d%%)   ·   " % [
-		ceili(EntityConfig.BASE_HEALTH * escape_fraction),
-		roundi(100.0 * escape_fraction),
-	]
 	if ignore_hitstun_threshold <= 0.0:
-		_resilience_info.text += "Never shrugs off hits"
+		_resilience_info.text = "Never shrugs off hits"
 	else:
-		_resilience_info.text += "Shrug off 50%% at %.1f dmg, %d%% at 4, %d%% at 20" % [
+		_resilience_info.text = "Shrug off 50%% at %.1f dmg, %d%% at 4, %d%% at 20" % [
 			ignore_hitstun_threshold,
 			ignore_hitstun_percent.call(4.0),
 			ignore_hitstun_percent.call(20.0),

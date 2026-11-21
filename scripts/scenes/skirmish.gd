@@ -79,12 +79,6 @@ func _process(_delta: float) -> void:
 		row.refresh()
 		var is_active := is_instance_valid(row.entity) and row.entity.is_active and not row.entity.is_dead
 		row.set_active_highlight(is_active)
-		var can_retreat := is_active and not _finished and row.entity.entity_type == EntityConfig.EntityType.HERO \
-			and row.entity.state_machine.state != row.entity.tag_in_state
-		if can_retreat:
-			var brain := row.entity.brain as AIBrain
-			can_retreat = brain.state_machine.state != brain.fleeing_brain_state
-		row.retreat_button.visible = can_retreat
 	for button in tag_in_buttons.get_children():
 		button.visible = not _finished and hero_bench.has((button as TagInButton).hero_to_switch_to)
 
@@ -159,12 +153,7 @@ func _add_status_rows(team: Array[SkirmishEntity], container: VBoxContainer) -> 
 		var row := STATUS_ROW.instantiate() as SkirmishStatusRow
 		container.add_child(row)
 		row.configure(entity)
-		row.retreat_pressed.connect(_retreat)
 		_status_rows.append(row)
-
-func _retreat(entity: SkirmishEntity) -> void:
-	var brain := entity.brain as AIBrain
-	brain.state_machine.transition_to(brain.fleeing_brain_state)
 
 func can_tag(team: EntityConfig.EntityType, incoming: SkirmishEntity) -> bool:
 	if _finished or incoming == null or not is_instance_valid(incoming) or incoming.is_dead:
@@ -192,7 +181,6 @@ func _spawn_side(configs: Array[EntityConfig], start: Vector2, bench: Vector2) -
 		battlefield.add_child(entity)
 		entity.configure_from_entity_config(config)
 		entity.died.connect(_on_entity_died.bind(entity))
-		entity.tag_out_state.finished.connect(_on_entity_retreated.bind(entity))
 		entity.character_moment_rolled.connect(_play_character_moment.bind(entity))
 		entity.took_hit.connect(_on_entity_took_hit.bind(entity))
 		entity.combo_ended.connect(_on_entity_combo_ended.bind(entity))
@@ -240,12 +228,6 @@ func _play_character_moment(entity: SkirmishEntity) -> void:
 	ScreenShake.shake_horizontal(8.0, 1)
 	await director.cutscene.character_moment(entity)
 	await director.cutscene.release()
-
-func _on_entity_retreated(entity: SkirmishEntity) -> void:
-	if entity.entity_type == EntityConfig.EntityType.HERO and not hero_bench.is_empty():
-		_manual_tag_in(hero_bench[0])
-	if not _team_has_living(team_for(entity.entity_type)):
-		_finish(_winning_side(entity.entity_type))
 
 func swap_refs(team: EntityConfig.EntityType, incoming: SkirmishEntity) -> void:
 	if team == EntityConfig.EntityType.HERO:
