@@ -13,6 +13,8 @@ func get_intent(_delta: float) -> Intent:
 func _target_is_open(target: SkirmishEntity) -> bool:
 	if not _target_is_hittable(target):
 		return false
+	if target.exhausted_time_left > 0.0:
+		return true
 	var target_state := target.state_machine.state
 	# Target is hurt
 	if target_state == target.hurt_state:

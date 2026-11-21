@@ -36,10 +36,7 @@ func configure(entity_config: EntityConfig):
 	for c in stat_grid.get_children():
 		c.queue_free()
 	add_stat_row("STR", entity_config.strength)
-	add_stat_row("RES", entity_config.resilience)
 	add_stat_row("AGI", entity_config.agility)
-	add_stat_row("EVA", entity_config.evasion)
-	add_stat_row("DEF", entity_config.defense)
 
 func add_stat_row(stat_name: String, stat_value: int):
 	var stat_label = stat_label_scene.instantiate() as StatLabel

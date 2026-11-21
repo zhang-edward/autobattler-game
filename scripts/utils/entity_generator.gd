@@ -3,7 +3,7 @@ extends RefCounted
 
 const ABILITIES_PATH := "res://abilities/"
 const STARTING_STAT_POINTS := 26
-const ALL_STAT_KEYS := ["strength", "defense", "resilience", "agility", "evasion"]
+const ALL_STAT_KEYS := ["strength", "agility"]
 
 static func generate_random_prospects(num_prospects: int, prospect_type: Prospect.ProspectType) -> Array[Prospect]:
 	var entity_configs = generate_random_entity_configs(num_prospects, EntityConfig.EntityType.HERO)

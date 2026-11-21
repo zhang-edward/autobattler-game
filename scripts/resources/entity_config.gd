@@ -20,6 +20,12 @@ enum Gender {
 	FEMALE
 }
 
+enum DefenseStyle {
+	BLOCKER,
+	DODGER,
+	ARMOR
+}
+
 # Static variables
 var gender: Gender
 var entity_name: String = ""
@@ -27,11 +33,9 @@ var entity_type: EntityType
 var entity_power_type: EntityPowerType # TODO: Does nothing currently
 
 ## Stats
-var defense: int = 0
 var strength: int = 0
-var resilience: int = 0 # TODO: Does nothing currently
 var agility: int = 0
-var evasion: int = 0
+var defense_style: DefenseStyle
 
 var level := 1
 var exp := 0
@@ -56,11 +60,8 @@ const HEALTH_PER_LEVEL := 20
 func handle_level_up():
 	level += 1
 	exp_to_next_level = get_exp_to_next_level(level)
-	defense += cond_stat_update(1, 5)
 	strength += cond_stat_update(1, 3)
-	resilience += cond_stat_update(1, 3)
 	agility += cond_stat_update(1, 3)
-	evasion += cond_stat_update(1, 3)
 
 func cond_stat_update(lo: int, hi: int):
 	var should_incr = randi_range(0, 1) == 0
