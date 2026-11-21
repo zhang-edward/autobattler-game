@@ -23,10 +23,10 @@ static func spawn_effect(config: EffectConfig) -> void:
 	effect.scale *= randf_range(0.9, 1.1)
 	effect.play()
 
-static func spawn_damage_number(pos: Vector2, damage: int) -> void:
+static func spawn_damage_number(pos: Vector2, damage: int, color := Color.WHITE) -> void:
 	if instance == null:
 		return
 	var damage_number: DamageNumber = _damage_number_scene.instantiate()
 	instance.add_child(damage_number)
 	damage_number.global_position = pos + Vector2(randf_range(-20, 20), randf_range(-10, 10))
-	damage_number.play(damage)
+	damage_number.play(damage, color)

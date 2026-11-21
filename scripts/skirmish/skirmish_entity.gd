@@ -29,6 +29,8 @@ const ARMOR_LAUNCHER_POISE_SCALE := 2.0
 const EXHAUSTED_SECONDS := 5.0
 const EXHAUSTED_SPEED_SCALE := 0.5
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
+const DEFENDED_DAMAGE_NUMBER_COLOR := Color(0.6, 0.6, 0.6)
+const EMPTY_DODGE_PIP_ALPHA := 0.25
 # Max depth-axis spread on a knockdown
 const LAUNCH_Y_SPREAD := 0.25
 const DAMAGE_NUMBER_OFFSET := Vector2(0.0, -160.0)
@@ -47,6 +49,9 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 @export var rig: SkirmishEntityRig
 @export var shadow: Sprite2D
 @export var healthbar: ProgressBar
+@export var guard_bar: ProgressBar
+@export var poise_bar: ProgressBar
+@export var dodge_bar: HBoxContainer
 @export var hurtbox: Hurtbox
 @export var state_machine: StateMachine
 @export var hurt_state: HurtState
@@ -121,6 +126,11 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	healthbar.max_value = ec.get_max_health()
 	healthbar.value = ec.curr_health
 	defense_meter = DEFENSE_METER_MAX[ec.defense_style]
+	guard_bar.visible = ec.defense_style == EntityConfig.DefenseStyle.BLOCKER
+	poise_bar.visible = ec.defense_style == EntityConfig.DefenseStyle.ARMOR
+	dodge_bar.visible = ec.defense_style == EntityConfig.DefenseStyle.DODGER
+	guard_bar.max_value = defense_meter
+	poise_bar.max_value = defense_meter
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
@@ -174,6 +184,10 @@ func _process(_delta: float) -> void:
 	# Altitude plus shift that keeps the sprite's center planted when it spins
 	rig_wrapper.position.y = z
 	shadow.scale = _shadow_base_scale * IsometryUtils.scale_shadow_from(z)
+	guard_bar.value = defense_meter
+	poise_bar.value = defense_meter
+	for i in dodge_bar.get_child_count():
+		(dodge_bar.get_child(i) as ColorRect).modulate.a = 1.0 if i < int(defense_meter) else EMPTY_DODGE_PIP_ALPHA
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
@@ -225,7 +239,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 				state_machine.transition_to(dodge_state, {"dir": dir})
 				return false
 			EntityConfig.DefenseStyle.BLOCKER:
-				defense_meter = maxf(defense_meter - maxf(meter_damage - BLOCK_REDUCTION, 1.0), 0.0)
+				meter_damage = maxf(meter_damage - BLOCK_REDUCTION, 1.0)
+				defense_meter = maxf(defense_meter - meter_damage, 0.0)
 				if ability_state != null:
 					ability_cooldowns[ability_state.ability] = 0.0
 				state_machine.transition_to(block_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
@@ -237,6 +252,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 					state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 					ScreenShake.shake_horizontal(12, 0.1, 12)
 				defense_meter = maxf(defense_meter - meter_damage, 0.0)
+		EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, roundi(meter_damage), DEFENDED_DAMAGE_NUMBER_COLOR)
 		Hitstop.freeze(frozen, hit.hitstop)
 		took_hit.emit(combo_hits, is_punish)
 		return true

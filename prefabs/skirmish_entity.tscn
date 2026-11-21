@@ -33,7 +33,13 @@ height = 116.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 8.0
 
-[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "healthbar", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "ragdoll_state", "tag_out_state", "tag_in_state", "block_state", "dodge_state", "dash_state", "character_moment_state", "brain")]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard"]
+bg_color = Color(0.3, 0.55, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_poise"]
+bg_color = Color(1, 0.85, 0.2, 1)
+
+[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "healthbar", "guard_bar", "poise_bar", "dodge_bar", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "ragdoll_state", "tag_out_state", "tag_in_state", "block_state", "dodge_state", "dash_state", "character_moment_state", "brain")]
 collision_layer = 0
 collision_mask = 3072
 script = ExtResource("1_entity")
@@ -41,6 +47,9 @@ hitbox_scene = ExtResource("2_ty1i2")
 rig = NodePath("RigWrapper/MaleRig")
 shadow = NodePath("Shadow")
 healthbar = NodePath("ProgressBar")
+guard_bar = NodePath("ProgressBar/GuardBar")
+poise_bar = NodePath("ProgressBar/PoiseBar")
+dodge_bar = NodePath("ProgressBar/DodgeBar")
 hurtbox = NodePath("RigWrapper/Hurtbox")
 state_machine = NodePath("StateMachine")
 hurt_state = NodePath("StateMachine/HurtState")
@@ -90,6 +99,70 @@ theme_override_styles/background = ExtResource("4_bar_bg")
 theme_override_styles/fill = ExtResource("5_bar_fill")
 value = 100.0
 show_percentage = false
+
+[node name="GuardBar" type="ProgressBar" parent="ProgressBar" unique_id=1768245041]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 2.0
+offset_bottom = 7.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = ExtResource("4_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_guard")
+show_percentage = false
+
+[node name="PoiseBar" type="ProgressBar" parent="ProgressBar" unique_id=1768245042]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 2.0
+offset_bottom = 7.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = ExtResource("4_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_poise")
+show_percentage = false
+
+[node name="DodgeBar" type="HBoxContainer" parent="ProgressBar" unique_id=1768245043]
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 2.0
+offset_bottom = 7.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Pip1" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245044]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="Pip2" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245045]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="Pip3" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245046]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=843592500]
 shape = SubResource("CircleShape2D_feet")
