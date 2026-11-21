@@ -32,7 +32,9 @@ var villain_statuses: VBoxContainer
 @export var debug_bench_count := 1
 @export var debug_villain_count := 1
 
-var return_to_post_skirmish := true
+var hero_configs: Array[EntityConfig] = []
+var bench_configs: Array[EntityConfig] = []
+var villain_configs: Array[EntityConfig] = []
 var hero_team: Array[SkirmishEntity] = []
 var hero_bench: Array[SkirmishEntity] = []
 var villain_team: Array[SkirmishEntity] = []
@@ -60,20 +62,12 @@ var _status_rows: Array[SkirmishStatusRow] = []
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
 	_update_walls()
-	var heroes: Array[EntityConfig] = []
-	var bench: Array[EntityConfig] = []
-	var villains: Array[EntityConfig] = []
-	if GameVariables.curr_threat_skirmish != null:
-		heroes = GameVariables.curr_threat_skirmish.heroes
-		bench = GameVariables.curr_threat_skirmish.bench_heroes
-		villains = GameVariables.curr_threat_skirmish.threat_request_config.enemy_configs
-	else:
-		print("[WARN] No threat skirmish in GameVariables - using random debug heroes and villains...")
-		heroes = EntityGenerator.generate_random_entity_configs(debug_hero_count, EntityConfig.EntityType.HERO)
-		bench = EntityGenerator.generate_random_entity_configs(debug_bench_count, EntityConfig.EntityType.HERO)
-		villains = EntityGenerator.generate_random_entity_configs(debug_villain_count, EntityConfig.EntityType.VILLAIN)
-		return_to_post_skirmish = false
-	setup(heroes, bench, villains)
+	if hero_configs.is_empty() and villain_configs.is_empty():
+		print("[WARN] No teams passed in - using random debug heroes and villains...")
+		hero_configs = EntityGenerator.generate_random_entity_configs(debug_hero_count, EntityConfig.EntityType.HERO)
+		bench_configs = EntityGenerator.generate_random_entity_configs(debug_bench_count, EntityConfig.EntityType.HERO)
+		villain_configs = EntityGenerator.generate_random_entity_configs(debug_villain_count, EntityConfig.EntityType.VILLAIN)
+	setup(hero_configs, bench_configs, villain_configs)
 	_build_status_rows()
 	_build_special_move_buttons()
 
@@ -288,12 +282,3 @@ func _finish(winner: EntityConfig.EntityType) -> void:
 	# Short delay before running finish logic 
 	await get_tree().create_timer(OUTRO_SECONDS).timeout
 	finished.emit(winner)
-
-	if not return_to_post_skirmish:
-		return
-	GameVariables.curr_threat_skirmish.winner = winner
-	for e in hero_team:
-		if not hero_bench.has(e):
-			GameVariables.curr_threat_skirmish.entered_heroes.append(e.entity_config)
-	GameVariables.resolve_threat_skirmish(GameVariables.curr_threat_skirmish)
-	get_tree().change_scene_to_file("res://scenes/post_skirmish_result.tscn")

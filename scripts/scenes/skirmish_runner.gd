@@ -54,14 +54,12 @@ func _start_run() -> void:
 
 func _start_fight() -> void:
 	_fight_status_label.text = "Fight %d/%d | %s" % [_fights_done + 1, int(_fights.value), _results_text()]
-	var villains := _build_team(_villain_build, int(_villain_count.value))
-	GameVariables.curr_threat_skirmish = ThreatSkirmish.new(ThreatRequestConfigBuilder.new().with_enemy_configs(villains).build())
 	var heroes := _build_team(_hero_build, int(_hero_count.value + _bench_count.value))
-	GameVariables.curr_threat_skirmish.heroes = heroes.slice(0, int(_hero_count.value))
-	GameVariables.curr_threat_skirmish.bench_heroes = heroes.slice(int(_hero_count.value))
 	_fight_time = 0.0
 	_skirmish = skirmish_scene.instantiate() as Skirmish
-	_skirmish.return_to_post_skirmish = false
+	_skirmish.hero_configs = heroes.slice(0, int(_hero_count.value))
+	_skirmish.bench_configs = heroes.slice(int(_hero_count.value))
+	_skirmish.villain_configs = _build_team(_villain_build, int(_villain_count.value))
 	_skirmish.finished.connect(_on_fight_finished)
 	add_child(_skirmish)
 
