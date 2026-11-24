@@ -20,25 +20,25 @@
 [ext_resource type="Script" uid="uid://dkmr4uicm6gs2" path="res://scripts/skirmish/states/tag_in_state.gd" id="21_tagin"]
 [ext_resource type="Script" uid="uid://cwotdy4fyh72d" path="res://scripts/skirmish/brains/states/idle_brain_state.gd" id="22_idle"]
 [ext_resource type="Script" uid="uid://btba5ficqrjt5" path="res://scripts/skirmish/brains/states/attack_brain_state.gd" id="23_attack"]
-[ext_resource type="Script" path="res://scripts/skirmish/brains/states/follow_up_brain_state.gd" id="24_follow_up"]
+[ext_resource type="Script" uid="uid://b12knh3jtkumi" path="res://scripts/skirmish/brains/states/follow_up_brain_state.gd" id="24_follow_up"]
 [ext_resource type="Script" uid="uid://daag8y60xl13e" path="res://scripts/skirmish/states/block_state.gd" id="25_block"]
 [ext_resource type="Script" uid="uid://e0gqseu8gg4x" path="res://scripts/skirmish/states/dodge_state.gd" id="26_dodge"]
-[ext_resource type="Script" path="res://scripts/skirmish/states/dash_state.gd" id="27_dash"]
-[ext_resource type="Script" path="res://scripts/skirmish/states/character_moment_state.gd" id="31_character_moment"]
+[ext_resource type="Script" uid="uid://ddq6b5mfmtp5j" path="res://scripts/skirmish/states/dash_state.gd" id="27_dash"]
+[ext_resource type="Script" uid="uid://bapj14xwtr337" path="res://scripts/skirmish/states/character_moment_state.gd" id="31_character_moment"]
 [ext_resource type="Script" uid="uid://r404gkam4g2g" path="res://scripts/skirmish/states/exhausted_state.gd" id="32_exhausted"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6pmnr"]
 radius = 32.0
 height = 116.0
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
-radius = 8.0
-
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard"]
 bg_color = Color(0.3, 0.55, 1, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_poise"]
 bg_color = Color(1, 0.85, 0.2, 1)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
+radius = 8.0
 
 [node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "healthbar", "guard_bar", "poise_bar", "dodge_bar", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "ragdoll_state", "tag_out_state", "tag_in_state", "block_state", "dodge_state", "exhausted_state", "dash_state", "character_moment_state", "brain")]
 collision_layer = 0
@@ -161,6 +161,24 @@ mouse_filter = 2
 color = Color(0.3, 0.9, 0.4, 1)
 
 [node name="Pip3" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245046]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="Pip4" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245047]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="Pip5" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245048]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0.3, 0.9, 0.4, 1)
+
+[node name="Pip6" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245049]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2

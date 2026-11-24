@@ -107,7 +107,7 @@ func _refresh_stat_info() -> void:
 		EntityConfig.DefenseStyle.DODGER:
 			_style_info.text = "%d dodges" % meter_max
 		EntityConfig.DefenseStyle.ARMOR:
-			_style_info.text = "Poise %d   ·   Launchers ×%.1f poise damage and interrupt" % [meter_max, SkirmishEntity.ARMOR_LAUNCHER_POISE_SCALE]
+			_style_info.text = "Poise %d   ·   Launchers interrupt" % meter_max
 	_style_info.text += "   ·   Downed %.1fs, slowed %.1fs when empty" % [
 		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS,
 		SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS,

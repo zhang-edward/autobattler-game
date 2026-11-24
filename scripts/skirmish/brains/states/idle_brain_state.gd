@@ -7,22 +7,12 @@ const SPEED := 1.0
 @export var preferred_distance := 500.0
 @export var deadzone := 200.0
 @export var dash_back_range := 120.0
-@export var idle_time_min := 1.0
-@export var idle_time_max := 3.0
 
-var _time_left := 0.0
-
-func _ready() -> void:
-	_time_left = randf_range(idle_time_min, idle_time_max)
+var _ability: Ability
 
 func enter(_msg := {}) -> void:
 	brain.pick_target(preferred_distance + deadzone)
-
-func _physics_process(delta: float) -> void:
-	_time_left -= delta * brain.entity.hitstop_scale
-	var entity_state: State = brain.entity.state_machine.state
-	if entity_state == brain.entity.hurt_state or entity_state == brain.entity.block_state or entity_state == brain.entity.dodge_state:
-		_time_left = 0.0
+	_ability = null
 
 func _away_from_opponents() -> Vector2:
 	var comfort_range := preferred_distance - deadzone
@@ -38,11 +28,14 @@ func get_intent(_delta: float) -> Intent:
 	if target == null:
 		return null
 
-	if _target_is_open(target) or (_time_left <= 0.0 and _target_is_hittable(target)):
-		_time_left = randf_range(idle_time_min, idle_time_max)
+	if _ability == null:
+		_ability = brain.pick_weighted(brain.entity.entity_config.abilities)
+	if _target_is_open(target):
 		var ability := brain.draw_weighted()
 		if ability != null:
 			state_machine.transition_to(attack_state, {"ability": ability})
+	elif _ability != null and brain.entity.ability_cooldowns.get(_ability, 0.0) <= 0.0 and _target_is_hittable(target):
+		state_machine.transition_to(attack_state, {"ability": _ability})
 
 	var to_target := target.global_position - brain.entity.global_position
 	# Face the target whatever else happens, so retreating doesn't turn the entity around

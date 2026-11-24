@@ -19,15 +19,13 @@ const DEATH_KNOCKBACK_MIN := 260.0
 const DASH_COOLDOWN := 5.0
 const STRENGTH_LAUNCH_SCALE := 30.0
 const DEFENSE_METER_MAX := {
-	EntityConfig.DefenseStyle.BLOCKER: 100.0,
+	EntityConfig.DefenseStyle.BLOCKER: 50.0,
 	EntityConfig.DefenseStyle.DODGER: 3.0,
-	EntityConfig.DefenseStyle.ARMOR: 120.0,
+	EntityConfig.DefenseStyle.ARMOR: 60.0,
 }
-const BLOCK_REDUCTION := 3.0
-const COUNTER_HIT_METER_DAMAGE_SCALE := 1.5
-const ARMOR_LAUNCHER_POISE_SCALE := 2.0
-const EXHAUSTED_SECONDS := 5.0
-const EXHAUSTED_DOWNED_SECONDS := 2.5
+const BLOCK_REDUCTION := 4.0
+const EXHAUSTED_SECONDS := 10.0
+const EXHAUSTED_DOWNED_SECONDS := 5.0
 const EXHAUSTED_SPEED_SCALE := 0.5
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
 const DEFENDED_DAMAGE_NUMBER_COLOR := Color(0.6, 0.6, 0.6)
@@ -225,7 +223,6 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
-	var is_counter_hit := ability_state != null and ability_state.phase != AbilityState.Phase.RECOVERY
 	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.strength)
 	var pushback := hit.pushback \
 		* (AbilityState.AGILITY_SCALE + AbilityState.AGILITY_BASELINE) / (AbilityState.AGILITY_SCALE + source.entity_config.agility)
@@ -233,8 +230,6 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 
 	if exhausted_time_left <= 0.0:
 		var meter_damage := float(hit.damage)
-		if is_punish or is_counter_hit:
-			meter_damage *= COUNTER_HIT_METER_DAMAGE_SCALE
 		match entity_config.defense_style:
 			EntityConfig.DefenseStyle.DODGER:
 				defense_meter = maxf(defense_meter - 1.0, 0.0)
@@ -250,7 +245,6 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 				state_machine.transition_to(block_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 			EntityConfig.DefenseStyle.ARMOR:
 				if hit.is_launcher:
-					meter_damage *= ARMOR_LAUNCHER_POISE_SCALE
 					if ability_state != null:
 						ability_cooldowns[ability_state.ability] = 0.0
 					state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})

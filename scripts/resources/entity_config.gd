@@ -53,7 +53,7 @@ var damage_dealt := 0
 
 static var BASE_ENERGY_LEVEL := 3
 
-const BASE_HEALTH := 140
+const BASE_HEALTH := 240
 const HEALTH_PER_LEVEL := 20
 
 

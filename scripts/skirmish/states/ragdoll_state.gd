@@ -27,7 +27,7 @@ enum Phase {AIRBORNE, SLIDING, RECOVERING}
 @export var min_bounce_speed := 300.0
 @export var wall_restitution := 0.6
 @export var min_wall_bounce_speed := 200.0
-@export var wall_damage_per_speed := 0.04
+@export var wall_damage_per_speed := 0.02
 # Below this floor speed, stop sliding and lie down
 @export var settle_speed := 40.0
 
