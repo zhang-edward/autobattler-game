@@ -14,8 +14,7 @@ func can_cancel_into(_other: Ability) -> bool:
 
 func _active_entered() -> void:
 	phase_timer = projectile_ability.active_duration
-	if projectile_ability.velocity != Vector2.ZERO:
-		e.absolute_velocity = Vector2(e.facing() * projectile_ability.velocity.x, projectile_ability.velocity.y)
+	_apply_velocity(projectile_ability.velocity)
 	e.rig.anim_player.play_section_with_markers(ability.anim, "active", "recovery")
 	_release()
 	hit_connected = true

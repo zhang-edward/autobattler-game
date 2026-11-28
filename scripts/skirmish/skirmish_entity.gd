@@ -9,30 +9,30 @@ signal took_hit(combo_hits: int, is_punish: bool)
 signal combo_ended
 signal character_moment_rolled
 
-const GRAVITY := 980.0
+const GRAVITY := 1000.0
 
 # Hits with no launch of their own still pop the target up by this much when it
 # has to be knocked down anyway (a killing blow, or a re-hit while ragdolling)
 const DEATH_LAUNCH := -260.0
-const JUGGLE_LAUNCH := -300.0
+const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
 const DASH_COOLDOWN := 5.0
 const STRENGTH_LAUNCH_SCALE := 30.0
-const DEFENSE_METER_MAX := {
-	EntityConfig.DefenseStyle.BLOCKER: 50.0,
-	EntityConfig.DefenseStyle.DODGER: 3.0,
-	EntityConfig.DefenseStyle.ARMOR: 60.0,
-}
-const BLOCK_REDUCTION := 4.0
-const EXHAUSTED_SECONDS := 10.0
-const EXHAUSTED_DOWNED_SECONDS := 5.0
-const EXHAUSTED_SPEED_SCALE := 0.5
+const BLOCK_METER_BASE := 1.0
+const BLOCK_METER_PER_DEFENSE := 5.0
+const RECOVERY_SCALE := 10.0
+const BLOCK_REFILL_DELAY := 2.0
+const BLOCK_REFILL_RATE := 5.0
+const AERIAL_CHIP_SCALE := 0.5
+const EXHAUSTED_SECONDS := 8.0
+const EXHAUSTED_DOWNED_SECONDS := 4.0
+const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
 const DEFENDED_DAMAGE_NUMBER_COLOR := Color(0.6, 0.6, 0.6)
-const EMPTY_DODGE_PIP_ALPHA := 0.25
 # Max depth-axis spread on a knockdown
 const LAUNCH_Y_SPREAD := 0.25
 const DAMAGE_NUMBER_OFFSET := Vector2(0.0, -160.0)
+const CHIP_NUMBER_OFFSET := Vector2(0.0, -30.0)
 
 const HERO_LAYER_INDEX = 9
 const VILLAIN_LAYER_INDEX = 10
@@ -41,6 +41,7 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 
 @onready var rig_wrapper: Sprite2D = $RigWrapper
 @onready var debug_name_label: Label = $DebugNameLabel
+@onready var debug_position_label: Label = $DebugPositionLabel
 
 @export var hitbox_scene: PackedScene
 @export var entity_type: EntityConfig.EntityType
@@ -48,21 +49,20 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 @export var rig: SkirmishEntityRig
 @export var shadow: Sprite2D
 @export var healthbar: ProgressBar
-@export var guard_bar: ProgressBar
-@export var poise_bar: ProgressBar
-@export var dodge_bar: HBoxContainer
+@export var block_bar: ProgressBar
 @export var hurtbox: Hurtbox
 @export var state_machine: StateMachine
 @export var hurt_state: HurtState
 @export var death_state: DeathState
 @export var move_state: MoveState
+@export var fall_state: FallState
 @export var ragdoll_state: RagdollState
 @export var tag_out_state: TagOutState
 @export var tag_in_state: TagInState
 @export var block_state: BlockState
-@export var dodge_state: DodgeState
 @export var exhausted_state: ExhaustedState
 @export var dash_state: DashState
+@export var magnet_state: MagnetState
 @export var character_moment_state: CharacterMomentState
 @export var brain: Brain:
 	set(value):
@@ -89,8 +89,12 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
-var defense_meter := 0.0
+var block_meter := 0.0
+var max_block_meter := BLOCK_METER_BASE
+var block_refill_delay_left := 0.0
 var exhausted_time_left := 0.0
+var exhausted_seconds := EXHAUSTED_SECONDS
+var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 
 
 var _shadow_base_scale: Vector2
@@ -98,6 +102,9 @@ var _shadow_base_scale: Vector2
 func facing() -> float:
 	var f := signf(rig_wrapper.scale.x)
 	return f if f != 0.0 else 1.0
+
+func is_airborne() -> bool:
+	return z < 0.0
 
 func _ready() -> void:
 	if entity_config != null:
@@ -126,12 +133,12 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_type = ec.entity_type
 	healthbar.max_value = ec.get_max_health()
 	healthbar.value = ec.curr_health
-	defense_meter = DEFENSE_METER_MAX[ec.defense_style]
-	guard_bar.visible = ec.defense_style == EntityConfig.DefenseStyle.BLOCKER
-	poise_bar.visible = ec.defense_style == EntityConfig.DefenseStyle.ARMOR
-	dodge_bar.visible = ec.defense_style == EntityConfig.DefenseStyle.DODGER
-	guard_bar.max_value = defense_meter
-	poise_bar.max_value = defense_meter
+	max_block_meter = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
+	block_meter = max_block_meter
+	block_bar.max_value = max_block_meter
+	var recovery_scale := RECOVERY_SCALE / (RECOVERY_SCALE + ec.recovery)
+	exhausted_seconds = EXHAUSTED_SECONDS * recovery_scale
+	exhausted_slowed_seconds = (EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS) * recovery_scale
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
@@ -170,14 +177,25 @@ func _physics_process(delta: float) -> void:
 		dash_cooldowns[i] = maxf(dash_cooldowns[i] - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
-		defense_meter = DEFENSE_METER_MAX[entity_config.defense_style] * (1.0 - exhausted_time_left / EXHAUSTED_SECONDS)
+		block_meter = max_block_meter * (1.0 - exhausted_time_left / exhausted_seconds)
 		if exhausted_time_left <= 0.0:
 			rig.modulate = VILLAIN_TINT if entity_type == EntityConfig.EntityType.VILLAIN else Color.WHITE
 			if state_machine.state == ragdoll_state:
 				hurtbox.set_deferred("monitorable", false)
-	elif defense_meter <= 0.0 and z >= 0.0 and (state_machine.state == move_state or state_machine.state == dash_state \
-		or state_machine.state is AbilityState):
-		state_machine.transition_to(exhausted_state)
+	elif block_meter <= 0.0:
+		if z >= 0.0 and (state_machine.state == move_state or state_machine.state == dash_state \
+			or state_machine.state is AbilityState):
+			state_machine.transition_to(exhausted_state)
+	elif block_refill_delay_left > 0.0:
+		block_refill_delay_left = maxf(block_refill_delay_left - delta * hitstop_scale, 0.0)
+	else:
+		block_meter = minf(block_meter + BLOCK_REFILL_RATE * delta * hitstop_scale, max_block_meter)
+	if state_machine.state != ragdoll_state and (z < 0.0 or z_velocity != 0.0):
+		z += z_velocity * delta * hitstop_scale
+		z_velocity += GRAVITY * delta * hitstop_scale
+		if z >= 0.0 and z_velocity > 0.0:
+			z = 0.0
+			z_velocity = 0.0
 	velocity = IsometryUtils.scale_velocity(absolute_velocity) * hitstop_scale
 	move_and_slide()
 
@@ -185,10 +203,8 @@ func _process(_delta: float) -> void:
 	# Altitude plus shift that keeps the sprite's center planted when it spins
 	rig_wrapper.position.y = z
 	shadow.scale = _shadow_base_scale * IsometryUtils.scale_shadow_from(z)
-	guard_bar.value = defense_meter
-	poise_bar.value = defense_meter
-	for i in dodge_bar.get_child_count():
-		(dodge_bar.get_child(i) as ColorRect).modulate.a = 1.0 if i < int(defense_meter) else EMPTY_DODGE_PIP_ALPHA
+	block_bar.value = block_meter
+	debug_position_label.text = "x %d  y %d  z %d" % [roundi(global_position.x), roundi(global_position.y), roundi(z)]
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
@@ -218,39 +234,40 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
+	block_refill_delay_left = BLOCK_REFILL_DELAY
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
+	var is_armored := ability_state != null and ability_state.ability.super_armor \
+		and ability_state.phase != AbilityState.Phase.RECOVERY and not hit.is_launcher
 	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.strength)
-	var pushback := hit.pushback \
-		* (AbilityState.AGILITY_SCALE + AbilityState.AGILITY_BASELINE) / (AbilityState.AGILITY_SCALE + source.entity_config.agility)
+	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
+	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
+	var source_ability := source.state_machine.state as AbilityState
+	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	if exhausted_time_left <= 0.0:
-		var meter_damage := float(hit.damage)
-		match entity_config.defense_style:
-			EntityConfig.DefenseStyle.DODGER:
-				defense_meter = maxf(defense_meter - 1.0, 0.0)
-				if ability_state != null:
-					ability_cooldowns[ability_state.ability] = 0.0
-				state_machine.transition_to(dodge_state, {"dir": dir})
-				return false
-			EntityConfig.DefenseStyle.BLOCKER:
-				meter_damage = maxf(meter_damage - BLOCK_REDUCTION, 1.0)
-				defense_meter = maxf(defense_meter - meter_damage, 0.0)
-				if ability_state != null:
-					ability_cooldowns[ability_state.ability] = 0.0
-				state_machine.transition_to(block_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
-			EntityConfig.DefenseStyle.ARMOR:
-				if hit.is_launcher:
-					if ability_state != null:
-						ability_cooldowns[ability_state.ability] = 0.0
-					state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
-					ScreenShake.shake_horizontal(12, 0.1, 12)
-				defense_meter = maxf(defense_meter - meter_damage, 0.0)
-		EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, roundi(meter_damage), DEFENDED_DAMAGE_NUMBER_COLOR)
+	if exhausted_time_left <= 0.0 and state_machine.state != ragdoll_state and not is_airborne():
+		block_meter = maxf(block_meter - hit.damage, 0.0)
+		EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, hit.damage, DEFENDED_DAMAGE_NUMBER_COLOR)
+		if is_aerial_hit:
+			var chip := roundi(hit.damage * AERIAL_CHIP_SCALE)
+			source.entity_config.damage_dealt += chip
+			healthbar.value -= chip
+			entity_config.curr_health = int(healthbar.value)
+			EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET + CHIP_NUMBER_OFFSET, chip)
+			if healthbar.value <= 0:
+				is_dead = true
+				healthbar.hide()
+				died.emit()
+		if is_dead:
+			state_machine.transition_to(death_state)
+		elif not is_armored:
+			if ability_state != null:
+				ability_cooldowns[ability_state.ability] = 0.0
+			state_machine.transition_to(block_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 		Hitstop.freeze(frozen, hit.hitstop)
 		took_hit.emit(combo_hits, is_punish)
 		return true
@@ -265,12 +282,12 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		healthbar.hide()
 		died.emit()
 
-	if is_dead and not (hit.is_launcher or state_machine.state == ragdoll_state):
+	if is_dead and not (hit.is_launcher or is_knocked_down):
 		state_machine.transition_to(death_state)
-	elif hit.is_launcher or state_machine.state == ragdoll_state:
+	elif hit.is_launcher or is_knocked_down:
 		var launch_x := hit.launch.x * (STRENGTH_LAUNCH_SCALE + source.entity_config.strength) / STRENGTH_LAUNCH_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
-	else:
+	elif not is_armored:
 		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 
 	Hitstop.freeze(frozen, hit.hitstop)

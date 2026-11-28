@@ -20,12 +20,6 @@ enum Gender {
 	FEMALE
 }
 
-enum DefenseStyle {
-	BLOCKER,
-	DODGER,
-	ARMOR
-}
-
 # Static variables
 var gender: Gender
 var entity_name: String = ""
@@ -35,7 +29,8 @@ var entity_power_type: EntityPowerType # TODO: Does nothing currently
 ## Stats
 var strength: int = 0
 var agility: int = 0
-var defense_style: DefenseStyle
+var defense: int = 0
+var recovery: int = 0
 
 var level := 1
 var exp := 0
@@ -53,7 +48,7 @@ var damage_dealt := 0
 
 static var BASE_ENERGY_LEVEL := 3
 
-const BASE_HEALTH := 240
+const BASE_HEALTH := 180
 const HEALTH_PER_LEVEL := 20
 
 

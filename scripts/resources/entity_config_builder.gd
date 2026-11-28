@@ -54,7 +54,8 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.entity_power_type = source.entity_power_type
 	copy.strength = source.strength
 	copy.agility = source.agility
-	copy.defense_style = source.defense_style
+	copy.defense = source.defense
+	copy.recovery = source.recovery
 	copy.level = source.level
 	copy.exp = source.exp
 	copy.exp_to_next_level = source.exp_to_next_level

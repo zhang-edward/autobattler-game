@@ -22,25 +22,22 @@
 [ext_resource type="Script" uid="uid://btba5ficqrjt5" path="res://scripts/skirmish/brains/states/attack_brain_state.gd" id="23_attack"]
 [ext_resource type="Script" uid="uid://b12knh3jtkumi" path="res://scripts/skirmish/brains/states/follow_up_brain_state.gd" id="24_follow_up"]
 [ext_resource type="Script" uid="uid://daag8y60xl13e" path="res://scripts/skirmish/states/block_state.gd" id="25_block"]
-[ext_resource type="Script" uid="uid://e0gqseu8gg4x" path="res://scripts/skirmish/states/dodge_state.gd" id="26_dodge"]
 [ext_resource type="Script" uid="uid://ddq6b5mfmtp5j" path="res://scripts/skirmish/states/dash_state.gd" id="27_dash"]
 [ext_resource type="Script" uid="uid://bapj14xwtr337" path="res://scripts/skirmish/states/character_moment_state.gd" id="31_character_moment"]
 [ext_resource type="Script" uid="uid://r404gkam4g2g" path="res://scripts/skirmish/states/exhausted_state.gd" id="32_exhausted"]
+[ext_resource type="Script" path="res://scripts/skirmish/states/magnet_state.gd" id="33_magnet"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6pmnr"]
 radius = 32.0
 height = 116.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_guard"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_block"]
 bg_color = Color(0.3, 0.55, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_poise"]
-bg_color = Color(1, 0.85, 0.2, 1)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 8.0
 
-[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "healthbar", "guard_bar", "poise_bar", "dodge_bar", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "ragdoll_state", "tag_out_state", "tag_in_state", "block_state", "dodge_state", "exhausted_state", "dash_state", "character_moment_state", "brain")]
+[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "healthbar", "block_bar", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "fall_state", "ragdoll_state", "tag_out_state", "tag_in_state", "block_state", "exhausted_state", "dash_state", "magnet_state", "character_moment_state", "brain")]
 collision_layer = 0
 collision_mask = 3072
 script = ExtResource("1_entity")
@@ -48,21 +45,20 @@ hitbox_scene = ExtResource("2_ty1i2")
 rig = NodePath("RigWrapper/MaleRig")
 shadow = NodePath("Shadow")
 healthbar = NodePath("ProgressBar")
-guard_bar = NodePath("ProgressBar/GuardBar")
-poise_bar = NodePath("ProgressBar/PoiseBar")
-dodge_bar = NodePath("ProgressBar/DodgeBar")
+block_bar = NodePath("ProgressBar/BlockBar")
 hurtbox = NodePath("RigWrapper/Hurtbox")
 state_machine = NodePath("StateMachine")
 hurt_state = NodePath("StateMachine/HurtState")
 death_state = NodePath("StateMachine/DeathState")
 move_state = NodePath("StateMachine/MoveState")
+fall_state = NodePath("StateMachine/FallState")
 ragdoll_state = NodePath("StateMachine/RagdollState")
 tag_out_state = NodePath("StateMachine/TagOutState")
 tag_in_state = NodePath("StateMachine/TagInState")
 block_state = NodePath("StateMachine/BlockState")
-dodge_state = NodePath("StateMachine/DodgeState")
 exhausted_state = NodePath("StateMachine/ExhaustedState")
 dash_state = NodePath("StateMachine/DashState")
+magnet_state = NodePath("StateMachine/MagnetState")
 character_moment_state = NodePath("StateMachine/CharacterMomentState")
 brain = NodePath("AIBrain")
 
@@ -102,8 +98,7 @@ theme_override_styles/fill = ExtResource("5_bar_fill")
 value = 100.0
 show_percentage = false
 
-[node name="GuardBar" type="ProgressBar" parent="ProgressBar" unique_id=1768245041]
-visible = false
+[node name="BlockBar" type="ProgressBar" parent="ProgressBar" unique_id=1768245041]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -115,74 +110,8 @@ grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/background = ExtResource("4_bar_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_guard")
+theme_override_styles/fill = SubResource("StyleBoxFlat_block")
 show_percentage = false
-
-[node name="PoiseBar" type="ProgressBar" parent="ProgressBar" unique_id=1768245042]
-visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 2.0
-offset_bottom = 7.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/background = ExtResource("4_bar_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_poise")
-show_percentage = false
-
-[node name="DodgeBar" type="HBoxContainer" parent="ProgressBar" unique_id=1768245043]
-visible = false
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = 2.0
-offset_bottom = 7.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 2
-
-[node name="Pip1" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245044]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.3, 0.9, 0.4, 1)
-
-[node name="Pip2" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245045]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.3, 0.9, 0.4, 1)
-
-[node name="Pip3" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245046]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.3, 0.9, 0.4, 1)
-
-[node name="Pip4" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245047]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.3, 0.9, 0.4, 1)
-
-[node name="Pip5" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245048]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.3, 0.9, 0.4, 1)
-
-[node name="Pip6" type="ColorRect" parent="ProgressBar/DodgeBar" unique_id=1768245049]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-color = Color(0.3, 0.9, 0.4, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=843592500]
 shape = SubResource("CircleShape2D_feet")
@@ -233,11 +162,11 @@ move_state = NodePath("../MoveState")
 [node name="BlockState" type="Node" parent="StateMachine" unique_id=1847302915]
 script = ExtResource("25_block")
 
-[node name="DodgeState" type="Node" parent="StateMachine" unique_id=627190484]
-script = ExtResource("26_dodge")
-
 [node name="DashState" type="Node" parent="StateMachine" unique_id=1940275316]
 script = ExtResource("27_dash")
+
+[node name="MagnetState" type="Node" parent="StateMachine" unique_id=1940275317]
+script = ExtResource("33_magnet")
 
 [node name="DebugStateLabel" type="Label" parent="." unique_id=1004657685 node_paths=PackedStringArray("state_machine")]
 offset_left = -48.0
@@ -258,6 +187,14 @@ text = "state"
 horizontal_alignment = 1
 script = ExtResource("11_debug")
 state_machine = NodePath("../AIBrain/StateMachine")
+
+[node name="DebugPositionLabel" type="Label" parent="." unique_id=1619534648]
+offset_left = -98.0
+offset_top = -280.0
+offset_right = 102.0
+offset_bottom = -257.0
+text = "position"
+horizontal_alignment = 1
 
 [node name="DebugNameLabel" type="Label" parent="." unique_id=191042615]
 offset_left = -49.0

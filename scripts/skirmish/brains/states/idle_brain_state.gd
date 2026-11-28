@@ -29,17 +29,22 @@ func get_intent(_delta: float) -> Intent:
 		return null
 
 	if _ability == null:
-		_ability = brain.pick_weighted(brain.entity.entity_config.abilities)
+		var openers: Array[Ability] = []
+		for ability in brain.entity.entity_config.abilities:
+			if ability.roles.has(Ability.Role.OPENER):
+				openers.append(ability)
+		_ability = null if openers.is_empty() else openers.pick_random()
 	if _target_is_open(target):
-		var ability := brain.draw_weighted()
+		var ability := brain.draw_opener(target)
 		if ability != null:
 			state_machine.transition_to(attack_state, {"ability": ability})
-	elif _ability != null and brain.entity.ability_cooldowns.get(_ability, 0.0) <= 0.0 and _target_is_hittable(target):
+	elif _ability != null and brain.entity.ability_cooldowns.get(_ability, 0.0) <= 0.0 and _target_is_hittable(target) \
+		and _ability.can_target(target):
 		state_machine.transition_to(attack_state, {"ability": _ability})
 
 	var to_target := target.global_position - brain.entity.global_position
 	# Face the target whatever else happens, so retreating doesn't turn the entity around
-	var facing := signf(to_target.x)
+	var facing := _facing(to_target)
 	var gap := absf(to_target.x)
 	var direction := _y_direction(to_target)
 	var dash := 0.0

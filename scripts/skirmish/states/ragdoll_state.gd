@@ -96,7 +96,7 @@ func update(delta: float) -> void:
 	if phase == Phase.RECOVERING:
 		recovering_timer -= delta
 		if recovering_timer <= 0.0:
-			if e.exhausted_time_left > SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS:
+			if e.exhausted_time_left > e.exhausted_slowed_seconds:
 				state_machine.transition_to(e.exhausted_state)
 			else:
 				state_machine.transition_to(move_state)
@@ -104,10 +104,13 @@ func update(delta: float) -> void:
 func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase
 	match phase:
+		Phase.SLIDING:
+			if not e.is_dead and e.exhausted_time_left <= 0.0 and e.block_meter > 0.0:
+				state_machine.transition_to(move_state)
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
 			recovering_timer = recovering_seconds
-			# Recovering entities are safe until they're back in play
+			## Recovering entities are safe until they're back in play
 			# e.hurtbox.set_deferred("monitorable", false)
 			if e.is_dead:
 				e.despawn()

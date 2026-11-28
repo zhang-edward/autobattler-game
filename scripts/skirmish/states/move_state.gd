@@ -10,12 +10,8 @@ func physics_update(delta: float) -> void:
 	elif e.absolute_velocity.x != 0.0:
 		e.rig_wrapper.scale.x = -1.0 if e.absolute_velocity.x < 0.0 else 1.0
 
-	if intent != null and intent.ability != null:
-		var next_state: State = e.ability_to_state.get(intent.ability)
-		if next_state != null and e.ability_cooldowns.get(intent.ability, 0.0) <= 0.0:
-			e.ability_cooldowns[intent.ability] = intent.ability.cooldown
-			state_machine.transition_to(next_state)
-			return
+	if _try_start_ability(intent):
+		return
 
 	if intent != null and intent.dash != 0.0 and e.exhausted_time_left <= 0.0:
 		var dash_slot := e.dash_cooldowns.find(0.0)

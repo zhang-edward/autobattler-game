@@ -12,4 +12,3 @@ extends Ability
 
 func _init() -> void:
 	ability_name = "Energy Blast"
-	ability_range = 300.0

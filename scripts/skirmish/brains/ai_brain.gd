@@ -1,12 +1,6 @@
 class_name AIBrain
 extends Brain
 
-const TIER_WEIGHTS := {
-	Ability.Tier.LIGHT: 10.0,
-	Ability.Tier.MEDIUM: 5.0,
-	Ability.Tier.HEAVY: 2.0,
-}
-
 @export var state_machine: StateMachine
 
 var target: SkirmishEntity
@@ -14,8 +8,12 @@ var target: SkirmishEntity
 func get_intent(delta: float) -> Intent:
 	return (state_machine.state as BrainState).get_intent(delta)
 
-func draw_weighted() -> Ability:
-	return pick_weighted(ready_abilities())
+func draw_opener(target: SkirmishEntity) -> Ability:
+	var abilities: Array[Ability] = []
+	for ability in ready_abilities():
+		if ability.roles.has(Ability.Role.OPENER) and ability.can_target(target):
+			abilities.append(ability)
+	return null if abilities.is_empty() else abilities.pick_random()
 
 func ready_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -23,22 +21,6 @@ func ready_abilities() -> Array[Ability]:
 		if ability != null and entity.ability_cooldowns.get(ability, 0.0) <= 0.0:
 			abilities.append(ability)
 	return abilities
-
-func pick_weighted(abilities: Array[Ability]) -> Ability:
-	if abilities.is_empty():
-		return null
-
-	var total := 0.0
-	for ability in abilities:
-		total += TIER_WEIGHTS[ability.tier]
-
-	var roll := randf() * total
-	for ability in abilities:
-		var weight: float = TIER_WEIGHTS[ability.tier]
-		if roll < weight:
-			return ability
-		roll -= weight
-	return abilities[abilities.size() - 1]
 
 func nearest_opponent() -> SkirmishEntity:
 	if not is_instance_valid(target) or target.is_dead or not target.is_active:
