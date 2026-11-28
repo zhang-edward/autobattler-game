@@ -8,6 +8,7 @@ extends VBoxContainer
 @onready var enemy_name: Label = %EnemyName
 @onready var health_bar: HealthBar = %HealthBar
 @onready var special_moves_label: Label = %SpecialMovesLabel
+@onready var special_moves: SpecialAbilityGrid = %SpecialMoves
 
 func configure(config: EntityConfig):
 	enemy_name.text = config.entity_name
@@ -18,6 +19,9 @@ func configure(config: EntityConfig):
 		c.queue_free()
 	add_stat_label("STR", config.strength)
 	add_stat_label("AGI", config.agility)
+	add_stat_label("DEF", config.defense)
+	add_stat_label("REC", config.recovery)
+	special_moves.configure_from_abilities(config.abilities)
 
 func add_stat_label(stat_name: String, stat_value: int):
 	var stat_label = stat_label_scene.instantiate() as StatLabel

@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scenes/league_hub.gd" id="1_hub"]
+[ext_resource type="PackedScene" uid="uid://bfpvhsq4kc0gc" path="res://scenes/skirmish.tscn" id="2_skirmish"]
+[ext_resource type="PackedScene" uid="uid://p50qwtod1sfs" path="res://prefabs/ui/dispatch/enemy_preview.tscn" id="3_preview"]
+[ext_resource type="PackedScene" uid="uid://bxn6nabdjayvf" path="res://prefabs/ui/skirmish/hero_exp_gain_panel.tscn" id="4_exp"]
+[ext_resource type="StyleBox" uid="uid://dya0yxdxg7s11" path="res://prefabs/styles/dark_panel.tres" id="5_style"]
+
+[node name="LeagueHub" type="Node"]
+script = ExtResource("1_hub")
+skirmish_scene = ExtResource("2_skirmish")
+enemy_preview_scene = ExtResource("3_preview")
+hero_exp_gain_panel_scene = ExtResource("4_exp")
+
+[node name="HubLayer" type="CanvasLayer" parent="."]
+layer = 12
+
+[node name="Root" type="PanelContainer" parent="HubLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = ExtResource("5_style")
+
+[node name="CenterContainer" type="CenterContainer" parent="HubLayer/Root"]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="HubLayer/Root/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 25
+
+[node name="RoundLabel" type="Label" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 60
+alignment = 1
+
+[node name="Standings" type="GridContainer" parent="HubLayer/Root/CenterContainer/VBoxContainer/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 30
+columns = 3
+
+[node name="RoundPairings" type="VBoxContainer" parent="HubLayer/Root/CenterContainer/VBoxContainer/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PlayerLabel" type="Label" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+layout_mode = 2
+text = "Your team"
+
+[node name="PlayerHeroes" type="HBoxContainer" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="OpponentLabel" type="Label" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="OpponentHeroes" type="HBoxContainer" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="PlayButton" type="Button" parent="HubLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Play match"
+
+[node name="ResultsLayer" type="CanvasLayer" parent="."]
+layer = 12
+visible = false
+
+[node name="Root" type="PanelContainer" parent="ResultsLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = ExtResource("5_style")
+
+[node name="CenterContainer" type="CenterContainer" parent="ResultsLayer/Root"]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ResultsLayer/Root/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 25
+
+[node name="ResultLabel" type="Label" parent="ResultsLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="HeroExpBars" type="VBoxContainer" parent="ResultsLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ContinueButton" type="Button" parent="ResultsLayer/Root/CenterContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Continue"

@@ -9,6 +9,7 @@ var curr_threat_skirmish: ThreatSkirmish
 var levels_for_new_ability = [2, 5, 10, 15]
 var curr_day: int = 1
 var ability_inventory: Array[Ability] = []
+var league: League
 
 static var REST_DAYS = 2
 static var DEFEATED_REST_DAYS = 5
@@ -22,6 +23,7 @@ func _ready():
 
 func new_game():
 	player_lineup = EntityGenerator.generate_random_entity_configs(3, EntityConfig.EntityType.HERO)
+	league = League.new(player_lineup)
 	money = 0
 	reputation = 10
 	curr_day = 1
