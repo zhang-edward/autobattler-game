@@ -108,6 +108,26 @@ static func all_abilities() -> Array[Ability]:
 	return _all_abilities
 
 
+# TUNE: potential weights for the New Game's starting-hero choices: they're
+# meant to be stars to build around, so they skew high.
+const PROSPECT_POTENTIAL_WEIGHTS := [0.0, 0.08, 0.32, 0.4, 0.2]
+
+
+## The New Game's starting-hero choices: one level-1, high-potential hero
+## of each power type.
+static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_names: Dictionary = {}) -> Array[Hero]:
+	var choices: Array[Hero] = []
+	for power_type in Hero.PowerType.values():
+		var hero := generate_hero(rng, used_names)
+		hero.power_type = power_type
+		for stat in Hero.Stat.values():
+			var stars := rng.rand_weighted(PackedFloat32Array(PROSPECT_POTENTIAL_WEIGHTS)) + 1
+			hero.potential[stat] = stars
+			hero.stats[stat] = stars + rng.randi_range(BASE_STAT_BONUS.x, BASE_STAT_BONUS.y)
+		choices.append(hero)
+	return choices
+
+
 ## A hero at `level`, as if an AI manager had levelled them up from 1.
 static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}) -> Hero:
 	var hero := generate_hero(rng, used_names)

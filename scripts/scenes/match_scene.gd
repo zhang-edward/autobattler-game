@@ -2,12 +2,14 @@ class_name MatchScene
 extends Node
 
 ## Plays the player's current League match: best of 3 rounds, each one a
-## Skirmish. Records the result in League, then Continue finishes the week
-## (or post-season round) and loads the player's next match.
+## Skirmish. Records the result and box score in League, then Continue
+## finishes the week (or post-season round) and returns to the season hub.
 ##
-## Placeholder UI: the match preview, results screen and season screens
-## from the mockups come in M3. Lineups are each team's best heroes for now
-## (QuickSim.pick_lineup); picking your own lineup also comes with M3.
+## The player fields the lead and tag-ins picked on the match preview; the
+## opponent fields its best heroes (League.lineup_for). Placeholder results
+## UI until the results screen (M3 chunk 4).
+
+const SEASON_HUB := "res://scenes/season_hub.tscn"
 
 const ROUND_BANNER_SECONDS := 1.2
 const ROUND_RESULT_SECONDS := 2.0
@@ -25,8 +27,10 @@ var _player_rounds := 0
 var _opponent_rounds := 0
 var _round := 0
 var _skirmish: Skirmish
+## Every hero's numbers, summed over the rounds.
+var _box := BoxScore.new()
 
-var _score_label: Label
+var _ui_root: Control
 var _banner: Label
 var _panel: PanelContainer
 var _panel_title: Label
@@ -45,8 +49,8 @@ func _ready() -> void:
 		return
 	_player = League.player_team()
 	_opponent = _match.opponent_of(_player)
-	_player_lineup = QuickSim.pick_lineup(_player, League.tier)
-	_opponent_lineup = QuickSim.pick_lineup(_opponent, League.tier)
+	_player_lineup = League.lineup_for(_player)
+	_opponent_lineup = League.lineup_for(_opponent)
 	_start_round()
 
 
@@ -59,12 +63,12 @@ func _advance_to_player_match() -> void:
 
 func _start_round() -> void:
 	_round += 1
-	_refresh_score()
-	_show_banner("Round %d" % _round)
+	_show_banner("ROUND %d" % _round)
 	await get_tree().create_timer(ROUND_BANNER_SECONDS).timeout
 	_banner.hide()
 	_skirmish = skirmish_scene.instantiate() as Skirmish
 	_skirmish.configure(_player_lineup, _opponent_lineup)
+	_skirmish.set_round_info(_round, _player_rounds, _opponent_rounds)
 	_skirmish.finished.connect(_on_round_finished)
 	add_child(_skirmish)
 
@@ -75,9 +79,9 @@ func _on_round_finished(winner: Skirmish.Side) -> void:
 		_player_rounds += 1
 	else:
 		_opponent_rounds += 1
-	_refresh_score()
 	_show_banner("%s take the round!" % (_player if player_won else _opponent).team_name)
 	await get_tree().create_timer(ROUND_RESULT_SECONDS).timeout
+	_add_round_to_box_score()
 	_skirmish.queue_free()
 	_skirmish = null
 	if _player_rounds >= LeagueMatch.ROUNDS_TO_WIN or _opponent_rounds >= LeagueMatch.ROUNDS_TO_WIN:
@@ -86,24 +90,36 @@ func _on_round_finished(winner: Skirmish.Side) -> void:
 		_start_round()
 
 
+func _add_round_to_box_score() -> void:
+	for entity in _skirmish.all_entities():
+		var config := entity.entity_config
+		var team := _player if entity.side == Skirmish.Side.A else _opponent
+		var line := _box.line_for(config.hero, team)
+		line.damage_dealt += config.damage_dealt
+		line.damage_taken += config.damage_taken
+		line.healing += config.healing
+		line.best_combo = maxi(line.best_combo, config.best_combo)
+
+
 func _finish_match() -> void:
 	_banner.hide()
-	League.record_player_result(_player_rounds, _opponent_rounds)
 	var won := _player_rounds > _opponent_rounds
-	var row := League.standings().row_for(_player)
-	var body := "%s  %d – %d  %s" % [_player.team_name, _player_rounds, _opponent_rounds, _opponent.team_name]
-	if League.phase == League.Phase.REGULAR_SEASON:
-		body += "\nRecord %d–%d" % [row.wins, row.losses]
-	_show_panel("Victory!" if won else "Defeat", body, "Continue", _on_continue)
+	_box.pick_mvp(_player if won else _opponent)
+	League.record_player_result(_player_rounds, _opponent_rounds, _box)
+	var results := ResultsScreen.create(_match)
+	results.continue_pressed.connect(_leave_to_hub.bind(NavBar.Tab.NEXT_MATCH))
+	results.standings_pressed.connect(_leave_to_hub.bind(NavBar.Tab.STANDINGS))
+	_ui_root.add_child(results)
 
 
-func _on_continue() -> void:
+## Finishes the week (or post-season round) and goes back to the hub.
+func _leave_to_hub(tab: NavBar.Tab) -> void:
 	League.sim_next()
-	get_tree().reload_current_scene()
+	SeasonHub.start_tab = tab
+	get_tree().change_scene_to_file(SEASON_HUB)
 
 
 func _show_season_over() -> void:
-	_score_label.hide()
 	var champion := League.bracket.champion() if League.bracket != null else null
 	var body := "Champion: %s" % champion.team_name if champion != null else ""
 	if champion == League.player_team():
@@ -120,13 +136,6 @@ func _match_label() -> String:
 	if League.phase == League.Phase.POST_SEASON:
 		return Bracket.round_name(League.bracket.current_round_index())
 	return "Week %d" % League.current_week
-
-
-func _refresh_score() -> void:
-	_score_label.text = "%s  %d – %d  %s\n%s · Round %d" % [
-		_player.team_name, _player_rounds, _opponent_rounds, _opponent.team_name,
-		_match_label(), _round,
-	]
 
 
 func _show_banner(text: String) -> void:
@@ -151,22 +160,15 @@ func _build_ui() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
+	_ui_root = root
 
-	_score_label = Label.new()
-	_score_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_score_label.position = Vector2(-400.0, 20.0)
-	_score_label.size = Vector2(800.0, 70.0)
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_score_label.add_theme_font_size_override("font_size", 22)
-	root.add_child(_score_label)
-
-	_banner = Label.new()
+	# Round announcements, in the gold italic of the HUD's VS.
+	_banner = UIStyle.label("", 72, UIStyle.GOLD, 700, true)
 	_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_banner.add_theme_font_size_override("font_size", 64)
-	_banner.add_theme_constant_override("outline_size", 12)
-	_banner.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner.add_theme_constant_override("outline_size", 14)
+	_banner.add_theme_color_override("font_outline_color", Color(UIStyle.BG, 0.9))
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_banner.hide()
 	root.add_child(_banner)

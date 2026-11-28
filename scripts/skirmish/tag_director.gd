@@ -96,6 +96,15 @@ func _longest_benched(side: Skirmish.Side) -> SkirmishEntity:
 	return best
 
 
+## How recharged a benched hero's assist is: 0 just after tagging out, 1
+## once they've rested Skirmish.ASSIST_RECHARGE_SECONDS. Heroes who haven't
+## played yet start charged.
+func assist_charge(entity: SkirmishEntity) -> float:
+	if not _benched_at.has(entity):
+		return 1.0
+	return clampf((_clock - _benched_at[entity]) / Skirmish.ASSIST_RECHARGE_SECONDS, 0.0, 1.0)
+
+
 func _next_auto_tag_delay() -> float:
 	return randf_range(AUTO_TAG_INTERVAL.x, AUTO_TAG_INTERVAL.y)
 
@@ -114,6 +123,7 @@ func play_tag(side: Skirmish.Side, incoming: SkirmishEntity, scenario: Scenario)
 		return
 
 	is_playing = true
+	var assist_ready := assist_charge(incoming) >= 1.0
 	var outgoing := skirmish.active_for(side)
 	skirmish.swap_refs(side, incoming)
 	var destination := Skirmish.start_for(side)
@@ -131,9 +141,11 @@ func play_tag(side: Skirmish.Side, incoming: SkirmishEntity, scenario: Scenario)
 	var lines: Array = LINES[scenario]
 	await cutscene.speak(outgoing, lines[0])
 	await cutscene.tag_in(incoming, destination, entry_side)
-	# The incoming hero's tag assist: they call it out, then it takes effect
-	await cutscene.speak(incoming, Skirmish.assist_line(incoming.entity_config.assist))
-	skirmish.apply_assist(incoming)
+	# The incoming hero's tag assist, if it's recharged: they call it out,
+	# then it takes effect
+	if assist_ready:
+		await cutscene.speak(incoming, Skirmish.assist_line(incoming.entity_config.assist))
+		skirmish.apply_assist(incoming)
 	if outgoing != null and is_instance_valid(outgoing) and not outgoing.is_dead:
 		await cutscene.tag_out(outgoing)
 	await cutscene.release()

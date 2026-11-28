@@ -321,6 +321,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		and (state_machine.state as AbilityState).phase == AbilityState.Phase.RECOVERY
 
 	combo_hits = combo_hits + 1 if in_combo else 1
+	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
 	var knocked_out := apply_damage(damage, source)
 
 	var launch_x := hit.launch.x * CombatStats.launch_multiplier(source.entity_config.strength)

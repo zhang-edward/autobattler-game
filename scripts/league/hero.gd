@@ -1,8 +1,8 @@
 class_name Hero
 extends RefCounted
 
-## A hero in the league: identity, stats, potential, progression and contract.
-## This is league data only. Fights will read it once M2 connects combat to it.
+## A hero in the league: identity, stats, potential, progression, contract
+## and season stats. Fights read it through EntityConfig.from_hero().
 
 enum Stat { STRENGTH, SKILL, AGILITY, VITALITY, DEFENSE }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
@@ -71,6 +71,8 @@ var potential: Dictionary[Stat, int] = {}
 var moves: Array[Ability] = []
 var assist: Assist = Assist.HEAL
 var contract: Contract
+## This season's totals. League resets it when a season starts.
+var season_stats := HeroSeasonStats.new()
 
 
 func _init() -> void:

@@ -29,6 +29,23 @@ var current_week := 1
 ## Created when the regular season ends.
 var bracket: Bracket
 
+## The player's picks for their next match: lead first, then tag-ins. Kept
+## between matches. Read it through player_lineup(), which fixes it up if
+## the roster or fight size changed.
+var _player_lineup: Array[Hero] = []
+## Set when a season starts; the hub shows the season intro, then clears it.
+var intro_pending := false
+## Whether the player moved up a tier going into this season.
+var promoted_last_season := false
+
+# TUNE: the New Game's starting roster: the chosen star plus this many
+# level-1 heroes. The rest of the roster comes from the draft (M5).
+const STARTING_EXTRA_HEROES := 1
+## The player's badge colour unless they pick another on the New Game screen.
+const DEFAULT_PLAYER_COLOR := Color("f5a04a")
+const STARTING_HERO_CONTRACT_SEASONS := 3
+const EXTRA_HERO_CONTRACT_SEASONS := 2
+
 
 ## Starts a new game in the Rookie League. Pass a seed to reproduce a
 ## league; -1 picks a random one.
@@ -38,6 +55,39 @@ func new_game(seed_: int = -1, player_index: int = 0) -> void:
 	tier = LeagueTier.Tier.ROOKIE
 	season = 1
 	teams = LeagueGenerator.generate_league_teams(rng, tier, player_index, season)
+	player_team().color = DEFAULT_PLAYER_COLOR
+	_player_lineup.clear()
+	_start_season()
+
+
+## Starts a new game from the New Game screen: the player's team gets their
+## name, badge letters and colour, and a roster of `starting_hero` (on a
+## rookie deal) plus a weak level-1 hero.
+func new_game_custom(team_name: String, abbreviation: String, color: Color, starting_hero: Hero, seed_: int = -1) -> void:
+	seed_value = seed_ if seed_ >= 0 else randi()
+	rng.seed = seed_value
+	tier = LeagueTier.Tier.ROOKIE
+	season = 1
+	promoted_last_season = false
+	teams = LeagueGenerator.generate_league_teams(rng, tier, 0, season)
+	var team := player_team()
+	team.team_name = team_name
+	team.abbreviation = abbreviation
+	team.color = color
+	team.roster.clear()
+	starting_hero.contract = Contract.create(Contract.Kind.ROOKIE, LeagueGenerator.salary_for(starting_hero, tier), STARTING_HERO_CONTRACT_SEASONS, season)
+	team.add_hero(starting_hero)
+	var used_names := {}
+	for other in teams:
+		for hero in other.roster:
+			used_names[hero.hero_name] = true
+	used_names[starting_hero.hero_name] = true
+	for i in STARTING_EXTRA_HEROES:
+		var extra := LeagueGenerator.generate_hero(rng, used_names)
+		extra.contract = Contract.create(Contract.Kind.ROOKIE, LeagueGenerator.salary_for(extra, tier), EXTRA_HERO_CONTRACT_SEASONS, season)
+		team.add_hero(extra)
+	# The chosen star leads.
+	_player_lineup = team.roster.duplicate()
 	_start_season()
 
 
@@ -46,6 +96,11 @@ func _start_season() -> void:
 	current_week = 1
 	bracket = null
 	phase = Phase.REGULAR_SEASON
+	for team in teams:
+		for hero in team.roster:
+			hero.season_stats = HeroSeasonStats.new()
+			hero.season_stats.start_level = hero.level
+	intro_pending = true
 
 
 # ----- reading the state -----
@@ -97,17 +152,74 @@ func draft_order() -> Array[Team]:
 	return DraftOrder.compute(standings(), bracket, promoted_team())
 
 
+# ----- lineups -----
+
+## The heroes a team fields in a match, lead first. AI teams field their
+## best heroes; the player fields their picks (see player_lineup()).
+func lineup_for(team: Team) -> Array[Hero]:
+	if team.is_player:
+		return player_lineup()
+	return QuickSim.pick_lineup(team, tier)
+
+
+## The player's lead and tag-ins. Drops anyone no longer on the roster, trims
+## to the fight size, and fills empty slots with the best heroes left.
+func player_lineup() -> Array[Hero]:
+	var team := player_team()
+	var size := LeagueTier.fight_size(tier)
+	var lineup: Array[Hero] = []
+	for hero in _player_lineup:
+		if team.roster.has(hero) and not lineup.has(hero) and lineup.size() < size:
+			lineup.append(hero)
+	for hero in QuickSim.pick_lineup(team, tier) + team.roster:
+		if lineup.size() >= size:
+			break
+		if not lineup.has(hero):
+			lineup.append(hero)
+	_player_lineup = lineup
+	return lineup.duplicate()
+
+
+## Puts `hero` in lineup slot `slot` (0 is the lead). If they were already in
+## another slot, the two swap.
+func set_player_lineup_slot(slot: int, hero: Hero) -> void:
+	var lineup := player_lineup()
+	if slot < 0 or slot >= lineup.size() or not player_team().roster.has(hero):
+		return
+	var old_slot := lineup.find(hero)
+	if old_slot >= 0:
+		lineup[old_slot] = lineup[slot]
+	lineup[slot] = hero
+	_player_lineup = lineup
+
+
 # ----- moving the season on -----
 
-## Records the result of the player's current match, from the player's side.
+## Records the result of the player's current match, from the player's side,
+## with the box score from the fights (adds to heroes' season stats).
 ## Returns false if there's no match to record or the score isn't valid.
-func record_player_result(player_rounds: int, opponent_rounds: int) -> bool:
+func record_player_result(player_rounds: int, opponent_rounds: int, box_score: BoxScore = null) -> bool:
 	var match_ := player_match()
 	if match_ == null or match_.is_played:
 		return false
+	var recorded := false
 	if match_.team_a == player_team():
-		return match_.record_result(player_rounds, opponent_rounds)
-	return match_.record_result(opponent_rounds, player_rounds)
+		recorded = match_.record_result(player_rounds, opponent_rounds, box_score)
+	else:
+		recorded = match_.record_result(opponent_rounds, player_rounds, box_score)
+	if recorded:
+		_apply_box_score(match_)
+	return recorded
+
+
+## Quick-sims the player's current match instead of playing it (a testing
+## shortcut). Returns false if there's no match to sim.
+func quick_sim_player_match() -> bool:
+	var match_ := player_match()
+	if match_ == null or match_.is_played:
+		return false
+	_sim_unplayed([match_] as Array[LeagueMatch])
+	return true
 
 
 ## Finishes the current regular-season week: quick-sims every unplayed match,
@@ -160,4 +272,181 @@ func sim_post_season() -> void:
 func _sim_unplayed(matches: Array[LeagueMatch]) -> void:
 	for match_ in matches:
 		if not match_.is_played:
-			QuickSim.simulate(match_, tier, rng)
+			QuickSim.simulate(match_, tier, rng, lineup_for(match_.team_a), lineup_for(match_.team_b))
+			_apply_box_score(match_)
+
+
+# Adds a finished match's box score to every hero's season stats, and gives
+# out EXP (ExpRules).
+func _apply_box_score(match_: LeagueMatch) -> void:
+	var box := match_.box_score
+	if box == null:
+		return
+	var winner := match_.winner()
+	for line in box.lines:
+		line.hero.season_stats.record(line, line.team == winner, line.hero == box.mvp)
+	ExpRules.award_match(match_, rng)
+
+
+# ----- end of season -----
+
+## Starts the next season once this one is over. A champion moves up a tier
+## into a newly generated league; everyone else plays the same league again.
+## Returns whether the player was promoted.
+## TODO(M5): the offseason (contracts, draft, free agency) goes before this.
+func start_next_season() -> bool:
+	if phase != Phase.SEASON_OVER:
+		return false
+	var player := player_team()
+	var promoted := promoted_team() == player
+	promoted_last_season = promoted
+	season += 1
+	if promoted:
+		tier = LeagueTier.next_tier(tier)
+		var new_teams := LeagueGenerator.generate_league_teams(rng, tier, 0, season)
+		new_teams[0] = player
+		teams = new_teams
+	_fill_player_roster_to_fight_size()
+	_start_season()
+	return promoted
+
+
+# Until the draft and free agency (M5), a bigger fight size after a
+# promotion would leave the player short of heroes: sign level-matched ones.
+func _fill_player_roster_to_fight_size() -> void:
+	var team := player_team()
+	var used_names := {}
+	for other in teams:
+		for hero in other.roster:
+			used_names[hero.hero_name] = true
+	var levels := LeagueTier.generated_level_range(tier)
+	while team.roster_count() < LeagueTier.fight_size(tier) and team.has_roster_space():
+		var hero := LeagueGenerator.generate_hero_at_level(rng, levels.x, used_names)
+		hero.contract = Contract.create(Contract.Kind.STANDARD, LeagueGenerator.salary_for(hero, tier), 2, season)
+		team.add_hero(hero)
+
+
+## Rounds won and lost by `team` across the post-season.
+func post_season_rounds(team: Team) -> Vector2i:
+	var result := Vector2i.ZERO
+	if bracket == null:
+		return result
+	for match_ in bracket.all_matches():
+		if match_.is_played and match_.involves(team):
+			result += Vector2i(match_.rounds_won_by(team), match_.rounds_lost_by(team))
+	return result
+
+
+## The post-season match `team` lost, or null.
+func elimination_match(team: Team) -> LeagueMatch:
+	if bracket == null:
+		return null
+	for match_ in bracket.all_matches():
+		if match_.is_played and match_.loser() == team:
+			return match_
+	return null
+
+
+## Season awards, worked out from season stats. Each is
+## {hero, team, value} (manager awards: {team, value}). Missing if nobody
+## qualifies.
+##   mvp            most match MVPs (damage breaks ties)
+##   most_improved  most levels gained this season
+##   best_defender  least damage taken per fight (MIN_FIGHTS_FOR_AWARDS+)
+##   best_support   most healing
+##   damage_leader  most damage dealt
+##   manager        best regular-season record
+func season_awards() -> Dictionary:
+	var awards := {}
+	var heroes: Array[Dictionary] = []
+	for team in teams:
+		for hero in team.roster:
+			heroes.append({"hero": hero, "team": team, "stats": hero.season_stats})
+	var pick := func(score: Callable, qualifies: Callable) -> Dictionary:
+		var best := {}
+		var best_score := -INF
+		for entry in heroes:
+			if not qualifies.call(entry["stats"]):
+				continue
+			var s: float = score.call(entry["hero"], entry["stats"])
+			if s > best_score:
+				best_score = s
+				best = entry
+		return best
+	var any := func(_s: HeroSeasonStats) -> bool: return true
+	var mvp: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.mvps * 1_000_000.0 + s.damage_dealt, any)
+	if not mvp.is_empty() and mvp["stats"].fights > 0:
+		awards["mvp"] = {"hero": mvp["hero"], "team": mvp["team"]}
+	var improved: Dictionary = pick.call(func(h: Hero, s: HeroSeasonStats) -> float: return h.level - s.start_level, any)
+	if not improved.is_empty() and improved["hero"].level > improved["stats"].start_level:
+		awards["most_improved"] = {"hero": improved["hero"], "team": improved["team"]}
+	var defender: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return -s.avg_damage_taken(),
+		func(s: HeroSeasonStats) -> bool: return s.fights >= MIN_FIGHTS_FOR_AWARDS)
+	if not defender.is_empty():
+		awards["best_defender"] = {"hero": defender["hero"], "team": defender["team"]}
+	var support: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.healing, any)
+	if not support.is_empty() and support["stats"].healing > 0:
+		awards["best_support"] = {"hero": support["hero"], "team": support["team"]}
+	var damage: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.damage_dealt, any)
+	if not damage.is_empty() and damage["stats"].damage_dealt > 0:
+		awards["damage_leader"] = {"hero": damage["hero"], "team": damage["team"]}
+	var table := standings()
+	if not table.rows.is_empty():
+		awards["manager"] = {"team": table.rows[0].team}
+	return awards
+
+
+## Fewest fights a hero needs to win the per-fight awards (Best Defender).
+const MIN_FIGHTS_FOR_AWARDS := 5
+
+
+## The player's pick in the coming draft (1-based), or 0 if they skip it
+## (promoted) or the season isn't over.
+func player_draft_pick() -> int:
+	return draft_order().find(player_team()) + 1
+
+
+# ----- season stats -----
+
+## The team a hero plays for, or null.
+func team_of(hero: Hero) -> Team:
+	for team in teams:
+		if team.roster.has(hero):
+			return team
+	return null
+
+
+## Leaders across the league this season: category -> {hero, team, value}.
+## Categories: "damage" (total damage dealt), "mvps", "combo" (best combo).
+## A category is missing until someone has a non-zero value.
+func league_leaders() -> Dictionary:
+	var getters := {
+		"damage": func(s: HeroSeasonStats) -> int: return s.damage_dealt,
+		"mvps": func(s: HeroSeasonStats) -> int: return s.mvps,
+		"combo": func(s: HeroSeasonStats) -> int: return s.best_combo,
+	}
+	var leaders := {}
+	for category in getters:
+		var best_value := 0
+		for team in teams:
+			for hero in team.roster:
+				var value: int = getters[category].call(hero.season_stats)
+				if value > best_value:
+					best_value = value
+					leaders[category] = {"hero": hero, "team": team, "value": value}
+	return leaders
+
+
+## The most recently finished set of matches (last week, or the last
+## post-season round), and a label for it. Empty before week 1 is played.
+func last_results() -> Dictionary:
+	if bracket != null:
+		var finished := bracket.rounds.size() - (0 if bracket.is_current_round_complete() else 1)
+		if finished > 0:
+			var round_matches: Array[LeagueMatch] = []
+			round_matches.assign(bracket.rounds[finished - 1])
+			return {"label": Bracket.round_name(finished - 1), "matches": round_matches}
+		return {"label": "Week %d" % schedule.week_count(), "matches": schedule.matches_in_week(schedule.week_count())}
+	if current_week > 1:
+		return {"label": "Week %d" % (current_week - 1), "matches": schedule.matches_in_week(current_week - 1)}
+	return {"label": "", "matches": [] as Array[LeagueMatch]}

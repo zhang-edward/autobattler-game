@@ -32,6 +32,9 @@ var assist: Hero.Assist = Hero.Assist.HEAL
 # This round's box score
 var damage_dealt := 0
 var damage_taken := 0
+var healing := 0
+## Most hits this hero landed in one combo.
+var best_combo := 0
 
 ## Timed boosts from supers and assists: name -> {left, total, damage,
 ## speed, taken, drain} (seconds, then multipliers).
@@ -56,6 +59,8 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 func reset_all_in_round_vars() -> void:
 	damage_dealt = 0
 	damage_taken = 0
+	healing = 0
+	best_combo = 0
 	_boosts.clear()
 
 

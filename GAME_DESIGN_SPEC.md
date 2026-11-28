@@ -24,7 +24,7 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game with a team in the lowest league tier.
+1. Start a new game with a team in the lowest league tier: name the team, pick its badge letters and colour, and choose one high-potential starting hero (one of four, one per power type). The rest of the starting roster is a single weak hero; the roster grows through the draft.
 2. Play through the regular season: 15 matches, one per week.
    1. Before each match, the player sees a match preview and picks their lead hero and tag-ins.
    2. After each match, heroes gain XP. On a level-up, the player picks one stat to raise and may pick a new move.
@@ -56,7 +56,15 @@ An example run:
 
 - The top 8 teams by record make the post-season.
 - The bracket has 8 seeds and no byes: 1v8, 4v5, 2v7, 3v6 in the first round, then semifinals and a final.
+- Each pairing is one best-of-3 match, like the regular season.
 - The winner of the final is the champion and is promoted.
+- During the post-season the Standings tab becomes the Bracket. A team that's out (or missed it) can sim straight to the final.
+
+### End of season
+
+- The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, and the player's draft pick.
+- Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Best Defender (least damage taken per fight, at least 5 fights), Best Support (most healing), Damage Leader, and Manager of the Year (best regular-season record).
+- Until the offseason exists (contracts, draft), the next season starts straight away. A promoted player joins a newly generated league of the next tier. If the bigger fight size leaves them short of heroes, level-matched heroes join so they can field a full team.
 
 ## Matches
 
@@ -108,7 +116,7 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 - Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking.
 - When it's full, the player can trigger their hero's super. The meter empties.
 - The hero has super armor during a super: hits still deal damage but don't interrupt it.
-- Supers can't be blocked.
+- Supers can be blocked, but they're clearly announced (the screen darkens, the camera zooms in and the super's name appears), and a blocked super shows "BLOCKED!".
 - Super damage scales with Skill.
 
 ### Power types
@@ -122,17 +130,22 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 
 ### Tag assists
 
-When a hero tags in, their assist fires. Boosts that last a while (Strike Boost, Guard Boost, Power Up) show an icon over the hero with a ring that empties as the boost runs out.
+When a hero tags in, their assist fires, as long as it has recharged: a hero's assist needs them to rest on the bench for about 15 seconds first. Tagging a hero straight back in brings no assist, so assists can't be chained by tagging back and forth. The Tag In button shows the assist recharging (a dimmed icon whose ring fills back up). Heroes who haven't played yet in the round start charged.
+
+Boosts that last a while (Strike Boost, Guard Boost, Power Up) show an icon over the hero with a ring that empties as the boost runs out.
 
 | Assist | Effect |
 |---|---|
-| Heal | Restores some of the team's health (shown as a green number) |
+| Heal | Restores 5% of the team's max health (shown as a green number) |
 | Strike Boost | The incoming hero hits harder for a few seconds |
 | Guard Boost | Refills the block bar, fixes a broken guard, and blocked hits drain less for a few seconds |
 
 ### After a match
 
-The results screen shows the winner, the round score, a box score for each hero, and XP gained. Level-ups are handled on this screen.
+The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
+
+- Every hero who played in a match gets EXP: more for a win, a bonus for the MVP, and half if they were in the lineup but never tagged in.
+- AI teams' heroes gain EXP the same way and pick their own stats, weighted toward their highest potential.
 
 ## Team management
 
@@ -188,7 +201,7 @@ Heroes level up after gaining enough XP.
 
 ### Season screens
 
-Season screens share a nav bar: Next Match, Roster, Standings, Free Agents and Trade, plus a menu button. Free Agents and Trade show as locked until the Pro League. The nav bar also shows the team name and record, payroll, and roster count.
+Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), Free Agents and Trade, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. Free Agents and Trade show as locked until the Pro League. The nav bar also shows the team name and record, payroll, and roster count.
 
 | Screen | Purpose |
 |---|---|

@@ -21,25 +21,21 @@ const SIDE_A_BENCH := Vector2(400.0, 1200.0)
 const SIDE_B_BENCH := Vector2(1400.0, 1200.0)
 # Delay between the deciding hit and `finished`, so the body can land and fade first
 const OUTRO_SECONDS := 1.5
-const STATUS_ROW := preload("res://prefabs/ui/skirmish/skirmish_status_row.tscn")
 # Level range for the random heroes used when the scene runs on its own.
 const DEBUG_LEVEL_RANGE := Vector2i(1, 6)
 
-const HEALTH_BAR_BG := preload("res://prefabs/styles/health_bar_bg.tres")
-const SIDE_A_HEALTH_FILL := preload("res://prefabs/styles/hero_health_bar.tres")
-const SIDE_B_HEALTH_FILL := preload("res://prefabs/styles/villain_health_bar.tres")
-const BLOCK_BAR_COLOR := Color(0.35, 0.65, 1.0)
-const BLOCK_BAR_BROKEN_TINT := Color(0.45, 0.45, 0.45)
 const SUPER_BAR_COLOR := Color(1.0, 0.8, 0.25)
-const SUPER_READY_PULSE := Color(1.4, 1.3, 0.8)
 # The super announcement: camera zoom on the hero and a big banner
 const SUPER_BANNER_SECONDS := 0.9
 const SUPER_CAMERA_ZOOM := 1.35
 const SUPER_BANNER_TOP := 215.0
 
-# TUNE: tag assists, fired by the hero who tags in.
+# TUNE: tag assists, fired by the hero who tags in, but only once they've
+# rested on the bench this long. Tagging straight back in skips the assist,
+# so assists can't be chained by tagging back and forth.
+const ASSIST_RECHARGE_SECONDS := 15.0
 # Heal: share of the team's max health restored.
-const ASSIST_HEAL_FRACTION := 0.08
+const ASSIST_HEAL_FRACTION := 0.05
 # Strike Boost: the incoming hero hits this much harder for this long.
 const STRIKE_BOOST_DAMAGE := 1.3
 const STRIKE_BOOST_SECONDS := 6.0
@@ -77,6 +73,8 @@ const TOP_WALL_SIDE_INSET := 15.0
 @export_range(1, 4) var debug_team_size := 2
 
 @export_group("UI Elements")
+## Unused since the FightHud (M3). Kept so skirmish.tscn still loads until
+## that scene is cleaned up.
 @export var tag_in_button_scene: PackedScene
 
 ## Every hero on each side, lead first.
@@ -84,22 +82,20 @@ var team_a: Array[SkirmishEntity] = []
 var team_b: Array[SkirmishEntity] = []
 var _active := {Skirmish.Side.A: null, Skirmish.Side.B: null}
 var _finished := false
-var _status_rows: Array[SkirmishStatusRow] = []
 var _lineup_a: Array[Hero] = []
 var _lineup_b: Array[Hero] = []
 var _has_lineups := false
 var _auto_tag_side_a := false
-## Each side's shared bars, and the HUD bars showing them.
+## Each side's shared bars.
 var _team_health := {}
 var _block_bars := {}
-var _health_views := {}
-var _block_bar_views := {}
 var _meters := {}
-var _meter_views := {}
+## {round, wins_a, wins_b} for the HUD, or empty outside a match.
+var round_info := {}
+var _hud: FightHud
 ## Supers asked for (by the player's button) and waiting for the hero to be free.
 var _super_requested := {Skirmish.Side.A: false, Skirmish.Side.B: false}
 var _super_playing := false
-var _super_button: Button
 var _super_banner: VBoxContainer
 var _super_banner_title: Label
 var _super_banner_hero: Label
@@ -111,12 +107,16 @@ var _super_banner_hero: Label
 @onready var _bottom_wall: StaticBody2D = $HWall
 @onready var _top_wall: StaticBody2D = $HWall2
 
-@onready var tag_in_buttons: HBoxContainer = %TagInButtons
-@onready var special_moves: HBoxContainer = %SpecialMoves
 @onready var _combo_counters := {
 	Skirmish.Side.A: %SideAComboCounter as ComboCounter,
 	Skirmish.Side.B: %SideBComboCounter as ComboCounter,
 }
+
+
+## Optional, for the HUD: which round of a best-of-3 this is, and how many
+## rounds each side has won so far. Call before adding the scene to the tree.
+func set_round_info(round_number: int, wins_a: int, wins_b: int) -> void:
+	round_info = {"round": round_number, "wins_a": wins_a, "wins_b": wins_b}
 
 
 ## Call before adding the scene to the tree. Each lineup is lead first, then
@@ -163,9 +163,7 @@ func _ready() -> void:
 	if _auto_tag_side_a:
 		auto_tag.append(Skirmish.Side.A)
 	director.set_auto_tag_sides(auto_tag)
-	_build_status_rows()
-	_build_tag_in_buttons()
-	_build_super_button()
+	_build_hud()
 
 
 func _exit_tree() -> void:
@@ -177,29 +175,7 @@ func _process(delta: float) -> void:
 		var bar: BlockBar = _block_bars[side]
 		if not _finished:
 			bar.tick(delta)
-		var block_view: ProgressBar = _block_bar_views[side]
-		block_view.max_value = bar.max_value
-		block_view.value = bar.value
-		block_view.modulate = BLOCK_BAR_BROKEN_TINT if bar.is_broken else Color.WHITE
-		var health: TeamHealth = _team_health[side]
-		var health_view: ProgressBar = _health_views[side]
-		health_view.max_value = health.max_value
-		health_view.value = health.value
-		var meter: SuperMeter = _meters[side]
-		var meter_view: ProgressBar = _meter_views[side]
-		meter_view.max_value = SuperMeter.MAX_VALUE
-		meter_view.value = meter.value
-		meter_view.modulate = SUPER_READY_PULSE if meter.is_full() else Color.WHITE
 	_process_supers()
-	_refresh_super_button()
-	for row in _status_rows:
-		row.set_active_highlight(is_instance_valid(row.entity) and row.entity.is_active and not row.entity.is_dead)
-	for button: TagInButton in tag_in_buttons.get_children():
-		var hero := button.hero_to_switch_to
-		button.visible = not _finished and is_instance_valid(hero) and not hero.is_dead and not hero.is_active
-		# Clickable whenever no tag is already on its way. If the hero on the
-		# field is busy, the tag queues and happens as soon as they're free.
-		button.button.disabled = director.is_busy() or not can_request_tag(Skirmish.Side.A, hero)
 
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
@@ -341,57 +317,23 @@ func _spawn_team(lineup: Array[Hero], side: Skirmish.Side) -> Array[SkirmishEnti
 
 # ----- UI -----
 
-## Each side's HUD: team health, team block bar, then a row per hero.
-func _build_status_rows() -> void:
-	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
-		var container := (%SideAStatuses if side == Skirmish.Side.A else %SideBStatuses) as VBoxContainer
-		var health_fill := SIDE_A_HEALTH_FILL if side == Skirmish.Side.A else SIDE_B_HEALTH_FILL
-		_health_views[side] = _add_bar_view(container, "Health", health_fill, 16.0)
-		var block_fill := StyleBoxFlat.new()
-		block_fill.bg_color = BLOCK_BAR_COLOR
-		_block_bar_views[side] = _add_bar_view(container, "Block", block_fill, 10.0)
-		var super_fill := StyleBoxFlat.new()
-		super_fill.bg_color = SUPER_BAR_COLOR
-		_meter_views[side] = _add_bar_view(container, "Super", super_fill, 10.0)
-		for entity in team_for(side):
-			var row := STATUS_ROW.instantiate() as SkirmishStatusRow
-			container.add_child(row)
-			row.configure(entity)
-			_status_rows.append(row)
+## The fight HUD (FightHud) replaces the scene's placeholder panels, which
+## stay in skirmish.tscn only until that scene is cleaned up.
+func _build_hud() -> void:
+	for old in [$HUD/Root/StatusBarPanel, $HUD/Root/PanelContainer]:
+		old.queue_free()
+	_build_super_banner()
+	_hud = FightHud.create(self)
+	$HUD/Root.add_child(_hud)
+	$HUD/Root.move_child(_hud, 0)
 
 
-func _add_bar_view(container: VBoxContainer, title: String, fill: StyleBox, height: float) -> ProgressBar:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	var label := Label.new()
-	label.text = title
-	label.custom_minimum_size.x = 150.0
-	row.add_child(label)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(180.0, height)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar.add_theme_stylebox_override("background", HEALTH_BAR_BG)
-	bar.add_theme_stylebox_override("fill", fill)
-	row.add_child(bar)
-	container.add_child(row)
-	return bar
-
-
-## One tag-in button per side-A hero. Only benched heroes' buttons show.
-func _build_tag_in_buttons() -> void:
-	for entity in team_a:
-		var button := tag_in_button_scene.instantiate() as TagInButton
-		tag_in_buttons.add_child(button)
-		button.init(entity)
-		button.on_click.connect(_on_tag_in_pressed)
-
-
-func _on_tag_in_pressed(entity: SkirmishEntity) -> void:
-	if director.is_busy() or not can_request_tag(Skirmish.Side.A, entity):
+## The player (or the AI) asks to tag `entity` in. If the hero on the field
+## is busy, the tag waits until they're free.
+func request_tag(side: Skirmish.Side, entity: SkirmishEntity) -> void:
+	if director.is_busy() or not can_request_tag(side, entity):
 		return
-	director.request_manual_tag(Skirmish.Side.A, entity)
+	director.request_manual_tag(side, entity)
 
 
 # ----- supers -----
@@ -472,13 +414,9 @@ func _play_super(side: Skirmish.Side) -> void:
 		hero.state_machine.transition_to(hero.super_state)
 
 
-func _build_super_button() -> void:
-	_build_super_banner()
-	_super_button = Button.new()
-	_super_button.custom_minimum_size = Vector2(240.0, 82.0)
-	_super_button.add_theme_font_size_override("font_size", 20)
-	_super_button.pressed.connect(request_super.bind(Skirmish.Side.A))
-	special_moves.add_child(_super_button)
+## Whether `side` has asked for a super that's waiting to fire.
+func is_super_requested(side: Skirmish.Side) -> bool:
+	return _super_requested[side]
 
 
 ## Big gold "NOVA BEAM!" with the hero's name under it, shown while a super
@@ -507,19 +445,6 @@ func _banner_label(font_size: int, color: Color) -> Label:
 	return label
 
 
-func _refresh_super_button() -> void:
-	var hero := active_for(Skirmish.Side.A)
-	var super_name := hero.entity_config.super_name() if hero != null and is_instance_valid(hero) else ""
-	var full := meter_for(Skirmish.Side.A).is_full()
-	_super_button.visible = not _finished
-	_super_button.disabled = not full or _super_requested[Skirmish.Side.A] or _super_playing
-	if _super_requested[Skirmish.Side.A]:
-		_super_button.text = "SUPER\n%s (ready next)" % super_name
-	else:
-		_super_button.text = "SUPER\n%s" % super_name
-	_super_button.modulate = SUPER_READY_PULSE if full else Color.WHITE
-
-
 # ----- assists -----
 
 static func assist_line(assist: Hero.Assist) -> String:
@@ -546,6 +471,7 @@ func heal_team(hero: SkirmishEntity, amount: int) -> void:
 	var before := health.value
 	health.heal(amount)
 	var healed := health.value - before
+	hero.entity_config.healing += healed
 	if healed > 0:
 		EffectManager.spawn_popup(hero.global_position + Vector2(0.0, hero.z) + HEAL_POPUP_OFFSET, "+%d" % healed, HEAL_COLOR)
 

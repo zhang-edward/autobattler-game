@@ -12,6 +12,8 @@ const ASSIST_ICON_SIZE := Vector2(44.0, 44.0)
 @onready var _tag_label: Label = $MarginContainer/HBoxContainer/VBoxContainer/Label
 @onready var _row: HBoxContainer = $MarginContainer/HBoxContainer
 var hero_to_switch_to: SkirmishEntity
+var _assist_icon: BoostIcon
+var _assist_ready := true
 
 signal on_click(hero: SkirmishEntity)
 
@@ -40,3 +42,20 @@ func _add_assist_icon(assist: Hero.Assist) -> void:
 	icon.position = ASSIST_ICON_SIZE * 0.5
 	holder.add_child(icon)
 	_row.add_child(holder)
+	_assist_icon = icon
+
+
+## Shows the assist recharging: the ring fills back up and the icon stays
+## dim until it's ready. Tagging in before then brings no assist.
+func set_assist_charge(charge: float) -> void:
+	if _assist_icon == null:
+		return
+	if not is_equal_approx(_assist_icon.fraction, charge):
+		_assist_icon.fraction = charge
+	var ready := charge >= 1.0
+	if ready == _assist_ready:
+		return
+	_assist_ready = ready
+	_assist_icon.modulate = Color.WHITE if ready else Color(1, 1, 1, 0.35)
+	var assist_name := Hero.assist_name(hero_to_switch_to.entity_config.assist)
+	_tag_label.text = ("Tag In · %s" if ready else "Tag In · %s recharging") % assist_name

@@ -13,6 +13,10 @@ var team_b: Team
 var rounds_a := 0
 var rounds_b := 0
 var is_played := false
+## Per-hero numbers, set when the match is recorded.
+var box_score: BoxScore
+## EXP each hero got from the match (ExpRules.Award), set when it's recorded.
+var xp_awards: Array = []
 
 
 static func create(week_: int, team_a_: Team, team_b_: Team) -> LeagueMatch:
@@ -25,12 +29,13 @@ static func create(week_: int, team_a_: Team, team_b_: Team) -> LeagueMatch:
 
 ## Records a finished match. Returns false (and records nothing) if the
 ## score isn't a valid best-of-3 result.
-func record_result(rounds_a_: int, rounds_b_: int) -> bool:
+func record_result(rounds_a_: int, rounds_b_: int, box_score_: BoxScore = null) -> bool:
 	if not is_valid_score(rounds_a_, rounds_b_):
 		push_error("Invalid best-of-3 score %d-%d" % [rounds_a_, rounds_b_])
 		return false
 	rounds_a = rounds_a_
 	rounds_b = rounds_b_
+	box_score = box_score_
 	is_played = true
 	return true
 
