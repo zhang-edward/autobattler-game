@@ -10,16 +10,14 @@ const ABILITIES_PATH := "res://abilities/"
 @onready var _title_label: Label = %TitleLabel
 @onready var _strength: SpinBox = %Strength
 @onready var _agility: SpinBox = %Agility
-@onready var _style: OptionButton = %Style
+@onready var _defense: SpinBox = %Defense
+@onready var _recovery: SpinBox = %Recovery
 @onready var _strength_info: Label = %StrengthInfo
 @onready var _agility_info: Label = %AgilityInfo
-@onready var _style_info: Label = %StyleInfo
+@onready var _defense_info: Label = %DefenseInfo
+@onready var _recovery_info: Label = %RecoveryInfo
 @onready var _points_label: Label = %PointsLabel
-@onready var _moves_by_tier: Dictionary[Ability.Tier, GridContainer] = {
-	Ability.Tier.LIGHT: %LightMoves,
-	Ability.Tier.MEDIUM: %MediumMoves,
-	Ability.Tier.HEAVY: %HeavyMoves,
-}
+@onready var _moves: GridContainer = %Moves
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
 
@@ -27,10 +25,6 @@ func _ready() -> void:
 	_title_label.text = _build_name()
 	for stat in _stats():
 		stat.value_changed.connect(_on_build_changed.unbind(1))
-	for style_name in EntityConfig.DefenseStyle.keys():
-		_style.add_item(style_name.capitalize())
-	_style.select(0)
-	_style.item_selected.connect(_on_build_changed.unbind(1))
 	_build_move_toggles()
 	_refresh_points_label()
 	_refresh_stat_info()
@@ -49,7 +43,8 @@ func build_config() -> EntityConfig:
 	config.entity_name = _build_name()
 	config.strength = int(_strength.value)
 	config.agility = int(_agility.value)
-	config.defense_style = _style.selected as EntityConfig.DefenseStyle
+	config.defense = int(_defense.value)
+	config.recovery = int(_recovery.value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
 	return config
@@ -62,14 +57,15 @@ func _build_move_toggles() -> void:
 		if ability == null:
 			continue
 		var toggle := CheckBox.new()
-		toggle.text = ability.ability_name
+		toggle.text = "%s (%s)" % [ability.ability_name,
+				", ".join(ability.roles.map(func(r): return Ability.Role.keys()[r][0]))]
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggle.toggled.connect(_on_build_changed.unbind(1))
-		_moves_by_tier[ability.tier].add_child(toggle)
+		_moves.add_child(toggle)
 		_move_toggles[ability] = toggle
 
 func _stats() -> Array[SpinBox]:
-	return [_strength, _agility]
+	return [_strength, _agility, _defense, _recovery]
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -93,24 +89,18 @@ func _refresh_stat_info() -> void:
 
 	var agility := _agility.value
 	var agility_time := (AbilityState.AGILITY_SCALE + AbilityState.AGILITY_BASELINE) / (AbilityState.AGILITY_SCALE + agility)
-	_agility_info.text = "Move time ×%.2f   ·   Pushback dealt ×%.2f   ·   Dash speed ×%.2f" % [
-		agility_time,
+	_agility_info.text = "Move time ×%.2f   ·   Dash speed ×%.2f   ·   Follow-up reach %d px" % [
 		agility_time,
 		1.0 + agility / DashState.AGILITY_DASH_SCALE,
+		(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_AGILITY * agility) * MagnetState.SECONDS,
 	]
 
-	var style := _style.selected as EntityConfig.DefenseStyle
-	var meter_max: float = SkirmishEntity.DEFENSE_METER_MAX[style]
-	match style:
-		EntityConfig.DefenseStyle.BLOCKER:
-			_style_info.text = "Guard %d   ·   Blocked hits −%d guard damage" % [meter_max, SkirmishEntity.BLOCK_REDUCTION]
-		EntityConfig.DefenseStyle.DODGER:
-			_style_info.text = "%d dodges" % meter_max
-		EntityConfig.DefenseStyle.ARMOR:
-			_style_info.text = "Poise %d   ·   Launchers interrupt" % meter_max
-	_style_info.text += "   ·   Downed %.1fs, slowed %.1fs when empty" % [
-		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS,
-		SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS,
+	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
+
+	var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + _recovery.value)
+	_recovery_info.text = "Downed %.1fs, slowed %.1fs when block is empty" % [
+		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale,
+		(SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS) * recovery_scale,
 	]
 
 func _on_build_changed() -> void:
