@@ -21,9 +21,17 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 16
 text = "Name"
 
-[node name="HealthBar" type="ProgressBar" parent="HBox" unique_id=224715193]
-custom_minimum_size = Vector2(180, 16)
+[node name="Bars" type="VBoxContainer" parent="HBox" unique_id=224715194]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="HealthBar" type="ProgressBar" parent="HBox/Bars" unique_id=224715193]
+custom_minimum_size = Vector2(180, 16)
+layout_mode = 2
 theme_override_styles/background = ExtResource("2_p85x6")
 show_percentage = false
+
+[node name="Cooldowns" type="VBoxContainer" parent="HBox/Bars" unique_id=224715195]
+layout_mode = 2
+theme_override_constants/separation = 4
