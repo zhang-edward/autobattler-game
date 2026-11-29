@@ -50,6 +50,13 @@ func _ready() -> void:
 		var intro := SeasonIntroDialog.new()
 		intro.finished.connect(func() -> void: League.intro_pending = false)
 		add_child(intro)
+	elif League.post_season_announcement_pending:
+		var announcement := PostSeasonDialog.new()
+		announcement.finished.connect(func() -> void:
+			League.post_season_announcement_pending = false
+			# Made it: open the quarterfinal preview. Missed it: the bracket.
+			show_tab(NavBar.Tab.NEXT_MATCH))
+		add_child(announcement)
 
 
 func show_tab(tab: NavBar.Tab) -> void:

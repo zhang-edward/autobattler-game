@@ -250,6 +250,11 @@ func has_projectile_out() -> bool:
 func is_guard_broken() -> bool:
 	return state_machine.state == downed_state
 
+## Knocked down: guard broken, or launched (ragdolling until they get up).
+## The team can't call a super or a tag while their hero is down.
+func is_down() -> bool:
+	return state_machine.state == downed_state or state_machine.state == ragdoll_state
+
 # Rolls whether an incoming hit is blocked. Needs the team's block bar to be
 # up. A hero already in blockstun keeps blocking the rest of the string.
 func _rolls_block() -> bool:

@@ -23,7 +23,7 @@ const COLUMN_X: Array[float] = [0.0, 480.0, 960.0]
 const TOP := 74.0
 const QUARTER_SPACING := 200.0
 const LINE_COLOR := Color("34405a")
-const ROUND_SUBTITLES := ["Best of 3 · top 8 seeds", "Best of 3", "Best of 3 · winner is promoted"]
+const ROUND_SUBTITLES := ["Best of 5 · top 8 seeds", "Best of 5", "Best of 5 · winner is promoted"]
 
 var _player: Team
 
@@ -51,7 +51,7 @@ func _bracket_view() -> Control:
 		head.add_child(UIStyle.label(titles[column].to_upper(), 20, UIStyle.TEXT, 700))
 		var sub: String = ROUND_SUBTITLES[column]
 		if column == 2 and LeagueTier.is_top_tier(League.tier):
-			sub = "Best of 3 · for the title"
+			sub = "Best of 5 · for the title"
 		head.add_child(UIStyle.label(sub, 15, UIStyle.MUTED))
 		view.add_child(head)
 	var centers: Array[Array] = [[], [], []]

@@ -63,9 +63,9 @@ func _header() -> Control:
 		var pill := UIStyle.pill(stakes, UIStyle.PLAYER, true, 12)
 		pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		middle.add_child(pill)
-		middle.add_child(_centered_label("%s · Best of 3 rounds" % SeasonHub.match_label(_match), 17, UIStyle.TEXT))
+		middle.add_child(_centered_label("%s · Best of %d rounds" % [SeasonHub.match_label(_match), _match.max_rounds()], 17, UIStyle.TEXT))
 	else:
-		middle.add_child(_centered_label("Best of 3 rounds", 17, UIStyle.TEXT))
+		middle.add_child(_centered_label("Best of %d rounds" % _match.max_rounds(), 17, UIStyle.TEXT))
 	var last := _last_meeting()
 	if last != "":
 		middle.add_child(_centered_label(last, 16, UIStyle.MUTED))
@@ -298,7 +298,7 @@ func _center(player_lead: Hero, opponent_lead: Hero) -> Control:
 	v.add_child(vs)
 	v.add_child(RosterScreen._gap(24))
 	for stat in Hero.Stat.values():
-		v.add_child(_stat_row(stat, player_lead.get_stat(stat), opponent_lead.get_stat(stat)))
+		v.add_child(StatTip.wrap(_stat_row(stat, player_lead.get_stat(stat), opponent_lead.get_stat(stat)), stat))
 		v.add_child(RosterScreen._rule())
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL

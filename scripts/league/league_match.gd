@@ -2,14 +2,20 @@ class_name LeagueMatch
 extends RefCounted
 
 ## One scheduled match between two teams, and its result once played.
-## A match is best of 3 rounds, so a finished match is 2-0 or 2-1.
+## Regular-season matches are best of 3 rounds (first to 2); post-season
+## matches are best of 5 (first to 3).
 
+## Rounds needed to win a regular-season match (best of 3).
 const ROUNDS_TO_WIN := 2
+## Rounds needed to win a post-season match (best of 5).
+const POST_SEASON_ROUNDS_TO_WIN := 3
 
 ## 1-based, to match the UI ("Week 8").
 var week := 0
 var team_a: Team
 var team_b: Team
+## Rounds needed to win this match.
+var rounds_to_win := ROUNDS_TO_WIN
 var rounds_a := 0
 var rounds_b := 0
 var is_played := false
@@ -19,19 +25,25 @@ var box_score: BoxScore
 var xp_awards: Array = []
 
 
-static func create(week_: int, team_a_: Team, team_b_: Team) -> LeagueMatch:
+static func create(week_: int, team_a_: Team, team_b_: Team, rounds_to_win_ := ROUNDS_TO_WIN) -> LeagueMatch:
 	var match_ := LeagueMatch.new()
 	match_.week = week_
 	match_.team_a = team_a_
 	match_.team_b = team_b_
+	match_.rounds_to_win = rounds_to_win_
 	return match_
 
 
+## The most rounds the match can take: 3 for best of 3, 5 for best of 5.
+func max_rounds() -> int:
+	return rounds_to_win * 2 - 1
+
+
 ## Records a finished match. Returns false (and records nothing) if the
-## score isn't a valid best-of-3 result.
+## score isn't a valid result for this match's length.
 func record_result(rounds_a_: int, rounds_b_: int, box_score_: BoxScore = null) -> bool:
 	if not is_valid_score(rounds_a_, rounds_b_):
-		push_error("Invalid best-of-3 score %d-%d" % [rounds_a_, rounds_b_])
+		push_error("Invalid best-of-%d score %d-%d" % [max_rounds(), rounds_a_, rounds_b_])
 		return false
 	rounds_a = rounds_a_
 	rounds_b = rounds_b_
@@ -40,9 +52,14 @@ func record_result(rounds_a_: int, rounds_b_: int, box_score_: BoxScore = null) 
 	return true
 
 
-static func is_valid_score(a: int, b: int) -> bool:
-	return (a == ROUNDS_TO_WIN and b >= 0 and b < ROUNDS_TO_WIN) \
-		or (b == ROUNDS_TO_WIN and a >= 0 and a < ROUNDS_TO_WIN)
+func is_valid_score(a: int, b: int) -> bool:
+	return (a == rounds_to_win and b >= 0 and b < rounds_to_win) \
+		or (b == rounds_to_win and a >= 0 and a < rounds_to_win)
+
+
+## Whether either team has won enough rounds to take the match.
+func is_decided(a: int, b: int) -> bool:
+	return a >= rounds_to_win or b >= rounds_to_win
 
 
 func involves(team: Team) -> bool:

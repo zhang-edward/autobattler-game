@@ -63,8 +63,6 @@ const SALARY_ROUNDING := 10_000
 const CONTRACT_LENGTH_RANGE := Vector2i(1, 3)
 
 const ABILITIES_PATH := "res://abilities/"
-# Starting attacks: one of each tier.
-const STARTING_MOVE_TIERS: Array[Ability.Tier] = [Ability.Tier.LIGHT, Ability.Tier.MEDIUM, Ability.Tier.HEAVY]
 
 static var _all_abilities: Array[Ability] = []
 
@@ -85,13 +83,10 @@ static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {
 	return hero
 
 
-## Gives a hero one random move of each starting tier.
+## Gives a hero one move of each starting tier, weighted by their power type
+## (MoveRules.starting_moves). Call again if the power type changes.
 static func assign_starting_moves(hero: Hero, rng: RandomNumberGenerator) -> void:
-	hero.moves.clear()
-	for tier in STARTING_MOVE_TIERS:
-		var options := all_abilities().filter(func(a: Ability) -> bool: return a.tier == tier)
-		if not options.is_empty():
-			hero.moves.append(options[rng.randi_range(0, options.size() - 1)])
+	hero.moves = MoveRules.starting_moves(hero.power_type, rng)
 
 
 ## Every move in res://abilities/, sorted by file name so picks are
@@ -120,6 +115,7 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 	for power_type in Hero.PowerType.values():
 		var hero := generate_hero(rng, used_names)
 		hero.power_type = power_type
+		assign_starting_moves(hero, rng)
 		for stat in Hero.Stat.values():
 			var stars := rng.rand_weighted(PackedFloat32Array(PROSPECT_POTENTIAL_WEIGHTS)) + 1
 			hero.potential[stat] = stars
@@ -128,11 +124,14 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 	return choices
 
 
-## A hero at `level`, as if an AI manager had levelled them up from 1.
+## A hero at `level`, as if an AI manager had levelled them up from 1
+## (stats and moves learned along the way).
 static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}) -> Hero:
 	var hero := generate_hero(rng, used_names)
 	for i in range(1, level):
 		hero.grant_level(hero.pick_ai_level_up_stat(rng))
+		while hero.pending_move_picks > 0:
+			MoveRules.ai_learn(hero, rng)
 	return hero
 
 

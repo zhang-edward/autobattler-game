@@ -64,10 +64,17 @@ var level := 1
 var xp := 0
 ## Level-ups earned but not yet spent on a stat.
 var pending_level_ups := 0
+## Move picks earned (one every MoveRules.LEARN_EVERY_LEVELS levels) but not
+## yet made. Each one learns a move or is skipped.
+var pending_move_picks := 0
+## The options for the current move pick, rolled once (roll_move_options)
+## so they stay the same until the pick is made.
+var move_options: Array[Ability] = []
 var stats: Dictionary[Stat, int] = {}
 var potential: Dictionary[Stat, int] = {}
-## Attacks: one light, one medium and one heavy to start. The super comes
-## from the power type (see SUPER_NAMES).
+## Attacks: one light, one medium and one heavy to start, then more learned
+## through level-ups (at most MoveRules.MAX_ATTACKS), lightest first. The
+## super comes from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []
 var assist: Assist = Assist.HEAL
 var contract: Contract
@@ -117,7 +124,8 @@ func xp_to_next_level() -> int:
 
 
 ## Adds XP and levels up as many times as it covers. Each level-up adds a
-## pending stat pick. Returns the number of levels gained.
+## pending stat pick, and learn levels (MoveRules) a pending move pick.
+## Returns the number of levels gained.
 func add_xp(amount: int) -> int:
 	xp += amount
 	var gained := 0
@@ -125,6 +133,8 @@ func add_xp(amount: int) -> int:
 		xp -= xp_to_next_level()
 		level += 1
 		gained += 1
+		if MoveRules.learns_move_at(level):
+			pending_move_picks += 1
 	pending_level_ups += gained
 	return gained
 
@@ -141,12 +151,74 @@ func apply_level_up(stat: Stat) -> int:
 
 
 ## Levels up immediately and raises `stat`, without XP. Used when
-## generating heroes who start above level 1.
+## generating heroes who start above level 1. On learn levels this adds a
+## pending move pick for the caller to make (MoveRules.ai_learn).
 func grant_level(stat: Stat) -> int:
 	level += 1
 	var gain := stat_gain(stat)
 	stats[stat] += gain
+	if MoveRules.learns_move_at(level):
+		pending_move_picks += 1
 	return gain
+
+
+# ----- moves -----
+
+## Whether the player has a stat or a move to pick (Level Up dialog).
+func has_pending_picks() -> bool:
+	return pending_level_ups > 0 or pending_move_picks > 0
+
+
+func knows_move(ability: Ability) -> bool:
+	for move in moves:
+		if move == ability or move.ability_name == ability.ability_name:
+			return true
+	return false
+
+
+func has_room_for_move() -> bool:
+	return moves.size() < MoveRules.MAX_ATTACKS
+
+
+## The options for the current move pick, rolled the first time this is
+## called and kept until the pick is made. Empty if there's no pick.
+func roll_move_options(rng: RandomNumberGenerator) -> Array[Ability]:
+	if pending_move_picks <= 0:
+		return []
+	if move_options.is_empty():
+		move_options = MoveRules.roll_options(self, rng)
+	return move_options
+
+
+## Makes the current move pick: learns `ability`, forgetting `forget` first
+## if given (needed when the hero is full). Does nothing if there's no pick
+## or no room.
+func learn_move(ability: Ability, forget: Ability = null) -> void:
+	if pending_move_picks <= 0:
+		return
+	if forget != null:
+		moves.erase(forget)
+	if not has_room_for_move():
+		return
+	# Keep the moveset lightest first.
+	var at := moves.size()
+	for i in moves.size():
+		if moves[i].tier > ability.tier:
+			at = i
+			break
+	moves.insert(at, ability)
+	_finish_move_pick()
+
+
+## Passes on the current move pick.
+func skip_move_pick() -> void:
+	if pending_move_picks > 0:
+		_finish_move_pick()
+
+
+func _finish_move_pick() -> void:
+	pending_move_picks -= 1
+	move_options.clear()
 
 
 ## The stat an AI manager raises on a level-up: random, weighted toward

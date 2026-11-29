@@ -61,7 +61,7 @@ func _ready() -> void:
 	add_child(_dialog_layer)
 
 	for award in _player_awards():
-		if award.hero.pending_level_ups > 0:
+		if award.hero.has_pending_picks():
 			_level_up_queue.append(award.hero)
 	# Give the screen a moment before the first level-up pops up.
 	if not _level_up_queue.is_empty():
@@ -159,9 +159,11 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	v.add_child(top)
 	v.add_child(ExpBar.create(award))
 	if leveled:
-		var pill := UIStyle.pill("LEVEL UP" if award.levels_gained() == 1 else "LEVEL UP ×%d" % award.levels_gained(), UIStyle.GOLD, true, 12)
-		pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		v.add_child(pill)
+		var pills := UIStyle.hbox(6)
+		pills.add_child(UIStyle.pill("LEVEL UP" if award.levels_gained() == 1 else "LEVEL UP ×%d" % award.levels_gained(), UIStyle.GOLD, true, 12))
+		if _reached_learn_level(award):
+			pills.add_child(UIStyle.pill("NEW MOVE", UIStyle.EXP, true, 12))
+		v.add_child(pills)
 	else:
 		v.add_child(UIStyle.label("%d EXP to Lv %d" % [hero.xp_to_next_level() - hero.xp, hero.level + 1], 14, UIStyle.MUTED))
 	h.add_child(v)
@@ -171,6 +173,14 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	panel.add_theme_stylebox_override("panel", s)
 	panel.add_child(h)
 	return panel
+
+
+## Whether the hero reached a level that earns a move pick (MoveRules).
+static func _reached_learn_level(award: ExpRules.Award) -> bool:
+	for level in range(award.level_before + 1, award.level_after + 1):
+		if MoveRules.learns_move_at(level):
+			return true
+	return false
 
 
 ## The EXP bar: what the hero had before in orange, what this match added in
@@ -331,7 +341,7 @@ func _leave(signal_: Signal) -> void:
 	if _dialog_open():
 		return
 	for award in _player_awards():
-		if award.hero.pending_level_ups > 0:
+		if award.hero.has_pending_picks():
 			_level_up_queue.append(award.hero)
 	if not _level_up_queue.is_empty():
 		_next_level_up()
@@ -343,7 +353,7 @@ func _next_level_up() -> void:
 	if _level_up_queue.is_empty() or _dialog_open():
 		return
 	var hero: Hero = _level_up_queue.pop_front()
-	if hero.pending_level_ups <= 0:
+	if not hero.has_pending_picks():
 		_next_level_up()
 		return
 	var dialog := LevelUpDialog.create(hero)

@@ -30,9 +30,9 @@ const SUPER_BANNER_SECONDS := 0.9
 const SUPER_CAMERA_ZOOM := 1.35
 const SUPER_BANNER_TOP := 215.0
 
-# TUNE: tag assists, fired by the hero who tags in, but only once they've
-# rested on the bench this long. Tagging straight back in skips the assist,
-# so assists can't be chained by tagging back and forth.
+# TUNE: a hero who tags out can't tag back in until they've rested on the
+# bench this long, so assists (fired by the hero who tags in) can't be
+# chained by tagging back and forth.
 const ASSIST_RECHARGE_SECONDS := 15.0
 # Heal: share of the team's max health restored.
 const ASSIST_HEAL_FRACTION := 0.05
@@ -113,10 +113,11 @@ var _super_banner_hero: Label
 }
 
 
-## Optional, for the HUD: which round of a best-of-3 this is, and how many
-## rounds each side has won so far. Call before adding the scene to the tree.
-func set_round_info(round_number: int, wins_a: int, wins_b: int) -> void:
-	round_info = {"round": round_number, "wins_a": wins_a, "wins_b": wins_b}
+## Optional, for the HUD: which round of the match this is, how many rounds
+## each side has won so far, and how many it takes to win the match. Call
+## before adding the scene to the tree.
+func set_round_info(round_number: int, wins_a: int, wins_b: int, rounds_to_win := LeagueMatch.ROUNDS_TO_WIN) -> void:
+	round_info = {"round": round_number, "wins_a": wins_a, "wins_b": wins_b, "to_win": rounds_to_win}
 
 
 ## Call before adding the scene to the tree. Each lineup is lead first, then
@@ -270,11 +271,21 @@ func swap_refs(side: Skirmish.Side, incoming: SkirmishEntity) -> void:
 	_active[side] = incoming
 
 
-## Whether a tag to `incoming` can be asked for: they're on `side`'s bench
-## and the round isn't over. The tag itself waits until can_tag().
+## Whether a tag to `incoming` can be asked for: they're on `side`'s bench,
+## have rested long enough to recharge (ASSIST_RECHARGE_SECONDS), the hero
+## on the field isn't knocked down, and the round isn't over. The tag itself
+## waits until can_tag().
 func can_request_tag(side: Skirmish.Side, incoming: SkirmishEntity) -> bool:
 	return not _finished and incoming != null and is_instance_valid(incoming) \
-		and not incoming.is_dead and not incoming.is_active and team_for(side).has(incoming)
+		and not incoming.is_dead and not incoming.is_active and team_for(side).has(incoming) \
+		and director.assist_charge(incoming) >= 1.0 and not is_side_down(side)
+
+
+## Whether `side`'s hero on the field is knocked down (SkirmishEntity.is_down).
+## No supers or tags until they're up.
+func is_side_down(side: Skirmish.Side) -> bool:
+	var hero := active_for(side)
+	return hero != null and is_instance_valid(hero) and hero.state_machine != null and hero.is_down()
 
 
 ## Whether `incoming` can tag in for `side` right now: they're benched, and
@@ -357,13 +368,17 @@ func can_super(side: Skirmish.Side) -> bool:
 
 
 ## The player asks for a super. It fires as soon as the hero is free.
+## Ignored while the hero is knocked down.
 func request_super(side: Skirmish.Side) -> void:
-	if meter_for(side).is_full():
+	if meter_for(side).is_full() and not is_side_down(side):
 		_super_requested[side] = true
 
 
 func _process_supers() -> void:
 	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
+		# Getting knocked down cancels a super that was waiting to fire.
+		if is_side_down(side):
+			_super_requested[side] = false
 		var wants: bool = _super_requested[side] \
 			or (director.auto_tag_sides.has(side) and _ai_wants_super(side))
 		if wants and can_super(side):

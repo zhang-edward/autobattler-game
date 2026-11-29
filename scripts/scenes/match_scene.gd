@@ -1,8 +1,8 @@
 class_name MatchScene
 extends Node
 
-## Plays the player's current League match: best of 3 rounds, each one a
-## Skirmish. Records the result and box score in League, then Continue
+## Plays the player's current league match: best of 3 rounds (best of 5 in
+## the post-season), each one a Skirmish. Records the result and box score in League, then Continue
 ## finishes the week (or post-season round) and returns to the season hub.
 ##
 ## The player fields the lead and tag-ins picked on the match preview; the
@@ -68,7 +68,7 @@ func _start_round() -> void:
 	_banner.hide()
 	_skirmish = skirmish_scene.instantiate() as Skirmish
 	_skirmish.configure(_player_lineup, _opponent_lineup)
-	_skirmish.set_round_info(_round, _player_rounds, _opponent_rounds)
+	_skirmish.set_round_info(_round, _player_rounds, _opponent_rounds, _match.rounds_to_win)
 	_skirmish.finished.connect(_on_round_finished)
 	add_child(_skirmish)
 
@@ -84,7 +84,7 @@ func _on_round_finished(winner: Skirmish.Side) -> void:
 	_add_round_to_box_score()
 	_skirmish.queue_free()
 	_skirmish = null
-	if _player_rounds >= LeagueMatch.ROUNDS_TO_WIN or _opponent_rounds >= LeagueMatch.ROUNDS_TO_WIN:
+	if _match.is_decided(_player_rounds, _opponent_rounds):
 		_finish_match()
 	else:
 		_start_round()

@@ -56,7 +56,7 @@ An example run:
 
 - The top 8 teams by record make the post-season.
 - The bracket has 8 seeds and no byes: 1v8, 4v5, 2v7, 3v6 in the first round, then semifinals and a final.
-- Each pairing is one best-of-3 match, like the regular season.
+- Each pairing is one best-of-5 match (first to 3 rounds).
 - The winner of the final is the champion and is promoted.
 - During the post-season the Standings tab becomes the Bracket. A team that's out (or missed it) can sim straight to the final.
 
@@ -70,7 +70,7 @@ An example run:
 
 Matches use tag-based fighting game mechanics, and play out as an autobattler.
 
-- A match is best of 3 rounds.
+- A regular-season match is best of 3 rounds; a post-season match is best of 5.
 - Each round is one fight. Fight size depends on the league tier (see Tiers).
 - One hero per team is on the field at a time. The rest wait on the bench to tag in.
 - Each team shares one health bar across all its heroes. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
@@ -81,8 +81,9 @@ Matches use tag-based fighting game mechanics, and play out as an autobattler.
 
 Fights play out on their own. The player has two controls:
 
-- **Tag in** a hero from the bench. If the hero on the field is busy (being hit, knocked down or blocking), the tag waits and happens as soon as they're free. A tag can cut an attack short.
+- **Tag in** a hero from the bench. If the hero on the field is busy (being hit or blocking), the tag waits and happens as soon as they're free. A tag can cut an attack short.
 - **Trigger a super move** when the team's super meter is full. Like tags, it fires as soon as the hero on the field is free.
+- While the hero on the field is knocked down (launched or guard broken), the team can't call a tag or a super, and one that was waiting is cancelled.
 
 The opposing team tags and uses supers on its own.
 

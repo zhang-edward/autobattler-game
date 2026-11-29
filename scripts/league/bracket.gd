@@ -2,7 +2,7 @@ class_name Bracket
 extends RefCounted
 
 ## The post-season: 8 seeds, single elimination, no byes. Each pairing is
-## one best-of-3 match, like the regular season.
+## one best-of-5 match (LeagueMatch.POST_SEASON_ROUNDS_TO_WIN).
 ##
 ## Quarterfinals: 1v8, 4v5, 2v7, 3v6. The 1v8 and 4v5 winners meet in one
 ## semifinal, the 2v7 and 3v6 winners in the other, so the top two seeds
@@ -35,7 +35,7 @@ static func create(seeded_teams: Array[Team], first_week_: int) -> Bracket:
 	bracket.first_week = first_week_
 	var quarterfinals: Array[LeagueMatch] = []
 	for pair in QUARTERFINAL_SEEDS:
-		quarterfinals.append(LeagueMatch.create(first_week_, bracket.team_at_seed(pair.x), bracket.team_at_seed(pair.y)))
+		quarterfinals.append(LeagueMatch.create(first_week_, bracket.team_at_seed(pair.x), bracket.team_at_seed(pair.y), LeagueMatch.POST_SEASON_ROUNDS_TO_WIN))
 	bracket.rounds.append(quarterfinals)
 	return bracket
 
@@ -89,7 +89,7 @@ func advance() -> bool:
 	var week := first_week + rounds.size()
 	var next_round: Array[LeagueMatch] = []
 	for i in range(0, winners.size(), 2):
-		next_round.append(LeagueMatch.create(week, winners[i], winners[i + 1]))
+		next_round.append(LeagueMatch.create(week, winners[i], winners[i + 1], LeagueMatch.POST_SEASON_ROUNDS_TO_WIN))
 	rounds.append(next_round)
 	return true
 

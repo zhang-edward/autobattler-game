@@ -64,16 +64,24 @@ static func round_win_chance(rating_a: float, rating_b: float) -> float:
 	return 1.0 / (1.0 + exp(-(rating_a - rating_b) / ROUND_RATING_SCALE))
 
 
-## Chance of winning a best-of-3, given the chance of winning each round.
-static func match_win_chance(round_chance: float) -> float:
-	# Win 2-0, or win 2-1 (two ways to drop one of the first two rounds).
+## Chance of winning a match that takes `rounds_to_win` rounds, given the
+## chance of winning each round.
+static func match_win_chance(round_chance: float, rounds_to_win := LeagueMatch.ROUNDS_TO_WIN) -> float:
+	# Win the last round after dropping `lost` of the rounds before it, for
+	# each way the losses can fall.
 	var p := round_chance
-	return p * p * (3.0 - 2.0 * p)
+	var total := 0.0
+	var ways := 1.0
+	for lost in rounds_to_win:
+		if lost > 0:
+			ways = ways * (rounds_to_win - 1 + lost) / lost
+		total += ways * pow(p, rounds_to_win) * pow(1.0 - p, lost)
+	return total
 
 
 ## Team A's chance of winning the match.
 static func team_a_win_chance(match_: LeagueMatch, tier: LeagueTier.Tier) -> float:
-	return match_win_chance(round_win_chance(team_rating(match_.team_a, tier), team_rating(match_.team_b, tier)))
+	return match_win_chance(round_win_chance(team_rating(match_.team_a, tier), team_rating(match_.team_b, tier)), match_.rounds_to_win)
 
 
 ## Plays the match out round by round and records the result, with a box
@@ -89,7 +97,7 @@ static func simulate(match_: LeagueMatch, tier: LeagueTier.Tier, rng: RandomNumb
 	var box := BoxScore.new()
 	var rounds_a := 0
 	var rounds_b := 0
-	while rounds_a < LeagueMatch.ROUNDS_TO_WIN and rounds_b < LeagueMatch.ROUNDS_TO_WIN:
+	while not match_.is_decided(rounds_a, rounds_b):
 		var a_won := rng.randf() < p
 		if a_won:
 			rounds_a += 1

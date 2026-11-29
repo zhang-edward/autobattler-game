@@ -115,15 +115,14 @@ func play_tag(side: Skirmish.Side, incoming: SkirmishEntity, scenario: Scenario)
 		return
 	if not skirmish.can_tag(side, incoming):
 		# Wait and retry if the hero on the field is busy (mid-attack, in
-		# hitstun). Drop the request if the round is over or the incoming
-		# hero can no longer come in.
-		if not skirmish.is_finished() and incoming != null and is_instance_valid(incoming) \
-				and not incoming.is_dead and not incoming.is_active:
+		# hitstun). Drop the request if it can no longer be asked for: the
+		# round is over, the incoming hero can't come in, or the hero on the
+		# field got knocked down.
+		if skirmish.can_request_tag(side, incoming):
 			_pending.append([side, incoming, scenario])
 		return
 
 	is_playing = true
-	var assist_ready := assist_charge(incoming) >= 1.0
 	var outgoing := skirmish.active_for(side)
 	skirmish.swap_refs(side, incoming)
 	var destination := Skirmish.start_for(side)
@@ -141,11 +140,10 @@ func play_tag(side: Skirmish.Side, incoming: SkirmishEntity, scenario: Scenario)
 	var lines: Array = LINES[scenario]
 	await cutscene.speak(outgoing, lines[0])
 	await cutscene.tag_in(incoming, destination, entry_side)
-	# The incoming hero's tag assist, if it's recharged: they call it out,
-	# then it takes effect
-	if assist_ready:
-		await cutscene.speak(incoming, Skirmish.assist_line(incoming.entity_config.assist))
-		skirmish.apply_assist(incoming)
+	# The incoming hero's tag assist: they call it out, then it takes effect.
+	# (Heroes can only tag in once recharged, see Skirmish.can_request_tag.)
+	await cutscene.speak(incoming, Skirmish.assist_line(incoming.entity_config.assist))
+	skirmish.apply_assist(incoming)
 	if outgoing != null and is_instance_valid(outgoing) and not outgoing.is_dead:
 		await cutscene.tag_out(outgoing)
 	await cutscene.release()

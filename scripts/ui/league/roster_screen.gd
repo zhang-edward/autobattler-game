@@ -93,8 +93,8 @@ func _hero_card(hero: Hero) -> Control:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := UIStyle.hbox(8)
 	name_row.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
-	if hero.pending_level_ups > 0:
-		name_row.add_child(UIStyle.pill("LEVEL UP", UIStyle.GOLD, true, 11))
+	if hero.has_pending_picks():
+		name_row.add_child(UIStyle.pill(_pending_text(hero, false), UIStyle.GOLD, true, 11))
 	left.add_child(name_row)
 	left.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
 	h.add_child(left)
@@ -127,9 +127,9 @@ func _header_panel(hero: Hero) -> Control:
 	var name_row := UIStyle.hbox(14)
 	name_row.add_child(UIStyle.label(hero.hero_name, 44, UIStyle.TEXT, 800))
 	name_row.add_child(UIStyle.power_pill(hero.power_type, 15))
-	if hero.pending_level_ups > 0:
+	if hero.has_pending_picks():
 		name_row.add_child(UIStyle.spacer())
-		var level_up := UIStyle.gold_button("LEVEL UP!" if hero.pending_level_ups == 1 else "LEVEL UP! ×%d" % hero.pending_level_ups, 18)
+		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
 		level_up.custom_minimum_size = Vector2(170, 46)
 		level_up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		level_up.pressed.connect(_open_level_up.bind(hero))
@@ -152,6 +152,17 @@ func _header_panel(hero: Hero) -> Control:
 	v.add_child(level_row)
 	h.add_child(v)
 	return UIStyle.panel(h, 24)
+
+
+## What the hero has waiting: "LEVEL UP" (×2 for two), or "NEW MOVE" when
+## only a move pick is left. `button` adds the button's "!".
+static func _pending_text(hero: Hero, button: bool) -> String:
+	var text := "LEVEL UP" if hero.pending_level_ups > 0 else "NEW MOVE"
+	if button:
+		text += "!"
+	if hero.pending_level_ups > 1:
+		text += " ×%d" % hero.pending_level_ups
+	return text
 
 
 ## Level-ups the player hasn't picked yet (e.g. from a quick-simmed match).
@@ -204,7 +215,7 @@ func _stats_panel(hero: Hero) -> Control:
 		top.add_child(UIStyle.stars(hero.get_potential(stat), 17))
 		row.add_child(top)
 		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, UIStyle.PLAYER, 5))
-		v.add_child(row)
+		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 		v.add_child(_gap(12))
 		v.add_child(_rule())
 		v.add_child(_gap(12))

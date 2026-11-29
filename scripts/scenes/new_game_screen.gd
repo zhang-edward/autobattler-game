@@ -2,11 +2,12 @@ class_name NewGameScreen
 extends Control
 
 ## The New Game screen (mockup 11): name the team, pick its badge letters
-## and colour, and choose a starting hero out of four high-potential
-## prospects (one per power type). Start Season builds the league and goes
-## to the season hub, which opens with the season intro.
+## and colour, then pick heroes in steps: a starting hero out of four
+## high-potential prospects (one per power type), then a second, level-1
+## hero to go with them, then a confirmation showing both. Start Season
+## builds the league and goes to the season hub, which opens with the
+## season intro.
 
-const TITLE_SCENE := "res://scenes/title.tscn"
 const HUB_SCENE := "res://scenes/season_hub.tscn"
 const MARGIN := 36.0
 const TEAM_PANEL_WIDTH := 420.0
@@ -18,16 +19,30 @@ const COLORS: Array[Color] = [
 	Color("a98cf0"), Color("ef86b8"), Color("4fc6d0"),
 ]
 
+enum Step { STARTING_HERO, SECOND_HERO, CONFIRM }
+
+const STEP_TITLES := {
+	Step.STARTING_HERO: "CHOOSE YOUR STARTING HERO",
+	Step.SECOND_HERO: "CHOOSE YOUR SECOND HERO",
+	Step.CONFIRM: "YOUR HEROES",
+}
+
+var _step := Step.STARTING_HERO
 var _choices: Array[Hero] = []
 var _picked := 0
+var _second_choices: Array[Hero] = []
+var _second_picked := 0
 var _color := COLORS[0]
 var _badge_holder: CenterContainer
 var _name_edit: LineEdit
 var _abbreviation_edit: LineEdit
 var _swatches: Array[Button] = []
+var _step_title: Label
+var _cards_row: HBoxContainer
 var _cards: Array[PanelContainer] = []
 var _selected_tags: Array[Control] = []
-var _summary: RichTextLabel
+var _back: Button
+var _next: Button
 var _start: Button
 ## Stands in for the team on the badge while it's being set up.
 var _preview_team := Team.new()
@@ -39,6 +54,12 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	_choices = LeagueGenerator.generate_starting_hero_choices(rng)
+	var used_names := {}
+	for hero in _choices:
+		used_names[hero.hero_name] = true
+	# As many second-hero options as starting heroes.
+	for i in _choices.size():
+		_second_choices.append(LeagueGenerator.generate_hero(rng, used_names))
 	_preview_team.is_player = true
 	_preview_team.color = _color
 
@@ -53,27 +74,13 @@ func _ready() -> void:
 	add_child(margin)
 	var column := UIStyle.vbox(24)
 	margin.add_child(column)
-	column.add_child(_header())
+	column.add_child(UIStyle.label("NEW GAME", 32, UIStyle.TEXT, 700))
 	var body := UIStyle.hbox(20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_team_panel())
 	body.add_child(_heroes_column())
 	column.add_child(body)
-	_refresh()
-
-
-func _header() -> Control:
-	var h := UIStyle.hbox(18)
-	h.add_child(UIStyle.label("NEW GAME", 32, UIStyle.TEXT, 700))
-	var sub := UIStyle.label("Build your franchise from the bottom of the Rookie League", 19, UIStyle.MUTED)
-	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(sub)
-	h.add_child(UIStyle.spacer())
-	var back := UIStyle.secondary_button("Back", 19)
-	back.custom_minimum_size = Vector2(100, 52)
-	back.pressed.connect(func() -> void: get_tree().change_scene_to_file(TITLE_SCENE))
-	h.add_child(back)
-	return h
+	_show_step(Step.STARTING_HERO)
 
 
 # ----- your team -----
@@ -141,47 +148,70 @@ static func _line_edit(text: String, max_length: int) -> LineEdit:
 	return e
 
 
-# ----- starting hero -----
+# ----- heroes -----
 
 func _heroes_column() -> Control:
 	var v := UIStyle.vbox(16)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var head := UIStyle.hbox(8)
-	head.add_child(UIStyle.label("CHOOSE YOUR STARTING HERO", 21, UIStyle.TEXT, 700))
-	head.add_child(UIStyle.spacer())
-	var hint := UIStyle.label("One high-potential hero to build around. The rest of your roster comes from the draft.", 16, UIStyle.MUTED)
-	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(hint)
-	v.add_child(head)
-	var cards := UIStyle.hbox(16)
-	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for i in _choices.size():
-		cards.add_child(_hero_card(i))
-	v.add_child(cards)
+	_step_title = UIStyle.label("", 21, UIStyle.TEXT, 700)
+	v.add_child(_step_title)
+	_cards_row = UIStyle.hbox(16)
+	_cards_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(_cards_row)
 
 	var bottom := UIStyle.hbox(16)
-	_summary = RichTextLabel.new()
-	_summary.bbcode_enabled = true
-	_summary.fit_content = true
-	_summary.scroll_active = false
-	_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_summary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_summary.add_theme_font_override("normal_font", UIStyle.font(400))
-	_summary.add_theme_font_override("bold_font", UIStyle.font(700))
-	_summary.add_theme_font_size_override("normal_font_size", 19)
-	_summary.add_theme_font_size_override("bold_font_size", 19)
-	_summary.add_theme_color_override("default_color", UIStyle.TEXT.darkened(0.05))
-	bottom.add_child(_summary)
+	_back = UIStyle.secondary_button("Back", 21)
+	_back.custom_minimum_size = Vector2(140, 64)
+	_back.pressed.connect(func() -> void: _show_step(_step - 1 as Step))
+	bottom.add_child(_back)
+	bottom.add_child(UIStyle.spacer())
+	_next = UIStyle.primary_button("NEXT", 25)
+	_next.custom_minimum_size = Vector2(260, 64)
+	_next.pressed.connect(func() -> void: _show_step(_step + 1 as Step))
+	bottom.add_child(_next)
 	_start = UIStyle.primary_button("START SEASON", 25)
 	_start.custom_minimum_size = Vector2(260, 64)
 	_start.pressed.connect(_on_start)
 	bottom.add_child(_start)
-	v.add_child(UIStyle.panel(bottom, 20))
+	v.add_child(bottom)
 	return v
 
 
+## The heroes shown on the current step: the choices, or on the
+## confirmation, the two picked.
+func _step_heroes() -> Array[Hero]:
+	match _step:
+		Step.STARTING_HERO:
+			return _choices
+		Step.SECOND_HERO:
+			return _second_choices
+	return [_choices[_picked], _second_choices[_second_picked]] as Array[Hero]
+
+
+func _show_step(step: Step) -> void:
+	# The confirmation's cards keep the choice cards' width.
+	var card_width := (_cards_row.size.x - _cards_row.get_theme_constant("separation") * (_choices.size() - 1)) / _choices.size()
+	_step = step
+	_step_title.text = STEP_TITLES[step]
+	for child in _cards_row.get_children():
+		child.queue_free()
+	_cards.clear()
+	_selected_tags.clear()
+	for i in _step_heroes().size():
+		var card := _hero_card(i)
+		if step == Step.CONFIRM:
+			card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			card.custom_minimum_size.x = card_width
+			card.mouse_default_cursor_shape = Control.CURSOR_ARROW
+		_cards_row.add_child(card)
+	_back.visible = step != Step.STARTING_HERO
+	_next.visible = step != Step.CONFIRM
+	_start.visible = step == Step.CONFIRM
+	_refresh()
+
+
 func _hero_card(index: int) -> Control:
-	var hero := _choices[index]
+	var hero := _step_heroes()[index]
 	var v := UIStyle.vbox(8)
 
 	var art := PanelContainer.new()
@@ -190,7 +220,10 @@ func _hero_card(index: int) -> Control:
 	var art_center := CenterContainer.new()
 	art_center.add_child(UIStyle.portrait(hero, 150))
 	art.add_child(art_center)
-	var selected := UIStyle.pill("✓ SELECTED", UIStyle.PLAYER, true, 12)
+	var tag_text := "✓ SELECTED"
+	if _step == Step.CONFIRM:
+		tag_text = "STARTING HERO" if index == 0 else "SECOND HERO"
+	var selected := UIStyle.pill(tag_text, UIStyle.PLAYER, true, 12)
 	selected.size_flags_horizontal = Control.SIZE_SHRINK_END
 	selected.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var art_wrap := MarginContainer.new()
@@ -208,20 +241,6 @@ func _hero_card(index: int) -> Control:
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(pill)
 
-	var potential := UIStyle.hbox(8)
-	potential.add_child(UIStyle.label("Overall potential", 16, UIStyle.TEXT.darkened(0.08)))
-	potential.add_child(UIStyle.spacer())
-	potential.add_child(UIStyle.stars(roundi(hero.overall_potential()), 17))
-	var potential_box := PanelContainer.new()
-	var ps := UIStyle.box(UIStyle.PANEL_RAISED, 6, UIStyle.BORDER, 1)
-	ps.content_margin_left = 12
-	ps.content_margin_right = 12
-	ps.content_margin_top = 6
-	ps.content_margin_bottom = 6
-	potential_box.add_theme_stylebox_override("panel", ps)
-	potential_box.add_child(potential)
-	v.add_child(potential_box)
-
 	for stat in Hero.Stat.values():
 		var row := UIStyle.hbox(0)
 		var name := UIStyle.label(Hero.stat_name(stat), 16, UIStyle.TEXT.darkened(0.05))
@@ -231,7 +250,7 @@ func _hero_card(index: int) -> Control:
 		value.custom_minimum_size.x = 38
 		row.add_child(value)
 		row.add_child(UIStyle.stars(hero.get_potential(stat), 15))
-		v.add_child(row)
+		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 
 	v.add_child(RosterScreen._gap(4))
 	v.add_child(UIStyle.heading("Starting moves"))
@@ -244,11 +263,15 @@ func _hero_card(index: int) -> Control:
 	card.add_child(v)
 	card.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_picked = index
+			match _step:
+				Step.STARTING_HERO:
+					_picked = index
+				Step.SECOND_HERO:
+					_second_picked = index
 			_refresh())
-	# Move rows keep their tooltips; everything else lets clicks through.
+	# Move and stat rows keep their tooltips; everything else lets clicks through.
 	for child in v.get_children():
-		if not child is MoveRow:
+		if not child is MoveRow and not child is StatTip:
 			UIStyle.ignore_mouse(child)
 	_cards.append(card)
 	return card
@@ -280,22 +303,22 @@ func _refresh() -> void:
 		for state in ["normal", "hover", "pressed"]:
 			_swatches[i].add_theme_stylebox_override(state, s)
 
+	var picked := _picked if _step == Step.STARTING_HERO else _second_picked
 	for i in _cards.size():
-		var chosen := i == _picked
+		# On the confirmation, both cards are picks.
+		var chosen := i == picked or _step == Step.CONFIRM
 		var s := UIStyle.box(UIStyle.PLAYER_ROW if chosen else UIStyle.PANEL, 12,
 			UIStyle.PLAYER if chosen else UIStyle.BORDER, 2 if chosen else 1)
 		s.set_content_margin_all(16)
 		_cards[i].add_theme_stylebox_override("panel", s)
 		_selected_tags[i].visible = chosen
 
-	var hero := _choices[_picked]
-	_summary.text = "[b]%s[/b] joins the %s on a %d-season rookie deal." % [hero.hero_name, _team_name(), League.STARTING_HERO_CONTRACT_SEASONS]
 	_start.disabled = _abbreviation().length() < 2
 
 
 func _on_start() -> void:
 	if _abbreviation().length() < 2:
 		return
-	League.new_game_custom(_team_name(), _abbreviation(), _color, _choices[_picked])
+	League.new_game_custom(_team_name(), _abbreviation(), _color, _choices[_picked], [_second_choices[_second_picked]] as Array[Hero])
 	SeasonHub.start_tab = NavBar.Tab.NEXT_MATCH
 	get_tree().change_scene_to_file(HUB_SCENE)

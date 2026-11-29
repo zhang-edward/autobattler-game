@@ -81,3 +81,37 @@ static func block_bar_size(average_defense: float) -> float:
 ## How much of the block bar a blocked hit of `damage` drains.
 static func block_drain(damage: float, defense: float) -> float:
 	return damage * BLOCK_DRAIN_DEFENSE_SCALE / (BLOCK_DRAIN_DEFENSE_SCALE + defense)
+
+
+# ----- descriptions (stat tooltips) -----
+
+## What a stat does in a fight, in a sentence.
+static func stat_description(stat: Hero.Stat) -> String:
+	match stat:
+		Hero.Stat.STRENGTH:
+			return "Strike damage, and how far strikes knock opponents back."
+		Hero.Stat.SKILL:
+			return "Damage of projectiles and supers."
+		Hero.Stat.AGILITY:
+			return "Attack speed, and the chance to block an incoming hit."
+		Hero.Stat.VITALITY:
+			return "Health. Every hero's health adds to the team's shared health bar."
+		Hero.Stat.DEFENSE:
+			return "Blocking. The team's shared block bar grows with its average Defense, and each blocked hit drains less of it."
+	return ""
+
+
+## What a stat of `value` works out to, e.g. "+48% strike damage, 1.4x knockback".
+static func stat_effect(stat: Hero.Stat, value: int) -> String:
+	match stat:
+		Hero.Stat.STRENGTH:
+			return "+%d%% strike damage, %.1fx knockback" % [roundi(value * STRENGTH_DAMAGE_PER_POINT * 100.0), launch_multiplier(value)]
+		Hero.Stat.SKILL:
+			return "+%d%% projectile and super damage" % roundi(value * SKILL_DAMAGE_PER_POINT * 100.0)
+		Hero.Stat.AGILITY:
+			return "+%d%% attack speed, %d%% block chance" % [roundi(value * AGILITY_SPEED_PER_POINT * 100.0), roundi(block_chance(value) * 100.0)]
+		Hero.Stat.VITALITY:
+			return "%d health" % max_health(value)
+		Hero.Stat.DEFENSE:
+			return "Blocked hits drain %d%% of their damage" % roundi(block_drain(100.0, value))
+	return ""

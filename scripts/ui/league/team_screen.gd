@@ -130,7 +130,7 @@ func _hero_card(hero: Hero, is_lead: bool) -> Control:
 
 	var chips := UIStyle.hbox(6)
 	for stat in Hero.Stat.values():
-		chips.add_child(_stat_chip(UIStyle.STAT_SHORT_NAMES[stat], hero.get_stat(stat)))
+		chips.add_child(_stat_chip(stat, hero.get_stat(stat)))
 	v.add_child(chips)
 
 	v.add_child(UIStyle.heading("Season match stats"))
@@ -158,13 +158,14 @@ static func _contract_text(hero: Hero) -> String:
 	return "%s · %s" % [UIStyle.money(contract.salary), term]
 
 
-static func _stat_chip(short_name: String, value: int) -> Control:
+static func _stat_chip(stat: Hero.Stat, value: int) -> Control:
 	var h := UIStyle.hbox(4)
-	var name := UIStyle.label(short_name, 12, UIStyle.MUTED, 600)
+	var name := UIStyle.label(UIStyle.STAT_SHORT_NAMES[stat], 12, UIStyle.MUTED, 600)
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(name)
 	h.add_child(UIStyle.label(str(value), 17, UIStyle.TEXT, 700))
-	var p := PanelContainer.new()
+	var p := StatTip.new()
+	p.setup(stat, value)
 	var s := UIStyle.box(UIStyle.PANEL_RAISED, 6, UIStyle.BORDER, 1)
 	s.content_margin_left = 7
 	s.content_margin_right = 7

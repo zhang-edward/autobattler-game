@@ -33,10 +33,14 @@ var bracket: Bracket
 ## between matches. Read it through player_lineup(), which fixes it up if
 ## the roster or fight size changed.
 var _player_lineup: Array[Hero] = []
-## Set when a season starts; the hub shows the season intro, then clears it.
+## Set when the player starts in a new league (a new game or a promotion);
+## the hub shows the season intro, then clears it.
 var intro_pending := false
 ## Whether the player moved up a tier going into this season.
 var promoted_last_season := false
+## Set when the regular season ends; the hub announces whether the player
+## made the post-season (PostSeasonDialog), then clears it.
+var post_season_announcement_pending := false
 
 # TUNE: the New Game's starting roster: the chosen star plus this many
 # level-1 heroes. The rest of the roster comes from the draft (M5).
@@ -62,8 +66,10 @@ func new_game(seed_: int = -1, player_index: int = 0) -> void:
 
 ## Starts a new game from the New Game screen: the player's team gets their
 ## name, badge letters and colour, and a roster of `starting_hero` (on a
-## rookie deal) plus a weak level-1 hero.
-func new_game_custom(team_name: String, abbreviation: String, color: Color, starting_hero: Hero, seed_: int = -1) -> void:
+## rookie deal) plus `extra_heroes`, the level-1 heroes picked to go with
+## them. Missing extras (up to STARTING_EXTRA_HEROES) are generated.
+func new_game_custom(team_name: String, abbreviation: String, color: Color, starting_hero: Hero,
+		extra_heroes: Array[Hero] = [], seed_: int = -1) -> void:
 	seed_value = seed_ if seed_ >= 0 else randi()
 	rng.seed = seed_value
 	tier = LeagueTier.Tier.ROOKIE
@@ -83,7 +89,7 @@ func new_game_custom(team_name: String, abbreviation: String, color: Color, star
 			used_names[hero.hero_name] = true
 	used_names[starting_hero.hero_name] = true
 	for i in STARTING_EXTRA_HEROES:
-		var extra := LeagueGenerator.generate_hero(rng, used_names)
+		var extra: Hero = extra_heroes[i] if i < extra_heroes.size() else LeagueGenerator.generate_hero(rng, used_names)
 		extra.contract = Contract.create(Contract.Kind.ROOKIE, LeagueGenerator.salary_for(extra, tier), EXTRA_HERO_CONTRACT_SEASONS, season)
 		team.add_hero(extra)
 	# The chosen star leads.
@@ -96,6 +102,7 @@ func _start_season() -> void:
 	current_week = 1
 	bracket = null
 	phase = Phase.REGULAR_SEASON
+	post_season_announcement_pending = false
 	for team in teams:
 		for hero in team.roster:
 			hero.season_stats = HeroSeasonStats.new()
@@ -234,6 +241,7 @@ func sim_week() -> void:
 	if current_week > schedule.week_count():
 		bracket = Bracket.create(standings().top_teams(Bracket.SEED_COUNT), schedule.week_count() + 1)
 		phase = Phase.POST_SEASON
+		post_season_announcement_pending = true
 		regular_season_completed.emit()
 
 
@@ -308,6 +316,8 @@ func start_next_season() -> bool:
 		teams = new_teams
 	_fill_player_roster_to_fight_size()
 	_start_season()
+	# The season intro only welcomes the player to a new league.
+	intro_pending = promoted
 	return promoted
 
 

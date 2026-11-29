@@ -248,34 +248,40 @@ func _update_round() -> void:
 		_dots[Skirmish.Side.A].visible = false
 		_dots[Skirmish.Side.B].visible = false
 		return
-	_round_label.text = "Round %d of %d" % [info["round"], LeagueMatch.ROUNDS_TO_WIN * 2 - 1]
-	(_dots[Skirmish.Side.A] as RoundDots).set_won(info["wins_a"])
-	(_dots[Skirmish.Side.B] as RoundDots).set_won(info["wins_b"])
+	var to_win: int = info.get("to_win", LeagueMatch.ROUNDS_TO_WIN)
+	_round_label.text = "Round %d" % info["round"]
+	(_dots[Skirmish.Side.A] as RoundDots).set_won(info["wins_a"], to_win)
+	(_dots[Skirmish.Side.B] as RoundDots).set_won(info["wins_b"], to_win)
 
 
-## Two dots per side: filled for each round that side has won.
+## One dot per round needed to win (2, or 3 in the post-season): filled for
+## each round that side has won.
 class RoundDots extends Control:
+	const SPACING := 24.0
 	var color := Color.WHITE
 	var mirrored := false
 	var won := 0
+	var to_win := LeagueMatch.ROUNDS_TO_WIN
 
 	static func create(color_: Color, mirrored_: bool) -> RoundDots:
 		var d := RoundDots.new()
 		d.color = color_
 		d.mirrored = mirrored_
-		d.custom_minimum_size = Vector2(44, 20)
+		d.custom_minimum_size = Vector2(18 + (d.to_win - 1) * SPACING, 20)
 		d.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		return d
 
-	func set_won(count: int) -> void:
-		if count != won:
+	func set_won(count: int, to_win_: int) -> void:
+		if count != won or to_win_ != to_win:
 			won = count
+			to_win = to_win_
+			custom_minimum_size.x = 18 + (to_win - 1) * SPACING
 			queue_redraw()
 
 	func _draw() -> void:
-		for i in LeagueMatch.ROUNDS_TO_WIN:
+		for i in to_win:
 			# Fill from the VS outwards
-			var slot := i if mirrored else LeagueMatch.ROUNDS_TO_WIN - 1 - i
+			var slot := i if mirrored else to_win - 1 - i
 			var center := Vector2(9 + slot * 24, size.y * 0.5)
 			if i < won:
 				draw_circle(center, 8, color)
@@ -434,7 +440,13 @@ func _update_super() -> void:
 	else:
 		_super_status.text = "%d%%" % floori(fraction * 100.0)
 		_super_status.add_theme_color_override("font_color", UIStyle.TEXT.darkened(0.1))
-	_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5) if meter.is_full() else Color.WHITE
+	# Dimmed while the hero is knocked down: no supers until they're up.
+	if skirmish.is_side_down(Skirmish.Side.A):
+		_super_card.modulate = Color(1, 1, 1, 0.55)
+	elif meter.is_full():
+		_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5)
+	else:
+		_super_card.modulate = Color.WHITE
 
 
 ## The super card's charge: a gold wash filling from the left and a bright
