@@ -9,6 +9,7 @@ signal took_hit(combo_hits: int, is_punish: bool)
 signal combo_ended
 signal character_moment_rolled
 
+const STATUS_ICON := preload("res://prefabs/ui/skirmish/status_icon.tscn")
 const GRAVITY := 1000.0
 
 # Hits with no launch of their own still pop the target up by this much when it
@@ -41,6 +42,8 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 @onready var rig_wrapper: Sprite2D = $RigWrapper
 @onready var debug_name_label: Label = $DebugNameLabel
 @onready var debug_position_label: Label = $DebugPositionLabel
+@onready var _status_icons: HBoxContainer = $StatusIcons
+@onready var _lost_block: ColorRect = $ProgressBar/BlockBar/LostBlock
 
 @export var hitbox_scene: PackedScene
 @export var entity_type: EntityConfig.EntityType
@@ -88,8 +91,11 @@ var is_dead := false
 var combo_hits := 0
 var block_meter := 0.0
 var max_block_meter := BLOCK_METER_BASE
+var _base_max_block_meter := BLOCK_METER_BASE
 var block_refill_delay_left := 0.0
 var exhausted_time_left := 0.0
+var statuses: Array[Status] = []
+var _status_icon_for: Dictionary[Status, StatusIcon] = {}
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 
@@ -130,7 +136,8 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_type = ec.entity_type
 	healthbar.max_value = ec.get_max_health()
 	healthbar.value = ec.curr_health
-	max_block_meter = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
+	_base_max_block_meter = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
+	max_block_meter = _base_max_block_meter
 	block_meter = max_block_meter
 	block_bar.max_value = max_block_meter
 	var recovery_scale := RECOVERY_SCALE / (RECOVERY_SCALE + ec.recovery)
@@ -164,6 +171,8 @@ func set_active(value: bool) -> void:
 		hurtbox.set_deferred("monitoring", value)
 	if not value:
 		absolute_velocity = Vector2.ZERO
+		statuses.assign(statuses.filter(func(status: Status): return status.bench_rule != Status.BenchRule.CLEARED))
+		_refresh_max_block()
 
 func _physics_process(delta: float) -> void:
 	if not is_active or brain == null:
@@ -200,6 +209,18 @@ func _process(_delta: float) -> void:
 	shadow.scale = _shadow_base_scale * IsometryUtils.scale_shadow_from(z)
 	block_bar.value = block_meter
 	debug_position_label.text = "x %d  y %d  z %d" % [roundi(global_position.x), roundi(global_position.y), roundi(z)]
+	_status_icons.visible = not is_dead
+	for status in statuses:
+		if not _status_icon_for.has(status):
+			var status_icon := STATUS_ICON.instantiate() as StatusIcon
+			_status_icons.add_child(status_icon)
+			status_icon.configure(status)
+			_status_icon_for[status] = status_icon
+		_status_icon_for[status].refresh(status.stacks)
+	for status in _status_icon_for.keys():
+		if not statuses.has(status):
+			_status_icon_for[status].queue_free()
+			_status_icon_for.erase(status)
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
@@ -230,6 +251,15 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 			return false
 
 	block_refill_delay_left = BLOCK_REFILL_DELAY
+	var damage := roundi(hit.damage * _damage_taken_scale() * source.damage_dealt_scale())
+	for status in source.statuses:
+		status.on_hit_landed(source)
+	for status in statuses:
+		status.on_hit_taken(self)
+	if hit.status != null:
+		apply_status(hit.status, hit.status_stacks, source)
+	source.refresh_statuses()
+	refresh_statuses()
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state
@@ -245,10 +275,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
 	if exhausted_time_left <= 0.0 and state_machine.state != ragdoll_state and not is_airborne():
-		block_meter = maxf(block_meter - hit.damage, 0.0)
-		EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, hit.damage, DEFENDED_DAMAGE_NUMBER_COLOR)
+		block_meter = maxf(block_meter - damage, 0.0)
+		EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, damage, DEFENDED_DAMAGE_NUMBER_COLOR)
 		if is_aerial_hit:
-			var chip := roundi(hit.damage * AERIAL_CHIP_SCALE)
+			var chip := roundi(damage * AERIAL_CHIP_SCALE)
 			source.entity_config.damage_dealt += chip
 			healthbar.value -= chip
 			entity_config.curr_health = int(healthbar.value)
@@ -267,11 +297,11 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		took_hit.emit(combo_hits, is_punish)
 		return true
 
-	source.entity_config.damage_dealt += hit.damage
-	healthbar.value -= hit.damage
+	source.entity_config.damage_dealt += damage
+	healthbar.value -= damage
 	entity_config.curr_health = int(healthbar.value)
 	combo_hits = combo_hits + 1 if in_combo else 1
-	EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, hit.damage)
+	EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, damage)
 	if healthbar.value <= 0:
 		is_dead = true
 		healthbar.hide()
@@ -290,6 +320,69 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 	took_hit.emit(combo_hits, is_punish)
 	return true
+
+func apply_status(template: Status, stacks: int, source: SkirmishEntity) -> void:
+	var status: Status = null
+	for existing in statuses:
+		if existing.get_script() == template.get_script():
+			status = existing
+	if status == null:
+		status = template.get_script().new()
+		statuses.append(status)
+	status.stacks += stacks
+	status.source = source
+	refresh_statuses()
+
+func refresh_statuses() -> void:
+	statuses.assign(statuses.filter(func(status: Status): return status.stacks > 0))
+	_refresh_max_block()
+
+func tick_statuses(delta: float) -> void:
+	if is_dead:
+		return
+	for status in statuses.duplicate():
+		status.tick_left -= delta * hitstop_scale
+		if status.tick_left > 0.0:
+			continue
+		status.tick_left += Status.TICK_SECONDS
+		status.on_tick(self)
+		if is_dead:
+			return
+		refresh_statuses()
+
+func take_status_damage(status: Status, damage: int) -> void:
+	if is_instance_valid(status.source):
+		status.source.entity_config.damage_dealt += damage
+	healthbar.value -= damage
+	entity_config.curr_health = int(healthbar.value)
+	EffectManager.spawn_damage_number(global_position + Vector2(0.0, z) + DAMAGE_NUMBER_OFFSET, damage, status.color)
+	if healthbar.value > 0:
+		return
+	is_dead = true
+	healthbar.hide()
+	died.emit()
+	if not (state_machine.state == ragdoll_state and is_airborne()):
+		state_machine.transition_to(death_state)
+
+func _damage_taken_scale() -> float:
+	var damage_scale := 1.0
+	for status in statuses:
+		damage_scale *= status.damage_taken_scale()
+	return damage_scale
+
+func damage_dealt_scale() -> float:
+	var damage_scale := 1.0
+	for status in statuses:
+		damage_scale += status.damage_dealt_bonus()
+	return damage_scale
+
+func _refresh_max_block() -> void:
+	max_block_meter = _base_max_block_meter
+	for status in statuses:
+		max_block_meter += status.max_block_bonus()
+	max_block_meter = maxf(max_block_meter, 0.0)
+	block_meter = minf(block_meter, max_block_meter)
+	_lost_block.anchor_left = max_block_meter / _base_max_block_meter
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
 	impulse.y += impulse.length() * randf_range(-LAUNCH_Y_SPREAD, LAUNCH_Y_SPREAD)

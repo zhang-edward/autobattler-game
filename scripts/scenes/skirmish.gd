@@ -90,6 +90,9 @@ func _process(delta: float) -> void:
 		if _time_left == 0.0:
 			_on_time_up()
 	timer_label.text = "OVERTIME" if _overtime else str(ceili(_time_left))
+	for entity in hero_team + villain_team:
+		if is_instance_valid(entity):
+			entity.tick_statuses(delta)
 	for row in _status_rows:
 		row.refresh()
 		var is_active := is_instance_valid(row.entity) and row.entity.is_active and not row.entity.is_dead

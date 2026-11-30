@@ -111,6 +111,15 @@ theme_override_styles/background = ExtResource("4_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_block")
 show_percentage = false
 
+[node name="LostBlock" type="ColorRect" parent="ProgressBar/BlockBar" unique_id=1768245042]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.8, 0.15, 0.15, 1)
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=843592500]
 shape = SubResource("CircleShape2D_feet")
 
@@ -190,6 +199,15 @@ offset_right = 102.0
 offset_bottom = -257.0
 text = "position"
 horizontal_alignment = 1
+
+[node name="StatusIcons" type="HBoxContainer" parent="." unique_id=1619534650]
+offset_left = -60.0
+offset_top = -226.0
+offset_right = 72.0
+offset_bottom = -204.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
 
 [node name="DebugNameLabel" type="Label" parent="." unique_id=191042615]
 offset_left = -49.0
