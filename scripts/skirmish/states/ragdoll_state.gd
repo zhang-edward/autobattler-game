@@ -149,13 +149,11 @@ func _bounce_off_side_walls() -> void:
 			var damage := roundi(impact_speed * wall_damage_per_speed)
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
-			e.healthbar.value -= damage
-			e.entity_config.curr_health = int(e.healthbar.value)
-			if e.healthbar.value <= 0:
+			e.entity_config.curr_health = maxi(e.entity_config.curr_health - damage, 0)
+			if e.entity_config.curr_health <= 0:
 				e.is_dead = true
-				e.healthbar.hide()
 				e.died.emit()
-			EffectManager.spawn_damage_number(e.global_position + Vector2(0.0, e.z) + SkirmishEntity.DAMAGE_NUMBER_OFFSET, damage)
+			e.damage_taken.emit(damage, null)
 			e.combo_hits += 1
 			e.took_hit.emit(e.combo_hits, false)
 		return
