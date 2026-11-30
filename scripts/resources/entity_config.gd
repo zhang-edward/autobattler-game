@@ -36,6 +36,8 @@ var level := 1
 var exp := 0
 var exp_to_next_level := 100
 var abilities: Array[Ability] = []
+var tag_in_ability: Ability
+var tag_out_ability: Ability
 var portrait_config: PortraitConfig
 var injury_recovery_days := 0
 var energy_level := BASE_ENERGY_LEVEL

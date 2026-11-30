@@ -120,3 +120,26 @@ text = "Moves"
 unique_name_in_owner = true
 layout_mode = 2
 columns = 4
+
+[node name="TagMoves" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031140]
+layout_mode = 2
+theme_override_constants/h_separation = 20
+columns = 4
+
+[node name="TagInLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031141]
+layout_mode = 2
+text = "Tag-in"
+
+[node name="TagIn" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031142]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TagOutLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031143]
+layout_mode = 2
+text = "Tag-out"
+
+[node name="TagOut" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031144]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3

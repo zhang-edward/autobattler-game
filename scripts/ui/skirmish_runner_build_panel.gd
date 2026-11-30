@@ -4,6 +4,7 @@ extends PanelContainer
 signal build_changed
 
 const ABILITIES_PATH := "res://abilities/"
+const TAG_OUT_PATH := "res://abilities/tag_out/"
 
 @export var entity_type: EntityConfig.EntityType
 
@@ -18,14 +19,24 @@ const ABILITIES_PATH := "res://abilities/"
 @onready var _recovery_info: Label = %RecoveryInfo
 @onready var _points_label: Label = %PointsLabel
 @onready var _moves: GridContainer = %Moves
+@onready var _tag_in: OptionButton = %TagIn
+@onready var _tag_out: OptionButton = %TagOut
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
+var _tag_in_abilities: Array[Ability] = []
+var _tag_out_abilities: Array[Ability] = []
 
 func _ready() -> void:
 	_title_label.text = _build_name()
 	for stat in _stats():
 		stat.value_changed.connect(_on_build_changed.unbind(1))
 	_build_move_toggles()
+	_tag_in_abilities.assign(_move_toggles.keys())
+	_build_tag_picker(_tag_in, _tag_in_abilities)
+	for file_name in ResourceLoader.list_directory(TAG_OUT_PATH):
+		if file_name.ends_with(".tres"):
+			_tag_out_abilities.append(load(TAG_OUT_PATH + file_name) as Ability)
+	_build_tag_picker(_tag_out, _tag_out_abilities)
 	_refresh_points_label()
 	_refresh_stat_info()
 
@@ -47,6 +58,8 @@ func build_config() -> EntityConfig:
 	config.recovery = int(_recovery.value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
+	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
+	config.tag_out_ability = _tag_out_abilities[_tag_out.selected - 1] if _tag_out.selected > 0 else null
 	return config
 
 func _build_move_toggles() -> void:
@@ -64,6 +77,13 @@ func _build_move_toggles() -> void:
 		toggle.toggled.connect(_on_build_changed.unbind(1))
 		_moves.add_child(toggle)
 		_move_toggles[ability] = toggle
+
+func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
+	picker.add_item("None")
+	for ability in abilities:
+		picker.add_item(ability.ability_name)
+		picker.set_item_tooltip(picker.item_count - 1, ability.get_description())
+	picker.item_selected.connect(_on_build_changed.unbind(1))
 
 func _stats() -> Array[SpinBox]:
 	return [_strength, _agility, _defense, _recovery]

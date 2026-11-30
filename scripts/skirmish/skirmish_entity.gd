@@ -150,13 +150,9 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	debug_name_label.text = entity_config.entity_name
 	_build_move_map()
 
-# Tag entrance setup: visible and ticking so TagInState runs, but the hurtbox
-# stays dark until TagInState completes into set_active(true).
-func begin_tag_in(destination: Vector2, entry_side := 0.0) -> void:
-	is_active = true
-	process_mode = Node.PROCESS_MODE_INHERIT
-	visible = true
-	state_machine.transition_to(tag_in_state, {"destination": destination, "entry_side": entry_side})
+func begin_tag_in(destination: Vector2, entry_side := 0.0, target: SkirmishEntity = null) -> void:
+	set_active(true)
+	state_machine.transition_to(tag_in_state, {"destination": destination, "entry_side": entry_side, "target": target})
 
 func begin_tag_out() -> void:
 	state_machine.transition_to(tag_out_state)
@@ -226,8 +222,8 @@ func _build_move_map() -> void:
 	ability_to_state.clear()
 	if entity_config == null:
 		return
-	for ability in entity_config.abilities:
-		if ability == null or ability.state_scene == null:
+	for ability in entity_config.abilities + [entity_config.tag_in_ability, entity_config.tag_out_ability]:
+		if ability == null or ability.state_scene == null or ability_to_state.has(ability):
 			continue
 		var instance := ability.state_scene.instantiate() as AbilityState
 		if instance == null:

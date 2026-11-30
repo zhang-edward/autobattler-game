@@ -49,6 +49,7 @@ var _status_rows: Array[SkirmishStatusRow] = []
 var _time_left := 0.0
 var _overtime := false
 var _tag_cooldowns: Dictionary[SkirmishEntity, float] = {}
+var _tagging_out: Dictionary[SkirmishEntity, SkirmishEntity] = {}
 
 @onready var director: TagDirector = $TagDirector
 
@@ -99,6 +100,15 @@ func _process(delta: float) -> void:
 		row.set_active_highlight(is_active)
 	for hero in _tag_cooldowns:
 		_tag_cooldowns[hero] = maxf(_tag_cooldowns[hero] - delta, 0.0)
+	for outgoing in _tagging_out.keys():
+		var active := active_for(outgoing.entity_type) if is_instance_valid(outgoing) else null
+		if not is_instance_valid(outgoing) or outgoing.is_dead or not outgoing.is_active:
+			_tagging_out.erase(outgoing)
+		elif not is_instance_valid(active) or active.is_dead:
+			_tagging_out.erase(outgoing)
+			swap_refs(outgoing.entity_type, outgoing)
+		elif outgoing.state_machine.state == outgoing.move_state:
+			_start_tag_out(outgoing)
 	for button in tag_in_buttons.get_children():
 		var tag_button := button as TagInButton
 		var hero := tag_button.hero_to_switch_to
@@ -195,13 +205,21 @@ func can_tag(team: EntityConfig.EntityType, incoming: SkirmishEntity) -> bool:
 	var roster := team_for(team)
 	if not roster.has(incoming):
 		return false
-	var current := active_for(team)
-	if current == incoming:
+	if incoming.is_active:
 		return false
-	if current != null and is_instance_valid(current) and not current.is_dead:
-		if current.state_machine == null or not (current.state_machine.state is MoveState):
-			return false
 	return true
+
+func tag_out(outgoing: SkirmishEntity, incoming: SkirmishEntity) -> void:
+	_tagging_out[outgoing] = incoming
+
+func _start_tag_out(outgoing: SkirmishEntity) -> void:
+	var buff := outgoing.entity_config.tag_out_ability
+	var ally := _tagging_out[outgoing]
+	_tagging_out[outgoing] = null
+	if buff != null and is_instance_valid(ally) and not ally.is_dead and ally.is_active:
+		outgoing.state_machine.transition_to(outgoing.ability_to_state[buff], {"target": ally})
+	else:
+		outgoing.begin_tag_out()
 
 func _spawn_side(configs: Array[EntityConfig], start: Vector2, bench: Vector2) -> Array[SkirmishEntity]:
 	# setup() runs before this scene is added to the tree, so @onready isn't resolved yet
@@ -218,15 +236,15 @@ func _spawn_side(configs: Array[EntityConfig], start: Vector2, bench: Vector2) -
 		entity.character_moment_rolled.connect(_play_character_moment.bind(entity))
 		entity.took_hit.connect(_on_entity_took_hit.bind(entity))
 		entity.combo_ended.connect(_on_entity_combo_ended.bind(entity))
-		entity.position = start + Vector2(0.0, (i - (configs.size() - 1) * 0.5) * SPAWN_Y_SPACING)
-		entity.set_active(true)
+		if i == 0:
+			entity.position = start
+			entity.set_active(true)
+		else:
+			entity.position = bench
+			entity.set_active(false)
 		# Debug: 2v2 keeps everyone on the field
-		# if i == 0:
-		# 	entity.position = start
-		# 	entity.set_active(true)
-		# else:
-		# 	entity.position = bench
-		# 	entity.set_active(false)
+		# entity.position = start + Vector2(0.0, (i - (configs.size() - 1) * 0.5) * SPAWN_Y_SPACING)
+		# entity.set_active(true)
 		team.append(entity)
 	return team
 
