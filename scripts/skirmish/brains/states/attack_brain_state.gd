@@ -3,8 +3,6 @@ extends BrainState
 
 const SPEED := 2.5
 const BAND_MARGIN := 15.0
-const JUMP_IN_MARGIN := 30.0
-const JUMP_IN_OFFSET := -100.0
 
 @export var idle_state: BrainState
 @export var follow_up_state: BrainState
@@ -34,24 +32,30 @@ func get_intent(_delta: float) -> Intent:
 			state_machine.transition_to(idle_state)
 			return null
 
-	if _ability.can_use_from(brain.entity) and _ability.in_reach(brain.entity, target):
+	if MagnetState.can_reach(brain.entity, target, _ability):
 		state_machine.transition_to(follow_up_state)
-		return _action(_ability, facing)
+		var action := _action(_ability, facing)
+		action.target = target
+		return action
 	if brain.entity.is_airborne():
 		return _movement(Vector2.ZERO, facing)
 
-	var is_aerial := _ability.user_state == Ability.UserState.AERIAL
 	var band := _ability.get_range_band()
-	if is_aerial:
-		var jump_in := _ability.ability_range + JumpState.AIR_SPEED * JumpState.JUMP_VELOCITY / SkirmishEntity.GRAVITY \
-			+ JUMP_IN_OFFSET
-		band = Vector2(jump_in - JUMP_IN_MARGIN, jump_in + JUMP_IN_MARGIN)
+	# Aerial moves used to walk to a jump-in band, jump, and fire once in reach.
+	# They now magnet-leap from the ground like any other move, so the jump-in is turned off.
+	# const JUMP_IN_MARGIN := 30.0
+	# const JUMP_IN_OFFSET := -100.0
+	# var is_aerial := _ability.user_state == Ability.UserState.AERIAL
+	# if is_aerial:
+	# 	var jump_in := _ability.ability_range + JumpState.AIR_SPEED * JumpState.JUMP_VELOCITY / SkirmishEntity.GRAVITY \
+	# 		+ JUMP_IN_OFFSET
+	# 	band = Vector2(jump_in - JUMP_IN_MARGIN, jump_in + JUMP_IN_MARGIN)
 	var gap := absf(to_target.x)
-	if is_aerial and gap >= band.x and gap <= band.y \
-			and absf(to_target.y) <= IsometryUtils.Y_AXIS_HIT_RANGE * Y_TOLERANCE:
-		var jump := _movement(Vector2.ZERO, facing)
-		jump.jump = true
-		return jump
+	# if is_aerial and gap >= band.x and gap <= band.y \
+	# 		and absf(to_target.y) <= IsometryUtils.Y_AXIS_HIT_RANGE * Y_TOLERANCE:
+	# 	var jump := _movement(Vector2.ZERO, facing)
+	# 	jump.jump = true
+	# 	return jump
 	if gap > band.y:
 		_closing_in = true
 	elif gap < band.y - BAND_MARGIN:

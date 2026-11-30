@@ -29,16 +29,6 @@ func get_intent(_delta: float) -> Intent:
 func _draw_follow_up(ability_state: AbilityState, target: SkirmishEntity) -> Ability:
 	var candidates: Array[Ability] = []
 	for ability in brain.ready_abilities():
-		if not ability_state.can_cancel_into(ability) or not ability.can_target(target):
-			continue
-		if ability.can_use_from(brain.entity) and ability.in_reach(brain.entity, target):
-			candidates.append(ability)
-			continue
-		if ability.user_state == Ability.UserState.GROUNDED and brain.entity.is_airborne():
-			continue
-		var offset := MagnetState.travel(brain.entity, target, ability)
-		if ability.user_state == Ability.UserState.AERIAL and brain.entity.z + offset.z >= 0.0:
-			continue
-		if offset.length() <= MagnetState.max_travel(brain.entity):
+		if ability_state.can_cancel_into(ability) and MagnetState.can_reach(brain.entity, target, ability):
 			candidates.append(ability)
 	return null if candidates.is_empty() else candidates.pick_random()

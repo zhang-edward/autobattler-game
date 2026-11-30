@@ -25,13 +25,8 @@ func enter(_msg := {}) -> void:
 func physics_update(delta: float) -> void:
 	if phase == Phase.RECOVERY and hit_connected:
 		var intent := e.brain.get_intent(delta)
-		if intent != null and intent.ability != null and can_cancel_into(intent.ability):
-			if intent.target != null and not (intent.ability.can_use_from(e) and intent.ability.in_reach(e, intent.target)):
-				e.ability_cooldowns[intent.ability] = intent.ability.cooldown
-				state_machine.transition_to(e.magnet_state, {"ability": intent.ability, "target": intent.target})
-				return
-			if _try_start_ability(intent):
-				return
+		if intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
+			return
 
 	if phase == Phase.ACTIVE:
 		_active_update(delta)

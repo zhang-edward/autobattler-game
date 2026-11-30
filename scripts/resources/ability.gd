@@ -24,7 +24,8 @@ const GROUNDED_HEIGHT := 40.0
 func get_range_band() -> Vector2:
 	return Vector2(min_range, ability_range)
 
-func can_use_from(user: SkirmishEntity) -> bool:
+# Determines whether this entity can use an ability, based on their current grounded or aerial state
+func can_use_from_state(user: SkirmishEntity) -> bool:
 	match user_state:
 		UserState.GROUNDED:
 			return not user.is_airborne()
@@ -32,11 +33,13 @@ func can_use_from(user: SkirmishEntity) -> bool:
 			return user.is_airborne()
 	return true
 
+# Determines whether this ability can target the entity, based on the target's grounded or aerial state
 func can_target(target: SkirmishEntity) -> bool:
 	if target.z >= -GROUNDED_HEIGHT:
 		return hits_grounded
 	return hits_aerial
 
+# Determines whether the ability is in range
 func in_reach(user: SkirmishEntity, target: SkirmishEntity) -> bool:
 	if not can_target(target):
 		return false

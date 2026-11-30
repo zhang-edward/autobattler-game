@@ -38,8 +38,7 @@ func refresh() -> void:
 		var cooldown_icon := icon as MoveCooldownIcon
 		var ability := cooldown_icon.ability
 		var cooldown_left: float = entity.ability_cooldowns.get(ability, 0.0)
-		var can_use := cooldown_left <= 0.0 and ability.can_use_from(entity) \
-			and has_target and ability.in_reach(entity, target)
+		var can_use := cooldown_left <= 0.0 and has_target and MagnetState.can_reach(entity, target, ability)
 		cooldown_icon.refresh(cooldown_left, can_use)
 
 func set_active_highlight(active: bool) -> void:
