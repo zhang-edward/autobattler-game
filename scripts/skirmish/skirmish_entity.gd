@@ -41,7 +41,7 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 
 @onready var rig_wrapper: Sprite2D = $RigWrapper
 @onready var debug_name_label: Label = $DebugNameLabel
-@onready var debug_position_label: Label = $DebugPositionLabel
+@onready var debug_position_label: Label = %DebugPositionLabel
 @onready var _status_icons: HBoxContainer = $StatusIcons
 @onready var _lost_block: ColorRect = $ProgressBar/BlockBar/LostBlock
 
