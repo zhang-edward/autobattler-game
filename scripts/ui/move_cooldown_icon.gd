@@ -13,6 +13,7 @@ var ability: Ability
 func configure(a: Ability) -> void:
 	ability = a
 	_name_label.text = a.ability_name
+	tooltip_text = a.get_description()
 
 func refresh(cooldown_left: float, can_use: bool) -> void:
 	_icon.modulate = USABLE_TINT if can_use else UNUSABLE_TINT

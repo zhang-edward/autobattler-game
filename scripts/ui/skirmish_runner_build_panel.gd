@@ -59,6 +59,7 @@ func _build_move_toggles() -> void:
 		var toggle := CheckBox.new()
 		toggle.text = "%s (%s)" % [ability.ability_name,
 				", ".join(ability.roles.map(func(r): return Ability.Role.keys()[r][0]))]
+		toggle.tooltip_text = ability.get_description()
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggle.toggled.connect(_on_build_changed.unbind(1))
 		_moves.add_child(toggle)

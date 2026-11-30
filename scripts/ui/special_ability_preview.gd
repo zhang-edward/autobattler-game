@@ -14,8 +14,8 @@ func set_empty():
 func configure_from_ability(a: Ability):
 	ability = a
 	ability_name.text = a.ability_name
-	tooltip_text = "Roles: %s\nStartup: %.2fs\nRecovery: %.2fs\nCooldown: %.1fs" % [
-		", ".join(a.roles.map(func(r): return Ability.Role.keys()[r].capitalize())),
+	tooltip_text = "%s\n\nStartup: %.2fs\nRecovery: %.2fs\nCooldown: %.1fs" % [
+		a.get_description(),
 		a.startup.duration,
 		a.recovery.duration,
 		a.cooldown,

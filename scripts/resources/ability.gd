@@ -21,6 +21,38 @@ const GROUNDED_HEIGHT := 40.0
 @export var startup: PhaseConfig = PhaseConfig.create(0.0)
 @export var recovery: PhaseConfig = PhaseConfig.create(0.0)
 
+func get_hit() -> HitConfig:
+	return null
+
+func get_hit_count() -> int:
+	return 1
+
+func get_description() -> String:
+	var hit := get_hit()
+	var keywords := roles.map(func(r): return Role.keys()[r].capitalize())
+	if user_state == UserState.AERIAL:
+		keywords.append("Aerial")
+	if super_armor:
+		keywords.append("Super Armor")
+	if hit.kind == HitConfig.Kind.PROJECTILE:
+		keywords.append("Ranged")
+	var lines: Array[String] = [". ".join(keywords) + "."]
+	if get_hit_count() > 1:
+		lines.append("Deal %d damage %d times." % [hit.damage, get_hit_count()])
+	else:
+		lines.append("Deal %d damage." % hit.damage)
+	if hits_aerial and not hits_grounded:
+		lines.append("Only hits airborne targets.")
+	elif hits_aerial:
+		lines.append("Also hits airborne targets.")
+	if hit.is_launcher:
+		lines.append("Launch.")
+	if hit.status != null:
+		lines.append("Apply %d %s." % [hit.status_stacks, hit.status.status_name])
+		lines.append("")
+		lines.append(hit.status.get_description())
+	return "\n".join(lines)
+
 func get_range_band() -> Vector2:
 	return Vector2(min_range, ability_range)
 
