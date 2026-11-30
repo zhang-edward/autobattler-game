@@ -16,7 +16,6 @@ const GRAVITY := 1000.0
 const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
-const DASH_COOLDOWN := 5.0
 const STRENGTH_LAUNCH_SCALE := 30.0
 const BLOCK_METER_BASE := 1.0
 const BLOCK_METER_PER_DEFENSE := 5.0
@@ -61,7 +60,6 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 @export var tag_in_state: TagInState
 @export var block_state: BlockState
 @export var exhausted_state: ExhaustedState
-@export var dash_state: DashState
 @export var magnet_state: MagnetState
 @export var character_moment_state: CharacterMomentState
 @export var brain: Brain:
@@ -74,7 +72,6 @@ var is_active := true
 var skirmish: Skirmish
 var ability_to_state: Dictionary = {}
 var ability_cooldowns: Dictionary = {}
-var dash_cooldowns: Array[float] = [0.0, 0.0]
 
 var hitstop_scale := 1.0:
 	set(value):
@@ -173,8 +170,6 @@ func _physics_process(delta: float) -> void:
 		return
 	for ability in ability_cooldowns:
 		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - delta * hitstop_scale, 0.0)
-	for i in dash_cooldowns.size():
-		dash_cooldowns[i] = maxf(dash_cooldowns[i] - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
 		block_meter = max_block_meter * (1.0 - exhausted_time_left / exhausted_seconds)
@@ -183,7 +178,7 @@ func _physics_process(delta: float) -> void:
 			if state_machine.state == ragdoll_state:
 				hurtbox.set_deferred("monitorable", false)
 	elif block_meter <= 0.0:
-		if z >= 0.0 and (state_machine.state == move_state or state_machine.state == dash_state \
+		if z >= 0.0 and (state_machine.state == move_state \
 			or state_machine.state is AbilityState):
 			state_machine.transition_to(exhausted_state)
 	elif block_refill_delay_left > 0.0:

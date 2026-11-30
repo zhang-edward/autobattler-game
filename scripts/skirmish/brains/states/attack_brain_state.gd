@@ -63,18 +63,13 @@ func get_intent(_delta: float) -> Intent:
 
 	var direction := _y_direction(to_target)
 	var speed := SPEED
-	var dash := 0.0
 	if _closing_in:
 		direction.x = facing
-		if gap - band.y > DASH_MIN_DISTANCE:
-			dash = facing
 	elif _backing_off:
 		if brain.entity.is_on_wall():
 			state_machine.transition_to(idle_state)
 			return null
 		direction.x = - facing
 		speed = IdleBrainState.SPEED
-		if band.x - absf(to_target.x) > DASH_MIN_DISTANCE:
-			dash = - facing
 
-	return _movement(direction.normalized() * speed, facing, dash)
+	return _movement(direction.normalized() * speed, facing)

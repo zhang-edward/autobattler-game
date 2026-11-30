@@ -6,7 +6,6 @@ const SPEED := 1.0
 @export var attack_state: BrainState
 @export var preferred_distance := 500.0
 @export var deadzone := 200.0
-@export var dash_back_range := 120.0
 
 var _ability: Ability
 
@@ -47,12 +46,9 @@ func get_intent(_delta: float) -> Intent:
 	var facing := _facing(to_target)
 	var gap := absf(to_target.x)
 	var direction := _y_direction(to_target)
-	var dash := 0.0
 	if gap > preferred_distance + deadzone:
 		direction.x = facing
 	elif gap < preferred_distance - deadzone:
 		direction.x = - facing
-		if gap < dash_back_range and preferred_distance - gap > DASH_MIN_DISTANCE and not brain.entity.is_on_wall():
-			dash = - facing
 	direction = direction.normalized() + _away_from_opponents()
-	return _movement(direction.normalized() * SPEED, facing, dash)
+	return _movement(direction.normalized() * SPEED, facing)

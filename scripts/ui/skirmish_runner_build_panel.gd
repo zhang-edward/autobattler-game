@@ -89,9 +89,8 @@ func _refresh_stat_info() -> void:
 
 	var agility := _agility.value
 	var agility_time := (AbilityState.AGILITY_SCALE + AbilityState.AGILITY_BASELINE) / (AbilityState.AGILITY_SCALE + agility)
-	_agility_info.text = "Move time ×%.2f   ·   Dash speed ×%.2f   ·   Follow-up reach %d px" % [
+	_agility_info.text = "Move time ×%.2f   ·   Reach %d px" % [
 		agility_time,
-		1.0 + agility / DashState.AGILITY_DASH_SCALE,
 		(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_AGILITY * agility) * MagnetState.SECONDS,
 	]
 
