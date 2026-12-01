@@ -2,8 +2,8 @@ class_name EntityGenerator
 extends RefCounted
 
 const ABILITIES_PATH := "res://abilities/"
-const STARTING_STAT_POINTS := 26
-const ALL_STAT_KEYS := ["strength", "defense", "resilience", "agility", "evasion"]
+const STARTING_STAT_POINTS := 4
+const ALL_STAT_KEYS := ["strength", "agility", "defense", "recovery"]
 
 static func generate_random_prospects(num_prospects: int, prospect_type: Prospect.ProspectType) -> Array[Prospect]:
 	var entity_configs = generate_random_entity_configs(num_prospects, EntityConfig.EntityType.HERO)
@@ -12,9 +12,12 @@ static func generate_random_prospects(num_prospects: int, prospect_type: Prospec
 		prospects.append(Prospect.new(c, prospect_type, randi_range(200, 500)))
 	return prospects
 
-static func random_ability_of_tier(tier: Ability.Tier) -> Ability:
-	var abilities_with_matching_tier = get_all_abilities().filter(func(a: Ability): return a.tier == tier)
-	return abilities_with_matching_tier.pick_random().duplicate()
+static func random_ability() -> Ability:
+	return get_all_abilities().pick_random().duplicate()
+
+static func random_ability_of_role(role: Ability.Role) -> Ability:
+	var abilities_with_matching_role = get_all_abilities().filter(func(a: Ability): return a.roles.has(role))
+	return abilities_with_matching_role.pick_random().duplicate()
 
 static func generate_random_entity_configs(num_heroes: int, entity_type: EntityConfig.EntityType):
 	var configs: Array[EntityConfig] = []
@@ -23,8 +26,14 @@ static func generate_random_entity_configs(num_heroes: int, entity_type: EntityC
 		var rand_name = NameGenerator.generate_name_string(rand_gender)
 
 		var abilities: Array[Ability] = [
-			random_ability_of_tier(Ability.Tier.LIGHT),
-			random_ability_of_tier(Ability.Tier.MEDIUM),
+			random_ability(),
+			random_ability(),
+			random_ability(),
+			random_ability(),
+			# random_ability_of_role(Ability.Role.OPENER),
+			# random_ability_of_role(Ability.Role.COMBO),
+			# random_ability_of_role(Ability.Role.COMBO),
+			# random_ability_of_role(Ability.Role.COMBO),
 		]
 
 		var entity_config = EntityConfigBuilder.new() \

@@ -16,10 +16,7 @@ func configure(entity_config: EntityConfig):
 	for c in stat_list.get_children():
 		c.queue_free()
 	add_stat_label("Strength", entity_config.strength)
-	add_stat_label("Resilience", entity_config.resilience)
 	add_stat_label("Agility", entity_config.agility)
-	add_stat_label("Evasion", entity_config.evasion)
-	add_stat_label("Defense", entity_config.defense)
 
 func add_stat_label(stat_name: String, stat_value: int):
 	var stat_label = stat_label_scene.instantiate() as StatLabelBordered

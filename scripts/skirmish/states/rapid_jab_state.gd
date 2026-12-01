@@ -24,10 +24,10 @@ func _active_update(delta: float) -> void:
 
 	jab_index += 1
 	_jab()
-	if jab_index == _total_jabs() - 1:
+	if jab_index == total_jabs() - 1:
 		_enter_phase(Phase.RECOVERY)
 
-func _total_jabs() -> int:
+static func total_jabs() -> int:
 	return JAB_MARKERS.size() * CYCLES
 
 func _jab() -> void:

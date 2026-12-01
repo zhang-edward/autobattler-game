@@ -18,6 +18,7 @@ func select_ability():
 func configure(a: Ability):
 	ability = a
 	ability_name.text = a.ability_name
+	button.tooltip_text = a.get_description()
 	ability_type_label.configure_from_ability(a)
 
 func highlight():

@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/skirmish_entity_ui.gd" id="1_script"]
+[ext_resource type="StyleBox" uid="uid://dg8sf30fs1c41" path="res://prefabs/styles/health_bar_bg.tres" id="2_bar_bg"]
+[ext_resource type="StyleBox" uid="uid://eavm8qye8ae8" path="res://prefabs/styles/hero_health_bar.tres" id="3_bar_fill"]
+[ext_resource type="Script" uid="uid://balquufxeg1pq" path="res://scripts/fsm/debug_state_machine.gd" id="4_debug"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_block"]
+bg_color = Color(0.3, 0.55, 1, 1)
+
+[node name="SkirmishEntityUI" type="Node2D" unique_id=1866203517]
+script = ExtResource("1_script")
+
+[node name="HealthBar" type="ProgressBar" parent="." unique_id=42184160]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -45.0
+offset_top = -200.0
+offset_right = 57.0
+offset_bottom = -192.0
+grow_horizontal = 2
+theme_override_styles/background = ExtResource("2_bar_bg")
+theme_override_styles/fill = ExtResource("3_bar_fill")
+value = 100.0
+show_percentage = false
+
+[node name="BlockBar" type="ProgressBar" parent="HealthBar" unique_id=1768245041]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 2.0
+offset_bottom = 7.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = ExtResource("2_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_block")
+show_percentage = false
+
+[node name="LostBlock" type="ColorRect" parent="HealthBar/BlockBar" unique_id=1768245042]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.8, 0.15, 0.15, 1)
+
+[node name="DebugLabels" type="PanelContainer" parent="." unique_id=1324535845]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -31.5
+offset_top = -323.0
+offset_right = 31.5
+offset_bottom = -246.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DebugLabels" unique_id=1584649369]
+layout_mode = 2
+
+[node name="DebugStateLabel" type="Label" parent="DebugLabels/VBoxContainer" unique_id=1004657685]
+unique_name_in_owner = true
+layout_mode = 2
+text = "state"
+horizontal_alignment = 1
+script = ExtResource("4_debug")
+
+[node name="DebugBrainStateLabel" type="Label" parent="DebugLabels/VBoxContainer" unique_id=1619534647]
+unique_name_in_owner = true
+layout_mode = 2
+text = "state"
+horizontal_alignment = 1
+script = ExtResource("4_debug")
+
+[node name="DebugPositionLabel" type="Label" parent="DebugLabels/VBoxContainer" unique_id=1619534648]
+unique_name_in_owner = true
+layout_mode = 2
+text = "position"
+horizontal_alignment = 1
+
+[node name="StatusIcons" type="HBoxContainer" parent="." unique_id=1619534650]
+unique_name_in_owner = true
+offset_left = -60.0
+offset_top = -226.0
+offset_right = 72.0
+offset_bottom = -204.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="DebugNameLabel" type="Label" parent="." unique_id=191042615]
+unique_name_in_owner = true
+offset_left = -49.0
+offset_top = 17.0
+offset_right = 51.0
+offset_bottom = 40.0
+text = "hero name"
+horizontal_alignment = 1

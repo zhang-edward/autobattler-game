@@ -27,20 +27,20 @@ var entity_type: EntityType
 var entity_power_type: EntityPowerType # TODO: Does nothing currently
 
 ## Stats
-var defense: int = 0
 var strength: int = 0
-var resilience: int = 0 # TODO: Does nothing currently
 var agility: int = 0
-var evasion: int = 0
+var defense: int = 0
+var recovery: int = 0
 
 var level := 1
 var exp := 0
 var exp_to_next_level := 100
 var abilities: Array[Ability] = []
+var tag_in_ability: Ability
+var tag_out_ability: Ability
 var portrait_config: PortraitConfig
 var injury_recovery_days := 0
 var energy_level := BASE_ENERGY_LEVEL
-var curr_wounds := 0
 
 # In-round state
 var curr_health := 0
@@ -50,18 +50,15 @@ var damage_dealt := 0
 
 static var BASE_ENERGY_LEVEL := 3
 
-const BASE_HEALTH := 140
+const BASE_HEALTH := 180
 const HEALTH_PER_LEVEL := 20
 
 
 func handle_level_up():
 	level += 1
 	exp_to_next_level = get_exp_to_next_level(level)
-	defense += cond_stat_update(1, 5)
 	strength += cond_stat_update(1, 3)
-	resilience += cond_stat_update(1, 3)
 	agility += cond_stat_update(1, 3)
-	evasion += cond_stat_update(1, 3)
 
 func cond_stat_update(lo: int, hi: int):
 	var should_incr = randi_range(0, 1) == 0

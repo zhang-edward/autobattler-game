@@ -4,12 +4,11 @@ extends SkirmishState
 @export var move_state: MoveState
 
 func physics_update(delta: float) -> void:
-	e.absolute_velocity = movement_direction(delta) * e.move_speed
+	var intent := e.brain.get_intent(delta)
+	if intent != null and intent.facing != 0.0:
+		e.rig_wrapper.scale.x = -1.0 if intent.facing < 0.0 else 1.0
+	if _try_start_ability(intent):
+		return
 
-	e.z += e.z_velocity * delta
-	e.z_velocity += SkirmishEntity.GRAVITY * delta
-
-	if e.z >= 0:
-		e.z = 0
-		e.z_velocity = 0
+	if not e.is_airborne():
 		state_machine.transition_to(move_state)

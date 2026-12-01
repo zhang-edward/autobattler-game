@@ -49,24 +49,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 
-[node name="DefenseLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031108]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Defense"
-
-[node name="Defense" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031109]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 90.0
-allow_greater = true
-
-[node name="DefenseInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031126]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-
 [node name="AgilityLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031110]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -85,36 +67,36 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 
-[node name="EvasionLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031112]
+[node name="DefenseLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031122]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Evasion"
+text = "Defense"
 
-[node name="Evasion" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031113]
+[node name="Defense" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031123]
 unique_name_in_owner = true
 layout_mode = 2
-max_value = 60.0
+max_value = 40.0
 allow_greater = true
 
-[node name="EvasionInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031130]
+[node name="DefenseInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031132]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.65)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 14
 
-[node name="ResilienceLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031122]
+[node name="RecoveryLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031133]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Resilience"
+text = "Recovery"
 
-[node name="Resilience" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031123]
+[node name="Recovery" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031134]
 unique_name_in_owner = true
 layout_mode = 2
-max_value = 60.0
+max_value = 40.0
 allow_greater = true
 
-[node name="ResilienceInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031132]
+[node name="RecoveryInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031135]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.65)
 layout_mode = 2
@@ -130,29 +112,34 @@ horizontal_alignment = 1
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=1570031115]
 layout_mode = 2
 
-[node name="LightLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1570031116]
+[node name="MovesLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1570031116]
 layout_mode = 2
-text = "Light"
+text = "Moves"
 
-[node name="LightMoves" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031117]
+[node name="Moves" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031117]
 unique_name_in_owner = true
 layout_mode = 2
 columns = 4
 
-[node name="MediumLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1570031118]
+[node name="TagMoves" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031140]
 layout_mode = 2
-text = "Medium"
-
-[node name="MediumMoves" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031119]
-unique_name_in_owner = true
-layout_mode = 2
+theme_override_constants/h_separation = 20
 columns = 4
 
-[node name="HeavyLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1570031120]
+[node name="TagInLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031141]
 layout_mode = 2
-text = "Heavy"
+text = "Tag-in"
 
-[node name="HeavyMoves" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031121]
+[node name="TagIn" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031142]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 4
+size_flags_horizontal = 3
+
+[node name="TagOutLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031143]
+layout_mode = 2
+text = "Tag-out"
+
+[node name="TagOut" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031144]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3

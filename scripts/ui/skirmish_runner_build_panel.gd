@@ -4,34 +4,39 @@ extends PanelContainer
 signal build_changed
 
 const ABILITIES_PATH := "res://abilities/"
+const TAG_OUT_PATH := "res://abilities/tag_out/"
 
 @export var entity_type: EntityConfig.EntityType
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _strength: SpinBox = %Strength
-@onready var _defense: SpinBox = %Defense
 @onready var _agility: SpinBox = %Agility
-@onready var _evasion: SpinBox = %Evasion
-@onready var _resilience: SpinBox = %Resilience
+@onready var _defense: SpinBox = %Defense
+@onready var _recovery: SpinBox = %Recovery
 @onready var _strength_info: Label = %StrengthInfo
-@onready var _defense_info: Label = %DefenseInfo
 @onready var _agility_info: Label = %AgilityInfo
-@onready var _evasion_info: Label = %EvasionInfo
-@onready var _resilience_info: Label = %ResilienceInfo
+@onready var _defense_info: Label = %DefenseInfo
+@onready var _recovery_info: Label = %RecoveryInfo
 @onready var _points_label: Label = %PointsLabel
-@onready var _moves_by_tier: Dictionary[Ability.Tier, GridContainer] = {
-	Ability.Tier.LIGHT: %LightMoves,
-	Ability.Tier.MEDIUM: %MediumMoves,
-	Ability.Tier.HEAVY: %HeavyMoves,
-}
+@onready var _moves: GridContainer = %Moves
+@onready var _tag_in: OptionButton = %TagIn
+@onready var _tag_out: OptionButton = %TagOut
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
+var _tag_in_abilities: Array[Ability] = []
+var _tag_out_abilities: Array[Ability] = []
 
 func _ready() -> void:
 	_title_label.text = _build_name()
 	for stat in _stats():
 		stat.value_changed.connect(_on_build_changed.unbind(1))
 	_build_move_toggles()
+	_tag_in_abilities.assign(_move_toggles.keys())
+	_build_tag_picker(_tag_in, _tag_in_abilities)
+	for file_name in ResourceLoader.list_directory(TAG_OUT_PATH):
+		if file_name.ends_with(".tres"):
+			_tag_out_abilities.append(load(TAG_OUT_PATH + file_name) as Ability)
+	_build_tag_picker(_tag_out, _tag_out_abilities)
 	_refresh_points_label()
 	_refresh_stat_info()
 
@@ -48,12 +53,13 @@ func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
 	config.strength = int(_strength.value)
-	config.defense = int(_defense.value)
 	config.agility = int(_agility.value)
-	config.evasion = int(_evasion.value)
-	config.resilience = int(_resilience.value)
+	config.defense = int(_defense.value)
+	config.recovery = int(_recovery.value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
+	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
+	config.tag_out_ability = _tag_out_abilities[_tag_out.selected - 1] if _tag_out.selected > 0 else null
 	return config
 
 func _build_move_toggles() -> void:
@@ -64,14 +70,23 @@ func _build_move_toggles() -> void:
 		if ability == null:
 			continue
 		var toggle := CheckBox.new()
-		toggle.text = ability.ability_name
+		toggle.text = "%s (%s)" % [ability.ability_name,
+				", ".join(ability.roles.map(func(r): return Ability.Role.keys()[r][0]))]
+		toggle.tooltip_text = ability.get_description()
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggle.toggled.connect(_on_build_changed.unbind(1))
-		_moves_by_tier[ability.tier].add_child(toggle)
+		_moves.add_child(toggle)
 		_move_toggles[ability] = toggle
 
+func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
+	picker.add_item("None")
+	for ability in abilities:
+		picker.add_item(ability.ability_name)
+		picker.set_item_tooltip(picker.item_count - 1, ability.get_description())
+	picker.item_selected.connect(_on_build_changed.unbind(1))
+
 func _stats() -> Array[SpinBox]:
-	return [_strength, _defense, _agility, _evasion, _resilience]
+	return [_strength, _agility, _defense, _recovery]
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -95,43 +110,18 @@ func _refresh_stat_info() -> void:
 
 	var agility := _agility.value
 	var agility_time := (AbilityState.AGILITY_SCALE + AbilityState.AGILITY_BASELINE) / (AbilityState.AGILITY_SCALE + agility)
-	_agility_info.text = "Move time ×%.2f   ·   Pushback dealt ×%.2f   ·   Dash speed ×%.2f" % [
+	_agility_info.text = "Move time ×%.2f   ·   Reach %d px" % [
 		agility_time,
-		agility_time,
-		1.0 + agility / DashState.AGILITY_DASH_SCALE,
+		(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_AGILITY * agility) * MagnetState.SECONDS,
 	]
 
-	var defense := _defense.value
-	_defense_info.text = "Block %d%%   ·   Blocked hits −%d damage   ·   Launch taken ×%.2f" % [
-		roundi(100.0 * (SkirmishEntity.BLOCK_BASE_CHANCE + (1.0 - SkirmishEntity.BLOCK_BASE_CHANCE) * defense / (defense + SkirmishEntity.BLOCK_DEFENSE_SCALE))),
-		roundi(defense * SkirmishEntity.BLOCK_REDUCTION_PER_DEFENSE),
-		SkirmishEntity.DEFENSE_LAUNCH_SCALE / (SkirmishEntity.DEFENSE_LAUNCH_SCALE + defense),
-	]
+	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
 
-	var evasion := _evasion.value
-	_evasion_info.text = "Dodge %d%%   ·   Pushback taken ×%.2f" % [
-		roundi(100.0 * evasion / (evasion + SkirmishEntity.DODGE_EVASION_SCALE)),
-		1.0 + evasion / SkirmishEntity.EVASION_PUSHBACK_SCALE,
+	var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + _recovery.value)
+	_recovery_info.text = "Downed %.1fs, slowed %.1fs when block is empty" % [
+		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale,
+		(SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS) * recovery_scale,
 	]
-
-	var resilience := _resilience.value
-	var escape_fraction := RagdollState.RAGDOLL_ESCAPE_HEALTH_FRACTION \
-		* RagdollState.RESILIENCE_SCALE / (RagdollState.RESILIENCE_SCALE + resilience)
-	var ignore_hitstun_threshold := resilience * SkirmishEntity.IGNORE_HITSTUN_DAMAGE_PER_RESILIENCE
-	var ignore_hitstun_percent := func(damage: float) -> int:
-		return roundi(100.0 / (1.0 + pow(damage / ignore_hitstun_threshold, SkirmishEntity.IGNORE_HITSTUN_STEEPNESS)))
-	_resilience_info.text = "Escape after %d dmg (%d%%)   ·   " % [
-		ceili(EntityConfig.BASE_HEALTH * escape_fraction),
-		roundi(100.0 * escape_fraction),
-	]
-	if ignore_hitstun_threshold <= 0.0:
-		_resilience_info.text += "Never shrugs off hits"
-	else:
-		_resilience_info.text += "Shrug off 50%% at %.1f dmg, %d%% at 4, %d%% at 20" % [
-			ignore_hitstun_threshold,
-			ignore_hitstun_percent.call(4.0),
-			ignore_hitstun_percent.call(20.0),
-		]
 
 func _on_build_changed() -> void:
 	_refresh_points_label()

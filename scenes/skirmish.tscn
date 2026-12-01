@@ -100,6 +100,21 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 
+[node name="TimerLabel" type="Label" parent="HUD/Root" unique_id=1739204518]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 25.0
+offset_right = 150.0
+offset_bottom = 91.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 48
+text = "90"
+horizontal_alignment = 1
+
 [node name="PanelContainer" type="PanelContainer" parent="HUD/Root" unique_id=2008688599]
 layout_mode = 1
 anchors_preset = 12

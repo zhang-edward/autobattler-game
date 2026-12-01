@@ -22,7 +22,6 @@ var _fight_time := 0.0
 var _fights_done := 0
 var _hero_wins := 0
 var _villain_wins := 0
-var _draws := 0
 var _total_length := 0.0
 var _total_winner_hp := 0
 
@@ -37,15 +36,11 @@ func _process(delta: float) -> void:
 	if _skirmish == null or _skirmish._finished:
 		return
 	_fight_time += delta
-	if _fight_time >= fight_time_limit:
-		_draws += 1
-		_end_fight()
 
 func _start_run() -> void:
 	_fights_done = 0
 	_hero_wins = 0
 	_villain_wins = 0
-	_draws = 0
 	_total_length = 0.0
 	_total_winner_hp = 0
 	_setup_layer.hide()
@@ -54,14 +49,13 @@ func _start_run() -> void:
 
 func _start_fight() -> void:
 	_fight_status_label.text = "Fight %d/%d | %s" % [_fights_done + 1, int(_fights.value), _results_text()]
-	var villains := _build_team(_villain_build, int(_villain_count.value))
-	GameVariables.curr_threat_skirmish = ThreatSkirmish.new(ThreatRequestConfigBuilder.new().with_enemy_configs(villains).build())
 	var heroes := _build_team(_hero_build, int(_hero_count.value + _bench_count.value))
-	GameVariables.curr_threat_skirmish.heroes = heroes.slice(0, int(_hero_count.value))
-	GameVariables.curr_threat_skirmish.bench_heroes = heroes.slice(int(_hero_count.value))
 	_fight_time = 0.0
 	_skirmish = skirmish_scene.instantiate() as Skirmish
-	_skirmish.return_to_post_skirmish = false
+	_skirmish.hero_configs = heroes.slice(0, int(_hero_count.value))
+	_skirmish.bench_configs = heroes.slice(int(_hero_count.value))
+	_skirmish.villain_configs = _build_team(_villain_build, int(_villain_count.value))
+	_skirmish.time_limit = fight_time_limit
 	_skirmish.finished.connect(_on_fight_finished)
 	add_child(_skirmish)
 
@@ -103,10 +97,9 @@ func _finish_run() -> void:
 
 func _results_text() -> String:
 	var decided := maxi(_hero_wins + _villain_wins, 1)
-	return "Hero %d | Villain %d | Draws %d | Avg length %ds | Avg winner HP %d" % [
+	return "Hero %d | Villain %d | Avg length %ds | Avg winner HP %d" % [
 		_hero_wins,
 		_villain_wins,
-		_draws,
 		roundi(_total_length / decided),
 		roundi(float(_total_winner_hp) / decided),
 	]

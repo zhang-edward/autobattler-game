@@ -9,8 +9,7 @@ func init(ability_: Ability) -> void:
 
 func _active_entered() -> void:
 	phase_timer = melee_ability.hitbox.lifetime
-	if melee_ability.velocity != Vector2.ZERO:
-		e.absolute_velocity = Vector2(e.facing() * melee_ability.velocity.x, melee_ability.velocity.y)
+	_apply_velocity(melee_ability.velocity)
 	e.rig.anim_player.play_section_with_markers(ability.anim, "active", "recovery")
 
 	# Squash on the lunge

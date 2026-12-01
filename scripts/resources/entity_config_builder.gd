@@ -22,24 +22,12 @@ func with_entity_type(et: EntityConfig.EntityType):
 	_entity_config.entity_type = et
 	return self
 
-func with_defense(def: int):
-	_entity_config.defense = def
-	return self
-
 func with_strength(s: int):
 	_entity_config.strength = s
 	return self
 
-func with_resilience(res: int):
-	_entity_config.resilience = res
-	return self
-
 func with_agility(ag: int):
 	_entity_config.agility = ag
-	return self
-
-func with_evasion(eva: int):
-	_entity_config.evasion = eva
 	return self
 
 func with_abilities(abilities: Array[Ability]):
@@ -64,18 +52,16 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.entity_name = source.entity_name
 	copy.entity_type = source.entity_type
 	copy.entity_power_type = source.entity_power_type
-	copy.defense = source.defense
 	copy.strength = source.strength
-	copy.resilience = source.resilience
 	copy.agility = source.agility
-	copy.evasion = source.evasion
+	copy.defense = source.defense
+	copy.recovery = source.recovery
 	copy.level = source.level
 	copy.exp = source.exp
 	copy.exp_to_next_level = source.exp_to_next_level
 	copy.abilities = source.abilities.duplicate()
 	copy.portrait_config = source.portrait_config
 	copy.curr_health = source.curr_health
-	copy.curr_wounds = source.curr_wounds
 	copy.gained_exp = source.gained_exp
 	copy.num_assists = source.num_assists
 	copy.damage_dealt = source.damage_dealt

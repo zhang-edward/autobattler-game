@@ -3,13 +3,6 @@ extends Node
 
 enum Scenario {LOW_HEALTH, COWARD, AVENGE, GLORY}
 
-const LINES := {
-	Scenario.LOW_HEALTH: ["Help!", "I got you!"],
-	Scenario.COWARD: ["Cover me!", "I've got this!"],
-	Scenario.AVENGE: ["", "I'll avenge you!"],
-	Scenario.GLORY: ["", "My turn!"],
-}
-
 const LOW_HP := 0.25
 const COWARD_HP := 0.5
 const GLORY_HP := 0.25
@@ -78,19 +71,18 @@ func play_tag(team: EntityConfig.EntityType, incoming: SkirmishEntity, scenario:
 	if outgoing != null and is_instance_valid(outgoing):
 		destination = outgoing.position
 		entry_side = - outgoing.facing()
-	var focus := incoming.position
-	if outgoing != null and is_instance_valid(outgoing):
-		focus = (outgoing.position + incoming.position) * 0.5
-	focus += Vector2(0.0, -130.0)
-	await cutscene.darken_screen(focus, [outgoing, incoming])
-
-	var lines: Array = LINES[scenario]
-	await cutscene.speak(outgoing, lines[0])
-	await cutscene.tag_in(incoming, destination, entry_side)
-	await cutscene.speak(incoming, lines[1])
+	var foe := skirmish.active_for(EntityConfig.EntityType.VILLAIN if team == EntityConfig.EntityType.HERO else EntityConfig.EntityType.HERO)
+	var tag_in_ability := incoming.entity_config.tag_in_ability
+	if tag_in_ability != null and foe != null and is_instance_valid(foe) and not foe.is_dead and foe.is_active:
+		incoming.position = destination
+		var offset := MagnetState.travel(incoming, foe, tag_in_ability)
+		destination += Vector2(offset.x, offset.y)
+		entry_side = signf(destination.x - foe.position.x)
+	else:
+		foe = null
+	incoming.begin_tag_in(destination, entry_side, foe)
 	if outgoing != null and is_instance_valid(outgoing) and not outgoing.is_dead:
-		await cutscene.tag_out(outgoing)
-	await cutscene.release()
+		skirmish.tag_out(outgoing, incoming)
 	is_playing = false
 
 func _check_voluntary(team: EntityConfig.EntityType) -> bool:
