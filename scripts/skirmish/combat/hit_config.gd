@@ -18,6 +18,9 @@ enum Kind {
 @export var is_launcher: bool = false
 @export var hitstop: float = Hitstop.DEFAULT_DURATION
 @export var base_hitstun: float = HurtState.HITSTUN_SECONDS
+# Status to apply / how many stacks
+@export var status: Status
+@export var status_stacks := 0
 
 static func create(
 	damage_: int,

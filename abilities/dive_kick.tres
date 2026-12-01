@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="MeleeAbility" format=3 uid="uid://cw1i7wf2pp1dq"]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_hitcfg"]
+[ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="2_kickab"]
+[ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
+[ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="5_xl7na"]
+
+[sub_resource type="Resource" id="Resource_divekick"]
+script = ExtResource("1_hitcfg")
+damage = 15
+launch = Vector2(100, 500)
+is_launcher = true
+
+[sub_resource type="Resource" id="Resource_hitbox"]
+script = ExtResource("4_hitbox")
+offset = Vector2(50, -60)
+size = Vector2(120, 120)
+hit = SubResource("Resource_divekick")
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("5_phase")
+duration = 0.4
+friction = 0.22
+
+[sub_resource type="Resource" id="Resource_startup"]
+script = ExtResource("5_phase")
+duration = 0.1
+
+[resource]
+script = ExtResource("2_kickab")
+hitbox = SubResource("Resource_hitbox")
+velocity = Vector2(1000, 700)
+ability_name = "Dive Kick"
+roles = Array[int]([0, 1])
+state_scene = ExtResource("5_xl7na")
+cooldown = 5.0
+user_state = 1
+min_range = 40.0
+ability_range = 200.0
+hits_aerial = true
+anim = "male-rig/dash_kick"
+startup = SubResource("Resource_startup")
+recovery = SubResource("Resource_recovery")

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MeleeAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_hitcfg"]
+[ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="2_jabab"]
+[ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_jstate"]
+[ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
+[ext_resource type="Script" path="res://scripts/resources/statuses/mark.gd" id="9_status"]
+
+[sub_resource type="Resource" id="Resource_status"]
+script = ExtResource("9_status")
+
+[sub_resource type="Resource" id="Resource_jab"]
+script = ExtResource("1_hitcfg")
+status = SubResource("Resource_status")
+status_stacks = 2
+damage = 8
+launch = Vector2(100, -400)
+is_launcher = true
+
+[sub_resource type="Resource" id="Resource_hitbox"]
+script = ExtResource("4_hitbox")
+offset = Vector2(55, -109)
+size = Vector2(70, 60)
+lifetime = 0.1
+hit = SubResource("Resource_jab")
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("5_phase")
+duration = 0.18
+
+[sub_resource type="Resource" id="Resource_startup"]
+script = ExtResource("5_phase")
+duration = 0.1
+
+[resource]
+script = ExtResource("2_jabab")
+hitbox = SubResource("Resource_hitbox")
+ability_name = "Marking Jab"
+state_scene = ExtResource("3_jstate")
+cooldown = 1.75
+ability_range = 80.0
+anim = "male-rig/backarm_jab"
+startup = SubResource("Resource_startup")
+recovery = SubResource("Resource_recovery")

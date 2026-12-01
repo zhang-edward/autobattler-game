@@ -1,8 +1,6 @@
 class_name TagInState
 extends SkirmishState
 
-signal finished
-
 const RUN_TIME := 0.15
 const RUN_DISTANCE := 50.0
 
@@ -11,13 +9,16 @@ const RUN_DISTANCE := 50.0
 var _t := 0.0
 var _from := Vector2.ZERO
 var _destination := Vector2.ZERO
+var _target: SkirmishEntity
 
 func enter(msg := {}) -> void:
 	_t = 0.0
-	_destination = msg.get("destination", Skirmish.start_for(e.side))
+	var fallback := Skirmish.HERO_START if e.entity_type == EntityConfig.EntityType.HERO else Skirmish.VILLAIN_START
+	_destination = msg.get("destination", fallback)
+	_target = msg.get("target")
 	var entry_side := float(msg.get("entry_side", 0.0))
 	if entry_side == 0.0:
-		entry_side = Skirmish.entry_direction(e.side)
+		entry_side = -1.0 if e.entity_type == EntityConfig.EntityType.HERO else 1.0
 	e.position = Vector2(_destination.x + entry_side * RUN_DISTANCE, _destination.y)
 	e.modulate.a = 0.0
 	_from = e.position
@@ -32,7 +33,17 @@ func physics_update(delta: float) -> void:
 	var k := clampf(_t / RUN_TIME, 0.0, 1.0)
 	e.position = _from.lerp(_destination, k)
 	e.modulate.a = k
-	if k >= 1.0:
-		e.set_active(true)
-		state_machine.transition_to(move_state)
-		finished.emit()
+	if k < 1.0:
+		return
+	var tag_in_ability := e.entity_config.tag_in_ability
+	if tag_in_ability != null and is_instance_valid(_target) and not _target.is_dead and _target.is_active:
+		var intent := Intent.new()
+		intent.ability = tag_in_ability
+		intent.target = _target
+		e.ability_cooldowns[tag_in_ability] = 0.0
+		if _try_start_ability(intent):
+			return
+	state_machine.transition_to(move_state)
+
+func exit() -> void:
+	e.modulate.a = 1.0

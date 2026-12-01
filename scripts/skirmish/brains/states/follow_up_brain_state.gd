@@ -10,26 +10,25 @@ func get_intent(_delta: float) -> Intent:
 		return null
 
 	var to_target := target.global_position - brain.entity.global_position
-	var facing := signf(to_target.x)
+	var facing := _facing(to_target)
 	var ability_state := brain.entity.state_machine.state as AbilityState
 	if ability_state != null and _target_is_hittable(target):
-		var follow_up := _draw_follow_up(ability_state, to_target)
+		var follow_up := _draw_follow_up(ability_state, target)
 		if follow_up == null:
 			return null
-		state_machine.transition_to(attack_state, {"ability": follow_up})
-		return _action(follow_up, facing)
+		var intent := _action(follow_up, facing)
+		intent.target = target
+		return intent
 
 	if _target_is_open(target):
-		state_machine.transition_to(attack_state, {"ability": brain.draw_weighted()})
+		state_machine.transition_to(attack_state, {"ability": brain.draw_opener(target)})
 	else:
 		state_machine.transition_to(idle_state)
 	return _movement(Vector2.ZERO, facing)
 
-func _draw_follow_up(ability_state: AbilityState, to_target: Vector2) -> Ability:
+func _draw_follow_up(ability_state: AbilityState, target: SkirmishEntity) -> Ability:
 	var candidates: Array[Ability] = []
 	for ability in brain.ready_abilities():
-		if !ability.in_reach(to_target):
-			continue
-		if ability_state.can_cancel_into(ability):
+		if ability_state.can_cancel_into(ability) and MagnetState.can_reach(brain.entity, target, ability):
 			candidates.append(ability)
-	return brain.pick_weighted(candidates)
+	return null if candidates.is_empty() else candidates.pick_random()

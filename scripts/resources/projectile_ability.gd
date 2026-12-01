@@ -10,6 +10,8 @@ extends Ability
 @export var hitbox_size := Vector2(30, 30)
 @export var projectile_scene: PackedScene
 
+func get_hit() -> HitConfig:
+	return hit
+
 func _init() -> void:
 	ability_name = "Energy Blast"
-	ability_range = 300.0

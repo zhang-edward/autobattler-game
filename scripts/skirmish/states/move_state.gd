@@ -10,23 +10,16 @@ func physics_update(delta: float) -> void:
 	elif e.absolute_velocity.x != 0.0:
 		e.rig_wrapper.scale.x = -1.0 if e.absolute_velocity.x < 0.0 else 1.0
 
-	if intent != null and intent.ability != null:
-		var next_state: State = e.ability_to_state.get(intent.ability)
-		# One projectile on screen per hero
-		var blocked_projectile := intent.ability is ProjectileAbility and e.has_projectile_out()
-		if next_state != null and not blocked_projectile:
-			if e.brain is AIBrain:
-				(e.brain as AIBrain).last_ability = intent.ability
-			state_machine.transition_to(next_state)
-			return
-
-	if intent != null and intent.dash != 0.0:
-		state_machine.transition_to(e.dash_state, {"direction": intent.dash})
+	if _try_start_ability(intent):
 		return
 
 	var direction := intent.direction if intent != null else Vector2.ZERO
+	var speed := e.move_speed
+	if e.exhausted_time_left > 0.0:
+		direction = direction.limit_length(IdleBrainState.SPEED)
+		speed *= SkirmishEntity.EXHAUSTED_SPEED_SCALE
 
-	e.absolute_velocity = direction * e.move_speed
+	e.absolute_velocity = direction * speed
 	if e.absolute_velocity == Vector2.ZERO:
 		if e.rig.anim_player.current_animation != "male-rig/idle":
 			e.rig.play_animation("male-rig/idle")

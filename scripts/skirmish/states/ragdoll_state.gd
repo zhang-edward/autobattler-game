@@ -23,17 +23,16 @@ enum Phase {AIRBORNE, SLIDING, RECOVERING}
 @export var floor_skid_retention := 0.8
 @export var air_drag := 40.0
 @export var ground_friction := 800.0
-# Below this altitude speed, stop bouncing and start sliding. Ordinary
-# launches land below it; only big hits (or juggles from height) bounce.
-@export var min_bounce_speed := 400.0
+# Below this altitude speed, stop bouncing and start sliding
+@export var min_bounce_speed := 300.0
 @export var wall_restitution := 0.6
 @export var min_wall_bounce_speed := 200.0
-@export var wall_damage_per_speed := 0.04
+@export var wall_damage_per_speed := 0.02
 # Below this floor speed, stop sliding and lie down
 @export var settle_speed := 40.0
 
 @export_group("Timing")
-@export var recovering_seconds := 0.3
+@export var recovering_seconds := 0.5
 # Seconds of hitstop per unit of sideways speed when hitting a side wall
 @export var wall_hitstop_per_speed := 0.0004
 
@@ -45,11 +44,6 @@ const ANIM_CRUMPLE := "male-rig/ground_crumple"
 # How long the slam pose shows after an impact that bounces, before switching to ANIM_BOUNCE
 const BOUNCE_ANIM_DELAY := 0.12
 const MAX_WALL_SLAM_HITSTOP = 0.4
-# TUNE: a juggle ends (the hero can't be hit again until they're up) after
-# this many hits, counting the launcher, or this share of the hero's health.
-const JUGGLE_HIT_LIMIT := 2
-const RAGDOLL_ESCAPE_HEALTH_FRACTION := 0.2
-const ESCAPE_BLINK_SECONDS := 0.08
 
 var phase: Phase
 var recovering_timer := 0.0
@@ -58,15 +52,8 @@ var recovering_timer := 0.0
 var _bounce_anim_timer := 0.0
 var _wall_slam_animation_resume_tween: Tween
 var launched_by: SkirmishEntity
-var ragdoll_damage := 0
-var juggle_hits := 0
-var has_escaped_ragdoll := false
-var _escape_blink_tween: Tween
 
 func enter(msg := {}) -> void:
-	ragdoll_damage = 0
-	juggle_hits = 0
-	has_escaped_ragdoll = false
 	relaunch(msg.get("impulse", Vector2.ZERO), msg.get("launch", 0.0))
 	launched_by = msg["launched_by"]
 
@@ -75,7 +62,7 @@ func relaunch(impulse: Vector2, launch: float) -> void:
 	e.absolute_velocity = impulse
 	e.z_velocity = launch
 	# Reset hurtbox if previously lying down
-	if not e.is_dead and not has_escaped_ragdoll:
+	if not e.is_dead:
 		e.hurtbox.set_deferred("monitorable", true)
 	_enter_phase(Phase.AIRBORNE)
 	_bounce_anim_timer = 0.0
@@ -109,16 +96,22 @@ func update(delta: float) -> void:
 	if phase == Phase.RECOVERING:
 		recovering_timer -= delta
 		if recovering_timer <= 0.0:
-			state_machine.transition_to(move_state)
+			if e.exhausted_time_left > e.exhausted_slowed_seconds:
+				state_machine.transition_to(e.exhausted_state)
+			else:
+				state_machine.transition_to(move_state)
 
 func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase
 	match phase:
+		Phase.SLIDING:
+			if not e.is_dead and e.exhausted_time_left <= 0.0 and e.block_meter > 0.0:
+				state_machine.transition_to(move_state)
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
 			recovering_timer = recovering_seconds
-			# Getting up: safe until back in play, so knockdowns can't loop
-			e.hurtbox.set_deferred("monitorable", false)
+			## Recovering entities are safe until they're back in play
+			# e.hurtbox.set_deferred("monitorable", false)
 			if e.is_dead:
 				e.despawn()
 
@@ -151,12 +144,16 @@ func _bounce_off_side_walls() -> void:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 		_spawn_dust()
 
-		# Wall impact damage. If it empties the team's health, the hero is
-		# knocked out and stays down when they land.
-		if not e.is_dead and not e.skirmish.is_finished():
+		# Wall impact damage calculation
+		if not e.is_dead:
 			var damage := roundi(impact_speed * wall_damage_per_speed)
-			e.apply_damage(damage, launched_by)
-			add_ragdoll_damage(damage)
+			if launched_by != null and is_instance_valid(launched_by):
+				launched_by.entity_config.damage_dealt += damage
+			e.entity_config.curr_health = maxi(e.entity_config.curr_health - damage, 0)
+			if e.entity_config.curr_health <= 0:
+				e.is_dead = true
+				e.died.emit()
+			e.damage_taken.emit(damage, null)
 			e.combo_hits += 1
 			e.took_hit.emit(e.combo_hits, false)
 		return
@@ -166,21 +163,6 @@ func _spawn_dust() -> void:
 	config.pos = e.global_position
 	config.anim = HitEffectRegistry.DUST
 	EffectManager.spawn_effect(config)
-
-# Once the entity takes enough damage while ragdolled, it can't be hit again until it gets up.
-func add_ragdoll_damage(damage: int) -> void:
-	ragdoll_damage += damage
-	juggle_hits += 1
-	if has_escaped_ragdoll or e.is_dead:
-		return
-	var threshold := e.entity_config.get_max_health() * RAGDOLL_ESCAPE_HEALTH_FRACTION
-	if ragdoll_damage < threshold and juggle_hits < JUGGLE_HIT_LIMIT:
-		return
-	has_escaped_ragdoll = true
-	e.hurtbox.set_deferred("monitorable", false)
-	_escape_blink_tween = create_tween().set_loops()
-	_escape_blink_tween.tween_property(e.rig, "modulate:a", 0.3, ESCAPE_BLINK_SECONDS)
-	_escape_blink_tween.tween_property(e.rig, "modulate:a", 1.0, ESCAPE_BLINK_SECONDS)
 
 func _land() -> void:
 	e.z = 0.0
@@ -208,9 +190,6 @@ func _land() -> void:
 
 func exit() -> void:
 	_bounce_anim_timer = 0.0
-	if _escape_blink_tween != null:
-		_escape_blink_tween.kill()
-		e.rig.modulate.a = 1.0
 	if _wall_slam_animation_resume_tween != null:
 		_wall_slam_animation_resume_tween.kill()
 	e.absolute_velocity = Vector2.ZERO
