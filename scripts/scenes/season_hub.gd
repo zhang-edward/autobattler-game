@@ -130,6 +130,7 @@ func _next_match_screen() -> Control:
 	var preview := MatchPreviewScreen.new()
 	preview.play_pressed.connect(func() -> void: get_tree().change_scene_to_file(MATCH_SCENE))
 	preview.quick_sim_pressed.connect(_quick_sim_player_match)
+	preview.sim_season_pressed.connect(_sim_season)
 	preview.team_pressed.connect(show_team)
 	return preview
 
@@ -145,6 +146,16 @@ func _quick_sim_player_match() -> void:
 	results.continue_pressed.connect(_leave_results.bind(NavBar.Tab.NEXT_MATCH))
 	results.standings_pressed.connect(_leave_results.bind(NavBar.Tab.STANDINGS))
 	add_child(results)
+
+
+## Debug builds only: sims the rest of the season, the player's matches and
+## the post-season included, and goes to the end of the season. For testing
+## the offseason (contracts, draft, free agency).
+func _sim_season() -> void:
+	League.sim_regular_season()
+	League.sim_post_season()
+	League.post_season_announcement_pending = false
+	get_tree().change_scene_to_file(SEASON_END_SCENE)
 
 
 ## Same as leaving a played match's results: finish the week (or post-season

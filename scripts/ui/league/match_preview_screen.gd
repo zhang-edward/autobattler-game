@@ -8,6 +8,8 @@ extends VBoxContainer
 signal play_pressed
 ## Debug builds only: sim the match instead of playing it.
 signal quick_sim_pressed
+## Debug builds only: sim the whole rest of the season.
+signal sim_season_pressed
 signal team_pressed(team: Team)
 
 const SIDE_WIDTH := 604.0
@@ -304,10 +306,19 @@ func _center(player_lead: Hero, opponent_lead: Hero) -> Control:
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(filler)
 	if OS.is_debug_build():
+		var debug := UIStyle.hbox(10)
 		var quick := UIStyle.secondary_button("Quick Sim (debug)", 16)
 		quick.custom_minimum_size.y = 40
+		quick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		quick.pressed.connect(quick_sim_pressed.emit)
-		v.add_child(quick)
+		debug.add_child(quick)
+		var season := UIStyle.secondary_button("Sim Season (debug)", 16)
+		season.custom_minimum_size.y = 40
+		season.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		season.tooltip_text = "Sim the rest of the season, post-season included, and go to the end of the season"
+		season.pressed.connect(sim_season_pressed.emit)
+		debug.add_child(season)
+		v.add_child(debug)
 		v.add_child(RosterScreen._gap(12))
 	var play := UIStyle.primary_button("PLAY MATCH", 34)
 	play.custom_minimum_size.y = 90

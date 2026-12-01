@@ -4,11 +4,10 @@ extends Control
 ## The end of a season (mockups 12, 12b, 12c): how the player's season
 ## ended (promoted, champions, eliminated or missed the post-season), the
 ## league's season awards, and either what's new next season (promoted) or
-## the player's heroes and draft pick. The button starts the next season.
-## TODO(M5): the offseason (contracts, draft) goes between this and the
-## next season.
+## the player's heroes and draft pick. The button goes to the offseason
+## (OffseasonScreen), which starts the next season when it's done.
 
-const HUB_SCENE := "res://scenes/season_hub.tscn"
+const OFFSEASON_SCENE := "res://scenes/offseason.tscn"
 const MARGIN := 36.0
 const AWARDS_WIDTH := 1050.0
 const EMBLEM_SIZE := 146.0
@@ -238,7 +237,7 @@ func _manager_row(team: Team) -> Control:
 	var badge := TeamBadge.create(team, 52, UIStyle.OPPONENT)
 	h.add_child(badge)
 	h.add_child(_name_block("You" if team.is_player else team.team_name,
-		team.team_name if team.is_player else "CPU manager", team.is_player))
+		team.team_name if team.is_player else "", team.is_player))
 	var value := "%d–%d regular season" % [row.wins, row.losses]
 	if team == _champion:
 		value = "Champions · %d–%d" % [row.wins, row.losses]
@@ -268,7 +267,8 @@ static func _name_block(name: String, sub: String, is_player: bool) -> Control:
 	if is_player:
 		top.add_child(UIStyle.pill("YOUR TEAM", UIStyle.PLAYER, true, 11))
 	v.add_child(top)
-	v.add_child(UIStyle.label(sub, 15, UIStyle.TEXT.darkened(0.15)))
+	if sub != "":
+		v.add_child(UIStyle.label(sub, 15, UIStyle.TEXT.darkened(0.15)))
 	return v
 
 
@@ -345,7 +345,7 @@ func _next_season_panel() -> Control:
 		row.add_child(text)
 		v.add_child(row)
 	v.add_child(BracketScreen._filler())
-	v.add_child(_continue_button("CONTINUE TO %s" % LeagueTier.display_name(next).to_upper()))
+	v.add_child(_continue_button())
 	var panel := UIStyle.panel(v, 24)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return panel
@@ -400,7 +400,7 @@ func _heroes_panel() -> Control:
 		v.add_child(_champions_card())
 	if not _won_title:
 		v.add_child(_draft_card())
-	v.add_child(_continue_button("START SEASON %d" % (League.season + 1)))
+	v.add_child(_continue_button())
 	var panel := UIStyle.panel(v, 24)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return panel
@@ -436,7 +436,6 @@ func _draft_card() -> Control:
 	h.add_child(UIStyle.spacer())
 	var note_text := "The deeper a team goes in the post-season, the later it picks." if League.bracket.has_team(_player) \
 		else "Missing the post-season puts you near the top of the draft."
-	note_text += "\nThe draft comes in a later update."
 	var note := UIStyle.label(note_text, 15, UIStyle.TEXT.darkened(0.08))
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -449,11 +448,8 @@ func _draft_card() -> Control:
 	return panel
 
 
-func _continue_button(text: String) -> Button:
-	var b := UIStyle.primary_button(text, 25)
+func _continue_button() -> Button:
+	var b := UIStyle.primary_button("TO THE OFFSEASON", 25)
 	b.custom_minimum_size.y = 68
-	b.pressed.connect(func() -> void:
-		League.start_next_season()
-		SeasonHub.start_tab = NavBar.Tab.NEXT_MATCH
-		get_tree().change_scene_to_file(HUB_SCENE))
+	b.pressed.connect(func() -> void: get_tree().change_scene_to_file(OFFSEASON_SCENE))
 	return b

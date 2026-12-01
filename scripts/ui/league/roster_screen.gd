@@ -5,7 +5,7 @@ extends HBoxContainer
 ## selected hero's details: header with level and EXP, season stats, stats
 ## with potential, moveset and contract.
 ##
-## Extend and Waive are shown but disabled until the offseason (M5).
+## The contract panel extends (ExtendContractDialog) or waives the hero.
 
 const LIST_WIDTH := 440.0
 const CARD_HEIGHT := 84.0
@@ -105,9 +105,11 @@ func _hero_card(hero: Hero) -> Control:
 		salary.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		right.add_child(salary)
 		var remaining := hero.contract.seasons_remaining(League.season)
-		var final := remaining <= 1
-		var term := UIStyle.label("Final season" if final else "%d seasons left" % remaining, 13,
-			UIStyle.PLAYER if final else UIStyle.MUTED, 700 if final else 400)
+		var final := remaining <= 1 and hero.next_contract == null
+		var term_text := "Final season" if final else "%d seasons left" % remaining
+		if hero.next_contract != null:
+			term_text = "Extended"
+		var term := UIStyle.label(term_text, 13, UIStyle.PLAYER if final else UIStyle.MUTED, 700 if final else 400)
 		term.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		right.add_child(term)
 	h.add_child(right)
@@ -251,8 +253,12 @@ func _contract_panel(hero: Hero) -> Control:
 		["Length", _seasons(contract.length)],
 		["Remaining", "Final season" if remaining <= 1 else _seasons(remaining)],
 		["Expires", "End of Season %d" % contract.final_season()],
-		["Drafted", drafted],
 	]
+	if hero.next_contract != null:
+		var next := hero.next_contract
+		rows.append(["Extension", "%s × %s" % [UIStyle.money(next.salary), _seasons(next.length)]])
+	else:
+		rows.append(["Drafted", drafted])
 	for i in rows.size():
 		if i > 0:
 			v.add_child(_rule())
@@ -262,7 +268,8 @@ func _contract_panel(hero: Hero) -> Control:
 		key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(key)
 		h.add_child(UIStyle.spacer())
-		var value := UIStyle.label(rows[i][1], 18, UIStyle.PLAYER if rows[i][1] == "Final season" else UIStyle.TEXT)
+		var final_season: bool = rows[i][1] == "Final season" and hero.next_contract == null
+		var value := UIStyle.label(rows[i][1], 18, UIStyle.PLAYER if final_season else UIStyle.TEXT)
 		value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(value)
 		v.add_child(h)
@@ -270,25 +277,50 @@ func _contract_panel(hero: Hero) -> Control:
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(filler)
 
-	var locked_reason := "Contract moves open in the offseason."
-	var extend := UIStyle.primary_button("Extend contract", 18)
+	var extend := UIStyle.primary_button("Extended" if hero.next_contract != null else "Extend contract", 18)
 	extend.custom_minimum_size.y = 52
-	extend.disabled = true
-	extend.tooltip_text = locked_reason
+	extend.disabled = not ContractRules.can_extend(hero)
+	extend.pressed.connect(_open_extend.bind(hero))
 	v.add_child(extend)
 	v.add_child(_gap(10))
 	var waive := UIStyle.secondary_button("Waive hero", 17)
 	waive.custom_minimum_size.y = 52
-	waive.disabled = true
-	waive.tooltip_text = locked_reason
+	var blocked := ContractRules.waive_blocked_reason(_team, hero, League.tier)
+	waive.disabled = blocked != ""
+	waive.tooltip_text = blocked
+	waive.add_theme_color_override("font_color", UIStyle.LOSS)
+	waive.add_theme_color_override("font_hover_color", UIStyle.LOSS.lightened(0.2))
 	waive.add_theme_stylebox_override("disabled", UIStyle.box(UIStyle.PANEL, 10, UIStyle.LOSS.darkened(0.55), 1))
 	waive.add_theme_color_override("font_disabled_color", UIStyle.LOSS.darkened(0.35))
+	waive.pressed.connect(_confirm_waive.bind(hero))
 	v.add_child(waive)
-	v.add_child(_gap(10))
-	var note := UIStyle.label(locked_reason, 14, UIStyle.MUTED)
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(note)
 	return UIStyle.panel(v, 20)
+
+
+func _open_extend(hero: Hero) -> void:
+	var dialog := ExtendContractDialog.create(hero)
+	dialog.finished.connect(func(extended: bool) -> void:
+		if extended:
+			_refresh_all(), CONNECT_DEFERRED)
+	get_tree().current_scene.add_child(dialog)
+
+
+func _confirm_waive(hero: Hero) -> void:
+	var dialog := ConfirmDialog.create("Waive %s?" % hero.hero_name,
+		"%s leaves the team and becomes a free agent. Their %s salary comes off your payroll." % [hero.hero_name, UIStyle.money(hero.contract.salary)],
+		"WAIVE", true)
+	dialog.confirmed.connect(func() -> void:
+		if League.waive(hero):
+			selected = null
+			_refresh_all())
+	get_tree().current_scene.add_child(dialog)
+
+
+## The roster and the nav bar's payroll and roster count both change:
+## reload the hub on this tab.
+func _refresh_all() -> void:
+	SeasonHub.start_tab = NavBar.Tab.ROSTER
+	get_tree().reload_current_scene()
 
 
 static func _seasons(n: int) -> String:

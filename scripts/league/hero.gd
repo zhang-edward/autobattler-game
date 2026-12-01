@@ -78,6 +78,9 @@ var potential: Dictionary[Stat, int] = {}
 var moves: Array[Ability] = []
 var assist: Assist = Assist.HEAL
 var contract: Contract
+## An extension signed but not started yet: takes over when `contract` ends
+## (League swaps it in at the season rollover). Null if not extended.
+var next_contract: Contract
 ## This season's totals. League resets it when a season starts.
 var season_stats := HeroSeasonStats.new()
 
@@ -163,6 +166,24 @@ func grant_level(stat: Stat) -> int:
 
 
 # ----- moves -----
+
+## The contract covering `season`: the current one, or the extension once
+## the current one has ended. Null if neither covers it.
+func contract_for_season(season: int) -> Contract:
+	if contract != null and contract.signed_season <= season and not contract.is_expired(season):
+		return contract
+	if next_contract != null and next_contract.signed_season <= season and not next_contract.is_expired(season):
+		return next_contract
+	return null
+
+
+## At a new season: an extension takes over once the current contract has
+## run out.
+func roll_over_contract(season: int) -> void:
+	if next_contract != null and (contract == null or contract.is_expired(season)):
+		contract = next_contract
+		next_contract = null
+
 
 ## Whether the player has a stat or a move to pick (Level Up dialog).
 func has_pending_picks() -> bool:

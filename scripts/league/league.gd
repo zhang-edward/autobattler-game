@@ -7,7 +7,8 @@ extends Node
 ## A season runs: REGULAR_SEASON (15 weeks) -> POST_SEASON (3 rounds) ->
 ## SEASON_OVER. Each step plays every unplayed match with the quick-sim, so
 ## record the player's result first when they played their match.
-## The offseason (contracts, draft, next season) comes in M5.
+## Once the season is over, the offseason runs its steps (offseason_steps:
+## contracts, then the draft, then free agency), then start_next_season().
 
 signal week_completed(week: int)
 signal regular_season_completed
@@ -15,6 +16,8 @@ signal post_season_round_completed(round_index: int)
 signal season_completed(champion: Team)
 
 enum Phase { REGULAR_SEASON, POST_SEASON, SEASON_OVER }
+## The offseason's steps, in order. Some are skipped (see offseason_steps).
+enum OffseasonStep { CONTRACTS, DRAFT, FREE_AGENCY }
 
 var rng := RandomNumberGenerator.new()
 ## The seed the current game was started with.
@@ -28,6 +31,13 @@ var schedule: Schedule
 var current_week := 1
 ## Created when the regular season ends.
 var bracket: Bracket
+## Heroes with no team: waived, or let go when their contract ran out.
+## Free agency (Pro League and up) signs them.
+var free_agents: Array[Hero] = []
+## The offseason step the player is on, once the season is over.
+var offseason_step: OffseasonStep = OffseasonStep.CONTRACTS
+## This offseason's draft, made when the draft step starts. Null otherwise.
+var draft: Draft
 
 ## The player's picks for their next match: lead first, then tag-ins. Kept
 ## between matches. Read it through player_lineup(), which fixes it up if
@@ -58,6 +68,7 @@ func new_game(seed_: int = -1, player_index: int = 0) -> void:
 	rng.seed = seed_value
 	tier = LeagueTier.Tier.ROOKIE
 	season = 1
+	free_agents.clear()
 	teams = LeagueGenerator.generate_league_teams(rng, tier, player_index, season)
 	player_team().color = DEFAULT_PLAYER_COLOR
 	_player_lineup.clear()
@@ -74,6 +85,7 @@ func new_game_custom(team_name: String, abbreviation: String, color: Color, star
 	rng.seed = seed_value
 	tier = LeagueTier.Tier.ROOKIE
 	season = 1
+	free_agents.clear()
 	promoted_last_season = false
 	teams = LeagueGenerator.generate_league_teams(rng, tier, 0, season)
 	var team := player_team()
@@ -200,6 +212,48 @@ func set_player_lineup_slot(slot: int, hero: Hero) -> void:
 	_player_lineup = lineup
 
 
+# ----- contracts -----
+
+## Extends a player hero's contract by `length` seasons at the fixed price
+## (ContractRules). The new deal starts when the current one ends. Returns
+## false if it isn't allowed or wouldn't fit under the cap that season.
+func extend_contract(hero: Hero, length: int) -> bool:
+	var team := player_team()
+	if not team.roster.has(hero) or not ContractRules.can_extend(hero) \
+			or not ContractRules.EXTENSION_LENGTHS.has(length):
+		return false
+	var start := ContractRules.extension_start(hero, season)
+	var extension := Contract.create(Contract.Kind.STANDARD, ContractRules.extension_salary(hero, tier, length), length, start)
+	if ContractRules.payroll_in_season(team, start, {hero: extension}) > LeagueTier.payroll_cap(tier):
+		return false
+	if start <= season:
+		hero.contract = extension
+	else:
+		hero.next_contract = extension
+	return true
+
+
+## Waives a player hero: they leave the team and become a free agent, and
+## their salary comes off the payroll. Returns false if not allowed
+## (ContractRules.waive_blocked_reason).
+func waive(hero: Hero) -> bool:
+	var team := player_team()
+	if ContractRules.waive_blocked_reason(team, hero, tier) != "":
+		return false
+	team.remove_hero(hero)
+	_player_lineup.erase(hero)
+	make_free_agent(hero)
+	return true
+
+
+## Moves a hero with no team into the free-agent pool.
+func make_free_agent(hero: Hero) -> void:
+	hero.contract = null
+	hero.next_contract = null
+	if not free_agents.has(hero):
+		free_agents.append(hero)
+
+
 # ----- moving the season on -----
 
 ## Records the result of the player's current match, from the player's side,
@@ -255,6 +309,7 @@ func sim_post_season_round() -> void:
 	post_season_round_completed.emit(round_index)
 	if not bracket.advance():
 		phase = Phase.SEASON_OVER
+		offseason_step = OffseasonStep.CONTRACTS
 		season_completed.emit(bracket.champion())
 
 
@@ -296,33 +351,141 @@ func _apply_box_score(match_: LeagueMatch) -> void:
 	ExpRules.award_match(match_, rng)
 
 
+# ----- offseason -----
+
+## The tier the player plays in next season.
+func next_season_tier() -> LeagueTier.Tier:
+	return LeagueTier.next_tier(tier) if promoted_team() == player_team() else tier
+
+
+## This offseason's steps, in order: contracts always; the draft unless the
+## player was promoted (a promoted team skips it); free agency if next
+## season's league has it.
+func offseason_steps() -> Array[OffseasonStep]:
+	var steps: Array[OffseasonStep] = [OffseasonStep.CONTRACTS]
+	if promoted_team() != player_team():
+		steps.append(OffseasonStep.DRAFT)
+	if LeagueTier.free_agency_unlocked(next_season_tier()):
+		steps.append(OffseasonStep.FREE_AGENCY)
+	return steps
+
+
+## Finishes the current offseason step and moves to the next. Returns false
+## when that was the last step (time for start_next_season).
+func finish_offseason_step() -> bool:
+	if phase != Phase.SEASON_OVER:
+		return false
+	match offseason_step:
+		OffseasonStep.CONTRACTS:
+			_settle_contracts()
+		OffseasonStep.DRAFT:
+			_finish_draft()
+	var steps := offseason_steps()
+	var next := steps.find(offseason_step) + 1
+	if next >= steps.size():
+		return false
+	offseason_step = steps[next]
+	if offseason_step == OffseasonStep.DRAFT:
+		_start_draft()
+	return true
+
+
+func _start_draft() -> void:
+	var used_names := {}
+	for team in teams:
+		for hero in team.roster:
+			used_names[hero.hero_name] = true
+	for hero in free_agents:
+		used_names[hero.hero_name] = true
+	draft = Draft.create(draft_order(), tier, season, rng, used_names)
+
+
+## Any picks still to make go to the AI (or pass, for the player), and the
+## prospects nobody took become free agents.
+func _finish_draft() -> void:
+	if draft == null:
+		return
+	while not draft.is_complete():
+		if draft.team_on_clock().is_player:
+			draft.make_pick(null)
+		else:
+			draft.ai_pick()
+	for hero in draft.undrafted():
+		make_free_agent(hero)
+
+
+## The end of the contracts step: AI teams re-sign the heroes they want,
+## then every expiring hero who wasn't extended leaves for free agency.
+func _settle_contracts() -> void:
+	for team in teams:
+		if not team.is_player:
+			ContractRules.ai_resign(team, tier, season, rng)
+	for team in teams:
+		for hero in ContractRules.expiring_heroes(team, season):
+			team.remove_hero(hero)
+			if team.is_player:
+				_player_lineup.erase(hero)
+			make_free_agent(hero)
+
+
 # ----- end of season -----
 
 ## Starts the next season once this one is over. A champion moves up a tier
 ## into a newly generated league; everyone else plays the same league again.
 ## Returns whether the player was promoted.
-## TODO(M5): the offseason (contracts, draft, free agency) goes before this.
 func start_next_season() -> bool:
 	if phase != Phase.SEASON_OVER:
 		return false
 	var player := player_team()
 	var promoted := promoted_team() == player
 	promoted_last_season = promoted
+	draft = null
 	season += 1
+	for team in teams:
+		for hero in team.roster:
+			hero.roll_over_contract(season)
 	if promoted:
 		tier = LeagueTier.next_tier(tier)
 		var new_teams := LeagueGenerator.generate_league_teams(rng, tier, 0, season)
 		new_teams[0] = player
 		teams = new_teams
+		# The old league's free agents stay behind.
+		free_agents.clear()
 	_fill_player_roster_to_fight_size()
+	_fill_ai_rosters()
 	_start_season()
 	# The season intro only welcomes the player to a new league.
 	intro_pending = promoted
 	return promoted
 
 
-# Until the draft and free agency (M5), a bigger fight size after a
-# promotion would leave the player short of heroes: sign level-matched ones.
+# TUNE: AI teams start a season with at least this many heroes.
+const AI_MIN_ROSTER := 4
+
+
+# Heroes who leave in the offseason can leave AI teams short. Until free
+# agency (M5 chunk 4) fills them from the free agents, level-matched heroes
+# join.
+func _fill_ai_rosters() -> void:
+	var used_names := {}
+	for other in teams:
+		for hero in other.roster:
+			used_names[hero.hero_name] = true
+	var levels := LeagueTier.generated_level_range(tier)
+	var cap := LeagueTier.payroll_cap(tier)
+	for team in teams:
+		if team.is_player:
+			continue
+		while team.roster_count() < AI_MIN_ROSTER and team.has_roster_space():
+			var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(levels.x, levels.y), used_names)
+			var salary := mini(LeagueGenerator.salary_for(hero, tier), maxi(cap - team.payroll(), 0))
+			hero.contract = Contract.create(Contract.Kind.STANDARD, salary, rng.randi_range(1, 3), season)
+			team.add_hero(hero)
+
+
+# A bigger fight size after a promotion can leave the player short of
+# heroes (and so can letting contracts run out): sign level-matched ones so
+# they can field a full team.
 func _fill_player_roster_to_fight_size() -> void:
 	var team := player_team()
 	var used_names := {}
