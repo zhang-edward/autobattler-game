@@ -27,8 +27,9 @@ var entity_type: EntityType
 var entity_power_type: EntityPowerType # TODO: Does nothing currently
 
 ## Stats
-var strength: int = 0
-var agility: int = 0
+var launch: int = 0
+var hitstun: int = 0
+var dash: int = 0
 var defense: int = 0
 var recovery: int = 0
 

@@ -3,7 +3,7 @@ extends SkirmishState
 
 const SECONDS := 0.2
 const BASE_SPEED := 400.0
-const SPEED_PER_AGILITY := 50.0
+const SPEED_PER_DASH := 50.0
 const LEAP_HEIGHT := 100.0
 
 var _ability: Ability
@@ -11,7 +11,7 @@ var _target: SkirmishEntity
 var _timer := 0.0
 
 static func max_travel(user: SkirmishEntity) -> float:
-	return (BASE_SPEED + SPEED_PER_AGILITY * user.entity_config.agility) * SECONDS
+	return (BASE_SPEED + SPEED_PER_DASH * user.entity_config.dash) * SECONDS
 
 static func can_reach(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> bool:
 	if ability.can_use_from_state(user) and ability.in_reach(user, target):

@@ -18,7 +18,7 @@ const GRAVITY := 1000.0
 const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
-const STRENGTH_LAUNCH_SCALE := 30.0
+const LAUNCH_STAT_SCALE := 30.0
 const BLOCK_METER_BASE := 1.0
 const BLOCK_METER_PER_DEFENSE := 5.0
 const RECOVERY_SCALE := 10.0
@@ -231,7 +231,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
 	var is_armored := ability_state != null and ability_state.ability.super_armor \
 		and ability_state.phase != AbilityState.Phase.RECOVERY and not hit.is_launcher
-	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.strength)
+	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.hitstun)
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
 	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
@@ -270,7 +270,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	if is_dead and not (hit.is_launcher or is_knocked_down):
 		state_machine.transition_to(death_state)
 	elif hit.is_launcher or is_knocked_down:
-		var launch_x := hit.launch.x * (STRENGTH_LAUNCH_SCALE + source.entity_config.strength) / STRENGTH_LAUNCH_SCALE
+		var launch_x := hit.launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif not is_armored:
 		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
