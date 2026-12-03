@@ -32,50 +32,20 @@ var agility: int = 0
 var defense: int = 0
 var recovery: int = 0
 
-var level := 1
-var exp := 0
-var exp_to_next_level := 100
 var abilities: Array[Ability] = []
 var tag_in_ability: Ability
 var tag_out_ability: Ability
 var portrait_config: PortraitConfig
-var injury_recovery_days := 0
-var energy_level := BASE_ENERGY_LEVEL
 
 # In-round state
 var curr_health := 0
-var gained_exp := 0
-var num_assists := 0
 var damage_dealt := 0
 
-static var BASE_ENERGY_LEVEL := 3
-
 const BASE_HEALTH := 180
-const HEALTH_PER_LEVEL := 20
 
 
-func handle_level_up():
-	level += 1
-	exp_to_next_level = get_exp_to_next_level(level)
-	strength += cond_stat_update(1, 3)
-	agility += cond_stat_update(1, 3)
-
-func cond_stat_update(lo: int, hi: int):
-	var should_incr = randi_range(0, 1) == 0
-	return randi_range(lo, hi) if should_incr else 0
-	
 func reset_all_in_round_vars():
-	gained_exp = 0
-	num_assists = 0
 	damage_dealt = 0
 
 func get_max_health() -> int:
-	return BASE_HEALTH + HEALTH_PER_LEVEL * (level - 1)
-
-func get_exp_to_next_level(level: int) -> int:
-	const CAP_LEVEL := 10
-	var capped := mini(level, CAP_LEVEL)
-	var exp_needed := 100 * capped + 25 * capped * capped
-	if level > CAP_LEVEL:
-		exp_needed += (level - CAP_LEVEL) * (100 + 50 * CAP_LEVEL)
-	return exp_needed
+	return BASE_HEALTH
