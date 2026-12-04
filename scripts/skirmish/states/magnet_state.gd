@@ -5,10 +5,23 @@ const SECONDS := 0.2
 const BASE_SPEED := 400.0
 const SPEED_PER_DASH := 50.0
 const LEAP_HEIGHT := 100.0
+const SPEED_LINE_MIN_DISTANCE := 150.0
+const SPEED_LINE_AIR_MIN_DISTANCE := 50.0
+const SPEED_LINE_BASE_SPEED := 600.0
+const SPEED_LINE_MIN_STRETCH := 0.5
+const SPEED_LINE_MAX_STRETCH := 1.5
+
+@export var speed_lines: CPUParticles2D
 
 var _ability: Ability
 var _target: SkirmishEntity
 var _timer := 0.0
+var _speed_line_stretch: Array[float] = []
+
+func _ready() -> void:
+	speed_lines.scale_curve_x = speed_lines.scale_curve_x.duplicate()
+	for i in speed_lines.scale_curve_x.point_count:
+		_speed_line_stretch.append(speed_lines.scale_curve_x.get_point_position(i).y)
 
 static func max_travel(user: SkirmishEntity) -> float:
 	return (BASE_SPEED + SPEED_PER_DASH * user.entity_config.dash) * SECONDS
@@ -61,6 +74,20 @@ func enter(msg := {}) -> void:
 		e.rig.play_animation("male-rig/dash_back")
 	else:
 		e.rig.play_animation("male-rig/dash_forward")
+	var dash_direction := Vector2(offset.x, offset.y + offset.z)
+	speed_lines.angle_min = - rad_to_deg(dash_direction.angle())
+	speed_lines.angle_max = speed_lines.angle_min
+	speed_lines.direction = speed_lines.global_transform.basis_xform_inv(-dash_direction)
+	var stretch := clampf(offset.length() / SECONDS / SPEED_LINE_BASE_SPEED, SPEED_LINE_MIN_STRETCH, SPEED_LINE_MAX_STRETCH)
+	for i in _speed_line_stretch.size():
+		speed_lines.scale_curve_x.set_point_value(i, _speed_line_stretch[i] * stretch)
+	var to_target := _target.global_position - e.global_position
+	var distance := Vector3(to_target.x, to_target.y, _target.z - e.z).length()
+	var min_distance := SPEED_LINE_AIR_MIN_DISTANCE if e.is_airborne() or offset.z != 0.0 else SPEED_LINE_MIN_DISTANCE
+	speed_lines.emitting = distance >= min_distance
+
+func exit() -> void:
+	speed_lines.emitting = false
 
 func physics_update(delta: float) -> void:
 	_timer -= delta
