@@ -55,7 +55,12 @@ func enter(msg := {}) -> void:
 		e.z_velocity = offset.z / SECONDS - 0.5 * SkirmishEntity.GRAVITY * SECONDS
 	_timer = SECONDS
 	_face_target()
-	e.rig.play_animation("male-rig/dash_forward")
+	if -offset.z > Vector2(offset.x, offset.y).length():
+		e.rig.play_animation("male-rig/jump")
+	elif offset.x * e.facing() < 0.0:
+		e.rig.play_animation("male-rig/dash_back")
+	else:
+		e.rig.play_animation("male-rig/dash_forward")
 
 func physics_update(delta: float) -> void:
 	_timer -= delta
