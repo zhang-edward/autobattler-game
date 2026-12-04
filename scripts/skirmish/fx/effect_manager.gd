@@ -10,6 +10,7 @@ static var _effect_scene: PackedScene = preload("res://prefabs/effect.tscn")
 static var _hit_mark_scene: PackedScene = preload("res://prefabs/hit_mark_effect.tscn")
 static var _hit_spark_scene: PackedScene = preload("res://prefabs/hit_spark_effect.tscn")
 static var _damage_number_scene: PackedScene = preload("res://prefabs/damage_number.tscn")
+static var _dash_dust_scene: PackedScene = preload("res://prefabs/dash_dust_effect.tscn")
 
 func _ready() -> void:
 	instance = self
@@ -49,6 +50,15 @@ static func spawn_hit_spark(pos: Vector2, dir: Vector2, ramp: GradientTexture1D)
 	instance.add_child(hit_spark)
 	hit_spark.global_position = pos
 	hit_spark.rotation = randf() * TAU
+
+static func spawn_dash_dust(pos: Vector2, direction: float) -> void:
+	if instance == null:
+		return
+	var dash_dust: Effect = _dash_dust_scene.instantiate()
+	instance.add_child(dash_dust)
+	dash_dust.global_position = pos
+	dash_dust.scale.x *= direction
+	dash_dust.play()
 
 static func spawn_damage_number(pos: Vector2, damage: int, color := Color.WHITE) -> void:
 	if instance == null:

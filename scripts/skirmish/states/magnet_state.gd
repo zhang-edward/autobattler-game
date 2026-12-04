@@ -70,10 +70,14 @@ func enter(msg := {}) -> void:
 	_face_target()
 	if -offset.z > Vector2(offset.x, offset.y).length():
 		e.rig.play_animation("male-rig/jump")
+		_spawn_dash_dust(1.0)
+		_spawn_dash_dust(-1.0)
 	elif offset.x * e.facing() < 0.0:
 		e.rig.play_animation("male-rig/dash_back")
+		_spawn_dash_dust(-e.facing())
 	else:
 		e.rig.play_animation("male-rig/dash_forward")
+		_spawn_dash_dust(e.facing())
 	var dash_direction := Vector2(offset.x, offset.y + offset.z)
 	speed_lines.angle_min = - rad_to_deg(dash_direction.angle())
 	speed_lines.angle_max = speed_lines.angle_min
@@ -88,6 +92,10 @@ func enter(msg := {}) -> void:
 
 func exit() -> void:
 	speed_lines.emitting = false
+
+func _spawn_dash_dust(direction: float) -> void:
+	if not e.is_airborne():
+		EffectManager.spawn_dash_dust(e.global_position, direction)
 
 func physics_update(delta: float) -> void:
 	_timer -= delta
