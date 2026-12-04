@@ -96,7 +96,7 @@ func _end_move() -> void:
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 
 func _spawn_hitbox(config: HitboxConfig) -> void:
-	e.spawn_hitbox(config).hit_connected.connect(_handle_hit_connected)
+	e.spawn_hitbox(config, ability.hit_smear_ramp).hit_connected.connect(_handle_hit_connected)
 
 func _handle_hit_connected() -> void:
 	hit_connected = true

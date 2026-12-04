@@ -36,5 +36,6 @@ func _release() -> void:
 		projectile_ability.lifespan,
 		projectile_ability.hitbox_size,
 		e,
-		projectile_ability.hit
+		projectile_ability.hit,
+		projectile_ability.hit_smear_ramp
 	)

@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://csb34qku46gml"]
+
+[ext_resource type="Script" uid="uid://da03glum6llsc" path="res://scripts/skirmish/fx/hit_spark_effect.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bi3o57c3775eh" path="res://prefabs/fx_ramps/pink.tres" id="2_xpmvr"]
+[ext_resource type="Shader" uid="uid://ba6esubbfeum3" path="res://prefabs/shaders/fx_color_ramp.gdshader" id="3_shader"]
+[ext_resource type="SpriteFrames" uid="uid://341nagsl1p2w" path="res://animations/hit_spark_1.tres" id="4_frames"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ramp"]
+resource_local_to_scene = true
+shader = ExtResource("3_shader")
+shader_parameter/ramp = ExtResource("2_xpmvr")
+shader_parameter/progress = 0.5
+
+[node name="HitSparkEffect" type="AnimatedSprite2D" unique_id=138778169]
+material = SubResource("ShaderMaterial_ramp")
+scale = Vector2(3, 3)
+sprite_frames = ExtResource("4_frames")
+script = ExtResource("1_script")

@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://cpw0vqkcxk201"]
+
+[ext_resource type="Script" uid="uid://b1umep2br0aux" path="res://scripts/skirmish/fx/hit_mark_effect.gd" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://blo861lhymlts" path="res://animations/hit_mark_1.tres" id="2_frames"]
+[ext_resource type="Shader" uid="uid://ba6esubbfeum3" path="res://prefabs/shaders/fx_color_ramp.gdshader" id="3_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ramp"]
+resource_local_to_scene = true
+shader = ExtResource("3_shader")
+shader_parameter/progress = 1.0
+
+[node name="HitMarkEffect" type="AnimatedSprite2D" unique_id=1543218547]
+z_as_relative = false
+material = SubResource("ShaderMaterial_ramp")
+scale = Vector2(2, 2)
+sprite_frames = ExtResource("2_frames")
+frame = 4
+frame_progress = 1.0
+offset = Vector2(13.555, -11.195)
+script = ExtResource("1_script")

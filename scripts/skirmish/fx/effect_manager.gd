@@ -1,8 +1,14 @@
 class_name EffectManager
 extends Node2D
 
+const HIT_MARK_COUNT := 4
+const HIT_MARK_SPRAY_ANGLE := -PI / 4
+const HIT_MARK_SPREAD := PI
+
 static var instance: EffectManager
 static var _effect_scene: PackedScene = preload("res://prefabs/effect.tscn")
+static var _hit_mark_scene: PackedScene = preload("res://prefabs/hit_mark_effect.tscn")
+static var _hit_spark_scene: PackedScene = preload("res://prefabs/hit_spark_effect.tscn")
 static var _damage_number_scene: PackedScene = preload("res://prefabs/damage_number.tscn")
 
 func _ready() -> void:
@@ -22,6 +28,27 @@ static func spawn_effect(config: EffectConfig) -> void:
 	effect.rotation = config.dir.angle() + randf_range(-config.angle_range_rad / 2, config.angle_range_rad / 2)
 	effect.scale *= randf_range(0.9, 1.1)
 	effect.play()
+
+static func spawn_hit_marks(pos: Vector2, dir: Vector2, ramp: GradientTexture1D) -> void:
+	if instance == null:
+		return
+	for i in HIT_MARK_COUNT:
+		var hit_mark: HitMarkEffect = _hit_mark_scene.instantiate()
+		hit_mark.init(ramp)
+		instance.add_child(hit_mark)
+		hit_mark.global_position = pos
+		hit_mark.rotation = dir.angle() - HIT_MARK_SPRAY_ANGLE + randf_range(-HIT_MARK_SPREAD / 2, HIT_MARK_SPREAD / 2)
+		hit_mark.scale *= randf_range(0.8, 1.5)
+		hit_mark.speed_scale = randf_range(0.8, 1.2)
+
+static func spawn_hit_spark(pos: Vector2, dir: Vector2, ramp: GradientTexture1D) -> void:
+	if instance == null:
+		return
+	var hit_spark: HitSparkEffect = _hit_spark_scene.instantiate()
+	hit_spark.init(ramp)
+	instance.add_child(hit_spark)
+	hit_spark.global_position = pos
+	hit_spark.rotation = randf() * TAU
 
 static func spawn_damage_number(pos: Vector2, damage: int, color := Color.WHITE) -> void:
 	if instance == null:

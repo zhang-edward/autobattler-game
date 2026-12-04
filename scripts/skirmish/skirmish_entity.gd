@@ -111,10 +111,10 @@ func _on_state_transitioned(_state_name: String) -> void:
 	combo_hits = 0
 	combo_ended.emit()
 
-func spawn_hitbox(config: HitboxConfig) -> Hitbox:
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D) -> Hitbox:
 	var hitbox = hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset, config.size, config.lifetime, self, config.hit)
+	hitbox.init(config.offset, config.size, config.lifetime, self, config.hit, hit_smear_ramp)
 	return hitbox
 
 func configure_from_entity_config(ec: EntityConfig) -> void:
