@@ -57,12 +57,9 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.defense = source.defense
 	copy.recovery = source.recovery
 	copy.level = source.level
-	copy.exp = source.exp
-	copy.exp_to_next_level = source.exp_to_next_level
 	copy.abilities = source.abilities.duplicate()
 	copy.portrait_config = source.portrait_config
 	copy.curr_health = source.curr_health
-	copy.gained_exp = source.gained_exp
 	copy.num_assists = source.num_assists
 	copy.damage_dealt = source.damage_dealt
 	return builder

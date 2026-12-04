@@ -36,6 +36,13 @@ const HERO_LAYER_INDEX = 9
 const VILLAIN_LAYER_INDEX = 10
 const SIDE_WALL_LAYER_INDEX = 12
 const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
+# Glow while a boost (Power Up) is active
+const BOOST_GLOW := Color(1.35, 1.2, 0.7)
+# Stronger gold glow while a super move is playing
+const SUPER_GLOW := Color(1.8, 1.5, 0.5)
+# Boost icons sit above the head, spaced this far apart
+const BOOST_ICON_HEIGHT := -290.0
+const BOOST_ICON_SPACING := 42.0
 
 @onready var rig_wrapper: Sprite2D = $RigWrapper
 
@@ -65,6 +72,11 @@ const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
 var entity_config: EntityConfig
 var is_active := true
 var skirmish: Skirmish
+## Which team this fighter is on: side A is the HERO entity type, side B
+## the VILLAIN.
+var side: Skirmish.Side:
+	get:
+		return Skirmish.side_of(entity_type)
 var ability_to_state: Dictionary = {}
 var ability_cooldowns: Dictionary = {}
 
@@ -81,10 +93,15 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
-var block_meter := 0.0
-var max_block_meter := BLOCK_METER_BASE
-var base_max_block_meter := BLOCK_METER_BASE
-var block_refill_delay_left := 0.0
+## What this fighter adds to their team's shared block bar (see BlockBar).
+var block_size := BLOCK_METER_BASE
+## Set when the team's block bar broke on this fighter: they go exhausted
+## as soon as they're on their feet and free.
+var guard_broken := false
+## The hero's super (see SuperState), added in code since every hero has one.
+var super_state: SuperState
+var _boost_icons := {}
+var _boost_icon_root: Node2D
 var exhausted_time_left := 0.0
 var statuses: Array[Status] = []
 var exhausted_seconds := EXHAUSTED_SECONDS
@@ -102,6 +119,14 @@ func is_airborne() -> bool:
 
 func _ready() -> void:
 	_shadow_base_scale = shadow.scale
+	super_state = SuperState.new()
+	super_state.name = "SuperState"
+	state_machine.add_child(super_state)
+	# StateMachine._ready already ran, so wire manually.
+	super_state.state_machine = state_machine
+	_boost_icon_root = Node2D.new()
+	_boost_icon_root.z_index = 40
+	add_child(_boost_icon_root)
 	state_machine.transitioned.connect(_on_state_transitioned, CONNECT_DEFERRED)
 
 func _on_state_transitioned(_state_name: String) -> void:
@@ -120,9 +145,7 @@ func spawn_hitbox(config: HitboxConfig) -> Hitbox:
 func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
-	base_max_block_meter = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
-	max_block_meter = base_max_block_meter
-	block_meter = max_block_meter
+	block_size = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
 	var recovery_scale := RECOVERY_SCALE / (RECOVERY_SCALE + ec.recovery)
 	exhausted_seconds = EXHAUSTED_SECONDS * recovery_scale
 	exhausted_slowed_seconds = (EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS) * recovery_scale
@@ -150,28 +173,25 @@ func set_active(value: bool) -> void:
 	if not value:
 		absolute_velocity = Vector2.ZERO
 		statuses.assign(statuses.filter(func(status: Status): return status.bench_rule != Status.BenchRule.CLEARED))
-		_refresh_max_block()
 
 func _physics_process(delta: float) -> void:
 	if not is_active or brain == null:
 		return
 	for ability in ability_cooldowns:
 		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - delta * hitstop_scale, 0.0)
+	if entity_config != null:
+		entity_config.tick_boosts(delta * hitstop_scale)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
-		block_meter = max_block_meter * (1.0 - exhausted_time_left / exhausted_seconds)
 		if exhausted_time_left <= 0.0:
 			rig.modulate = VILLAIN_TINT if entity_type == EntityConfig.EntityType.VILLAIN else Color.WHITE
 			if state_machine.state == ragdoll_state:
 				hurtbox.set_deferred("monitorable", false)
-	elif block_meter <= 0.0:
+	elif guard_broken:
 		if z >= 0.0 and (state_machine.state == move_state \
 			or state_machine.state is AbilityState):
+			guard_broken = false
 			state_machine.transition_to(exhausted_state)
-	elif block_refill_delay_left > 0.0:
-		block_refill_delay_left = maxf(block_refill_delay_left - delta * hitstop_scale, 0.0)
-	else:
-		block_meter = minf(block_meter + BLOCK_REFILL_RATE * delta * hitstop_scale, max_block_meter)
 	if state_machine.state != ragdoll_state and (z < 0.0 or z_velocity != 0.0):
 		z += z_velocity * delta * hitstop_scale
 		z_velocity += GRAVITY * delta * hitstop_scale
@@ -185,6 +205,40 @@ func _process(_delta: float) -> void:
 	# Altitude plus shift that keeps the sprite's center planted when it spins
 	rig_wrapper.position.y = z
 	shadow.scale = _shadow_base_scale * IsometryUtils.scale_shadow_from(z)
+	if super_state != null and state_machine.state == super_state:
+		rig_wrapper.modulate = SUPER_GLOW
+	elif entity_config != null and entity_config.is_boosted():
+		rig_wrapper.modulate = BOOST_GLOW
+	else:
+		rig_wrapper.modulate = Color.WHITE
+	_update_boost_icons()
+
+# One icon per active boost, centred over the head, following the hero into the air.
+func _update_boost_icons() -> void:
+	if entity_config == null or _boost_icon_root == null:
+		return
+	var active := entity_config.boost_names()
+	for boost_name in _boost_icons.keys():
+		if not active.has(boost_name):
+			_boost_icons[boost_name].queue_free()
+			_boost_icons.erase(boost_name)
+	for boost_name in active:
+		if not _boost_icons.has(boost_name):
+			var icon := BoostIcon.new()
+			icon.boost_name = boost_name
+			_boost_icon_root.add_child(icon)
+			_boost_icons[boost_name] = icon
+		(_boost_icons[boost_name] as BoostIcon).fraction = entity_config.boost_fraction(boost_name)
+	var names := _boost_icons.keys()
+	for i in names.size():
+		_boost_icons[names[i]].position.x = (i - (names.size() - 1) * 0.5) * BOOST_ICON_SPACING
+	_boost_icon_root.position.y = BOOST_ICON_HEIGHT + z
+
+## Whether this hero can start their super right now: on the field, on
+## their feet and free (not attacking, hit, blocking or exhausted).
+func can_start_super() -> bool:
+	return is_active and not is_dead and state_machine.state == move_state \
+		and exhausted_time_left <= 0.0 and not guard_broken
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
@@ -214,8 +268,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
-	block_refill_delay_left = BLOCK_REFILL_DELAY
-	var damage := roundi(hit.damage * _damage_taken_scale() * source.damage_dealt_scale())
+	# Supers scale with the attacker's Skill
+	var base_damage := hit.damage * CombatStats.skill_damage_multiplier(source.entity_config.skill) \
+		if hit.kind == HitConfig.Kind.SUPER else float(hit.damage)
+	var damage := roundi(base_damage * _damage_taken_scale() * source.damage_dealt_scale())
 	for status in source.statuses:
 		status.on_hit_landed(source)
 	for status in statuses:
@@ -229,8 +285,11 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
-	var is_armored := ability_state != null and ability_state.ability.super_armor \
-		and ability_state.phase != AbilityState.Phase.RECOVERY and not hit.is_launcher
+	# Super armor: hits still hurt but don't interrupt (a super, or a move
+	# with super armor before its recovery)
+	var is_armored := state_machine.state == super_state or (ability_state != null \
+		and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY \
+		and not hit.is_launcher)
 	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.strength)
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
@@ -238,16 +297,16 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	if exhausted_time_left <= 0.0 and state_machine.state != ragdoll_state and not is_airborne():
-		block_meter = maxf(block_meter - damage, 0.0)
+	# Supers can't be blocked, and neither can a hero mid-super.
+	if can_block() and hit.kind != HitConfig.Kind.SUPER and state_machine.state != super_state \
+		and state_machine.state != ragdoll_state and not is_airborne():
+		if skirmish != null:
+			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())
 		var chip := 0
 		if is_aerial_hit:
 			chip = roundi(damage * AERIAL_CHIP_SCALE)
 			source.entity_config.damage_dealt += chip
-			entity_config.curr_health = maxi(entity_config.curr_health - chip, 0)
-			if entity_config.curr_health <= 0:
-				is_dead = true
-				died.emit()
+			lose_health(chip, source)
 		hit_defended.emit(damage, chip)
 		if is_dead:
 			state_machine.transition_to(death_state)
@@ -260,12 +319,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		return true
 
 	source.entity_config.damage_dealt += damage
-	entity_config.curr_health = maxi(entity_config.curr_health - damage, 0)
 	combo_hits = combo_hits + 1 if in_combo else 1
+	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
 	damage_taken.emit(damage, null)
-	if entity_config.curr_health <= 0:
-		is_dead = true
-		died.emit()
+	lose_health(damage, source)
 
 	if is_dead and not (hit.is_launcher or is_knocked_down):
 		state_machine.transition_to(death_state)
@@ -295,7 +352,6 @@ func apply_status(template: Status, stacks: int, source: SkirmishEntity) -> void
 
 func refresh_statuses() -> void:
 	statuses.assign(statuses.filter(func(status: Status): return status.stacks > 0))
-	_refresh_max_block()
 
 func tick_statuses(delta: float) -> void:
 	if is_dead:
@@ -313,17 +369,41 @@ func tick_statuses(delta: float) -> void:
 func take_status_damage(status: Status, damage: int) -> void:
 	if is_instance_valid(status.source):
 		status.source.entity_config.damage_dealt += damage
-	entity_config.curr_health = maxi(entity_config.curr_health - damage, 0)
 	damage_taken.emit(damage, status)
-	if entity_config.curr_health > 0:
+	if not lose_health(damage, status.source if is_instance_valid(status.source) else null):
 		return
-	is_dead = true
-	died.emit()
 	if not (state_machine.state == ragdoll_state and is_airborne()):
 		state_machine.transition_to(death_state)
 
+## Takes `amount` off this fighter's team health (their own health outside
+## a skirmish), and fills both teams' super meters. Returns true if that
+## knocked them out, which ends the round.
+func lose_health(amount: int, source: SkirmishEntity = null) -> bool:
+	if amount <= 0:
+		return false
+	entity_config.damage_taken += amount
+	if skirmish != null:
+		skirmish.add_meter(side, amount * SuperMeter.PER_DAMAGE_TAKEN)
+		if source != null and is_instance_valid(source):
+			skirmish.add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT)
+	var knocked_out := false
+	if skirmish != null and skirmish.health_for(side) != null:
+		knocked_out = skirmish.deal_team_damage(side, amount)
+	else:
+		entity_config.curr_health = maxi(entity_config.curr_health - amount, 0)
+		knocked_out = entity_config.curr_health <= 0
+	if knocked_out:
+		is_dead = true
+		died.emit()
+	return knocked_out
+
+## Whether this fighter is down: knocked down (ragdolling), or downed by a
+## guard break. No tags until they're up.
+func is_down() -> bool:
+	return state_machine.state == ragdoll_state or state_machine.state == exhausted_state
+
 func _damage_taken_scale() -> float:
-	var damage_scale := 1.0
+	var damage_scale := entity_config.damage_taken_multiplier()
 	for status in statuses:
 		damage_scale *= status.damage_taken_scale()
 	return damage_scale
@@ -332,14 +412,24 @@ func damage_dealt_scale() -> float:
 	var damage_scale := 1.0
 	for status in statuses:
 		damage_scale += status.damage_dealt_bonus()
-	return damage_scale
+	# Boosts (Power Up) multiply on top
+	return damage_scale * entity_config.damage_multiplier()
 
-func _refresh_max_block() -> void:
-	max_block_meter = base_max_block_meter
+## How much this fighter's statuses (Fragile) change their team's block
+## bar while they're on the field.
+func block_bonus() -> float:
+	var bonus := 0.0
 	for status in statuses:
-		max_block_meter += status.max_block_bonus()
-	max_block_meter = maxf(max_block_meter, 0.0)
-	block_meter = minf(block_meter, max_block_meter)
+		bonus += status.max_block_bonus()
+	return bonus
+
+## Whether a grounded hit on this fighter would be blocked: not exhausted,
+## and their team's guard isn't broken.
+func can_block() -> bool:
+	if exhausted_time_left > 0.0 or guard_broken:
+		return false
+	var bar := skirmish.block_bar_for(side) if skirmish != null else null
+	return bar == null or bar.can_block()
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
 	impulse.y += impulse.length() * randf_range(-LAUNCH_Y_SPREAD, LAUNCH_Y_SPREAD)

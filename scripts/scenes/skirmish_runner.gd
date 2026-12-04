@@ -56,6 +56,8 @@ func _start_fight() -> void:
 	_skirmish.bench_configs = heroes.slice(int(_hero_count.value))
 	_skirmish.villain_configs = _build_team(_villain_build, int(_villain_count.value))
 	_skirmish.time_limit = fight_time_limit
+	# Nobody's at the controls: both sides tag on their own.
+	_skirmish.auto_tag_side_a = true
 	_skirmish.finished.connect(_on_fight_finished)
 	add_child(_skirmish)
 
@@ -67,15 +69,13 @@ func _build_team(build: SkirmishRunnerBuildPanel, count: int) -> Array[EntityCon
 		team.append(config)
 	return team
 
-func _on_fight_finished(winner: EntityConfig.EntityType) -> void:
-	if winner == EntityConfig.EntityType.HERO:
+func _on_fight_finished(winner: Skirmish.Side) -> void:
+	if winner == Skirmish.Side.A:
 		_hero_wins += 1
 	else:
 		_villain_wins += 1
 	_total_length += _fight_time
-	for entity in _skirmish.team_for(winner):
-		if is_instance_valid(entity) and not entity.is_dead:
-			_total_winner_hp += entity.entity_config.curr_health
+	_total_winner_hp += _skirmish.health_for(winner).value
 	_end_fight()
 
 func _end_fight() -> void:

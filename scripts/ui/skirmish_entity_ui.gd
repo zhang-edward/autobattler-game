@@ -26,12 +26,11 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if entity.entity_config == null:
 		return
-	_health_bar.visible = not entity.is_dead
-	_health_bar.max_value = entity.entity_config.get_max_health()
-	_health_bar.value = entity.entity_config.curr_health
-	_block_bar.max_value = entity.base_max_block_meter
-	_block_bar.value = entity.block_meter
-	_lost_block.anchor_left = entity.max_block_meter / entity.base_max_block_meter
+	# Teams share one health bar and one block bar (in the fight HUD), so
+	# there are none per fighter.
+	_health_bar.visible = false
+	_block_bar.visible = false
+	_lost_block.visible = false
 	_debug_name_label.text = entity.entity_config.entity_name
 	_debug_position_label.text = "x %d  y %d  z %d" % [roundi(entity.global_position.x), roundi(entity.global_position.y), roundi(entity.z)]
 	_status_icons.visible = not entity.is_dead

@@ -50,7 +50,7 @@ func _enter_phase(next_phase: Phase) -> void:
 			if ability.startup.duration <= 0.0:
 				_enter_phase(Phase.ACTIVE)
 				return
-			var duration := ability.startup.duration * (AGILITY_SCALE + AGILITY_BASELINE) / (AGILITY_SCALE + e.entity_config.agility)
+			var duration := ability.startup.duration * (AGILITY_SCALE + AGILITY_BASELINE) / (AGILITY_SCALE + e.entity_config.agility) / e.entity_config.speed_multiplier()
 			_start_timed_phase(ability.startup, duration, &"", &"active")
 		Phase.ACTIVE:
 			_active_entered()
@@ -58,7 +58,7 @@ func _enter_phase(next_phase: Phase) -> void:
 			if ability.recovery.duration <= 0.0:
 				_end_move()
 				return
-			var duration := ability.recovery.duration * (AGILITY_SCALE + AGILITY_BASELINE) / (AGILITY_SCALE + e.entity_config.agility)
+			var duration := ability.recovery.duration * (AGILITY_SCALE + AGILITY_BASELINE) / (AGILITY_SCALE + e.entity_config.agility) / e.entity_config.speed_multiplier()
 			_start_timed_phase(ability.recovery, duration, &"recovery", &"")
 
 func _start_timed_phase(config: PhaseConfig, duration: float, start_marker: StringName, end_marker: StringName) -> void:
