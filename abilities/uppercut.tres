@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_dewhk"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/fire.tres" id="fx_ramp"]
+[ext_resource type="Texture2D" uid="uid://bqiqytodxss4o" path="res://sprites/punch_arc.png" id="fx_smear"]
 
 [sub_resource type="Resource" id="Resource_vaxc4"]
 script = ExtResource("1_37t0l")
@@ -28,6 +30,9 @@ duration = 0.1
 
 [resource]
 script = ExtResource("2_j1e43")
+hit_smear_ramp = ExtResource("fx_ramp")
+hit_smear_texture = ExtResource("fx_smear")
+hit_smear_flip = true
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Uppercut"
 roles = Array[int]([0, 1])

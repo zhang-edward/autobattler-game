@@ -3,10 +3,13 @@ extends SkirmishState
 
 enum Phase {STARTUP, ACTIVE, RECOVERY}
 
+const HIT_SMEAR_EFFECT := preload("res://prefabs/hit_smear_effect.tscn")
+
 var ability: Ability
 var phase: Phase
 var phase_timer := 0.0
 var hit_connected := false
+var _hit_smear: HitSmearEffect
 
 func init(ability_: Ability) -> void:
 	ability = ability_
@@ -16,6 +19,7 @@ func can_cancel_into(other: Ability) -> bool:
 
 func enter(_msg := {}) -> void:
 	hit_connected = false
+	_hit_smear = null
 	e.absolute_velocity = Vector2.ZERO
 	_enter_phase(Phase.STARTUP)
 
@@ -33,6 +37,8 @@ func physics_update(delta: float) -> void:
 	e.absolute_velocity *= 1.0 - config.friction
 
 	phase_timer -= delta
+	if phase == Phase.STARTUP and phase_timer <= HitSmearEffect.LEAD_SECONDS:
+		_spawn_hit_smear()
 	if phase_timer > 0.0:
 		return
 	if phase == Phase.STARTUP:
@@ -49,6 +55,7 @@ func _enter_phase(next_phase: Phase) -> void:
 				return
 			_start_timed_phase(ability.startup, ability.startup.duration, &"", &"active")
 		Phase.ACTIVE:
+			_spawn_hit_smear()
 			_active_entered()
 		Phase.RECOVERY:
 			if ability.recovery.duration <= 0.0:
@@ -72,6 +79,18 @@ func _apply_velocity(velocity: Vector2) -> void:
 		e.absolute_velocity = Vector2(e.facing() * velocity.x, 0.0)
 	if velocity.y != 0.0:
 		e.z_velocity = velocity.y
+
+func exit() -> void:
+	if phase == Phase.STARTUP and is_instance_valid(_hit_smear):
+		_hit_smear.queue_free()
+
+func _spawn_hit_smear() -> void:
+	if ability.hit_smear_ramp == null or _hit_smear != null:
+		return
+	_hit_smear = HIT_SMEAR_EFFECT.instantiate() as HitSmearEffect
+	var lead_left := clampf(phase_timer, 0.0, HitSmearEffect.LEAD_SECONDS) if phase == Phase.STARTUP else 0.0
+	_hit_smear.init(e, ability.hit_smear_ramp, ability.hit_smear_texture, ability.hit_smear_flip, HitSmearEffect.LEAD_SECONDS - lead_left)
+	e.rig_wrapper.add_child(_hit_smear)
 
 func _end_move() -> void:
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)

@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://2ceogoucyquo"]
+
+[ext_resource type="Script" uid="uid://daem5icnhmp1d" path="res://scripts/skirmish/fx/hit_smear_effect.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://rxwf6fkv6jsk" path="res://sprites/punch_fwd.png" id="2_texture"]
+[ext_resource type="Shader" uid="uid://ba6esubbfeum3" path="res://prefabs/shaders/fx_color_ramp.gdshader" id="3_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ramp"]
+resource_local_to_scene = true
+shader = ExtResource("3_shader")
+shader_parameter/progress = 0.0
+
+[node name="HitSmearEffect" type="Sprite2D" unique_id=1550226667]
+modulate = Color(1, 1, 1, 0.78431374)
+z_index = -2
+material = SubResource("ShaderMaterial_ramp")
+scale = Vector2(1, 3)
+texture = ExtResource("2_texture")
+hframes = 3
+script = ExtResource("1_script")

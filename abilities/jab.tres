@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="MeleeAbility" format=3 uid="uid://pf57lwak8p0b"]
 
 [ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_hitcfg"]
+[ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="1_wakxn"]
 [ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="2_jabab"]
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_jstate"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
@@ -37,3 +38,4 @@ ability_range = 80.0
 anim = "male-rig/backarm_jab"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
+hit_smear_ramp = ExtResource("1_wakxn")
