@@ -32,6 +32,7 @@ script = ExtResource("3_phase")
 duration = 0.1
 
 [resource]
+min_range = 40.0
 script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Cracking Kick"

@@ -26,6 +26,7 @@ script = ExtResource("5_phase")
 duration = 0.25
 
 [resource]
+min_range = 40.0
 script = ExtResource("2_jabab")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Armored Jab"
