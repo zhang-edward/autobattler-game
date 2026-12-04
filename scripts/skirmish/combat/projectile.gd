@@ -56,7 +56,7 @@ func _handle_area_entered(body: Area2D) -> void:
 		else:
 			var config = EffectConfig.new()
 			config.pos = contact
-			config.anim = HitEffectRegistry.HIT_1
+			config.anim = HitEffectRegistry.HIT_BLOCKED
 			config.dir = target.global_position - _source.global_position
 			config.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE
 			EffectManager.spawn_effect(config)

@@ -63,7 +63,7 @@ func spawn_effect(pos: Vector2, dir: Vector2, target: SkirmishEntity):
 		return
 	var config = EffectConfig.new()
 	config.pos = pos
-	config.anim = HitEffectRegistry.HIT_1
+	config.anim = HitEffectRegistry.HIT_BLOCKED
 	config.dir = dir
 	config.angle_range_rad = EFFECT_ANGLE_RANGE
 	EffectManager.spawn_effect(config)
