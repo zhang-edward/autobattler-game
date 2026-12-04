@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dtegyi1pm3r78"]
 
-[ext_resource type="Script" path="res://scripts/ui/skirmish_entity_ui.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://uahfjggbb7xc" path="res://scripts/ui/skirmish_entity_ui.gd" id="1_script"]
 [ext_resource type="StyleBox" uid="uid://dg8sf30fs1c41" path="res://prefabs/styles/health_bar_bg.tres" id="2_bar_bg"]
 [ext_resource type="StyleBox" uid="uid://eavm8qye8ae8" path="res://prefabs/styles/hero_health_bar.tres" id="3_bar_fill"]
 [ext_resource type="Script" uid="uid://balquufxeg1pq" path="res://scripts/fsm/debug_state_machine.gd" id="4_debug"]
@@ -49,10 +49,13 @@ anchors_preset = 11
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 0
+grow_vertical = 2
 mouse_filter = 2
 color = Color(0.8, 0.15, 0.15, 1)
 
 [node name="DebugLabels" type="PanelContainer" parent="." unique_id=1324535845]
+visible = false
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
