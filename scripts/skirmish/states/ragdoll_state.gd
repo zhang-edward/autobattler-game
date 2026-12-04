@@ -154,6 +154,7 @@ func _bounce_off_side_walls() -> void:
 				e.is_dead = true
 				e.died.emit()
 			e.damage_taken.emit(damage, null)
+			e.hit_shake = SkirmishEntity.HitShake.VERTICAL
 			e.combo_hits += 1
 			e.took_hit.emit(e.combo_hits, false)
 		return

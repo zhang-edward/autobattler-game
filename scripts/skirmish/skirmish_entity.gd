@@ -36,6 +36,9 @@ const HERO_LAYER_INDEX = 9
 const VILLAIN_LAYER_INDEX = 10
 const SIDE_WALL_LAYER_INDEX = 12
 const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
+const HIT_SHAKE_PIXELS := 8.0
+
+enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 
 @onready var rig_wrapper: Sprite2D = $RigWrapper
 
@@ -91,7 +94,10 @@ var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 
 
+var hit_shake := HitShake.NONE
 var _shadow_base_scale: Vector2
+var _rig_base_position: Vector2
+var _hit_shake_side := 1.0
 
 func facing() -> float:
 	var f := signf(rig_wrapper.scale.x)
@@ -102,6 +108,8 @@ func is_airborne() -> bool:
 
 func _ready() -> void:
 	_shadow_base_scale = shadow.scale
+	_rig_base_position = rig.position
+	damage_taken.connect(func(_damage: int, _status: Status): hit_shake = HitShake.ALL if is_airborne() else HitShake.HORIZONTAL)
 	state_machine.transitioned.connect(_on_state_transitioned, CONNECT_DEFERRED)
 
 func _on_state_transitioned(_state_name: String) -> void:
@@ -185,6 +193,21 @@ func _process(_delta: float) -> void:
 	# Altitude plus shift that keeps the sprite's center planted when it spins
 	rig_wrapper.position.y = z
 	shadow.scale = _shadow_base_scale * IsometryUtils.scale_shadow_from(z)
+
+	# Hitstop shake logic
+	var shake_offset := Vector2.ZERO
+	if hit_shake != HitShake.NONE and hitstop_scale == 0.0:
+		_hit_shake_side = - _hit_shake_side
+		match hit_shake:
+			HitShake.HORIZONTAL:
+				shake_offset.x = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+			HitShake.VERTICAL:
+				shake_offset.y = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+			HitShake.ALL:
+				shake_offset = Vector2.from_angle(randf() * TAU) * randf_range(0, HIT_SHAKE_PIXELS)
+	else:
+		hit_shake = HitShake.NONE
+	rig.position = _rig_base_position + shake_offset
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
