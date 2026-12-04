@@ -33,7 +33,8 @@ var entity_power_type: EntityPowerType # TODO: Does nothing currently
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
 
-## Combat stats
+## Combat stats. From a league hero: Strength, Agility and Defense carry
+## over, Skill becomes Recovery, and Vitality sets health.
 var strength: int = 0
 var agility: int = 0
 var defense: int = 0
@@ -49,7 +50,6 @@ var tag_in_ability: Ability
 var tag_out_ability: Ability
 var portrait_config: PortraitConfig
 var power_type: Hero.PowerType = Hero.PowerType.PHYSICAL
-var assist: Hero.Assist = Hero.Assist.HEAL
 
 # In-round state
 var curr_health := 0
@@ -60,7 +60,7 @@ var healing := 0
 ## Most hits this fighter landed in one combo.
 var best_combo := 0
 
-## Timed boosts from supers and assists: name -> {left, total, damage,
+## Timed boosts from supers (Power Up): name -> {left, total, damage,
 ## speed, taken, drain} (seconds, then multipliers).
 var _boosts := {}
 
@@ -80,9 +80,12 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.agility = hero_.get_stat(Hero.Stat.AGILITY)
 	config.vitality = hero_.get_stat(Hero.Stat.VITALITY)
 	config.defense = hero_.get_stat(Hero.Stat.DEFENSE)
+	config.recovery = config.skill
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
-	config.assist = hero_.assist
+	config.tag_in_ability = hero_.tag_in_move
+	config.tag_out_ability = hero_.tag_out_move
+	config.curr_health = config.get_max_health()
 	return config
 
 

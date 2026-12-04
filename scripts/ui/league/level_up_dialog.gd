@@ -256,13 +256,13 @@ func _move_page() -> Control:
 	return v
 
 
-## A move option: kind and weight, name, what it does and its power.
+## A move option: kind and role, name, what it does and its power.
 func _move_card(ability: Ability, config: EntityConfig) -> Control:
 	var info := MoveInfo.for_ability(ability, config)
 	var v := UIStyle.vbox(6)
 	var tags := UIStyle.hbox(8)
 	tags.add_child(UIStyle.pill(MoveInfo.tag(info.kind), MoveInfo.color(info.kind), true, 11, 58))
-	tags.add_child(UIStyle.label(MoveInfo.TIER_NAMES[ability.tier], 14, UIStyle.MUTED, 600))
+	tags.add_child(UIStyle.label(MoveInfo.role_text(ability), 14, UIStyle.MUTED, 600))
 	v.add_child(tags)
 	v.add_child(UIStyle.label(info.move_name, 22, UIStyle.TEXT, 700))
 	var description := UIStyle.label(info.description, 15, UIStyle.TEXT.darkened(0.1))

@@ -203,11 +203,12 @@ func _tag_in_row(hero: Hero, slot: int, is_player: bool) -> Control:
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(info)
 	h.add_child(UIStyle.spacer())
-	var assist := MoveInfo.for_assist(hero, null)
-	var assist_pill := UIStyle.pill(assist.move_name, UIStyle.MUTED.darkened(0.2), false, 14)
-	(assist_pill.get_child(0) as Label).add_theme_color_override("font_color", UIStyle.TEXT)
-	assist_pill.tooltip_text = assist.description
-	h.add_child(assist_pill)
+	if hero.tag_in_move != null:
+		var tag_in := MoveInfo.for_tag_in(hero.tag_in_move, EntityConfig.from_hero(hero))
+		var tag_pill := UIStyle.pill(tag_in.move_name, UIStyle.MUTED.darkened(0.2), false, 14)
+		(tag_pill.get_child(0) as Label).add_theme_color_override("font_color", UIStyle.TEXT)
+		tag_pill.tooltip_text = tag_in.description
+		h.add_child(tag_pill)
 	if is_player:
 		h.add_child(_swap_button(slot, "Change tag-in"))
 	var p := PanelContainer.new()

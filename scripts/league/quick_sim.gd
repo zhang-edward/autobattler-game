@@ -112,9 +112,6 @@ static func simulate(match_: LeagueMatch, tier: LeagueTier.Tier, rng: RandomNumb
 
 # TUNE: the losing team deals this share of the winner's health in a round.
 const LOSER_DAMAGE_SHARE := Vector2(0.35, 0.9)
-# TUNE: chance per round that a Heal-assist hero tags in and heals, and how much.
-const ASSIST_HEAL_CHANCE := 0.5
-const ASSIST_HEAL_SHARE := 0.05  # Skirmish.ASSIST_HEAL_FRACTION
 # TUNE: chance per round that a Psychic hero lands Mind Surge, and how much it heals.
 const MIND_SURGE_CHANCE := 0.6
 const MIND_SURGE_HEAL_SHARE := 0.12
@@ -149,8 +146,6 @@ static func _split_round(box: BoxScore, team: Team, lineup: Array[Hero], dealt: 
 		var line := box.line_for(hero, team)
 		line.damage_dealt += dealt_shares[i]
 		line.damage_taken += taken_shares[i]
-		if hero.assist == Hero.Assist.HEAL and rng.randf() < ASSIST_HEAL_CHANCE:
-			line.healing += roundi(team_health * ASSIST_HEAL_SHARE)
 		if hero.power_type == Hero.PowerType.PSYCHIC and rng.randf() < MIND_SURGE_CHANCE:
 			line.healing += roundi(team_health * MIND_SURGE_HEAL_SHARE)
 		var combo := rng.randi_range(2, 3 + hero.get_stat(Hero.Stat.AGILITY) / 3)

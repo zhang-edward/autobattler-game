@@ -1,9 +1,9 @@
 class_name BoostIcon
 extends Node2D
 
-## A round badge shown over a hero's head while a boost is active: a sword
-## for Strike Boost, a shield for Guard Boost, a star for Power Up. The ring
-## around it empties as the boost runs out.
+## A round badge with a ring that empties as something runs out: a star
+## over a hero's head during Power Up, a sword on the Tag In cards (the ring
+## is the hero's rest after tagging out).
 
 const RADIUS := 16.0
 const RING_WIDTH := 3.0
@@ -12,12 +12,6 @@ const STYLES := {
 	"guard_boost": {"color": Color(0.25, 0.55, 1.0), "icon": "shield"},
 	"power_up": {"color": Color(0.85, 0.6, 0.1), "icon": "star"},
 	"heal": {"color": Color(0.25, 0.75, 0.35), "icon": "cross"},
-}
-## The icon for each tag assist (used on the Tag In buttons).
-const ASSIST_ICONS := {
-	Hero.Assist.HEAL: "heal",
-	Hero.Assist.STRIKE_BOOST: "strike_boost",
-	Hero.Assist.GUARD_BOOST: "guard_boost",
 }
 
 var boost_name := ""

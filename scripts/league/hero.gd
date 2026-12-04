@@ -6,8 +6,6 @@ extends RefCounted
 
 enum Stat { STRENGTH, SKILL, AGILITY, VITALITY, DEFENSE }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
-## What the hero does for the team when they tag in.
-enum Assist { HEAL, STRIKE_BOOST, GUARD_BOOST }
 
 const STAT_NAMES := {
 	Stat.STRENGTH: "Strength",
@@ -30,12 +28,6 @@ const SUPER_NAMES := {
 	PowerType.PHYSICAL: "Rush Combo",
 	PowerType.PSYCHIC: "Mind Surge",
 	PowerType.TRANSFORMATION: "Power Up",
-}
-
-const ASSIST_NAMES := {
-	Assist.HEAL: "Heal",
-	Assist.STRIKE_BOOST: "Strike Boost",
-	Assist.GUARD_BOOST: "Guard Boost",
 }
 
 const MIN_POTENTIAL := 1
@@ -72,11 +64,15 @@ var pending_move_picks := 0
 var move_options: Array[Ability] = []
 var stats: Dictionary[Stat, int] = {}
 var potential: Dictionary[Stat, int] = {}
-## Attacks: one light, one medium and one heavy to start, then more learned
-## through level-ups (at most MoveRules.MAX_ATTACKS), lightest first. The
-## super comes from the power type (see SUPER_NAMES).
+## Attacks: two openers and a combo to start, then more learned through
+## level-ups (at most MoveRules.MAX_ATTACKS), openers first. The super comes
+## from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []
-var assist: Assist = Assist.HEAL
+## The attack the hero leaps in with when they tag in.
+var tag_in_move: Ability
+## What the hero does for the teammate replacing them when they tag out
+## (a BuffAbility, e.g. Hype Up).
+var tag_out_move: Ability
 var contract: Contract
 ## An extension signed but not started yet: takes over when `contract` ends
 ## (League swaps it in at the season rollover). Null if not extended.
@@ -99,10 +95,6 @@ static func stat_name(stat: Stat) -> String:
 
 static func power_type_name(type: PowerType) -> String:
 	return POWER_TYPE_NAMES[type]
-
-
-static func assist_name(assist_: Assist) -> String:
-	return ASSIST_NAMES[assist_]
 
 
 func super_name() -> String:
@@ -221,13 +213,8 @@ func learn_move(ability: Ability, forget: Ability = null) -> void:
 		moves.erase(forget)
 	if not has_room_for_move():
 		return
-	# Keep the moveset lightest first.
-	var at := moves.size()
-	for i in moves.size():
-		if moves[i].tier > ability.tier:
-			at = i
-			break
-	moves.insert(at, ability)
+	moves.append(ability)
+	MoveRules.sort_moves(moves)
 	_finish_move_pick()
 
 

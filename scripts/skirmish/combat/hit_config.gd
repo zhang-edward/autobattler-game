@@ -4,7 +4,7 @@ extends Resource
 enum Kind {
 	STRIKE,
 	PROJECTILE,
-	## A super move's hit. Scales with Skill, like projectiles.
+	## A super move's hit. Scales with Skill and can't be blocked.
 	SUPER,
 }
 

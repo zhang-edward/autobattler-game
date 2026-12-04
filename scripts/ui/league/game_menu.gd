@@ -121,7 +121,7 @@ class HowToPlayDialog extends Control:
 	const SECTIONS := [
 		["The season", "16 teams, 15 matches, one against each team. The top 8 make the post-season. Win the final to be promoted to the next league."],
 		["Matches", "Best of 3 rounds (best of 5 in the post-season). One hero per team is on the field; the rest wait on the bench. Each team shares one health bar."],
-		["Tag in", "Tap a benched hero to tag them in. Their assist (Heal, Strike Boost or Guard Boost) fires as they arrive. A hero who tags out needs a short rest on the bench before they can tag back in."],
+		["Tag in", "Tap a benched hero to tag them in. They leap in with their tag-in move, and the hero leaving uses their tag-out move to fire them up. A hero who tags out needs a short rest on the bench before they can tag back in."],
 		["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
 		["Blocking", "Heroes block on their own. Blocked hits drain the team's block bar; when it empties, the guard breaks and the hero is open to hits."],
 		["Your heroes", "Pick your lead and tag-ins on the match preview. Heroes earn EXP from matches; on a level-up, pick a stat to raise. Higher potential means a bigger boost. Every 3 levels a hero can learn a new move (up to 5 attacks)."],

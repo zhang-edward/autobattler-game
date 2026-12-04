@@ -9,16 +9,15 @@ func init(ability_: Ability) -> void:
 	super.init(ability_)
 	projectile_ability = ability as ProjectileAbility
 
-# Projectiles are thrown from range, so their recovery can't be cancelled
-# into a follow-up: it always plays out, which is the window to punish them.
 func can_cancel_into(_other: Ability) -> bool:
-	return false
+	return true
 
 func _active_entered() -> void:
 	phase_timer = projectile_ability.active_duration
 	_apply_velocity(projectile_ability.velocity)
 	e.rig.anim_player.play_section_with_markers(ability.anim, "active", "recovery")
 	_release()
+	hit_connected = true
 
 func _active_update(delta: float) -> void:
 	e.absolute_velocity *= 1.0 - projectile_ability.friction
@@ -29,7 +28,6 @@ func _active_update(delta: float) -> void:
 func _release() -> void:
 	var projectile := projectile_ability.projectile_scene.instantiate() as Projectile
 	e.get_parent().add_child(projectile)
-	e.active_projectile = projectile
 	projectile.init(
 		e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0),
 		SPAWN_OFFSET.y,
