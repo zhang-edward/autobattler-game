@@ -1,12 +1,22 @@
 class_name UIStyle
 extends RefCounted
 
-## The look of the league screens, from the mockups in mockups/sports-sim/:
-## colours, fonts, and helpers that build styled panels, labels, pills,
-## buttons and portraits. Screens are built in code from these helpers so
-## they all match.
+## The look of the league screens, from the mockups in mockups/sports-sim/.
+## Panels, buttons and label styles live in the league theme
+## (themes/league_theme.tres, as type variations like Card or
+## PrimaryButton), used by the screens and prefabs in prefabs/ui/league/.
+## This holds the colours, the fonts, and helpers for the screens still
+## built in code.
 
 const PORTRAIT_SCENE := preload("res://prefabs/ui/portrait.tscn")
+const THEME := preload("res://themes/league_theme.tres")
+## The theme's fonts by weight (themes/fonts/).
+const FONTS := {
+	"400-false": preload("res://themes/fonts/ui_regular.tres"),
+	"600-false": preload("res://themes/fonts/ui_semibold.tres"),
+	"700-false": preload("res://themes/fonts/ui_bold.tres"),
+	"700-true": preload("res://themes/fonts/ui_bold_italic.tres"),
+}
 
 # Palette
 const BG := Color("0e131d")
@@ -58,6 +68,8 @@ static func font(weight := 400, italic := false) -> Font:
 	# mockups' headings. Inter's 800 is fine but most players won't have it.
 	weight = mini(weight, 700)
 	var key := "%d-%s" % [weight, italic]
+	if FONTS.has(key):
+		return FONTS[key]
 	if not _fonts.has(key):
 		var f := SystemFont.new()
 		f.font_names = PackedStringArray(["Inter", "Segoe UI", "Helvetica Neue", "Arial"])
@@ -67,14 +79,10 @@ static func font(weight := 400, italic := false) -> Font:
 	return _fonts[key]
 
 
-## A theme for a screen root: default font and text colour.
+## The league theme, for a screen root: default font and text colour, and
+## the type variations the prefabs use.
 static func theme() -> Theme:
-	var t := Theme.new()
-	t.default_font = font(400)
-	t.default_font_size = 16
-	t.set_color("font_color", "Label", TEXT)
-	t.set_color("font_color", "Button", TEXT)
-	return t
+	return THEME
 
 
 # ----- boxes -----
@@ -144,25 +152,14 @@ static func heading(text: String, color := MUTED) -> Label:
 
 
 ## A small rounded tag, e.g. "YOU" or a W/L result.
-static func pill(text: String, color: Color, filled := false, size := 12, min_width := 0.0) -> PanelContainer:
-	var p := PanelContainer.new()
-	var s := box(color if filled else Color(0, 0, 0, 0), 4, color, 0 if filled else 1)
-	s.content_margin_left = 6
-	s.content_margin_right = 6
-	s.content_margin_top = 1
-	s.content_margin_bottom = 1
-	p.add_theme_stylebox_override("panel", s)
-	p.custom_minimum_size.x = min_width
-	var l := label(text, size, DARK_TEXT if filled else color, 700)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	p.add_child(l)
-	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return p
+## (The Pill prefab; see Pill.)
+static func pill(text: String, color: Color, filled := false, size := 12, min_width := 0.0) -> Pill:
+	return Pill.create(text, color, filled, size, min_width)
 
 
 ## A filled pill in the hero's power-type colour, e.g. "Physical".
-static func power_pill(power_type: Hero.PowerType, size := 13) -> PanelContainer:
-	return pill(Hero.power_type_name(power_type), POWER_COLORS[power_type], true, size)
+static func power_pill(power_type: Hero.PowerType, size := 13) -> Pill:
+	return Pill.power(power_type, size)
 
 
 ## A small box with a muted title over a bold value, e.g. "Fights / 9".
@@ -350,11 +347,9 @@ static func portrait(hero: Hero, size := 48.0) -> Control:
 
 # ----- formatting -----
 
-## "$1.48M", "$420K"
+## "$84", "$1,260" (salaries are in the tens to low hundreds).
 static func money(amount: int) -> String:
-	if amount >= 1_000_000:
-		return "$%.2fM" % (amount / 1_000_000.0) if amount % 100_000 != 0 else "$%.1fM" % (amount / 1_000_000.0)
-	return "$%dK" % roundi(amount / 1000.0)
+	return "$" + thousands(amount)
 
 
 ## ".857", "1.000"

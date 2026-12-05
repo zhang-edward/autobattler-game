@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/paper_fight_check.gd" id="1_check"]
+[ext_resource type="PackedScene" path="res://scenes/skirmish.tscn" id="2_skirmish"]
+
+[node name="PaperFightCheck" type="Node"]
+script = ExtResource("1_check")
+skirmish_scene = ExtResource("2_skirmish")
+

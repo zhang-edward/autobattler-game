@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/stat_tooltip.gd" id="1_tip"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+
+[node name="StatTooltip" type="PanelContainer"]
+theme = ExtResource("2_theme")
+theme_type_variation = &"TooltipPanel"
+script = ExtResource("1_tip")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 18
+text = "Strength"
+
+[node name="Description" type="Label" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8188, 0.8329, 0.8541, 1)
+theme_override_font_sizes/font_size = 15
+text = "What the stat does."
+autowrap_mode = 3
+
+[node name="Now" type="HBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VBox/Now"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_type_variation = &"SemiboldLabel"
+theme_override_colors/font_color = Color(0.5412, 0.5804, 0.6588, 1)
+theme_override_font_sizes/font_size = 14
+text = "At 5"
+
+[node name="Effect" type="Label" parent="VBox/Now"]
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 14
+text = "Effect"
+
+[node name="Next" type="HBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VBox/Next"]
+custom_minimum_size = Vector2(48, 0)
+layout_mode = 2
+theme_type_variation = &"SemiboldLabel"
+theme_override_colors/font_color = Color(0.5412, 0.5804, 0.6588, 1)
+theme_override_font_sizes/font_size = 14
+text = "At 6"
+
+[node name="Effect" type="Label" parent="VBox/Next"]
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_colors/font_color = Color(0.4353, 0.8275, 0.6588, 1)
+theme_override_font_sizes/font_size = 14
+text = "Effect"

@@ -68,12 +68,13 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
-	config.launch = hero_.get_stat(Hero.Stat.LAUNCH)
-	config.hitstun = hero_.get_stat(Hero.Stat.HITSTUN)
-	config.dash = hero_.get_stat(Hero.Stat.DASH)
-	config.defense = hero_.get_stat(Hero.Stat.DEFENSE)
-	config.recovery = hero_.get_stat(Hero.Stat.RECOVERY)
-	config.vitality = hero_.get_stat(Hero.Stat.VITALITY)
+	# Injured heroes who have to play fight with nerfed stats.
+	config.launch = League.fight_stat(hero_, Hero.Stat.LAUNCH)
+	config.hitstun = League.fight_stat(hero_, Hero.Stat.HITSTUN)
+	config.dash = League.fight_stat(hero_, Hero.Stat.DASH)
+	config.defense = League.fight_stat(hero_, Hero.Stat.DEFENSE)
+	config.recovery = League.fight_stat(hero_, Hero.Stat.RECOVERY)
+	config.vitality = League.fight_stat(hero_, Hero.Stat.VITALITY)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.tag_in_ability = hero_.tag_in_move

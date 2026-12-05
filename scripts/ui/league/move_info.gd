@@ -5,11 +5,14 @@ extends RefCounted
 ## description and the move's power with this hero's stats. Movesets list
 ## attacks, then the super, then the tag-in and tag-out moves.
 
-enum Kind { STRIKE, PROJECTILE, SUPER, TAG }
+## Attacks are tagged by their role: OPENER starts an attack, COMBO only
+## follows up a hit, FLEX does either.
+enum Kind { OPENER, COMBO, FLEX, SUPER, TAG }
 
 const TAGS := {
-	Kind.STRIKE: "STRIKE",
-	Kind.PROJECTILE: "PROJ",
+	Kind.OPENER: "OPENER",
+	Kind.COMBO: "COMBO",
+	Kind.FLEX: "OPEN/COMBO",
 	Kind.SUPER: "SUPER",
 	Kind.TAG: "TAG",
 }
@@ -46,10 +49,12 @@ static func tag(kind_: Kind) -> String:
 
 static func color(kind_: Kind) -> Color:
 	match kind_:
-		Kind.STRIKE:
+		Kind.OPENER:
 			return UIStyle.LOSS
-		Kind.PROJECTILE:
+		Kind.COMBO:
 			return UIStyle.PSYCHIC
+		Kind.FLEX:
+			return UIStyle.EXP
 		Kind.SUPER:
 			return UIStyle.GOLD
 	return UIStyle.OPPONENT
@@ -75,17 +80,15 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	info.move_name = ability.ability_name
 	var role := role_text(ability)
 	var hit := ability.get_hit()
+	info.kind = role_kind(ability)
 	if ability is RapidJabAbility:
-		info.kind = Kind.STRIKE
 		info.description = "%s flurry of %d quick jabs. Once the first lands, the rest follow." % [role, ability.get_hit_count()]
 		if hit != null:
 			info.power = "%d × %d dmg" % [ability.get_hit_count(), hit.damage]
 	elif ability is ProjectileAbility:
-		info.kind = Kind.PROJECTILE
 		info.description = "%s projectile." % role
 		info.power = _damage_text(hit, config)
 	else:
-		info.kind = Kind.STRIKE
 		info.description = "%s strike." % role
 		if ability is MeleeAbility:
 			var push := (ability as MeleeAbility).velocity.x
@@ -101,6 +104,15 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	if hit != null and hit.status != null:
 		info.description += " Applies %d %s." % [hit.status_stacks, hit.status.status_name]
 	return info
+
+
+## The tag for an attack: what it's for in a fight.
+static func role_kind(ability: Ability) -> Kind:
+	var opener := ability.roles.has(Ability.Role.OPENER)
+	var combo := ability.roles.has(Ability.Role.COMBO)
+	if opener and combo:
+		return Kind.FLEX
+	return Kind.COMBO if combo else Kind.OPENER
 
 
 ## "Opener", "Combo" or "Opener or combo", with "Aerial" in front for moves

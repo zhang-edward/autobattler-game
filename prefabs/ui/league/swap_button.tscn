@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="1_theme"]
+
+[node name="SwapButton" type="Button"]
+custom_minimum_size = Vector2(36, 34)
+size_flags_vertical = 4
+focus_mode = 0
+theme = ExtResource("1_theme")
+theme_type_variation = &"SwapButton"
+text = "⇅"

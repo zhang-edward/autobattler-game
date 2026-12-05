@@ -4,7 +4,8 @@ extends Control
 ## The end of a season (mockups 12, 12b, 12c): how the player's season
 ## ended (promoted, champions, eliminated or missed the post-season), the
 ## league's season awards, and either what's new next season (promoted) or
-## the player's heroes and draft pick. The button goes to the offseason
+## the player's heroes and draft pick. The button opens payday (PaydayDialog:
+## the season's salaries are paid), then goes to the offseason
 ## (OffseasonScreen), which starts the next season when it's done.
 
 const OFFSEASON_SCENE := "res://scenes/offseason.tscn"
@@ -328,7 +329,7 @@ func _next_season_panel() -> Control:
 	if LeagueTier.trades_unlocked(next) and not LeagueTier.trades_unlocked(League.tier):
 		unlocks.append(["Trades", "Swap heroes and picks with other teams."])
 	if LeagueTier.free_agency_unlocked(next) and not LeagueTier.free_agency_unlocked(League.tier):
-		unlocks.append(["Free agency", "Sign unsigned heroes with your cap space."])
+		unlocks.append(["Free agency", "Sign unsigned heroes, for a signing fee."])
 	if LeagueTier.negotiation_unlocked(next) and not LeagueTier.negotiation_unlocked(League.tier):
 		unlocks.append(["Contract negotiation", "Extend and re-sign your heroes."])
 	for i in unlocks.size():
@@ -366,6 +367,14 @@ func _heroes_panel() -> Control:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		head.add_child(l)
 	v.add_child(head)
+	# The rows scroll when a full roster doesn't fit above the cards below.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var rows := UIStyle.vbox(10)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	v.add_child(scroll)
 	var heroes := _player.roster.duplicate()
 	heroes.sort_custom(func(a: Hero, b: Hero) -> bool: return a.season_stats.fights > b.season_stats.fights)
 	for hero: Hero in heroes:
@@ -392,9 +401,8 @@ func _heroes_panel() -> Control:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(l)
-		v.add_child(row)
-		v.add_child(RosterScreen._rule())
-	v.add_child(BracketScreen._filler())
+		rows.add_child(row)
+		rows.add_child(RosterScreen._rule())
 
 	if _champion != null and not _won_title:
 		v.add_child(_champions_card())
@@ -427,11 +435,14 @@ func _champions_card() -> Control:
 
 
 func _draft_card() -> Control:
-	var pick := League.player_draft_pick()
+	var picks := League.player_draft_picks()
 	var h := UIStyle.hbox(10)
 	var left := UIStyle.vbox(0)
-	left.add_child(UIStyle.label("Your draft pick", 15, UIStyle.TEXT.darkened(0.12)))
-	left.add_child(UIStyle.label("#%d" % pick if pick > 0 else "—", 34, UIStyle.TEXT, 700))
+	left.add_child(UIStyle.label("Your draft pick" if picks.size() <= 1 else "Your draft picks", 15, UIStyle.TEXT.darkened(0.12)))
+	var numbers: Array[String] = []
+	for pick in picks:
+		numbers.append("#%d" % pick)
+	left.add_child(UIStyle.label(", ".join(numbers) if not picks.is_empty() else "—", 34, UIStyle.TEXT, 700))
 	h.add_child(left)
 	h.add_child(UIStyle.spacer())
 	var note_text := "The deeper a team goes in the post-season, the later it picks." if League.bracket.has_team(_player) \
@@ -451,5 +462,11 @@ func _draft_card() -> Control:
 func _continue_button() -> Button:
 	var b := UIStyle.primary_button("TO THE OFFSEASON", 25)
 	b.custom_minimum_size.y = 68
-	b.pressed.connect(func() -> void: get_tree().change_scene_to_file(OFFSEASON_SCENE))
+	b.pressed.connect(func() -> void:
+		if League.salaries_paid:
+			get_tree().change_scene_to_file(OFFSEASON_SCENE)
+			return
+		var payday := PaydayDialog.new()
+		payday.paid.connect(func() -> void: get_tree().change_scene_to_file(OFFSEASON_SCENE))
+		add_child(payday))
 	return b

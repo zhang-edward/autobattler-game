@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/match_preview/lead_card.gd" id="1_card"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="3_pill"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/swap_button.tscn" id="4_swap"]
+
+[node name="LeadCard" type="PanelContainer"]
+size_flags_vertical = 3
+theme = ExtResource("2_theme")
+theme_type_variation = &"Card"
+script = ExtResource("1_card")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Top" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Name" type="Label" parent="VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 30
+text = "Hero Name"
+
+[node name="PowerPill" parent="VBox/Top" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Physical"
+filled = true
+font_size = 14
+
+[node name="Injured" parent="VBox/Top" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 0
+text = "INJURED"
+color = Color(0.949, 0.545, 0.478, 1)
+filled = true
+font_size = 14
+
+[node name="Spacer" type="Control" parent="VBox/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Lv" type="Label" parent="VBox/Top"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 18
+text = "Lv"
+
+[node name="Level" type="Label" parent="VBox/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 28
+text = "1"
+
+[node name="Swap" parent="VBox/Top" instance=ExtResource("4_swap")]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Change lead"
+
+[node name="Moves" type="VBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12

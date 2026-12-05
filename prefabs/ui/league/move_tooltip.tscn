@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/move_tooltip.gd" id="1_tip"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="3_pill"]
+
+[node name="MoveTooltip" type="PanelContainer"]
+theme = ExtResource("2_theme")
+theme_type_variation = &"TooltipPanel"
+script = ExtResource("1_tip")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Tag" parent="VBox/Title" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+font_size = 11
+filled = true
+
+[node name="Name" type="Label" parent="VBox/Title"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 18
+text = "Move"
+
+[node name="Description" type="Label" parent="VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8188, 0.8329, 0.8541, 1)
+theme_override_font_sizes/font_size = 15
+text = "Description"
+autowrap_mode = 3
+
+[node name="PowerRow" type="HBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="PowerTitle" type="Label" parent="VBox/PowerRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 14
+text = "Power"
+
+[node name="Power" type="Label" parent="VBox/PowerRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 14
+text = "10 dmg"

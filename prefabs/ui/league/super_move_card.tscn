@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/move_row.gd" id="1_row"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+
+[node name="SuperMoveCard" type="PanelContainer"]
+theme = ExtResource("2_theme")
+theme_type_variation = &"SuperCard"
+tooltip_text = "Super"
+script = ExtResource("1_row")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Bolt" type="Label" parent="HBox"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.9490, 0.7882, 0.2980, 1)
+theme_override_font_sizes/font_size = 26
+text = "⚡"
+
+[node name="Left" type="VBoxContainer" parent="HBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Kind" type="Label" parent="HBox/Left"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BoldLabel"
+theme_override_colors/font_color = Color(0.9490, 0.7882, 0.2980, 1)
+theme_override_font_sizes/font_size = 12
+text = "SUPER"
+
+[node name="Name" type="Label" parent="HBox/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 21
+text = "Nova Beam"
+
+[node name="Spacer" type="Control" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Right" type="VBoxContainer" parent="HBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Power" type="Label" parent="HBox/Right"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 16
+text = "40 dmg"
+horizontal_alignment = 2
+
+[node name="Cost" type="Label" parent="HBox/Right"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8188, 0.8329, 0.8541, 1)
+theme_override_font_sizes/font_size = 15
+text = "Full meter"
+horizontal_alignment = 2

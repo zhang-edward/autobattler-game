@@ -92,6 +92,14 @@ func _header() -> Control:
 	score.add_child(rounds)
 	score.add_child(UIStyle.label(str(match_.rounds_won_by(opponent)), 30, UIStyle.OPPONENT, 700))
 	middle.add_child(score)
+	var earned := League.earnings_for(match_)
+	if not earned.is_empty():
+		var text := "%s match pay" % Finances.signed_money(earned["pay"])
+		if earned["bonus"] > 0:
+			text += "  ·  %s post-season bonus" % Finances.signed_money(earned["bonus"])
+		var pay := UIStyle.label(text, 19, UIStyle.GOLD, 700)
+		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		middle.add_child(pay)
 	h.add_child(middle)
 	h.add_child(_team_title(opponent, false))
 	var panel := UIStyle.panel(h, 28)
@@ -155,7 +163,11 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	lv.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(lv)
 	top.add_child(UIStyle.spacer())
-	top.add_child(UIStyle.label("+%d EXP" % award.xp, 19, UIStyle.WIN, 700))
+	var maxed := hero.is_max_level(League.level_cap())
+	if maxed and not leveled:
+		top.add_child(UIStyle.label("Max level", 17, UIStyle.MUTED, 700))
+	else:
+		top.add_child(UIStyle.label("+%d EXP" % award.xp, 19, UIStyle.WIN, 700))
 	v.add_child(top)
 	v.add_child(ExpBar.create(award))
 	if leveled:
@@ -163,7 +175,11 @@ func _exp_card(award: ExpRules.Award) -> Control:
 		pills.add_child(UIStyle.pill("LEVEL UP" if award.levels_gained() == 1 else "LEVEL UP ×%d" % award.levels_gained(), UIStyle.GOLD, true, 12))
 		if _reached_learn_level(award):
 			pills.add_child(UIStyle.pill("NEW MOVE", UIStyle.EXP, true, 12))
+		if maxed:
+			pills.add_child(UIStyle.pill("MAX LEVEL", UIStyle.MUTED, false, 12))
 		v.add_child(pills)
+	elif maxed:
+		v.add_child(UIStyle.label("Lv %d is the most in the %s" % [League.level_cap(), LeagueTier.display_name(League.tier)], 14, UIStyle.MUTED))
 	else:
 		v.add_child(UIStyle.label("%d EXP to Lv %d" % [hero.xp_to_next_level() - hero.xp, hero.level + 1], 14, UIStyle.MUTED))
 	h.add_child(v)
@@ -194,6 +210,10 @@ class ExpBar extends Control:
 		var need_before := Hero.XP_PER_LEVEL * award.level_before
 		bar.before = float(award.xp_before) / need_before
 		bar.after = 1.0 if award.levels_gained() > 0 else float(award.xp_after) / need_before
+		# Already at the level cap: a full bar, nothing gained.
+		if award.levels_gained() == 0 and award.hero.is_max_level(League.level_cap()):
+			bar.before = 1.0
+			bar.after = 1.0
 		bar.custom_minimum_size.y = 10
 		return bar
 
@@ -277,6 +297,8 @@ func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	name_box.add_child(power)
 	if is_mvp:
 		name_box.add_child(UIStyle.pill("★ MVP", UIStyle.GOLD, true, 12))
+	if League.is_injured(line.hero):
+		name_box.add_child(UIStyle.pill("INJURED · " + League.injury_text(line.hero).to_upper(), UIStyle.LOSS, true, 12))
 	h.add_child(_padded(name_box))
 	var weight := 700 if is_mvp else 400
 	var values := [UIStyle.thousands(line.damage_dealt), UIStyle.thousands(line.damage_taken),

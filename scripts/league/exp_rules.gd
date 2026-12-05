@@ -34,7 +34,8 @@ class Award:
 
 ## Gives EXP to every hero in the match's box score and stores the awards
 ## on the match. AI heroes level up on their own (weighted by potential).
-static func award_match(match_: LeagueMatch, rng: RandomNumberGenerator) -> void:
+## Heroes at `max_level` (the league's level cap) get none.
+static func award_match(match_: LeagueMatch, rng: RandomNumberGenerator, max_level := 0) -> void:
 	match_.xp_awards.clear()
 	var box := match_.box_score
 	if box == null:
@@ -43,10 +44,10 @@ static func award_match(match_: LeagueMatch, rng: RandomNumberGenerator) -> void
 	for line in box.lines:
 		var award := Award.new()
 		award.hero = line.hero
-		award.xp = xp_for(line, line.team == winner, line.hero == box.mvp)
+		award.xp = 0 if line.hero.is_max_level(max_level) else xp_for(line, line.team == winner, line.hero == box.mvp)
 		award.level_before = line.hero.level
 		award.xp_before = line.hero.xp
-		line.hero.add_xp(award.xp)
+		line.hero.add_xp(award.xp, max_level)
 		award.level_after = line.hero.level
 		award.xp_after = line.hero.xp
 		match_.xp_awards.append(award)

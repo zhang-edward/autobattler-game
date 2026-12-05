@@ -317,9 +317,12 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	# Supers can't be blocked, and neither can a hero mid-super.
+	# Supers can't be blocked, and neither can a hero mid-super, knocked
+	# down or in the air. Otherwise a hit is blocked by chance, rolled from
+	# Defense (a hero in hitstun can still block, which ends the combo).
 	if can_block() and hit.kind != HitConfig.Kind.SUPER and state_machine.state != super_state \
-		and state_machine.state != ragdoll_state and not is_airborne():
+		and state_machine.state != ragdoll_state and not is_airborne() \
+		and randf() < CombatStats.block_chance(entity_config.defense):
 		if skirmish != null:
 			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())
 		var chip := 0

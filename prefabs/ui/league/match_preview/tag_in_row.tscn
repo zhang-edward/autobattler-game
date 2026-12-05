@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/match_preview/tag_in_row.gd" id="1_row"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="3_pill"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/swap_button.tscn" id="4_swap"]
+
+[node name="TagInRow" type="PanelContainer"]
+theme = ExtResource("2_theme")
+theme_type_variation = &"RaisedRow"
+script = ExtResource("1_row")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Name" type="Label" parent="HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 17
+text = "Hero Name"
+
+[node name="Info" type="Label" parent="HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"MutedLabel"
+text = "Lv 1 · Physical"
+
+[node name="Injured" parent="HBox" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 0
+text = "INJURED"
+color = Color(0.949, 0.545, 0.478, 1)
+filled = true
+font_size = 12
+
+[node name="Spacer" type="Control" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="TagMove" parent="HBox" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Jab"
+color = Color(0.4329, 0.4643, 0.5271, 1)
+font_size = 14
+text_color = Color(0.9098, 0.9255, 0.949, 1)
+
+[node name="Swap" parent="HBox" instance=ExtResource("4_swap")]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Change tag-in"

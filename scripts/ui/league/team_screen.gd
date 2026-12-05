@@ -119,6 +119,9 @@ func _hero_card(hero: Hero, is_lead: bool) -> Control:
 	name_box.add_child(UIStyle.label(hero.hero_name, 22, UIStyle.TEXT, 700))
 	name_box.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 15, UIStyle.MUTED))
 	top.add_child(name_box)
+	if League.is_injured(hero):
+		top.add_child(UIStyle.spacer())
+		top.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 11))
 	v.add_child(top)
 
 	var contract_row := UIStyle.hbox(8)
