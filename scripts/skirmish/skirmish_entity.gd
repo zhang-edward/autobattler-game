@@ -18,7 +18,7 @@ const GRAVITY := 1000.0
 const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
-const STRENGTH_LAUNCH_SCALE := 30.0
+const LAUNCH_STAT_SCALE := 30.0
 const BLOCK_METER_BASE := 1.0
 const BLOCK_METER_PER_DEFENSE := 5.0
 const RECOVERY_SCALE := 10.0
@@ -36,6 +36,7 @@ const HERO_LAYER_INDEX = 9
 const VILLAIN_LAYER_INDEX = 10
 const SIDE_WALL_LAYER_INDEX = 12
 const VILLAIN_TINT := Color(1.0, 0.45, 0.45)
+const HIT_SHAKE_PIXELS := 8.0
 # Glow while a boost (Power Up) is active
 const BOOST_GLOW := Color(1.35, 1.2, 0.7)
 # Stronger gold glow while a super move is playing
@@ -43,6 +44,8 @@ const SUPER_GLOW := Color(1.8, 1.5, 0.5)
 # Boost icons sit above the head, spaced this far apart
 const BOOST_ICON_HEIGHT := -290.0
 const BOOST_ICON_SPACING := 42.0
+
+enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 
 @onready var rig_wrapper: Sprite2D = $RigWrapper
 
@@ -108,7 +111,10 @@ var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 
 
+var hit_shake := HitShake.NONE
 var _shadow_base_scale: Vector2
+var _rig_base_position: Vector2
+var _hit_shake_side := 1.0
 
 func facing() -> float:
 	var f := signf(rig_wrapper.scale.x)
@@ -119,6 +125,8 @@ func is_airborne() -> bool:
 
 func _ready() -> void:
 	_shadow_base_scale = shadow.scale
+	_rig_base_position = rig.position
+	damage_taken.connect(func(_damage: int, _status: Status): hit_shake = HitShake.ALL if is_airborne() else HitShake.HORIZONTAL)
 	super_state = SuperState.new()
 	super_state.name = "SuperState"
 	state_machine.add_child(super_state)
@@ -136,10 +144,10 @@ func _on_state_transitioned(_state_name: String) -> void:
 	combo_hits = 0
 	combo_ended.emit()
 
-func spawn_hitbox(config: HitboxConfig) -> Hitbox:
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D) -> Hitbox:
 	var hitbox = hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset, config.size, config.lifetime, self, config.hit)
+	hitbox.init(config.offset, config.size, config.lifetime, self, config.hit, hit_smear_ramp)
 	return hitbox
 
 func configure_from_entity_config(ec: EntityConfig) -> void:
@@ -240,6 +248,21 @@ func can_start_super() -> bool:
 	return is_active and not is_dead and state_machine.state == move_state \
 		and exhausted_time_left <= 0.0 and not guard_broken
 
+	# Hitstop shake logic
+	var shake_offset := Vector2.ZERO
+	if hit_shake != HitShake.NONE and hitstop_scale == 0.0:
+		_hit_shake_side = - _hit_shake_side
+		match hit_shake:
+			HitShake.HORIZONTAL:
+				shake_offset.x = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+			HitShake.VERTICAL:
+				shake_offset.y = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+			HitShake.ALL:
+				shake_offset = Vector2.from_angle(randf() * TAU) * randf_range(0, HIT_SHAKE_PIXELS)
+	else:
+		hit_shake = HitShake.NONE
+	rig.position = _rig_base_position + shake_offset
+
 func _build_move_map() -> void:
 	ability_to_state.clear()
 	if entity_config == null:
@@ -268,10 +291,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
-	# Supers scale with the attacker's Skill
-	var base_damage := hit.damage * CombatStats.skill_damage_multiplier(source.entity_config.skill) \
-		if hit.kind == HitConfig.Kind.SUPER else float(hit.damage)
-	var damage := roundi(base_damage * _damage_taken_scale() * source.damage_dealt_scale())
+	var damage := roundi(hit.damage * _damage_taken_scale() * source.damage_dealt_scale())
 	for status in source.statuses:
 		status.on_hit_landed(source)
 	for status in statuses:
@@ -290,7 +310,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var is_armored := state_machine.state == super_state or (ability_state != null \
 		and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY \
 		and not hit.is_launcher)
-	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.strength)
+	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.hitstun)
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
 	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
@@ -330,7 +350,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	if is_dead and not (hit.is_launcher or is_knocked_down):
 		state_machine.transition_to(death_state)
 	elif hit.is_launcher or is_knocked_down:
-		var launch_x := hit.launch.x * (STRENGTH_LAUNCH_SCALE + source.entity_config.strength) / STRENGTH_LAUNCH_SCALE
+		var launch_x := hit.launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif not is_armored:
 		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})

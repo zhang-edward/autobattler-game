@@ -1,0 +1,32 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://341nagsl1p2w"]
+
+[ext_resource type="Texture2D" uid="uid://dfaxxmrve15sx" path="res://sprites/hit_spark_1.png" id="1_tex"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rgakb"]
+atlas = ExtResource("1_tex")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0d6i1"]
+atlas = ExtResource("1_tex")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_djcxv"]
+atlas = ExtResource("1_tex")
+region = Rect2(128, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rgakb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0d6i1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_djcxv")
+}],
+"loop": 0,
+"name": &"default",
+"speed": 15.0
+}]

@@ -12,11 +12,12 @@ extends RefCounted
 
 # TUNE: how much each stat counts toward a hero's rating. Equal for now.
 const STAT_WEIGHTS := {
-	Hero.Stat.STRENGTH: 1.0,
-	Hero.Stat.SKILL: 1.0,
-	Hero.Stat.AGILITY: 1.0,
-	Hero.Stat.VITALITY: 1.0,
+	Hero.Stat.LAUNCH: 1.0,
+	Hero.Stat.HITSTUN: 1.0,
+	Hero.Stat.DASH: 1.0,
 	Hero.Stat.DEFENSE: 1.0,
+	Hero.Stat.RECOVERY: 1.0,
+	Hero.Stat.VITALITY: 1.0,
 }
 
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a

@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://b30lidlum0t2v"]
+
+[ext_resource type="Script" uid="uid://4vo2xf1p1ido" path="res://scripts/skirmish/fx/effect.gd" id="1_script"]
+[ext_resource type="SpriteFrames" uid="uid://bfg230jxwd1nh" path="res://animations/dash_dust.tres" id="2_frames"]
+
+[node name="DashDustEffect" type="AnimatedSprite2D" unique_id=1188402771]
+scale = Vector2(4, 4)
+sprite_frames = ExtResource("2_frames")
+offset = Vector2(-20, -11)
+script = ExtResource("1_script")

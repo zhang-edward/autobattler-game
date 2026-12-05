@@ -22,12 +22,16 @@ func with_entity_type(et: EntityConfig.EntityType):
 	_entity_config.entity_type = et
 	return self
 
-func with_strength(s: int):
-	_entity_config.strength = s
+func with_launch(l: int):
+	_entity_config.launch = l
 	return self
 
-func with_agility(ag: int):
-	_entity_config.agility = ag
+func with_hitstun(h: int):
+	_entity_config.hitstun = h
+	return self
+
+func with_dash(d: int):
+	_entity_config.dash = d
 	return self
 
 func with_abilities(abilities: Array[Ability]):
@@ -36,10 +40,6 @@ func with_abilities(abilities: Array[Ability]):
 	
 func with_entity_power_type(t: EntityConfig.EntityPowerType):
 	_entity_config.entity_power_type = t
-	return self
-	
-func with_level(lv: int):
-	_entity_config.level = lv
 	return self
 	
 ## Starts a builder pre-filled with a copy of an existing EntityConfig, so tweaks via
@@ -52,15 +52,15 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.entity_name = source.entity_name
 	copy.entity_type = source.entity_type
 	copy.entity_power_type = source.entity_power_type
-	copy.strength = source.strength
-	copy.agility = source.agility
+	copy.launch = source.launch
+	copy.hitstun = source.hitstun
+	copy.dash = source.dash
 	copy.defense = source.defense
 	copy.recovery = source.recovery
-	copy.level = source.level
+	copy.vitality = source.vitality
 	copy.abilities = source.abilities.duplicate()
 	copy.portrait_config = source.portrait_config
 	copy.curr_health = source.curr_health
-	copy.num_assists = source.num_assists
 	copy.damage_dealt = source.damage_dealt
 	return builder
 

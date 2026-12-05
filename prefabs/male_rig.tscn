@@ -614,6 +614,30 @@ tracks/49/keys = {
 "update": 1,
 "values": [0]
 }
+tracks/50/type = "value"
+tracks/50/imported = false
+tracks/50/enabled = true
+tracks/50/path = NodePath("FxStart:position")
+tracks/50/interp = 1
+tracks/50/loop_wrap = true
+tracks/50/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(32, -133)]
+}
+tracks/51/type = "value"
+tracks/51/imported = false
+tracks/51/enabled = true
+tracks/51/path = NodePath("FxEnd:position")
+tracks/51/interp = 1
+tracks/51/loop_wrap = true
+tracks/51/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(122, -137)]
+}
 
 [sub_resource type="AnimationLibrary" id="AnimationLibrary_m775y"]
 _data = {
@@ -726,3 +750,9 @@ offset = Vector2(11.887058, 7.9759827)
 deterministic = true
 libraries/ = SubResource("AnimationLibrary_m775y")
 libraries/male-rig = ExtResource("10_2ekpu")
+
+[node name="FxStart" type="Marker2D" parent="." unique_id=1865668887]
+position = Vector2(32, -133)
+
+[node name="FxEnd" type="Marker2D" parent="." unique_id=1164646440]
+position = Vector2(122, -137)

@@ -9,6 +9,7 @@ const AIR_SPEED := 250.0
 func enter(_msg := {}) -> void:
 	e.z_velocity = - JUMP_VELOCITY
 	e.absolute_velocity = Vector2(e.facing() * AIR_SPEED, 0.0)
+	e.rig.play_animation("male-rig/jump")
 
 func physics_update(delta: float) -> void:
 	var intent := e.brain.get_intent(delta)

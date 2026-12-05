@@ -22,7 +22,16 @@
 [ext_resource type="Script" uid="uid://bapj14xwtr337" path="res://scripts/skirmish/states/character_moment_state.gd" id="31_character_moment"]
 [ext_resource type="Script" uid="uid://r404gkam4g2g" path="res://scripts/skirmish/states/exhausted_state.gd" id="32_exhausted"]
 [ext_resource type="Script" uid="uid://crl1ggswqhddm" path="res://scripts/skirmish/states/magnet_state.gd" id="33_magnet"]
-[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/skirmish_entity_ui.tscn" id="34_ui"]
+[ext_resource type="PackedScene" uid="uid://dtegyi1pm3r78" path="res://prefabs/ui/skirmish/skirmish_entity_ui.tscn" id="34_ui"]
+[ext_resource type="Texture2D" uid="uid://prbnxf5wpql4" path="res://sprites/speed_line.png" id="35_speed_line"]
+
+[sub_resource type="Curve" id="Curve_speed_line_stretch"]
+_limits = [0.0, 4.0, 0.0, 1.0]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 4), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_speed_line_fade"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6pmnr"]
 radius = 32.0
@@ -61,6 +70,25 @@ scale = Vector2(4, 4)
 texture = ExtResource("3_shadow")
 
 [node name="RigWrapper" type="Sprite2D" parent="." unique_id=642401067]
+
+[node name="SpeedLines" type="CPUParticles2D" parent="RigWrapper" unique_id=1940275318]
+position = Vector2(1, -96)
+emitting = false
+amount = 12
+texture = ExtResource("35_speed_line")
+lifetime = 0.05
+emission_shape = 1
+emission_sphere_radius = 100.0
+spread = 0.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 300.0
+initial_velocity_max = 500.0
+scale_amount_min = 2.0
+scale_amount_max = 3.0
+split_scale = true
+scale_curve_x = SubResource("Curve_speed_line_stretch")
+scale_curve_y = null
+color_ramp = SubResource("Gradient_speed_line_fade")
 
 [node name="MaleRig" parent="RigWrapper" unique_id=1018612703 instance=ExtResource("2_gxyuk")]
 position = Vector2(3, -11)
@@ -127,8 +155,9 @@ move_state = NodePath("../MoveState")
 [node name="BlockState" type="Node" parent="StateMachine" unique_id=1847302915]
 script = ExtResource("25_block")
 
-[node name="MagnetState" type="Node" parent="StateMachine" unique_id=1940275317]
+[node name="MagnetState" type="Node" parent="StateMachine" unique_id=1940275317 node_paths=PackedStringArray("speed_lines")]
 script = ExtResource("33_magnet")
+speed_lines = NodePath("../../RigWrapper/SpeedLines")
 
 [node name="AIBrain" type="Node" parent="." unique_id=1710442994 node_paths=PackedStringArray("state_machine")]
 script = ExtResource("17_brain")

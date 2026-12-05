@@ -6,14 +6,14 @@ extends SkirmishState
 ##   Physical        Rush Combo: a lunging rush that launches on contact
 ##   Psychic         Mind Surge: heals the team and blasts the opponent from anywhere
 ##   Transformation  Power Up: hits harder, attacks faster and takes less damage for a while
-## Attack damage scales with Skill. The hero has super armor while it plays:
+## The hero has super armor while it plays:
 ## hits still deal damage but don't interrupt it.
 
 const PROJECTILE_SCENE := preload("res://prefabs/projectile.tscn")
 const SPAWN_OFFSET := Vector2(60.0, -109.0)
 const SUPER_COLOR := Color(1.0, 0.8, 0.25)
 
-# TUNE: base damage of each attacking super, before Skill scaling.
+# TUNE: base damage of each attacking super.
 const NOVA_BEAM_DAMAGE := 40
 const NOVA_BEAM_SIZE := Vector2(240.0, 120.0)
 const NOVA_BEAM_SPEED := 1100.0
@@ -86,7 +86,7 @@ func _nova_beam() -> void:
 	var beam := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(beam)
 	beam.init(e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0.0), SPAWN_OFFSET.y, e.facing(),
-		NOVA_BEAM_SPEED, NOVA_BEAM_LIFESPAN, NOVA_BEAM_SIZE, e, hit)
+		NOVA_BEAM_SPEED, NOVA_BEAM_LIFESPAN, NOVA_BEAM_SIZE, e, hit, null)
 	var visual := beam.get_node("Polygon2D") as Polygon2D
 	# The projectile's diamond is 30px across
 	visual.scale = NOVA_BEAM_SIZE / 30.0
@@ -103,7 +103,7 @@ func _rush_combo() -> void:
 	config.size = Vector2(160.0, 140.0)
 	config.lifetime = RUSH_SECONDS
 	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
-	e.spawn_hitbox(config)
+	e.spawn_hitbox(config, null)
 
 
 func _mind_surge(target: SkirmishEntity) -> void:

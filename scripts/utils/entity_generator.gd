@@ -3,7 +3,7 @@ extends RefCounted
 
 const ABILITIES_PATH := "res://abilities/"
 const STARTING_STAT_POINTS := 4
-const ALL_STAT_KEYS := ["strength", "agility", "defense", "recovery"]
+const ALL_STAT_KEYS := ["launch", "hitstun", "dash", "defense", "recovery"]
 
 static func random_ability() -> Ability:
 	return get_all_abilities().pick_random().duplicate()
@@ -44,21 +44,6 @@ static func generate_random_entity_configs(num_heroes: int, entity_type: EntityC
 		entity_config.curr_health = entity_config.get_max_health()
 		configs.append(entity_config)
 	return configs
-
-static func generate_enemy_config_at_level(level: int, num_enemies: int):
-	var random_enemies = generate_random_entity_configs(num_enemies, EntityConfig.EntityType.VILLAIN)
-	for e in random_enemies:
-		e.level = level
-		# simulate level ups
-		for i in range(1, level):
-			for j in range(0, 3):
-				var random_stat = ALL_STAT_KEYS.pick_random()
-				e[random_stat] += 1
-		e.curr_health = e.get_max_health()
-	return random_enemies
-
-static func enhance_villain_stats(config: EntityConfig):
-	pass
 
 static func get_all_abilities():
 	var all_abilities: Array[Ability] = []

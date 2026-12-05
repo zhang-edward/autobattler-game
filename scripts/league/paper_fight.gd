@@ -8,9 +8,9 @@ extends RefCounted
 ## SkirmishEntity, the AI brain and the move resources):
 ##   - each hero's own moves: damage, startup, recovery, cooldowns, launches,
 ##     combo cancels, which targets they can hit, statuses they apply
-##   - Agility's attack speed and lunge reach, Strength's hitstun and launch
-##     distance, Skill's super damage and Recovery, Vitality's health,
-##     Defense's block chance and block bar
+##   - Launch's launch distance, Hitstun's hitstun, Dash's lunge reach,
+##     Recovery's guard-break time, Vitality's health, Defense's block chance
+##     and block bar
 ##   - the shared team health, block bar (guard breaks, refill) and super
 ##     meter, supers by power type, statuses ticking, the 90 second clock
 ##     and overtime
@@ -109,10 +109,11 @@ class Fighter:
 	var hero: Hero
 	var side: int
 	var order := 0
-	var strength := 0
-	var skill := 0
-	var agility := 0
+	var launch := 0
+	var hitstun := 0
+	var dash := 0
 	var defense := 0
+	var recovery := 0
 	var moves: Array[Ability] = []
 	var tag_in: Ability
 	var tag_out: Ability
@@ -216,19 +217,20 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		f.hero = hero
 		f.side = side
 		f.order = i
-		f.strength = League.fight_stat(hero, Hero.Stat.STRENGTH)
-		f.skill = League.fight_stat(hero, Hero.Stat.SKILL)
-		f.agility = League.fight_stat(hero, Hero.Stat.AGILITY)
+		f.launch = League.fight_stat(hero, Hero.Stat.LAUNCH)
+		f.hitstun = League.fight_stat(hero, Hero.Stat.HITSTUN)
+		f.dash = League.fight_stat(hero, Hero.Stat.DASH)
 		f.defense = League.fight_stat(hero, Hero.Stat.DEFENSE)
+		f.recovery = League.fight_stat(hero, Hero.Stat.RECOVERY)
 		for m in hero.moves:
 			if m != null:
 				f.moves.append(m)
 		f.tag_in = hero.tag_in_move
 		f.tag_out = hero.tag_out_move
 		f.power_type = hero.power_type
-		# SkirmishEntity: Recovery (from Skill) shortens a guard break.
-		f.exhausted_seconds = CombatStats.guard_break_seconds(f.skill)
-		var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + f.skill)
+		# SkirmishEntity: Recovery shortens a guard break.
+		f.exhausted_seconds = CombatStats.guard_break_seconds(f.recovery)
+		var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + f.recovery)
 		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale
 		# Heroes who haven't played count as benched since the start, in order.
 		f.benched_at = -1000.0 + i
@@ -432,8 +434,6 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	if hit == null:
 		return
 	var base := float(hit.damage)
-	if hit.kind == HitConfig.Kind.SUPER:
-		base *= CombatStats.skill_damage_multiplier(att.skill)
 	var damage := roundi(base * _taken_scale(def) * _dealt_scale(att))
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
 	var airborne := _t < def.air_until
@@ -447,7 +447,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 		def.stacks["mark"] -= 1
 	if hit.status != null:
 		_add_status(def, hit.status, hit.status_stacks, att)
-	var hitstun := HurtState.hitstun_for(hit.base_hitstun, att.strength)
+	var hitstun := HurtState.hitstun_for(hit.base_hitstun, att.hitstun)
 	var squad := _squads[def.side]
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and _can_block(def) \
 			and _rng.randf() < CombatStats.block_chance(def.defense):
@@ -506,7 +506,7 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 	if _t < def.exhausted_until:
 		getup = maxf(def.air_until + RECOVERING_SECONDS, def.downed_until)
 	def.busy_until = maxf(def.busy_until, getup)
-	var vx := absf(hit.launch.x) * (SkirmishEntity.STRENGTH_LAUNCH_SCALE + att.strength) / SkirmishEntity.STRENGTH_LAUNCH_SCALE
+	var vx := absf(hit.launch.x) * (SkirmishEntity.LAUNCH_STAT_SCALE + att.launch) / SkirmishEntity.LAUNCH_STAT_SCALE
 	var gap := _gap_at(_t)
 	# Only a fighter who's exhausted slides on after landing; anyone else is
 	# straight back on their feet (RagdollState).
@@ -741,13 +741,13 @@ func _speed(f: Fighter, at: float) -> float:
 	return SuperState.POWER_UP_SPEED if at < f.power_up_until else 1.0
 
 
-## AbilityState: startup and recovery scale with Agility and speed boosts.
+## AbilityState: startup and recovery scale with speed boosts.
 func _startup(f: Fighter, m: Ability, at: float) -> float:
-	return m.startup.duration * CombatStats.attack_time_scale(f.agility) / _speed(f, at)
+	return m.startup.duration / _speed(f, at)
 
 
 func _recovery(f: Fighter, m: Ability, at: float) -> float:
-	return m.recovery.duration * CombatStats.attack_time_scale(f.agility) / _speed(f, at)
+	return m.recovery.duration / _speed(f, at)
 
 
 ## Time from committing to the move to its startup: a lunge, or for a
@@ -766,7 +766,7 @@ func _lead_time_fixed(m: Ability) -> float:
 
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
-	return (MagnetState.BASE_SPEED + MagnetState.SPEED_PER_AGILITY * f.agility) * MagnetState.SECONDS
+	return (MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * f.dash) * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:

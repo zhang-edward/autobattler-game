@@ -9,12 +9,14 @@ const TAG_OUT_PATH := "res://abilities/tag_out/"
 @export var entity_type: EntityConfig.EntityType
 
 @onready var _title_label: Label = %TitleLabel
-@onready var _strength: SpinBox = %Strength
-@onready var _agility: SpinBox = %Agility
+@onready var _launch: SpinBox = %Launch
+@onready var _hitstun: SpinBox = %Hitstun
+@onready var _dash: SpinBox = %Dash
 @onready var _defense: SpinBox = %Defense
 @onready var _recovery: SpinBox = %Recovery
-@onready var _strength_info: Label = %StrengthInfo
-@onready var _agility_info: Label = %AgilityInfo
+@onready var _launch_info: Label = %LaunchInfo
+@onready var _hitstun_info: Label = %HitstunInfo
+@onready var _dash_info: Label = %DashInfo
 @onready var _defense_info: Label = %DefenseInfo
 @onready var _recovery_info: Label = %RecoveryInfo
 @onready var _points_label: Label = %PointsLabel
@@ -52,8 +54,9 @@ func has_moves() -> bool:
 func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
-	config.strength = int(_strength.value)
-	config.agility = int(_agility.value)
+	config.launch = int(_launch.value)
+	config.hitstun = int(_hitstun.value)
+	config.dash = int(_dash.value)
 	config.defense = int(_defense.value)
 	config.recovery = int(_recovery.value)
 	config.curr_health = config.get_max_health()
@@ -86,7 +89,7 @@ func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
 	picker.item_selected.connect(_on_build_changed.unbind(1))
 
 func _stats() -> Array[SpinBox]:
-	return [_strength, _agility, _defense, _recovery]
+	return [_launch, _hitstun, _dash, _defense, _recovery]
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -102,18 +105,9 @@ func _refresh_points_label() -> void:
 	_points_label.text = "Points: %d" % points()
 
 func _refresh_stat_info() -> void:
-	var strength := _strength.value
-	_strength_info.text = "Launch dealt ×%.2f   ·   Hitstun dealt ×%.2f" % [
-		(SkirmishEntity.STRENGTH_LAUNCH_SCALE + strength) / SkirmishEntity.STRENGTH_LAUNCH_SCALE,
-		HurtState.hitstun_for(1.0, int(strength)),
-	]
-
-	var agility := _agility.value
-	var agility_time := (AbilityState.AGILITY_SCALE + AbilityState.AGILITY_BASELINE) / (AbilityState.AGILITY_SCALE + agility)
-	_agility_info.text = "Move time ×%.2f   ·   Reach %d px" % [
-		agility_time,
-		(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_AGILITY * agility) * MagnetState.SECONDS,
-	]
+	_launch_info.text = "Launch dealt ×%.2f" % [(SkirmishEntity.LAUNCH_STAT_SCALE + _launch.value) / SkirmishEntity.LAUNCH_STAT_SCALE]
+	_hitstun_info.text = "Hitstun dealt ×%.2f" % [HurtState.hitstun_for(1.0, int(_hitstun.value))]
+	_dash_info.text = "Reach %d px" % [(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * _dash.value) * MagnetState.SECONDS]
 
 	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
 
