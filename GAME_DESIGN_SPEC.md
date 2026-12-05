@@ -38,8 +38,8 @@ An example run:
 
 | Tier | Fight size | Unlocks |
 |---|---|---|
-| Rookie League | 2v2 (lead + 1 tag-in) | Draft, extend or waive contracts |
-| Pro League | 3v3 (lead + 2 tag-ins) | Trades, free agency, contract negotiation |
+| Rookie League | 2v2 (lead + 1 tag-in) | Draft, free agency, trades, extend or waive contracts |
+| Pro League | 3v3 (lead + 2 tag-ins) | Contract negotiation |
 | Elite League | 4v4 (lead + 3 tag-ins) | |
 
 - The player starts in the lowest tier.
@@ -150,10 +150,12 @@ The results screen shows the winner, the round score, a box score for each hero 
 
 ## Team management
 
-### Roster and payroll
+### Roster and money
 
 - A roster holds up to 6 heroes.
-- Each team has a payroll cap (for example $2.0M in the Rookie League). Total salaries can't exceed it.
+- There's no salary cap. The team earns money from every match: more for a win than a loss, more for a sweep. Each post-season win pays a bonus on top (bigger in later rounds). Amounts scale up in higher leagues.
+- Every hero's salary is paid at the end of the season (payday, before the offseason). If the team can't cover it, the player must release heroes until it can. If they're already down to a full fight's worth of heroes, the rest goes on the books and the team starts next season in the red.
+- AI teams don't track money.
 
 ### Contracts
 
@@ -173,9 +175,9 @@ The results screen shows the winner, the round score, a box score for each hero 
 
 ### Trades and free agency
 
-- Both unlock in the Pro League.
-- Trades can include heroes and draft picks. The other team accepts or declines a trade offer.
-
+- Free agency is open from the Rookie League. Signing a free agent costs a one-time fee, steep for high potential (about 4–5× their salary for 5 stars), plus their market salary each season; the player signs them on the Free Agents tab during the season or in the offseason's free agency step. AI teams fill open roster spots from the free agents first.
+- Trades are open from the Rookie League, except during the post-season. They can include heroes and the current season's draft picks (picks can be traded until the draft starts). The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. AI teams also sometimes trade with each other.
+- 
 ## Progression
 
 Heroes level up after gaining enough XP.
@@ -202,15 +204,15 @@ Heroes level up after gaining enough XP.
 
 ### Season screens
 
-Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), Free Agents and Trade, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. Free Agents and Trade show as locked until the Pro League. The nav bar also shows the team name and record, payroll, and roster count.
+Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents and Trade, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
 
 | Screen | Purpose |
 |---|---|
 | Next Match | Match preview: both teams, lead heroes, moves, stat comparison, tag-ins |
 | Roster | Hero list, stats with potential, moveset, season stats, contract |
 | Standings | League table, last week's results, league leaders |
-| Free Agents | Sign unsigned heroes (Pro League and up) |
-| Trade | Build and send trade offers (Pro League and up) |
+| Free Agents | Sign unsigned heroes |
+| Trade | Build and send trade offers |
 
 ### Event screens
 

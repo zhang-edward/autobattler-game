@@ -26,8 +26,6 @@ const BLOCK_REFILL_DELAY := 2.0
 const BLOCK_REFILL_RATE := 5.0
 const AERIAL_CHIP_SCALE := 0.5
 const EXHAUSTED_SECONDS := 8.0
-## How see-through a fighter is while tagging out (and untargetable).
-const TAG_OUT_ALPHA := 0.55
 const EXHAUSTED_DOWNED_SECONDS := 4.0
 const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
@@ -73,9 +71,6 @@ const BOOST_ICON_SPACING := 42.0
 
 var entity_config: EntityConfig
 var is_active := true
-## Set from the moment a tag swaps this fighter out until they leave the
-## field: they can't be hit, and they head off as soon as they can.
-var is_tagging_out := false
 var skirmish: Skirmish
 ## Which team this fighter is on: side A is the HERO entity type, side B
 ## the VILLAIN.
@@ -167,15 +162,8 @@ func begin_tag_in(destination: Vector2, entry_side := 0.0, target: SkirmishEntit
 func begin_tag_out() -> void:
 	state_machine.transition_to(tag_out_state)
 
-## Swapped out by a tag: untargetable from now on, and faded so the player
-## can tell. Skirmish starts the tag-out move when the fighter is free.
-func mark_tagging_out() -> void:
-	is_tagging_out = true
-	modulate.a = TAG_OUT_ALPHA
-
 func set_active(value: bool) -> void:
 	is_active = value
-	is_tagging_out = false
 	visible = value
 	# DISABLED freezes the whole subtree (entity, state machine, brain, rig anims)
 	process_mode = Node.PROCESS_MODE_INHERIT if value else Node.PROCESS_MODE_DISABLED
@@ -270,7 +258,7 @@ func _build_move_map() -> void:
 
 # Returns whether or not the hit connected
 func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
-	if is_dead or not is_active or is_tagging_out:
+	if is_dead or not is_active:
 		return false
 	# If hitbox owner somehow transitioned into a state which invalidates its hitbox, we don't need to process this hit anymore
 	if source == null or not is_instance_valid(source) or source.is_dead or not source.is_active:
@@ -309,11 +297,11 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	# Supers can't be blocked, and neither can a hero mid-super or mid-combo
-	# (in hitstun, knocked down or exhausted). Otherwise a hit is blocked by
-	# chance, rolled from Defense.
+	# Supers can't be blocked, and neither can a hero mid-super, knocked
+	# down or in the air. Otherwise a hit is blocked by chance, rolled from
+	# Defense (a hero in hitstun can still block, which ends the combo).
 	if can_block() and hit.kind != HitConfig.Kind.SUPER and state_machine.state != super_state \
-		and not in_combo and not is_airborne() \
+		and state_machine.state != ragdoll_state and not is_airborne() \
 		and randf() < CombatStats.block_chance(entity_config.defense):
 		if skirmish != null:
 			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())

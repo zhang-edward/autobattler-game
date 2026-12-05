@@ -7,6 +7,9 @@ extends VBoxContainer
 ## each) until the player is on the clock.
 ##
 ## Unscouted prospects show only a couple of stats and no potential ("?").
+## The board isn't ranked: a buzz icon next to a prospect's name (🔥 the
+## scouts like them, ❄ they're cooling on them; the stories on hover) says
+## what the news has said, and the scouts are mostly right.
 
 signal changed
 ## The draft's own Continue button (top right), enabled once the player has
@@ -96,7 +99,8 @@ func _on_timer() -> void:
 
 ## Whether the player has made (or passed) their pick.
 func player_done() -> bool:
-	var number := draft.pick_number_of(_player)
+	# With several picks, done after the last one.
+	var number := draft.last_pick_number_of(_player)
 	return number == 0 or draft.picks.size() >= number
 
 
@@ -144,8 +148,8 @@ func _build_banner() -> void:
 		_banner.add_child(pass_button)
 	_banner.add_child(UIStyle.spacer())
 	var next_season := League.season + 1
-	var info := UIStyle.label("Roster %d / %d    Payroll next season %s of %s" % [_player.roster_count(), Team.MAX_ROSTER,
-		UIStyle.money(ContractRules.payroll_in_season(_player, next_season)), UIStyle.money(LeagueTier.payroll_cap(draft.tier))], 17, UIStyle.TEXT.darkened(0.08))
+	var info := UIStyle.label("Roster %d / %d    Salaries next season %s" % [_player.roster_count(), Team.MAX_ROSTER,
+		UIStyle.money(ContractRules.payroll_in_season(_player, next_season))], 17, UIStyle.TEXT.darkened(0.08))
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_banner.add_child(info)
 	var go := UIStyle.primary_button(continue_text, 20)
@@ -175,15 +179,18 @@ func _build_order() -> void:
 		if i < draft.picks.size():
 			var hero: Hero = draft.picks[i]
 			sub = "Picked %s" % hero.hero_name if hero != null else "Passed"
-		elif team == on_clock:
+		elif i == draft.picks.size():
 			sub = "On the clock"
 		else:
 			var row := standings.row_for(team)
 			sub = "%d–%d" % [row.wins, row.losses] if row != null else ""
+		var from := draft.original_of(i)
+		if from != team:
+			sub += "  ·  via %s" % UIStyle.short_team_name(from)
 		v.add_child(UIStyle.label(sub, 13, UIStyle.TEXT.darkened(0.2)))
 		h.add_child(v)
 		var p := PanelContainer.new()
-		var current := team == on_clock
+		var current := i == draft.picks.size() and on_clock != null
 		var s := UIStyle.box(UIStyle.PLAYER_ROW if current else Color(0, 0, 0, 0), 8, UIStyle.PLAYER if current else Color(0, 0, 0, 0), 1)
 		s.content_margin_top = 3
 		s.content_margin_bottom = 3
@@ -196,7 +203,6 @@ func _build_order() -> void:
 
 func _table_header() -> Control:
 	var h := UIStyle.hbox(0)
-	h.add_child(_cell("#", 44.0, 14, UIStyle.MUTED))
 	var name := _cell("Prospect", 0.0, 14, UIStyle.MUTED)
 	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(name)
@@ -261,15 +267,14 @@ func _row_content(hero: Hero) -> Control:
 	var taken := not draft.is_available(hero)
 	var dim := UIStyle.TEXT.darkened(0.45)
 	var h := UIStyle.hbox(0)
-	h.add_child(_cell(str(draft.rank_of(hero)), 44.0, 17, UIStyle.MUTED))
 	var who := UIStyle.hbox(10)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(UIStyle.portrait(hero, 40))
 	var name := UIStyle.label(hero.hero_name, 18, dim if taken else UIStyle.TEXT, 700)
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(name)
+	who.add_child(UIStyle.spacer())
+	var buzz_icon := _buzz_icon(hero)
 	h.add_child(who)
 	h.add_child(_cell(Hero.power_type_name(hero.power_type), COLUMNS[0][1], 16, dim if taken else UIStyle.TEXT.darkened(0.08)))
 	if draft.is_scouted(hero):
@@ -295,7 +300,26 @@ func _row_content(hero: Hero) -> Control:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(status)
 	UIStyle.ignore_mouse(h)
+	if buzz_icon != null:
+		# After ignore_mouse, so the icon still shows its tooltip.
+		buzz_icon.mouse_filter = Control.MOUSE_FILTER_PASS
+		who.add_child(buzz_icon)
+		who.move_child(buzz_icon, 2)
 	return h
+
+
+## 🔥 if the news has a good word for the prospect, ❄ if it's only cooled
+## on them; the stories in the tooltip. Null if they haven't been in the
+## news.
+static func _buzz_icon(hero: Hero) -> Label:
+	var buzz := League.draft_buzz(hero)
+	var stories: Array = buzz["stories"]
+	if stories.is_empty():
+		return null
+	var icon := UIStyle.label("🔥" if buzz["good"] else "❄", 18, UIStyle.PLAYER if buzz["good"] else UIStyle.OPPONENT)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.tooltip_text = "\n".join(stories)
+	return icon
 
 
 static func _cell(text: String, width: float, size: int, color: Color, weight := 400) -> Label:
@@ -321,7 +345,7 @@ func _build_detail() -> void:
 	title.add_child(UIStyle.label(hero.hero_name, 30, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(8)
 	sub.add_child(UIStyle.power_pill(hero.power_type, 14))
-	sub.add_child(UIStyle.label("Lv %d · Ranked %s" % [hero.level, UIStyle.ordinal(draft.rank_of(hero))], 16, UIStyle.TEXT.darkened(0.1)))
+	sub.add_child(UIStyle.label("Lv %d prospect" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
 	title.add_child(sub)
 	top.add_child(title)
 	v.add_child(top)
@@ -383,11 +407,10 @@ func _contract_box(hero: Hero) -> Control:
 	top.add_child(UIStyle.label("%s · %d seasons" % [UIStyle.money(draft.rookie_salary(hero)), Draft.ROOKIE_CONTRACT_SEASONS], 18, UIStyle.TEXT, 700))
 	v.add_child(top)
 	var bottom := UIStyle.hbox(8)
-	bottom.add_child(UIStyle.label("Payroll after signing", 15, UIStyle.MUTED))
+	bottom.add_child(UIStyle.label("Salaries next season after signing", 15, UIStyle.MUTED))
 	bottom.add_child(UIStyle.spacer())
 	var after := ContractRules.payroll_in_season(_player, League.season + 1) + draft.rookie_salary(hero)
-	var cap := LeagueTier.payroll_cap(draft.tier)
-	bottom.add_child(UIStyle.label("%s of %s" % [UIStyle.money(after), UIStyle.money(cap)], 15, UIStyle.LOSS if after > cap else UIStyle.TEXT.darkened(0.08)))
+	bottom.add_child(UIStyle.label(UIStyle.money(after), 15, UIStyle.TEXT.darkened(0.08)))
 	v.add_child(bottom)
 	return UIStyle.panel(v, 14, UIStyle.PANEL_RAISED)
 

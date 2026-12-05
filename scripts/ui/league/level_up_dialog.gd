@@ -6,8 +6,9 @@ extends Control
 ##   Stat picks  one per pending level-up: raise one stat. Each stat shows how
 ##               much it would rise, which depends on its potential.
 ##   Move picks  one per learn level (MoveRules): learn one of a few new
-##               moves. When the hero already has MoveRules.MAX_ATTACKS
-##               attacks they pick one to forget, or skip.
+##               moves, with the hero's current moves shown below. When the
+##               hero already has MoveRules.MAX_ATTACKS attacks they pick one
+##               to forget, or skip.
 
 signal finished
 
@@ -227,9 +228,14 @@ func _move_page() -> Control:
 		cards.add_child(_move_card(ability, config))
 	v.add_child(cards)
 
+	# Room to spare: show what the hero already knows (hover for details).
 	# Full: pick an attack to forget.
 	_forget_box = null
-	if not hero.has_room_for_move():
+	if hero.has_room_for_move():
+		v.add_child(RosterScreen._gap(4))
+		v.add_child(_section("Current moves", "Hover a move for details"))
+		v.add_child(_current_moves())
+	else:
 		_forget_box = UIStyle.vbox(8)
 		_forget_box.add_child(RosterScreen._gap(4))
 		_forget_box.add_child(_section("Forget a move to make room", "%d attacks at most" % MoveRules.MAX_ATTACKS))
@@ -287,6 +293,19 @@ func _move_card(ability: Ability, config: EntityConfig) -> Control:
 		_refresh_move_page())
 	_move_cards[ability] = card
 	return card
+
+
+## The hero's moveset (attacks, super, tag moves) as compact move rows.
+func _current_moves() -> Control:
+	var rows := GridContainer.new()
+	rows.columns = 3
+	rows.add_theme_constant_override("h_separation", 12)
+	rows.add_theme_constant_override("v_separation", 8)
+	for info in MoveInfo.moveset(hero):
+		var row := MoveRow.create(info, true, true)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_child(row)
+	return rows
 
 
 ## One of the hero's attacks, to forget.

@@ -30,6 +30,16 @@ size_flags_vertical = 4
 theme_type_variation = &"MutedLabel"
 text = "Lv 1 · Physical"
 
+[node name="Injured" parent="HBox" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 0
+text = "INJURED"
+color = Color(0.949, 0.545, 0.478, 1)
+filled = true
+font_size = 12
+
 [node name="Spacer" type="Control" parent="HBox"]
 layout_mode = 2
 size_flags_horizontal = 3

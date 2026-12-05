@@ -95,6 +95,8 @@ func _hero_card(hero: Hero) -> Control:
 	name_row.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
 	if hero.has_pending_picks():
 		name_row.add_child(UIStyle.pill(_pending_text(hero, false), UIStyle.GOLD, true, 11))
+	if League.is_injured(hero):
+		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	left.add_child(name_row)
 	left.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
 	h.add_child(left)
@@ -129,6 +131,10 @@ func _header_panel(hero: Hero) -> Control:
 	var name_row := UIStyle.hbox(14)
 	name_row.add_child(UIStyle.label(hero.hero_name, 44, UIStyle.TEXT, 800))
 	name_row.add_child(UIStyle.power_pill(hero.power_type, 15))
+	if League.is_injured(hero):
+		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
+	if hero.refused_raise:
+		name_row.add_child(UIStyle.pill("WALKS AT CONTRACT END", UIStyle.PLAYER, false, 14))
 	if hero.has_pending_picks():
 		name_row.add_child(UIStyle.spacer())
 		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
@@ -144,11 +150,12 @@ func _header_panel(hero: Hero) -> Control:
 	level.add_child(lv)
 	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
 	level_row.add_child(level)
-	var bar := UIStyle.thin_bar(float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
+	var maxed := hero.is_max_level(League.level_cap())
+	var bar := UIStyle.thin_bar(1.0 if maxed else float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	level_row.add_child(bar)
-	var xp := UIStyle.label("%d / %d EXP" % [hero.xp, hero.xp_to_next_level()], 15, UIStyle.MUTED)
+	var xp := UIStyle.label("Max level" if maxed else "%d / %d EXP" % [hero.xp, hero.xp_to_next_level()], 15, UIStyle.MUTED)
 	xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	level_row.add_child(xp)
 	v.add_child(level_row)
@@ -244,8 +251,6 @@ func _contract_panel(hero: Hero) -> Control:
 	v.add_child(_gap(14))
 	v.add_child(UIStyle.label("Salary per season", 15, UIStyle.MUTED))
 	v.add_child(UIStyle.label(UIStyle.money(contract.salary), 40, UIStyle.TEXT, 800))
-	var cap := LeagueTier.payroll_cap(League.tier)
-	v.add_child(UIStyle.label("%d%% of your cap" % roundi(100.0 * contract.salary / cap), 15, UIStyle.MUTED))
 	v.add_child(_gap(18))
 	var remaining := contract.seasons_remaining(League.season)
 	var drafted := "Season %d · Pick %d" % [contract.drafted_season, contract.drafted_pick] if contract.drafted_season > 0 else "—"
@@ -280,6 +285,7 @@ func _contract_panel(hero: Hero) -> Control:
 	var extend := UIStyle.primary_button("Extended" if hero.next_contract != null else "Extend contract", 18)
 	extend.custom_minimum_size.y = 52
 	extend.disabled = not ContractRules.can_extend(hero)
+	extend.tooltip_text = ContractRules.extend_blocked_reason(hero)
 	extend.pressed.connect(_open_extend.bind(hero))
 	v.add_child(extend)
 	v.add_child(_gap(10))

@@ -126,7 +126,7 @@ func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 	for child in %Stats.get_children():
 		child.queue_free()
 	for stat in Hero.Stat.values():
-		%Stats.add_child(StatCompareRow.create(stat, player_lead.get_stat(stat), opponent_lead.get_stat(stat)))
+		%Stats.add_child(StatCompareRow.create(stat, League.fight_stat(player_lead, stat), League.fight_stat(opponent_lead, stat)))
 
 
 func _show_tag_ins(rows: VBoxContainer, lineup: Array[Hero], is_player: bool) -> void:
@@ -168,11 +168,15 @@ func _open_swap_menu(button: Button, slot: int) -> void:
 			continue
 		var where := lineup.find(hero)
 		var note := ""
-		if where == 0:
+		var hurt := League.is_injured(hero)
+		if hurt:
+			note = "  (injured: %s)" % League.injury_text(hero).to_lower()
+		elif where == 0:
 			note = "  (lead, swaps)"
 		elif where > 0:
 			note = "  (tag-in, swaps)"
 		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, Hero.power_type_name(hero.power_type), note], _swap_choices.size())
+		_swap_menu.set_item_disabled(_swap_menu.item_count - 1, hurt)
 		_swap_choices.append(hero)
 	_swap_menu.reset_size()
 	var at := button.get_screen_position() + Vector2(0, button.size.y + 4)

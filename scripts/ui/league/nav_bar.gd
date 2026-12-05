@@ -2,17 +2,19 @@ class_name NavBar
 extends PanelContainer
 
 ## The bar across the top of the season screens: the player's team and
-## record, the screen tabs, payroll, roster count and the menu button.
+## record, the screen tabs, money (and the salaries due at season's end),
+## roster count and the menu button.
 
 signal tab_selected(tab: Tab)
 signal menu_pressed
 
-enum Tab { NEXT_MATCH, ROSTER, STANDINGS, FREE_AGENTS, TRADE }
+enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE }
 
 const TAB_NAMES := {
 	Tab.NEXT_MATCH: "NEXT MATCH",
 	Tab.ROSTER: "ROSTER",
 	Tab.STANDINGS: "STANDINGS",
+	Tab.NEWS: "NEWS",
 	Tab.FREE_AGENTS: "FREE AGENTS",
 	Tab.TRADE: "TRADE",
 }
@@ -56,27 +58,24 @@ func _ready() -> void:
 
 	row.add_child(UIStyle.spacer())
 
-	# Payroll
-	var cap := LeagueTier.payroll_cap(League.tier)
-	var payroll := team.payroll()
-	var payroll_box := UIStyle.vbox(6)
-	payroll_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	payroll_box.custom_minimum_size.x = 300
-	var payroll_row := UIStyle.hbox(4)
-	payroll_row.add_child(UIStyle.label("Payroll", 15, UIStyle.MUTED))
-	payroll_row.add_child(UIStyle.spacer())
-	payroll_row.add_child(UIStyle.label(UIStyle.money(payroll), 15, UIStyle.TEXT, 700))
-	payroll_row.add_child(UIStyle.label("/ " + UIStyle.money(cap), 15, UIStyle.MUTED))
-	payroll_box.add_child(payroll_row)
-	var bar := ProgressBar.new()
-	bar.show_percentage = false
-	bar.custom_minimum_size.y = 6
-	bar.max_value = cap
-	bar.value = mini(payroll, cap)
-	bar.add_theme_stylebox_override("background", UIStyle.box(UIStyle.BG, 3, UIStyle.BG, 0))
-	bar.add_theme_stylebox_override("fill", UIStyle.box(UIStyle.LOSS if payroll > cap else UIStyle.PLAYER, 3, UIStyle.PLAYER, 0))
-	payroll_box.add_child(bar)
-	row.add_child(payroll_box)
+	# Money, and what's due at payday.
+	var money_box := UIStyle.vbox(2)
+	money_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	money_box.custom_minimum_size.x = 300
+	var money_row := UIStyle.hbox(6)
+	money_row.add_child(UIStyle.label("Money", 15, UIStyle.MUTED))
+	money_row.add_child(UIStyle.spacer())
+	money_row.add_child(UIStyle.label(UIStyle.money(League.money) if League.money >= 0 else "−" + UIStyle.money(-League.money), 19,
+		UIStyle.GOLD if League.money >= 0 else UIStyle.LOSS, 800))
+	money_box.add_child(money_row)
+	var due := League.next_salaries()
+	var due_row := UIStyle.hbox(6)
+	due_row.add_child(UIStyle.label("Salaries at season's end", 13, UIStyle.MUTED))
+	due_row.add_child(UIStyle.spacer())
+	due_row.add_child(UIStyle.label(UIStyle.money(due), 13, UIStyle.LOSS if due > League.money else UIStyle.TEXT.darkened(0.1), 700))
+	money_box.add_child(due_row)
+	money_box.tooltip_text = "Matches earn money (more for wins, plus bonuses for post-season wins).\nEvery hero's salary is paid at the end of the season."
+	row.add_child(money_box)
 
 	var roster_gap := Control.new()
 	roster_gap.custom_minimum_size.x = 28

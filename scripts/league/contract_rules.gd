@@ -13,12 +13,14 @@ const EXTENSION_LENGTHS: Array[int] = [1, 2, 3, 4]
 # TUNE: an extension's salary is the hero's market value (from their
 # current stats) times this, by length. Matches mockup 06b's spread.
 const LENGTH_PRICE := {1: 1.10, 2: 1.05, 3: 1.0, 4: 0.97}
-const SALARY_ROUNDING := 10_000
+const SALARY_ROUNDING := 1
 
 
 ## Salary per season for extending `hero` by `length` seasons.
 static func extension_salary(hero: Hero, tier: LeagueTier.Tier, length: int) -> int:
-	var raw := LeagueGenerator.salary_for(hero, tier) * float(LENGTH_PRICE[length])
+	# A hero who won an award and asked for a raise wants at least that.
+	var market := maxi(LeagueGenerator.salary_for(hero, tier), hero.raise_demand)
+	var raw := market * float(LENGTH_PRICE[length])
 	return roundi(raw / SALARY_ROUNDING) * SALARY_ROUNDING
 
 
@@ -31,7 +33,18 @@ static func extension_start(hero: Hero, current_season: int) -> int:
 
 
 static func can_extend(hero: Hero) -> bool:
-	return hero.contract != null and hero.next_contract == null
+	return extend_blocked_reason(hero) == ""
+
+
+## Why `hero`'s contract can't be extended, or "" if it can.
+static func extend_blocked_reason(hero: Hero) -> String:
+	if hero.contract == null:
+		return "No contract"
+	if hero.next_contract != null:
+		return "Already extended"
+	if hero.refused_raise:
+		return "Won't re-sign: you turned down their raise"
+	return ""
 
 
 ## Why `hero` can't be waived, or "" if they can. A team keeps at least
@@ -64,12 +77,13 @@ const AI_EXTENSION_LENGTHS := Vector2i(1, 3)
 
 ## An AI team's contract decisions at the end of `season`: re-signs its
 ## better expiring heroes, best first, while they fit under the cap next
-## season. The rest are left to expire.
-static func ai_resign(team: Team, tier: LeagueTier.Tier, season: int, rng: RandomNumberGenerator) -> void:
-	var expiring := expiring_heroes(team, season)
+## season. The rest are left to expire. Returns the heroes re-signed.
+static func ai_resign(team: Team, tier: LeagueTier.Tier, season: int, rng: RandomNumberGenerator) -> Array[Hero]:
+	var signed: Array[Hero] = []
+	var expiring := expiring_heroes(team, season).filter(func(h: Hero) -> bool: return not h.refused_raise)
 	expiring.sort_custom(func(a: Hero, b: Hero) -> bool: return a.overall_rating() > b.overall_rating())
 	var average := team.overall_rating()
-	var cap := LeagueTier.payroll_cap(tier)
+	var cap := LeagueTier.ai_payroll_budget(tier)
 	for hero in expiring:
 		if hero.overall_rating() < average * AI_KEEP_RATING_SHARE or rng.randf() > AI_KEEP_CHANCE:
 			continue
@@ -77,6 +91,8 @@ static func ai_resign(team: Team, tier: LeagueTier.Tier, season: int, rng: Rando
 		var extension := Contract.create(Contract.Kind.STANDARD, extension_salary(hero, tier, length), length, season + 1)
 		if payroll_in_season(team, season + 1, {hero: extension}) <= cap:
 			hero.next_contract = extension
+			signed.append(hero)
+	return signed
 
 
 ## A team's total salary in `season`: each hero's contract for that season

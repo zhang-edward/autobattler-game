@@ -346,11 +346,9 @@ static func portrait(hero: Hero, size := 48.0) -> Control:
 
 # ----- formatting -----
 
-## "$1.48M", "$420K"
+## "$84", "$1,260" (salaries are in the tens to low hundreds).
 static func money(amount: int) -> String:
-	if amount >= 1_000_000:
-		return "$%.2fM" % (amount / 1_000_000.0) if amount % 100_000 != 0 else "$%.1fM" % (amount / 1_000_000.0)
-	return "$%dK" % roundi(amount / 1000.0)
+	return "$" + thousands(amount)
 
 
 ## ".857", "1.000"

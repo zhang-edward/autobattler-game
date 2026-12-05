@@ -9,6 +9,10 @@ extends RefCounted
 ## Scouting: the player only sees some of an unscouted prospect's stats and
 ## none of their potential. Each scout point fully reveals one prospect.
 ## AI teams know everything.
+##
+## The board isn't ranked: the player goes by the draft hype in the news
+## (League makes the class and the hype before the draft, see
+## League.draft_class) and by scouting.
 
 # TUNE: prospects beyond one per team, so the last picks still have a choice.
 const EXTRA_PROSPECTS := 8
@@ -25,15 +29,17 @@ const PROSPECT_LEVEL := {
 # TUNE: how much a prospect's potential counts against their current stats
 # when teams rank them.
 const POTENTIAL_WEIGHT := 1.5
-# TUNE: the public board's ranks are the true values blurred by this much.
-const BOARD_NOISE := 0.15
 
 ## The season this draft follows; rookie deals start the season after.
 var season := 1
 var tier: LeagueTier.Tier = LeagueTier.Tier.ROOKIE
-## Pick order: index 0 has the first pick.
+## Pick order: index 0 has the first pick. A team that traded for picks
+## can be in it more than once.
 var order: Array[Team] = []
-## Every prospect, in board order (rank 1 first).
+## The team each pick came from (the same as `order` unless it was traded).
+## Empty means nobody traded picks.
+var original: Array[Team] = []
+## Every prospect, in no particular order.
 var prospects: Array[Hero] = []
 ## The hero taken with each pick so far, in order; null for a pass.
 var picks: Array = []
@@ -43,23 +49,41 @@ var _scouted := {}
 var _visible_stats := {}
 
 
+## A draft for `order_`. `class_` is the draft class made before the draft
+## (League.draft_class); it's topped up with new prospects if it's short.
 static func create(order_: Array[Team], tier_: LeagueTier.Tier, season_: int, rng: RandomNumberGenerator,
-		used_names: Dictionary = {}) -> Draft:
+		used_names: Dictionary = {}, class_: Array[Hero] = []) -> Draft:
 	var draft := Draft.new()
 	draft.order = order_.duplicate()
 	draft.tier = tier_
 	draft.season = season_
-	var level: int = PROSPECT_LEVEL[tier_]
-	var board := {}
-	for i in order_.size() + EXTRA_PROSPECTS:
-		var hero := LeagueGenerator.generate_hero_at_level(rng, level, used_names)
-		draft.prospects.append(hero)
-		board[hero] = value_of(hero) * rng.randf_range(1.0 - BOARD_NOISE, 1.0 + BOARD_NOISE)
+	draft.prospects = class_.duplicate()
+	while draft.prospects.size() < class_size(order_.size()):
+		draft.prospects.append(generate_prospect(rng, tier_, used_names))
+	for hero in draft.prospects:
 		var stats := Hero.Stat.values()
-		stats.shuffle()
+		_shuffle(stats, rng)
 		draft._visible_stats[hero] = stats.slice(0, VISIBLE_STATS)
-	draft.prospects.sort_custom(func(a: Hero, b: Hero) -> bool: return board[a] > board[b])
+	_shuffle(draft.prospects, rng)
 	return draft
+
+
+## How many prospects a draft with `team_count` picks has.
+static func class_size(team_count: int) -> int:
+	return team_count + EXTRA_PROSPECTS
+
+
+static func generate_prospect(rng: RandomNumberGenerator, tier_: LeagueTier.Tier, used_names: Dictionary = {}) -> Hero:
+	return LeagueGenerator.generate_hero_at_level(rng, PROSPECT_LEVEL[tier_], used_names)
+
+
+## Fisher-Yates with `rng`, so a seed reproduces the board.
+static func _shuffle(items: Array, rng: RandomNumberGenerator) -> void:
+	for i in range(items.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap = items[i]
+		items[i] = items[j]
+		items[j] = swap
 
 
 ## How good a prospect really is, now and later. AI teams pick by this.
@@ -68,11 +92,6 @@ static func value_of(hero: Hero) -> float:
 
 
 # ----- reading the state -----
-
-## 1-based rank on the board.
-func rank_of(hero: Hero) -> int:
-	return prospects.find(hero) + 1
-
 
 func is_complete() -> bool:
 	return picks.size() >= order.size()
@@ -88,9 +107,19 @@ func current_pick_number() -> int:
 	return picks.size() + 1
 
 
-## 1-based pick number of `team`, or 0 if they don't pick.
+## 1-based number of `team`'s first pick, or 0 if they don't pick.
 func pick_number_of(team: Team) -> int:
 	return order.find(team) + 1
+
+
+## 1-based number of `team`'s last pick, or 0 if they don't pick.
+func last_pick_number_of(team: Team) -> int:
+	return order.rfind(team) + 1
+
+
+## The team the `index`th pick (0-based) came from.
+func original_of(index: int) -> Team:
+	return original[index] if index < original.size() else order[index]
 
 
 ## The hero `team` took, or null (not picked yet, or passed).
@@ -150,10 +179,7 @@ func pick_blocked_reason(team: Team, hero: Hero) -> String:
 	if not is_available(hero):
 		return "Already drafted"
 	if not team.has_roster_space():
-		return "Your roster is full"
-	var payroll := ContractRules.payroll_in_season(team, season + 1)
-	if payroll + rookie_salary(hero) > LeagueTier.payroll_cap(tier):
-		return "Over the cap next season"
+		return "Your roster is full" if team.is_player else "Roster full"
 	return ""
 
 

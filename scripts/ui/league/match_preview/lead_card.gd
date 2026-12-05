@@ -23,6 +23,10 @@ func _ready() -> void:
 
 func setup(hero: Hero, is_player: bool) -> void:
 	(%Name as Label).text = hero.hero_name
+	var injured := %Injured as Control
+	injured.visible = League.is_injured(hero)
+	if injured.visible:
+		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% of their stats" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_STAT_MULTIPLIER * 100)]
 	var power := %PowerPill as Pill
 	power.text = Hero.power_type_name(hero.power_type)
 	power.color = UIStyle.POWER_COLORS[hero.power_type]

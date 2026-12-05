@@ -4,10 +4,6 @@ extends SkirmishState
 @export var jump_state: JumpState
 
 func physics_update(delta: float) -> void:
-	# Tagged out (and the tag-out move, if any, is done): leave the field.
-	if e.is_tagging_out:
-		e.begin_tag_out()
-		return
 	var intent := e.brain.get_intent(delta)
 	if intent != null and intent.facing != 0.0:
 		e.rig_wrapper.scale.x = -1.0 if intent.facing < 0.0 else 1.0

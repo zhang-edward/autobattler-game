@@ -206,12 +206,9 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(outgoing) or outgoing.is_dead or not outgoing.is_active:
 			_tagging_out.erase(outgoing)
 		elif not is_instance_valid(active) or active.is_dead:
-			# The fighter who came in fell: the outgoing one stays on.
 			_tagging_out.erase(outgoing)
-			outgoing.is_tagging_out = false
-			outgoing.modulate.a = 1.0
 			swap_refs(outgoing.side, outgoing)
-		elif _can_start_tag_out(outgoing):
+		elif outgoing.state_machine.state == outgoing.move_state:
 			_start_tag_out(outgoing)
 
 	_process_supers()
@@ -397,30 +394,14 @@ func request_tag(side: Skirmish.Side, entity: SkirmishEntity) -> void:
 	director.request_manual_tag(side, entity)
 
 
-## `outgoing` was swapped out for `incoming`. They can't be hit from now
-## on, and they leave as soon as they can: any attack, hitstun or block is
-## cut short (see _can_start_tag_out).
 func tag_out(outgoing: SkirmishEntity, incoming: SkirmishEntity) -> void:
-	outgoing.mark_tagging_out()
 	_tagging_out[outgoing] = incoming
 
 
-## Whether `outgoing` can start leaving now: not mid-super, knocked down,
-## exhausted or in the air. Anything else is interrupted.
-func _can_start_tag_out(outgoing: SkirmishEntity) -> bool:
-	var state := outgoing.state_machine.state
-	return state != outgoing.super_state and state != outgoing.ragdoll_state \
-		and state != outgoing.exhausted_state and state != outgoing.fall_state \
-		and not outgoing.is_airborne()
-
-
-## Plays `outgoing`'s tag-out move on the fighter who came in, then they run
-## off (MoveState sends them once the move ends). Without one, they run off
-## straight away.
 func _start_tag_out(outgoing: SkirmishEntity) -> void:
 	var buff := outgoing.entity_config.tag_out_ability
 	var ally := _tagging_out[outgoing]
-	_tagging_out.erase(outgoing)
+	_tagging_out[outgoing] = null
 	if buff != null and is_instance_valid(ally) and not ally.is_dead and ally.is_active:
 		outgoing.state_machine.transition_to(outgoing.ability_to_state[buff], {"target": ally})
 	else:

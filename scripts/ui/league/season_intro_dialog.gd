@@ -45,7 +45,7 @@ func _panel() -> Control:
 		["Teams", str(League.teams.size())],
 		["Season", "%d matches, one against each team" % (League.teams.size() - 1)],
 		["Fights", "%dv%d tag, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
-		["Salary cap", UIStyle.money(LeagueTier.payroll_cap(League.tier))],
+		["Match pay", "%s a win · %s a loss" % [UIStyle.money(Finances.match_pay(2, 1, League.tier)), UIStyle.money(Finances.match_pay(1, 2, League.tier))]],
 	], 2, 19))
 
 	var bottom := UIStyle.hbox(0)

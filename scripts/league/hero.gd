@@ -79,6 +79,18 @@ var contract: Contract
 var next_contract: Contract
 ## This season's totals. League resets it when a season starts.
 var season_stats := HeroSeasonStats.new()
+## Injured until this League match day (League.match_day); 0 if healthy.
+## Read it through League.is_injured / League.injury_weeks_left.
+var injured_until_day := 0
+## The match day the injury happened on.
+var injured_on_day := 0
+## The salary the hero wants after winning a season award, or 0. Set at the
+## end of a season, settled in the offseason's contracts step.
+var raise_demand := 0
+## The award behind the raise demand, e.g. "MVP".
+var raise_reason := ""
+## Turned down a raise: won't extend, and leaves when the contract ends.
+var refused_raise := false
 
 
 func _init() -> void:
@@ -118,10 +130,14 @@ func xp_to_next_level() -> int:
 	return XP_PER_LEVEL * level
 
 
-## Adds XP and levels up as many times as it covers. Each level-up adds a
-## pending stat pick, and learn levels (MoveRules) a pending move pick.
-## Returns the number of levels gained.
-func add_xp(amount: int) -> int:
+## Adds XP and levels up as many times as it covers, up to `max_level`
+## (the league's cap, LeagueTier.level_cap; 0 means no cap). XP earned at
+## the cap is lost. Each level-up adds a pending stat pick, and learn levels
+## (MoveRules) a pending move pick. Returns the number of levels gained.
+func add_xp(amount: int, max_level := 0) -> int:
+	if is_max_level(max_level):
+		xp = 0
+		return 0
 	xp += amount
 	var gained := 0
 	while xp >= xp_to_next_level():
@@ -130,8 +146,16 @@ func add_xp(amount: int) -> int:
 		gained += 1
 		if MoveRules.learns_move_at(level):
 			pending_move_picks += 1
+		if is_max_level(max_level):
+			xp = 0
+			break
 	pending_level_ups += gained
 	return gained
+
+
+## Whether the hero has reached `max_level` (0 means no cap).
+func is_max_level(max_level: int) -> bool:
+	return max_level > 0 and level >= max_level
 
 
 ## Spends one pending level-up on `stat`. Returns how much the stat rose,

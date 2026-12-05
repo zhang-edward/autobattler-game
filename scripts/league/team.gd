@@ -64,8 +64,8 @@ func payroll() -> int:
 	return total
 
 
-func can_afford(salary: int, payroll_cap: int) -> bool:
-	return payroll() + salary <= payroll_cap
+func can_afford(salary: int, budget: int) -> bool:
+	return payroll() + salary <= budget
 
 
 ## Average overall rating of the roster, or 0 for an empty roster.
