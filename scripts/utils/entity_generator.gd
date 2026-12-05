@@ -14,9 +14,11 @@ static func random_ability_of_role(role: Ability.Role) -> Ability:
 
 static func generate_random_entity_configs(num_heroes: int, entity_type: EntityConfig.EntityType):
 	var configs: Array[EntityConfig] = []
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
 	for i in range(0, num_heroes):
-		var rand_gender = NameGenerator.Gender.MALE if randi_range(0, 1) == 0 else NameGenerator.Gender.FEMALE
-		var rand_name = NameGenerator.generate_name_string(rand_gender)
+		var rand_gender: EntityConfig.Gender = EntityConfig.Gender.MALE if randi_range(0, 1) == 0 else EntityConfig.Gender.FEMALE
+		var rand_name := LeagueGenerator.generate_hero_name(rng)
 
 		var abilities: Array[Ability] = [
 			random_ability(),
@@ -31,7 +33,7 @@ static func generate_random_entity_configs(num_heroes: int, entity_type: EntityC
 
 		var entity_config = EntityConfigBuilder.new() \
 			.with_entity_type(entity_type) \
-			.with_gender(EntityConfig.Gender.MALE if rand_gender == NameGenerator.Gender.MALE else EntityConfig.Gender.FEMALE) \
+			.with_gender(rand_gender) \
 			.with_entity_name(rand_name) \
 			.with_abilities(abilities) \
 			.build()

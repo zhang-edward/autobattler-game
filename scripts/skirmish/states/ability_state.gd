@@ -53,7 +53,7 @@ func _enter_phase(next_phase: Phase) -> void:
 			if ability.startup.duration <= 0.0:
 				_enter_phase(Phase.ACTIVE)
 				return
-			_start_timed_phase(ability.startup, ability.startup.duration, &"", &"active")
+			_start_timed_phase(ability.startup, ability.startup.duration / e.entity_config.speed_multiplier(), &"", &"active")
 		Phase.ACTIVE:
 			_spawn_hit_smear()
 			_active_entered()
@@ -61,7 +61,7 @@ func _enter_phase(next_phase: Phase) -> void:
 			if ability.recovery.duration <= 0.0:
 				_end_move()
 				return
-			_start_timed_phase(ability.recovery, ability.recovery.duration, &"recovery", &"")
+			_start_timed_phase(ability.recovery, ability.recovery.duration / e.entity_config.speed_multiplier(), &"recovery", &"")
 
 func _start_timed_phase(config: PhaseConfig, duration: float, start_marker: StringName, end_marker: StringName) -> void:
 	phase_timer = duration

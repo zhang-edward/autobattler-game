@@ -105,7 +105,7 @@ func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase
 	match phase:
 		Phase.SLIDING:
-			if not e.is_dead and e.exhausted_time_left <= 0.0 and e.block_meter > 0.0:
+			if not e.is_dead and e.exhausted_time_left <= 0.0 and not e.guard_broken:
 				state_machine.transition_to(move_state)
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
@@ -149,13 +149,12 @@ func _bounce_off_side_walls() -> void:
 			var damage := roundi(impact_speed * wall_damage_per_speed)
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
-			e.entity_config.curr_health = maxi(e.entity_config.curr_health - damage, 0)
-			if e.entity_config.curr_health <= 0:
-				e.is_dead = true
-				e.died.emit()
+			e.lose_health(damage, launched_by if launched_by != null and is_instance_valid(launched_by) else null)
 			e.damage_taken.emit(damage, null)
 			e.hit_shake = SkirmishEntity.HitShake.VERTICAL
 			e.combo_hits += 1
+			if launched_by != null and is_instance_valid(launched_by):
+				launched_by.entity_config.best_combo = maxi(launched_by.entity_config.best_combo, e.combo_hits)
 			e.took_hit.emit(e.combo_hits, false)
 		return
 
