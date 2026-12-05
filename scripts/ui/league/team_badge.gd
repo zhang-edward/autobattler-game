@@ -5,24 +5,32 @@ extends Control
 ## the player's team colour for their team, and grey for everyone else
 ## unless a colour is given.
 
+## Loaded on use: the scene uses this script, so a preload would be circular.
+const SCENE := "res://prefabs/ui/league/team_badge.tscn"
+
 var team: Team
 var ring_color: Color = UIStyle.DIM
-var _diameter := 40.0
 
 
 static func create(team_: Team, diameter := 40.0, ring := Color(0, 0, 0, 0)) -> TeamBadge:
-	var badge := TeamBadge.new()
-	badge.team = team_
-	badge._diameter = diameter
+	var badge := (load(SCENE) as PackedScene).instantiate() as TeamBadge
+	badge.custom_minimum_size = Vector2(diameter, diameter)
+	badge.setup(team_, ring)
+	return badge
+
+
+## Shows `team_`. The ring is `ring` (if given), the team colour for the
+## player's team, and grey otherwise. The size comes from the node's
+## minimum size.
+func setup(team_: Team, ring := Color(0, 0, 0, 0)) -> void:
+	team = team_
+	ring_color = UIStyle.DIM
 	# The player's badge is always in their team colour (picked on New Game).
 	if team_ != null and team_.is_player:
-		badge.ring_color = team_.color
+		ring_color = team_.color
 	elif ring.a > 0.0:
-		badge.ring_color = ring
-	badge.custom_minimum_size = Vector2(diameter, diameter)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return badge
+		ring_color = ring
+	queue_redraw()
 
 
 func _draw() -> void:

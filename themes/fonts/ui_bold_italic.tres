@@ -1,0 +1,6 @@
+[gd_resource type="SystemFont" format=3]
+
+[resource]
+font_names = PackedStringArray("Inter", "Segoe UI", "Helvetica Neue", "Arial")
+font_italic = true
+font_weight = 700

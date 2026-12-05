@@ -127,7 +127,7 @@ static func match_label(match_: LeagueMatch) -> String:
 ## The match preview. (With no match to play, show_tab sends the player to
 ## the bracket instead.)
 func _next_match_screen() -> Control:
-	var preview := MatchPreviewScreen.new()
+	var preview := MatchPreviewScreen.create()
 	preview.play_pressed.connect(func() -> void: get_tree().change_scene_to_file(MATCH_SCENE))
 	preview.quick_sim_pressed.connect(_quick_sim_player_match)
 	preview.sim_season_pressed.connect(_sim_season)

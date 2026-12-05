@@ -1,0 +1,264 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/match_preview_screen.gd" id="1_screen"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/team_badge.tscn" id="3_badge"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="4_pill"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/match_preview/lead_card.tscn" id="5_lead"]
+[ext_resource type="Script" path="res://scripts/ui/league/stick_figure.gd" id="6_stick"]
+[ext_resource type="SystemFont" path="res://themes/fonts/ui_bold_italic.tres" id="7_bold_italic"]
+
+[node name="MatchPreviewScreen" type="VBoxContainer"]
+size_flags_vertical = 3
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 20
+script = ExtResource("1_screen")
+
+[node name="Header" type="PanelContainer" parent="."]
+layout_mode = 2
+theme_type_variation = &"CardHeader"
+
+[node name="HBox" type="HBoxContainer" parent="Header"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PlayerTitle" type="HBoxContainer" parent="Header/HBox"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Badge" parent="Header/HBox/PlayerTitle" instance=ExtResource("3_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 78)
+layout_mode = 2
+
+[node name="Text" type="VBoxContainer" parent="Header/HBox/PlayerTitle"]
+layout_mode = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="PlayerName" type="Label" parent="Header/HBox/PlayerTitle/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 32
+text = "Player Team"
+
+[node name="PlayerSub" type="Label" parent="Header/HBox/PlayerTitle/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 19
+text = "0–0 · 1st of 16"
+
+[node name="Middle" type="VBoxContainer" parent="Header/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Stakes" parent="Header/HBox/Middle" instance=ExtResource("4_pill")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+text = "WIN OR GO HOME"
+color = Color(0.9608, 0.6275, 0.2902, 1)
+filled = true
+
+[node name="MatchInfo" type="Label" parent="Header/HBox/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Best of 3 rounds"
+horizontal_alignment = 1
+
+[node name="LastMet" type="Label" parent="Header/HBox/Middle"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Last met: won 2–1"
+horizontal_alignment = 1
+
+[node name="OpponentTitle" type="HBoxContainer" parent="Header/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_constants/separation = 18
+
+[node name="Text" type="VBoxContainer" parent="Header/HBox/OpponentTitle"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="OpponentName" type="Label" parent="Header/HBox/OpponentTitle/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 32
+text = "Opponent Team"
+horizontal_alignment = 2
+
+[node name="OpponentSub" type="Label" parent="Header/HBox/OpponentTitle/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 19
+text = "0–0 · 2nd of 16"
+horizontal_alignment = 2
+
+[node name="OpponentBadge" parent="Header/HBox/OpponentTitle" instance=ExtResource("3_badge")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 78)
+layout_mode = 2
+
+[node name="Body" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="PlayerSide" type="VBoxContainer" parent="Body"]
+custom_minimum_size = Vector2(604, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="PlayerLead" parent="Body/PlayerSide" instance=ExtResource("5_lead")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TagIns" type="PanelContainer" parent="Body/PlayerSide"]
+custom_minimum_size = Vector2(0, 166)
+layout_mode = 2
+theme_type_variation = &"CardCompact"
+
+[node name="VBox" type="VBoxContainer" parent="Body/PlayerSide/TagIns"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="Body/PlayerSide/TagIns/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_colors/font_color = Color(0.9608, 0.6275, 0.2902, 1)
+text = "TAG-INS"
+
+[node name="PlayerTagIns" type="VBoxContainer" parent="Body/PlayerSide/TagIns/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Center" type="VBoxContainer" parent="Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="VS" type="HBoxContainer" parent="Body/Center"]
+layout_mode = 2
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="PlayerFigure" type="Control" parent="Body/Center/VS"]
+custom_minimum_size = Vector2(110, 175)
+layout_mode = 2
+script = ExtResource("6_stick")
+color = Color(0.9608, 0.6275, 0.2902, 1)
+
+[node name="VSLabel" type="Label" parent="Body/Center/VS"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.949, 0.7882, 0.298, 1)
+theme_override_fonts/font = ExtResource("7_bold_italic")
+theme_override_font_sizes/font_size = 76
+text = "VS"
+
+[node name="OpponentFigure" type="Control" parent="Body/Center/VS"]
+custom_minimum_size = Vector2(110, 175)
+layout_mode = 2
+script = ExtResource("6_stick")
+color = Color(0.3529, 0.6588, 0.9608, 1)
+
+[node name="Gap" type="Control" parent="Body/Center"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+
+[node name="Stats" type="VBoxContainer" parent="Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Filler" type="Control" parent="Body/Center"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Debug" type="VBoxContainer" parent="Body/Center"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Buttons" type="HBoxContainer" parent="Body/Center/Debug"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QuickSim" type="Button" parent="Body/Center/Debug/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 16
+text = "Quick Sim (debug)"
+
+[node name="SimSeason" type="Button" parent="Body/Center/Debug/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Sim the rest of the season, post-season included, and go to the end of the season"
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 16
+text = "Sim Season (debug)"
+
+[node name="Gap" type="Control" parent="Body/Center/Debug"]
+layout_mode = 2
+
+[node name="Play" type="Button" parent="Body/Center"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 90)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 34
+text = "PLAY MATCH"
+
+[node name="OpponentSide" type="VBoxContainer" parent="Body"]
+custom_minimum_size = Vector2(604, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="OpponentLead" parent="Body/OpponentSide" instance=ExtResource("5_lead")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TagIns" type="PanelContainer" parent="Body/OpponentSide"]
+custom_minimum_size = Vector2(0, 166)
+layout_mode = 2
+theme_type_variation = &"CardCompact"
+
+[node name="VBox" type="VBoxContainer" parent="Body/OpponentSide/TagIns"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Heading" type="Label" parent="Body/OpponentSide/TagIns/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_colors/font_color = Color(0.3529, 0.6588, 0.9608, 1)
+text = "TAG-INS"
+
+[node name="OpponentTagIns" type="VBoxContainer" parent="Body/OpponentSide/TagIns/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SwapMenu" type="PopupMenu" parent="."]
+unique_name_in_owner = true
+theme = ExtResource("2_theme")

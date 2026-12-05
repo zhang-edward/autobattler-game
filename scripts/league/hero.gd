@@ -64,7 +64,7 @@ var pending_move_picks := 0
 var move_options: Array[Ability] = []
 var stats: Dictionary[Stat, int] = {}
 var potential: Dictionary[Stat, int] = {}
-## Attacks: two openers and a combo to start, then more learned through
+## Attacks: an opener and a combo to start, then more learned through
 ## level-ups (at most MoveRules.MAX_ATTACKS), openers first. The super comes
 ## from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []

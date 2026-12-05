@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/league/pill.gd" id="1_pill"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+
+[node name="Pill" type="PanelContainer"]
+size_flags_vertical = 4
+theme = ExtResource("2_theme")
+theme_type_variation = &"Pill"
+script = ExtResource("1_pill")
+text = "PILL"
+
+[node name="Label" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+text = "PILL"
+horizontal_alignment = 1

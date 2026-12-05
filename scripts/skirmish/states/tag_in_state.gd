@@ -1,7 +1,8 @@
 class_name TagInState
 extends SkirmishState
 
-const RUN_TIME := 0.15
+# TUNE: how long the incoming fighter takes to run on.
+const RUN_TIME := 0.08
 const RUN_DISTANCE := 50.0
 
 @export var move_state: MoveState

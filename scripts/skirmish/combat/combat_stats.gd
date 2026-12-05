@@ -8,7 +8,8 @@ extends RefCounted
 ##   Skill     becomes Recovery: how long a broken guard lasts
 ##   Agility   attack speed (AbilityState)
 ##   Vitality  health, added to the team's shared health bar
-##   Defense   adds to the team's shared block bar (BlockBar)
+##   Defense   chance to block each hit, and adds to the team's shared
+##             block bar (BlockBar)
 ##
 ## Stats start around 2-9 at level 1 and rise 1-3 per level-up.
 ##
@@ -17,6 +18,10 @@ extends RefCounted
 # TUNE: +4% damage per point. 5 -> x1.2, 20 -> x1.8.
 const STRENGTH_DAMAGE_PER_POINT := 0.04
 const SKILL_DAMAGE_PER_POINT := 0.04
+# TUNE: chance to block a hit is Defense / (Defense + scale), capped.
+# 5 -> 29%, 10 -> 45%, 20 -> 62%, 28+ -> 70%.
+const BLOCK_CHANCE_DEFENSE_SCALE := 12.0
+const BLOCK_CHANCE_MAX := 0.7
 # TUNE: 5 -> 150 health, 20 -> 300.
 const BASE_HEALTH := 100
 const HEALTH_PER_VITALITY := 10
@@ -47,6 +52,11 @@ static func max_health(vitality: float) -> int:
 	return BASE_HEALTH + roundi(vitality * HEALTH_PER_VITALITY)
 
 
+## Chance (0-1) that a hero with `defense` blocks a hit they can block.
+static func block_chance(defense: float) -> float:
+	return minf(defense / (defense + BLOCK_CHANCE_DEFENSE_SCALE), BLOCK_CHANCE_MAX)
+
+
 # ----- descriptions (stat tooltips) -----
 
 ## What a stat does in a fight, in a sentence.
@@ -61,7 +71,7 @@ static func stat_description(stat: Hero.Stat) -> String:
 		Hero.Stat.VITALITY:
 			return "Health. Every hero's health adds to the team's shared health bar."
 		Hero.Stat.DEFENSE:
-			return "Blocking. Adds to the team's shared block bar, so it takes more hits before the guard breaks."
+			return "Blocking. A chance to block each hit, and adds to the team's shared block bar, so it takes more hits before the guard breaks."
 	return ""
 
 
@@ -78,7 +88,8 @@ static func stat_effect(stat: Hero.Stat, value: int) -> String:
 		Hero.Stat.VITALITY:
 			return "%d health" % max_health(value)
 		Hero.Stat.DEFENSE:
-			return "+%d team block" % roundi(SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * value)
+			return "%d%% block chance, +%d team block" % [roundi(block_chance(value) * 100.0),
+				roundi(SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * value)]
 	return ""
 
 

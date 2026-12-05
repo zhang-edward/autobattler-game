@@ -31,8 +31,8 @@ const STYLE_WEIGHTS := {
 	Hero.PowerType.PSYCHIC: {Style.STRIKE: 1.0, Style.PROJECTILE: 2.0},
 	Hero.PowerType.TRANSFORMATION: {Style.STRIKE: 2.0, Style.PROJECTILE: 1.0},
 }
-# Starting attacks: two openers and a combo.
-const STARTING_ROLES: Array[Ability.Role] = [Ability.Role.OPENER, Ability.Role.OPENER, Ability.Role.COMBO]
+# Starting attacks: an opener and a combo.
+const STARTING_ROLES: Array[Ability.Role] = [Ability.Role.OPENER, Ability.Role.COMBO]
 
 
 static func style_of(ability: Ability) -> Style:
@@ -51,8 +51,8 @@ static func learns_move_at(level: int) -> bool:
 
 # ----- starting moves -----
 
-## Two openers and a combo, all different, weighted by power type. The
-## first opener is always a strike, so every hero has a reliable way in.
+## An opener and a combo, different moves, weighted by power type. The
+## opener is always a strike, so every hero has a reliable way in.
 static func starting_moves(power_type: Hero.PowerType, rng: RandomNumberGenerator) -> Array[Ability]:
 	var moves: Array[Ability] = []
 	for i in STARTING_ROLES.size():
