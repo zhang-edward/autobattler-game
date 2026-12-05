@@ -4,6 +4,8 @@ extends Node2D
 @onready var anim_player: AnimationPlayer = $AnimationPlayer
 @onready var back_fist: Sprite2D = %BackFist
 @onready var front_fist: Sprite2D = %FrontFist
+@onready var fx_start: Marker2D = $FxStart
+@onready var fx_end: Marker2D = $FxEnd
 
 signal on_throw_release()
 

@@ -4,15 +4,16 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-enum Stat { STRENGTH, SKILL, AGILITY, VITALITY, DEFENSE }
+enum Stat { LAUNCH, HITSTUN, DASH, DEFENSE, RECOVERY, VITALITY }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
-	Stat.STRENGTH: "Strength",
-	Stat.SKILL: "Skill",
-	Stat.AGILITY: "Agility",
-	Stat.VITALITY: "Vitality",
+	Stat.LAUNCH: "Launch",
+	Stat.HITSTUN: "Hitstun",
+	Stat.DASH: "Dash",
 	Stat.DEFENSE: "Defense",
+	Stat.RECOVERY: "Recovery",
+	Stat.VITALITY: "Vitality",
 }
 
 const POWER_TYPE_NAMES := {
@@ -238,7 +239,7 @@ func pick_ai_level_up_stat(rng: RandomNumberGenerator) -> Stat:
 	return Stat.values()[rng.rand_weighted(weights)] as Stat
 
 
-## Average of the five stats.
+## Average of the stats.
 func overall_rating() -> float:
 	var total := 0
 	for stat in Stat.values():
@@ -257,7 +258,7 @@ func overall_potential() -> float:
 
 ## The stat with the highest potential. Ties go to the higher current value.
 func best_stat() -> Stat:
-	var best: Stat = Stat.STRENGTH
+	var best: Stat = Stat.LAUNCH
 	for stat in Stat.values():
 		if potential[stat] > potential[best] \
 				or (potential[stat] == potential[best] and stats[stat] > stats[best]):

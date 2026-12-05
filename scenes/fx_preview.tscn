@@ -1,0 +1,318 @@
+[gd_scene format=3 uid="uid://mstrc6hyrppa"]
+
+[ext_resource type="Texture2D" uid="uid://rxwf6fkv6jsk" path="res://sprites/punch_fwd.png" id="1_punch"]
+[ext_resource type="Shader" uid="uid://ba6esubbfeum3" path="res://prefabs/shaders/fx_color_ramp.gdshader" id="2_ramp"]
+[ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="ramp_fire"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/ice.tres" id="ramp_ice"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/electric.tres" id="ramp_electric"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/venom.tres" id="ramp_venom"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/void.tres" id="ramp_void"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/holy.tres" id="ramp_holy"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/blood.tres" id="ramp_blood"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/wind.tres" id="ramp_wind"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/pink.tres" id="ramp_pink"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fire_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_fire")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ice_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_ice")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_electric_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_electric")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_venom_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_venom")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_void_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_void")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_holy_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_holy")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blood_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_blood")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_wind_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_wind")
+shader_parameter/progress = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pink_anim"]
+shader = ExtResource("2_ramp")
+shader_parameter/ramp = ExtResource("ramp_pink")
+shader_parameter/progress = 0.0
+
+[sub_resource type="Animation" id="Animation_burn"]
+resource_name = "burn"
+length = 0.8
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("AnimatedFire:material:shader_parameter/progress")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("AnimatedIce:material:shader_parameter/progress")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("AnimatedElectric:material:shader_parameter/progress")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("AnimatedVenom:material:shader_parameter/progress")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("AnimatedVoid:material:shader_parameter/progress")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("AnimatedHoly:material:shader_parameter/progress")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("AnimatedBlood:material:shader_parameter/progress")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("AnimatedWind:material:shader_parameter/progress")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("AnimatedPink:material:shader_parameter/progress")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 1.01]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_fx"]
+_data = {
+&"burn": SubResource("Animation_burn")
+}
+
+[node name="FxPreview" type="Node2D" unique_id=828851063]
+
+[node name="Background" type="ColorRect" parent="." unique_id=1432228608]
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.12, 0.12, 0.15, 1)
+
+[node name="Original" type="Sprite2D" parent="." unique_id=326120311]
+position = Vector2(960, 80)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="FireLabel" type="Label" parent="." unique_id=705425564]
+offset_left = 84.0
+offset_top = 180.0
+offset_right = 496.0
+offset_bottom = 214.0
+theme_override_font_sizes/font_size = 24
+text = "Fire"
+
+[node name="AnimatedFire" type="Sprite2D" parent="." unique_id=857876999]
+material = SubResource("ShaderMaterial_fire_anim")
+position = Vector2(400, 280)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="IceLabel" type="Label" parent="." unique_id=1407871144]
+offset_left = 704.0
+offset_top = 180.0
+offset_right = 1116.0
+offset_bottom = 214.0
+theme_override_font_sizes/font_size = 24
+text = "Ice"
+
+[node name="AnimatedIce" type="Sprite2D" parent="." unique_id=165555737]
+material = SubResource("ShaderMaterial_ice_anim")
+position = Vector2(1020, 280)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="ElectricLabel" type="Label" parent="." unique_id=1773673106]
+offset_left = 1324.0
+offset_top = 180.0
+offset_right = 1736.0
+offset_bottom = 214.0
+theme_override_font_sizes/font_size = 24
+text = "Electric"
+
+[node name="AnimatedElectric" type="Sprite2D" parent="." unique_id=212142728]
+material = SubResource("ShaderMaterial_electric_anim")
+position = Vector2(1640, 280)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="VenomLabel" type="Label" parent="." unique_id=795310972]
+offset_left = 84.0
+offset_top = 470.0
+offset_right = 496.0
+offset_bottom = 504.0
+theme_override_font_sizes/font_size = 24
+text = "Venom"
+
+[node name="AnimatedVenom" type="Sprite2D" parent="." unique_id=134551738]
+material = SubResource("ShaderMaterial_venom_anim")
+position = Vector2(400, 570)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="VoidLabel" type="Label" parent="." unique_id=1963574602]
+offset_left = 704.0
+offset_top = 470.0
+offset_right = 1116.0
+offset_bottom = 504.0
+theme_override_font_sizes/font_size = 24
+text = "Void"
+
+[node name="AnimatedVoid" type="Sprite2D" parent="." unique_id=471060838]
+material = SubResource("ShaderMaterial_void_anim")
+position = Vector2(1020, 570)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="HolyLabel" type="Label" parent="." unique_id=90521324]
+offset_left = 1324.0
+offset_top = 470.0
+offset_right = 1736.0
+offset_bottom = 504.0
+theme_override_font_sizes/font_size = 24
+text = "Holy"
+
+[node name="AnimatedHoly" type="Sprite2D" parent="." unique_id=941247021]
+material = SubResource("ShaderMaterial_holy_anim")
+position = Vector2(1640, 570)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="BloodLabel" type="Label" parent="." unique_id=908017869]
+offset_left = 84.0
+offset_top = 760.0
+offset_right = 496.0
+offset_bottom = 794.0
+theme_override_font_sizes/font_size = 24
+text = "Blood"
+
+[node name="AnimatedBlood" type="Sprite2D" parent="." unique_id=526819858]
+material = SubResource("ShaderMaterial_blood_anim")
+position = Vector2(400, 860)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="WindLabel" type="Label" parent="." unique_id=204804716]
+offset_left = 704.0
+offset_top = 760.0
+offset_right = 1116.0
+offset_bottom = 794.0
+theme_override_font_sizes/font_size = 24
+text = "Wind"
+
+[node name="AnimatedWind" type="Sprite2D" parent="." unique_id=921648019]
+material = SubResource("ShaderMaterial_wind_anim")
+position = Vector2(1020, 860)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="PinkLabel" type="Label" parent="." unique_id=136938843]
+offset_left = 1324.0
+offset_top = 760.0
+offset_right = 1736.0
+offset_bottom = 794.0
+theme_override_font_sizes/font_size = 24
+text = "Pink"
+
+[node name="AnimatedPink" type="Sprite2D" parent="." unique_id=1224302567]
+material = SubResource("ShaderMaterial_pink_anim")
+position = Vector2(1640, 860)
+scale = Vector2(6, 6)
+texture = ExtResource("1_punch")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=2058042515]
+libraries/ = SubResource("AnimationLibrary_fx")
+autoplay = &"burn"

@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
 [ext_resource type="Script" uid="uid://xrdg06au4s5l" path="res://scripts/resources/statuses/poison.gd" id="6_status"]
+[ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="10_ramp"]
 
 [sub_resource type="Resource" id="Resource_status"]
 script = ExtResource("6_status")
@@ -34,6 +35,7 @@ script = ExtResource("5_phase")
 duration = 0.1
 
 [resource]
+min_range = 40.0
 script = ExtResource("2_jabab")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Venom Jab"
@@ -43,3 +45,4 @@ ability_range = 80.0
 anim = "male-rig/backarm_jab"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
+hit_smear_ramp = ExtResource("10_ramp")

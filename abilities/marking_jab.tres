@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
 [ext_resource type="Script" path="res://scripts/resources/statuses/mark.gd" id="9_status"]
+[ext_resource type="Texture2D" path="res://prefabs/fx_ramps/fire.tres" id="10_ramp"]
 
 [sub_resource type="Resource" id="Resource_status"]
 script = ExtResource("9_status")
@@ -34,7 +35,9 @@ script = ExtResource("5_phase")
 duration = 0.1
 
 [resource]
+min_range = 40.0
 script = ExtResource("2_jabab")
+hit_smear_ramp = ExtResource("10_ramp")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Marking Jab"
 state_scene = ExtResource("3_jstate")

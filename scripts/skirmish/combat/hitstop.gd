@@ -1,6 +1,6 @@
 class_name Hitstop
 
-const DEFAULT_DURATION := 0.08
+const DEFAULT_DURATION := 0.12
 
 # Entity instance id -> resume timestamp (ms). Tracks in-flight freezes so an overlapping
 # hit extends the freeze 

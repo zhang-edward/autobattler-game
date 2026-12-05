@@ -3,6 +3,9 @@ extends SkirmishState
 
 @export var move_state: MoveState
 
+func enter(_msg := {}) -> void:
+	e.rig.play_animation("male-rig/fall")
+
 func physics_update(delta: float) -> void:
 	var intent := e.brain.get_intent(delta)
 	if intent != null and intent.facing != 0.0:

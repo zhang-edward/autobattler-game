@@ -20,6 +20,9 @@ const GROUNDED_HEIGHT := 40.0
 @export var anim := ""
 @export var startup: PhaseConfig = PhaseConfig.create(0.0)
 @export var recovery: PhaseConfig = PhaseConfig.create(0.0)
+@export var hit_smear_ramp: GradientTexture1D
+@export var hit_smear_texture: Texture2D
+@export var hit_smear_flip := false
 
 func get_hit() -> HitConfig:
 	return null

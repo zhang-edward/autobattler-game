@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="MeleeAbility" format=3 uid="uid://daiei46htk7px"]
 
 [ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_8xc6n"]
+[ext_resource type="Texture2D" uid="uid://b25yuj26gnw43" path="res://prefabs/fx_ramps/electric.tres" id="1_gh2va"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="2_gh2va"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="3_xeuvf"]
 [ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="4_dsp1l"]
@@ -27,6 +28,7 @@ script = ExtResource("3_xeuvf")
 duration = 0.08
 
 [resource]
+min_range = 40.0
 script = ExtResource("4_dsp1l")
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)
@@ -41,3 +43,4 @@ hits_aerial = true
 anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
+hit_smear_ramp = ExtResource("1_gh2va")

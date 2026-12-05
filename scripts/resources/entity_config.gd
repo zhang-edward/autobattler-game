@@ -33,18 +33,14 @@ var entity_power_type: EntityPowerType # TODO: Does nothing currently
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
 
-## Combat stats. From a league hero: Strength, Agility and Defense carry
-## over, Skill becomes Recovery, and Vitality sets health.
-var strength: int = 0
-var agility: int = 0
+## Stats
+var launch: int = 0
+var hitstun: int = 0
+var dash: int = 0
 var defense: int = 0
 var recovery: int = 0
-
-## League stats, copied from the hero
-var skill: int = 0
 var vitality: int = 0
 
-var level := 1
 var abilities: Array[Ability] = []
 var tag_in_ability: Ability
 var tag_out_ability: Ability
@@ -53,7 +49,6 @@ var power_type: Hero.PowerType = Hero.PowerType.PHYSICAL
 
 # In-round state
 var curr_health := 0
-var num_assists := 0
 var damage_dealt := 0
 var damage_taken := 0
 var healing := 0
@@ -65,7 +60,6 @@ var best_combo := 0
 var _boosts := {}
 
 const BASE_HEALTH := 180
-const HEALTH_PER_LEVEL := 20
 
 
 static func from_hero(hero_: Hero) -> EntityConfig:
@@ -74,13 +68,12 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
-	config.level = hero_.level
-	config.strength = hero_.get_stat(Hero.Stat.STRENGTH)
-	config.skill = hero_.get_stat(Hero.Stat.SKILL)
-	config.agility = hero_.get_stat(Hero.Stat.AGILITY)
-	config.vitality = hero_.get_stat(Hero.Stat.VITALITY)
+	config.launch = hero_.get_stat(Hero.Stat.LAUNCH)
+	config.hitstun = hero_.get_stat(Hero.Stat.HITSTUN)
+	config.dash = hero_.get_stat(Hero.Stat.DASH)
 	config.defense = hero_.get_stat(Hero.Stat.DEFENSE)
-	config.recovery = config.skill
+	config.recovery = hero_.get_stat(Hero.Stat.RECOVERY)
+	config.vitality = hero_.get_stat(Hero.Stat.VITALITY)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.tag_in_ability = hero_.tag_in_move
@@ -90,7 +83,6 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 
 
 func reset_all_in_round_vars() -> void:
-	num_assists = 0
 	damage_dealt = 0
 	damage_taken = 0
 	healing = 0
@@ -101,7 +93,7 @@ func reset_all_in_round_vars() -> void:
 func get_max_health() -> int:
 	if hero != null:
 		return CombatStats.max_health(vitality)
-	return BASE_HEALTH + HEALTH_PER_LEVEL * (level - 1)
+	return BASE_HEALTH
 
 
 func super_name() -> String:

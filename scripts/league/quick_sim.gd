@@ -14,11 +14,12 @@ extends RefCounted
 
 # TUNE: how much each stat counts toward a hero's rating. Equal for now.
 const STAT_WEIGHTS := {
-	Hero.Stat.STRENGTH: 1.0,
-	Hero.Stat.SKILL: 1.0,
-	Hero.Stat.AGILITY: 1.0,
-	Hero.Stat.VITALITY: 1.0,
+	Hero.Stat.LAUNCH: 1.0,
+	Hero.Stat.HITSTUN: 1.0,
+	Hero.Stat.DASH: 1.0,
 	Hero.Stat.DEFENSE: 1.0,
+	Hero.Stat.RECOVERY: 1.0,
+	Hero.Stat.VITALITY: 1.0,
 }
 
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
@@ -136,7 +137,7 @@ static func _split_round(box: BoxScore, team: Team, lineup: Array[Hero], dealt: 
 	var attack_weights: Array[float] = []
 	var exposure_weights: Array[float] = []
 	for hero in lineup:
-		var attack := hero.get_stat(Hero.Stat.STRENGTH) + hero.get_stat(Hero.Stat.SKILL) + hero.get_stat(Hero.Stat.AGILITY) + 3
+		var attack := hero.get_stat(Hero.Stat.LAUNCH) + hero.get_stat(Hero.Stat.HITSTUN) + hero.get_stat(Hero.Stat.DASH) + 3
 		attack_weights.append(attack * rng.randf_range(0.6, 1.4))
 		exposure_weights.append(rng.randf_range(0.5, 1.5))
 	var dealt_shares := _shares(dealt, attack_weights)
@@ -148,7 +149,7 @@ static func _split_round(box: BoxScore, team: Team, lineup: Array[Hero], dealt: 
 		line.damage_taken += taken_shares[i]
 		if hero.power_type == Hero.PowerType.PSYCHIC and rng.randf() < MIND_SURGE_CHANCE:
 			line.healing += roundi(team_health * MIND_SURGE_HEAL_SHARE)
-		var combo := rng.randi_range(2, 3 + hero.get_stat(Hero.Stat.AGILITY) / 3)
+		var combo := rng.randi_range(2, 3 + hero.get_stat(Hero.Stat.HITSTUN) / 3)
 		line.best_combo = maxi(line.best_combo, combo)
 
 
