@@ -115,6 +115,7 @@ func play_tag(side: Skirmish.Side, incoming: SkirmishEntity) -> void:
 		entry_side = signf(destination.x - foe.position.x)
 	else:
 		foe = null
+	destination = skirmish.clamp_to_arena(destination)
 	incoming.begin_tag_in(destination, entry_side, foe)
 	if outgoing != null and is_instance_valid(outgoing) and not outgoing.is_dead:
 		skirmish.tag_out(outgoing, incoming)

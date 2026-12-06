@@ -31,7 +31,7 @@ func setup(hero: Hero, slot_: int, is_player: bool) -> void:
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
 		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% of their stats" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_STAT_MULTIPLIER * 100)]
-	(%Info as Label).text = "Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)]
+	(%Info as Label).text = "%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)]
 	var tag_move := %TagMove as Pill
 	tag_move.visible = hero.tag_in_move != null
 	if hero.tag_in_move != null:

@@ -50,6 +50,9 @@ const BOTTOM_WALL_HEIGHT := 136.375
 const TOP_WALL_CENTER_Y := 150.0
 const TOP_WALL_HEIGHT := 320.0
 const TOP_WALL_SIDE_INSET := 15.0
+# TUNE: how far from a wall a fighter's position is kept when it's placed
+# directly (tag-ins and tag-outs), so their body doesn't poke past it.
+const ARENA_EDGE_MARGIN := 40.0
 
 @export var entity_scene: PackedScene
 
@@ -227,6 +230,25 @@ func _update_walls() -> void:
 	_place_wall(_right_wall, Vector2(vp.x, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
 	_place_wall(_bottom_wall, Vector2(vp.x * 0.5, BOTTOM_WALL_CENTER_Y * scale_y), Vector2(vp.x, BOTTOM_WALL_HEIGHT * scale_y))
 	_place_wall(_top_wall, Vector2(vp.x * 0.5, TOP_WALL_CENTER_Y * scale_y), Vector2(vp.x - TOP_WALL_SIDE_INSET * 2.0, TOP_WALL_HEIGHT * scale_y))
+
+## The area inside the four walls that fighters can stand in, less
+## ARENA_EDGE_MARGIN.
+func arena_rect() -> Rect2:
+	var vp := get_viewport_rect().size
+	var scale_y := vp.y / WALL_BASE_SIZE.y
+	var left := SIDE_WALL_THICKNESS * 0.5 + ARENA_EDGE_MARGIN
+	var right := vp.x - SIDE_WALL_THICKNESS * 0.5 - ARENA_EDGE_MARGIN
+	var top := (TOP_WALL_CENTER_Y + TOP_WALL_HEIGHT * 0.5) * scale_y + ARENA_EDGE_MARGIN
+	var bottom := (BOTTOM_WALL_CENTER_Y - BOTTOM_WALL_HEIGHT * 0.5) * scale_y - ARENA_EDGE_MARGIN
+	return Rect2(left, top, maxf(right - left, 0.0), maxf(bottom - top, 0.0))
+
+
+## `pos` moved inside arena_rect(). Tags place fighters directly rather than
+## moving them, so the walls don't stop them.
+func clamp_to_arena(pos: Vector2) -> Vector2:
+	var r := arena_rect()
+	return Vector2(clampf(pos.x, r.position.x, r.end.x), clampf(pos.y, r.position.y, r.end.y))
+
 
 # Centres the wall's body on `center` and sizes its rectangle collider to `size`
 func _place_wall(wall: StaticBody2D, center: Vector2, size: Vector2) -> void:

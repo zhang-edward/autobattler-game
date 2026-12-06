@@ -4,7 +4,7 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-enum Stat { LAUNCH, HITSTUN, DASH, DEFENSE, RECOVERY, VITALITY }
+enum Stat { LAUNCH, HITSTUN, DASH, DEFENSE, VITALITY }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
@@ -12,7 +12,6 @@ const STAT_NAMES := {
 	Stat.HITSTUN: "Hitstun",
 	Stat.DASH: "Dash",
 	Stat.DEFENSE: "Defense",
-	Stat.RECOVERY: "Recovery",
 	Stat.VITALITY: "Vitality",
 }
 
@@ -42,6 +41,12 @@ const GAIN_BY_POTENTIAL: Array[int] = [0, 1, 1, 2, 2, 3]
 # TUNE: XP needed to reach the next level is this times the current level.
 # Matches the roster mockup (500 XP at Lv 5).
 const XP_PER_LEVEL := 100
+
+# TUNE: how teams judge a hero's future (outlook): their average stat plus
+# this much per potential star, scaled by how many levels they have left.
+const OUTLOOK_PER_STAR := 1.0
+# TUNE: recent form is judged on this many of the hero's latest fights.
+const FORM_FIGHTS := 5
 
 # Unique ids so other league data can refer to heroes. Save/load will need
 # to restore this counter.
@@ -80,6 +85,9 @@ var contract: Contract
 var next_contract: Contract
 ## This season's totals. League resets it when a season starts.
 var season_stats := HeroSeasonStats.new()
+## How the hero played in their latest fights (newest last, at most
+## FORM_FIGHTS): about -1 (poor) to +1.5 (great). See League._form_score.
+var recent_form: Array[float] = []
 ## Injured until this League match day (League.match_day); 0 if healthy.
 ## Read it through League.is_injured / League.injury_weeks_left.
 var injured_until_day := 0
@@ -92,6 +100,8 @@ var raise_demand := 0
 var raise_reason := ""
 ## Turned down a raise: won't extend, and leaves when the contract ends.
 var refused_raise := false
+## A generational draft prospect: five-star potential in every stat.
+var generational := false
 
 
 func _init() -> void:
@@ -132,7 +142,7 @@ func xp_to_next_level() -> int:
 
 
 ## Adds XP and levels up as many times as it covers, up to `max_level`
-## (the league's cap, LeagueTier.level_cap; 0 means no cap). XP earned at
+## (the league's cap, LeagueRules.LEVEL_CAP; 0 means no cap). XP earned at
 ## the cap is lost. Each level-up adds a pending stat pick, and learn levels
 ## (MoveRules) a pending move pick. Returns the number of levels gained.
 func add_xp(amount: int, max_level := 0) -> int:
@@ -261,6 +271,29 @@ func pick_ai_level_up_stat(rng: RandomNumberGenerator) -> Stat:
 	for stat in Stat.values():
 		weights.append(pow(potential[stat], 2))
 	return Stat.values()[rng.rand_weighted(weights)] as Stat
+
+
+## How good the hero is likely to become: their average stat, plus
+## OUTLOOK_PER_STAR per potential star for the levels they have left. AI
+## teams re-sign, release, sign and trade by it.
+func outlook() -> float:
+	var left := 1.0 - float(level - 1) / (LeagueRules.LEVEL_CAP - 1)
+	return overall_rating() + OUTLOOK_PER_STAR * overall_potential() * clampf(left, 0.0, 1.0)
+
+
+func record_form(score: float) -> void:
+	recent_form.append(score)
+	while recent_form.size() > FORM_FIGHTS:
+		recent_form.pop_front()
+
+
+## Recent form, from about -1 to +1.5; 0 with no fights. Counts missing
+## fights as average, so a single great night only moves it a little.
+func form() -> float:
+	var total := 0.0
+	for score in recent_form:
+		total += score
+	return total / FORM_FIGHTS
 
 
 ## Average of the stats.

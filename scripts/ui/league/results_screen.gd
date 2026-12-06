@@ -163,7 +163,7 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	lv.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(lv)
 	top.add_child(UIStyle.spacer())
-	var maxed := hero.is_max_level(League.level_cap())
+	var maxed := hero.is_max_level(LeagueRules.LEVEL_CAP)
 	if maxed and not leveled:
 		top.add_child(UIStyle.label("Max level", 17, UIStyle.MUTED, 700))
 	else:
@@ -178,9 +178,7 @@ func _exp_card(award: ExpRules.Award) -> Control:
 		if maxed:
 			pills.add_child(UIStyle.pill("MAX LEVEL", UIStyle.MUTED, false, 12))
 		v.add_child(pills)
-	elif maxed:
-		v.add_child(UIStyle.label("Lv %d is the most in the %s" % [League.level_cap(), LeagueTier.display_name(League.tier)], 14, UIStyle.MUTED))
-	else:
+	elif not maxed:
 		v.add_child(UIStyle.label("%d EXP to Lv %d" % [hero.xp_to_next_level() - hero.xp, hero.level + 1], 14, UIStyle.MUTED))
 	h.add_child(v)
 	var panel := PanelContainer.new()
@@ -211,7 +209,7 @@ class ExpBar extends Control:
 		bar.before = float(award.xp_before) / need_before
 		bar.after = 1.0 if award.levels_gained() > 0 else float(award.xp_after) / need_before
 		# Already at the level cap: a full bar, nothing gained.
-		if award.levels_gained() == 0 and award.hero.is_max_level(League.level_cap()):
+		if award.levels_gained() == 0 and award.hero.is_max_level(LeagueRules.LEVEL_CAP):
 			bar.before = 1.0
 			bar.after = 1.0
 		bar.custom_minimum_size.y = 10
@@ -285,20 +283,30 @@ func _add_team_section(v: VBoxContainer, team: Team, color: Color) -> void:
 
 func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	var h := UIStyle.hbox(0)
-	h.custom_minimum_size.y = 48
+	h.custom_minimum_size.y = 58
 	var name_box := UIStyle.hbox(10)
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_box.add_child(UIStyle.portrait(line.hero, 32))
-	var name := UIStyle.label(line.hero.hero_name, 19, UIStyle.TEXT, 600)
-	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name_box.add_child(name)
-	var power := UIStyle.label(Hero.power_type_name(line.hero.power_type), 15, UIStyle.MUTED)
-	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name_box.add_child(power)
+	var portrait := UIStyle.portrait(line.hero, 36)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_box.add_child(portrait)
+	# Name and MVP on top, power type (and any injury) underneath, so a long
+	# injury note doesn't push into the number columns.
+	var text := UIStyle.vbox(2)
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UIStyle.hbox(8)
+	top.add_child(UIStyle.label(line.hero.hero_name, 19, UIStyle.TEXT, 600))
 	if is_mvp:
-		name_box.add_child(UIStyle.pill("★ MVP", UIStyle.GOLD, true, 12))
+		var mvp := UIStyle.pill("★ MVP", UIStyle.GOLD, true, 12)
+		mvp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(mvp)
+	text.add_child(top)
+	var sub := UIStyle.hbox(8)
+	sub.add_child(UIStyle.label(Hero.power_type_name(line.hero.power_type), 14, UIStyle.MUTED))
 	if League.is_injured(line.hero):
-		name_box.add_child(UIStyle.pill("INJURED · " + League.injury_text(line.hero).to_upper(), UIStyle.LOSS, true, 12))
+		sub.add_child(UIStyle.label("Injured · " + League.injury_text(line.hero).to_lower(), 14, UIStyle.LOSS, 700))
+	text.add_child(sub)
+	name_box.add_child(text)
 	h.add_child(_padded(name_box))
 	var weight := 700 if is_mvp else 400
 	var values := [UIStyle.thousands(line.damage_dealt), UIStyle.thousands(line.damage_taken),

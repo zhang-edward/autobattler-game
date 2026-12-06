@@ -13,12 +13,10 @@ const TAG_OUT_PATH := "res://abilities/tag_out/"
 @onready var _hitstun: SpinBox = %Hitstun
 @onready var _dash: SpinBox = %Dash
 @onready var _defense: SpinBox = %Defense
-@onready var _recovery: SpinBox = %Recovery
 @onready var _launch_info: Label = %LaunchInfo
 @onready var _hitstun_info: Label = %HitstunInfo
 @onready var _dash_info: Label = %DashInfo
 @onready var _defense_info: Label = %DefenseInfo
-@onready var _recovery_info: Label = %RecoveryInfo
 @onready var _points_label: Label = %PointsLabel
 @onready var _moves: GridContainer = %Moves
 @onready var _tag_in: OptionButton = %TagIn
@@ -58,7 +56,6 @@ func build_config() -> EntityConfig:
 	config.hitstun = int(_hitstun.value)
 	config.dash = int(_dash.value)
 	config.defense = int(_defense.value)
-	config.recovery = int(_recovery.value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
 	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
@@ -89,7 +86,7 @@ func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
 	picker.item_selected.connect(_on_build_changed.unbind(1))
 
 func _stats() -> Array[SpinBox]:
-	return [_launch, _hitstun, _dash, _defense, _recovery]
+	return [_launch, _hitstun, _dash, _defense]
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -110,12 +107,6 @@ func _refresh_stat_info() -> void:
 	_dash_info.text = "Reach %d px" % [(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * _dash.value) * MagnetState.SECONDS]
 
 	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
-
-	var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + _recovery.value)
-	_recovery_info.text = "Downed %.1fs, slowed %.1fs when block is empty" % [
-		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale,
-		(SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS) * recovery_scale,
-	]
 
 func _on_build_changed() -> void:
 	_refresh_points_label()

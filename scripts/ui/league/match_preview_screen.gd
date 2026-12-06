@@ -16,9 +16,6 @@ signal team_pressed(team: Team)
 
 ## Loaded on use: the scene uses this script, so a preload would be circular.
 const SCENE := "res://scenes/match_preview_screen.tscn"
-const LOCKED_ROW_SCENE := preload("res://prefabs/ui/league/match_preview/locked_tag_in_row.tscn")
-## Tag-in slots shown, locked ones included (4v4 is the most there is).
-const MAX_TAG_INS := 3
 
 var _player: Team
 var _opponent: Team
@@ -132,26 +129,10 @@ func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 func _show_tag_ins(rows: VBoxContainer, lineup: Array[Hero], is_player: bool) -> void:
 	for child in rows.get_children():
 		child.queue_free()
-	var open := LeagueTier.tag_in_count(League.tier)
-	for i in MAX_TAG_INS:
-		var slot := i + 1
-		if i < open and slot < lineup.size():
-			var row := TagInRow.create(lineup[slot], slot, is_player)
-			row.swap_pressed.connect(func(slot_: int, button: Button) -> void: _open_swap_menu(button, slot_))
-			rows.add_child(row)
-		elif i >= open:
-			rows.add_child(_locked_row(i + 2))
-
-
-## "🔒 3v3 unlocks in Pro League"
-static func _locked_row(fight_size: int) -> Control:
-	var tier_name := ""
-	for tier in LeagueTier.FIGHT_SIZE:
-		if LeagueTier.FIGHT_SIZE[tier] == fight_size:
-			tier_name = LeagueTier.display_name(tier)
-	var row := LOCKED_ROW_SCENE.instantiate() as Control
-	(row.get_node("%Text") as Label).text = "🔒  %dv%d unlocks in %s" % [fight_size, fight_size, tier_name]
-	return row
+	for slot in range(1, mini(lineup.size(), LeagueRules.FIGHT_SIZE)):
+		var row := TagInRow.create(lineup[slot], slot, is_player)
+		row.swap_pressed.connect(func(slot_: int, button: Button) -> void: _open_swap_menu(button, slot_))
+		rows.add_child(row)
 
 
 # ----- picking the lineup -----

@@ -27,11 +27,13 @@ const TEAM_IDENTITIES: Array[Array] = [
 
 const TEAMS_PER_LEAGUE := 16
 # TUNE: the player's starting roster size (the roster mockups show 4 of 6
-# spots filled). AI teams vary (LeagueTier.ai_roster_size_range).
+# spots filled). AI teams vary (LeagueRules.AI_ROSTER_SIZE).
 const STARTING_ROSTER_SIZE := 4
-# TUNE: each team's heroes are within this many levels of a level picked
-# for the team, so some teams are veteran-heavy and others young.
-const TEAM_LEVEL_SPREAD := 2
+# TUNE: each AI team gets a level in TEAM_LEVEL_RANGE, and its heroes are
+# within TEAM_LEVEL_SPREAD levels of it, so some teams are veteran-heavy
+# and others young.
+const TEAM_LEVEL_RANGE := Vector2i(4, 14)
+const TEAM_LEVEL_SPREAD := 3
 
 ## One-word hero names are a prefix plus a suffix ("Ironjaw", "Dustdevil").
 const NAME_PREFIXES: Array[String] = [
@@ -60,26 +62,20 @@ const POTENTIAL_GRADE_WEIGHTS := [0.07, 0.30, 0.45, 0.15, 0.03]
 # the hero's grade.
 const STAT_POTENTIAL_SPREAD := [0.25, 0.5, 0.25]
 
-# TUNE: a level-1 stat is its potential plus this random range, so high
-# potential stats also start a little higher. Gives 2..9 like the draft mockup.
+# TUNE: a level-1 stat is its potential plus this random range, so
+# high potential stats also start a little higher. Gives 2..9 like the
+# draft mockup.
 const BASE_STAT_BONUS := Vector2i(1, 4)
 
-# TUNE: salary = (base + per_rating * overall rating) * tier multiplier,
-# rounded down to the nearest $10K. A Lv 5 hero rated ~9 earns ~$375K.
-# TUNE: salaries run from SALARY_MIN for the weakest heroes in a league to
-# SALARY_MAX for its best, before the tier's multiplier. A hero's place in
-# that range comes from their overall rating against SALARY_RATING_RANGE
-# (the weakest-to-best ratings a tier's teams usually have), and the curve
-# is steep (SALARY_CURVE): most heroes earn well under half the top salary,
-# and stars cost a lot more.
+# TUNE: salaries run from SALARY_MIN to SALARY_MAX. A hero's place in that
+# range comes from their overall rating (average stat) against
+# SALARY_RATING_RANGE (the weakest-to-best ratings teams usually have), and
+# the curve is steep (SALARY_CURVE): most heroes earn well under half the
+# top salary, and stars cost a lot more.
 const SALARY_MIN := 20
 const SALARY_MAX := 180
 const SALARY_CURVE := 1.5
-const SALARY_RATING_RANGE := {
-	LeagueTier.Tier.ROOKIE: Vector2(3.0, 11.0),
-	LeagueTier.Tier.PRO: Vector2(4.5, 14.0),
-	LeagueTier.Tier.ELITE: Vector2(5.5, 18.0),
-}
+const SALARY_RATING_RANGE := Vector2(5.5, 15.5)
 const SALARY_ROUNDING := 1
 const CONTRACT_LENGTH_RANGE := Vector2i(1, 3)
 
@@ -91,13 +87,14 @@ static var _tag_out_moves: Array[Ability] = []
 
 
 ## A new level-1 hero with random stats and potential, and no contract.
-static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {}) -> Hero:
+## `grade` sets the star grade (0 rolls it).
+static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {}, grade := 0) -> Hero:
 	var hero := Hero.new()
 	hero.hero_name = generate_hero_name(rng, used_names)
 	hero.power_type = rng.randi_range(0, Hero.PowerType.size() - 1) as Hero.PowerType
 	hero.gender = EntityConfig.Gender.MALE if rng.randf() < 0.5 else EntityConfig.Gender.FEMALE
 	hero.portrait_config = PortraitConfig.generate_random_portrait_config(hero.gender)
-	_roll_potential(hero, rng)
+	_roll_potential(hero, rng, grade)
 	for stat in Hero.Stat.values():
 		hero.stats[stat] = hero.potential[stat] + rng.randi_range(BASE_STAT_BONUS.x, BASE_STAT_BONUS.y)
 	assign_starting_moves(hero, rng)
@@ -108,8 +105,9 @@ static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {
 ## potential within a star of it, nudged so the stars shown come out at the
 ## grade: a hero's strengths and weaknesses still vary, but how rare a 5-star
 ## is stays what the weights say.
-static func _roll_potential(hero: Hero, rng: RandomNumberGenerator) -> void:
-	var grade := rng.rand_weighted(PackedFloat32Array(POTENTIAL_GRADE_WEIGHTS)) + 1
+static func _roll_potential(hero: Hero, rng: RandomNumberGenerator, grade := 0) -> void:
+	if grade <= 0:
+		grade = roll_grade(rng)
 	var stats := Hero.Stat.values()
 	var total := 0
 	for stat in stats:
@@ -129,6 +127,11 @@ static func _roll_potential(hero: Hero, rng: RandomNumberGenerator) -> void:
 		elif total < low and hero.potential[stat] < Hero.MAX_POTENTIAL:
 			hero.potential[stat] += 1
 			total += 1
+
+
+## A star grade (1-5) by POTENTIAL_GRADE_WEIGHTS.
+static func roll_grade(rng: RandomNumberGenerator) -> int:
+	return rng.rand_weighted(PackedFloat32Array(POTENTIAL_GRADE_WEIGHTS)) + 1
 
 
 ## Gives a hero their starting attacks and tag moves, weighted by their
@@ -190,14 +193,23 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 
 
 ## A hero at `level`, as if an AI manager had levelled them up from 1
-## (stats and moves learned along the way).
-static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}) -> Hero:
-	var hero := generate_hero(rng, used_names)
+## (stat picks weighted toward their highest potential, moves learned).
+static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}, grade := 0) -> Hero:
+	var hero := generate_hero(rng, used_names, grade)
 	for i in range(1, level):
 		hero.grant_level(hero.pick_ai_level_up_stat(rng))
 		while hero.pending_move_picks > 0:
 			MoveRules.ai_learn(hero, rng)
 	return hero
+
+
+# TUNE: the New Game's second hero is a veteran at this level, to give a
+# level-1 star a fighting chance in season 1.
+const VETERAN_LEVEL_RANGE := Vector2i(4, 7)
+
+
+static func generate_veteran(rng: RandomNumberGenerator, used_names: Dictionary = {}) -> Hero:
+	return generate_hero_at_level(rng, rng.randi_range(VETERAN_LEVEL_RANGE.x, VETERAN_LEVEL_RANGE.y), used_names)
 
 
 ## A name not already in `used_names`. Adds the new name to it.
@@ -217,50 +229,46 @@ static func generate_hero_name(rng: RandomNumberGenerator, used_names: Dictionar
 	return fallback
 
 
-static func salary_for(hero: Hero, tier: LeagueTier.Tier) -> int:
-	var range_: Vector2 = SALARY_RATING_RANGE[tier]
+## A hero's market salary, from their overall rating.
+static func salary_for(hero: Hero) -> int:
+	var range_ := SALARY_RATING_RANGE
 	var t := clampf((hero.overall_rating() - range_.x) / (range_.y - range_.x), 0.0, 1.0)
-	var raw := (SALARY_MIN + (SALARY_MAX - SALARY_MIN) * pow(t, SALARY_CURVE)) * LeagueTier.salary_multiplier(tier)
+	var raw := SALARY_MIN + (SALARY_MAX - SALARY_MIN) * pow(t, SALARY_CURVE)
 	return int(floor(raw / SALARY_ROUNDING)) * SALARY_ROUNDING
 
 
-## A team with `roster_size` heroes on standard contracts that fit under the
-## tier's payroll cap. The team gets a level within the tier's range, and
-## its heroes are spread around it (TEAM_LEVEL_SPREAD).
-static func generate_team(rng: RandomNumberGenerator, identity_index: int, tier: LeagueTier.Tier,
+## A team with `roster_size` heroes on standard contracts that fit the AI
+## payroll budget. The team gets a level, and its heroes are spread around
+## it (TEAM_LEVEL_SPREAD).
+static func generate_team(rng: RandomNumberGenerator, identity_index: int,
 		season: int = 1, used_names: Dictionary = {}, roster_size: int = STARTING_ROSTER_SIZE) -> Team:
 	var identity: Array = TEAM_IDENTITIES[identity_index]
 	var team := Team.create(identity[0], identity[1], _team_color(identity_index))
-	var levels := LeagueTier.generated_level_range(tier)
-	var center := rng.randi_range(levels.x, levels.y)
+	var center := rng.randi_range(TEAM_LEVEL_RANGE.x, TEAM_LEVEL_RANGE.y)
 	for i in roster_size:
-		var hero := generate_hero_at_level(rng, team_hero_level(rng, center, tier), used_names)
+		var hero := generate_hero_at_level(rng, team_hero_level(rng, center), used_names)
 		var length := rng.randi_range(CONTRACT_LENGTH_RANGE.x, CONTRACT_LENGTH_RANGE.y)
-		hero.contract = Contract.create(Contract.Kind.STANDARD, salary_for(hero, tier), length, season)
+		hero.contract = Contract.create(Contract.Kind.STANDARD, salary_for(hero), length, season)
 		team.add_hero(hero)
-	_fit_payroll_to_cap(team, LeagueTier.ai_payroll_budget(tier))
+	_fit_payroll_to_cap(team, LeagueRules.AI_PAYROLL_BUDGET)
 	return team
 
 
-## A level for a hero on a team whose level is `center`: within
-## TEAM_LEVEL_SPREAD of it, inside the tier's generated range and level cap.
-static func team_hero_level(rng: RandomNumberGenerator, center: int, tier: LeagueTier.Tier) -> int:
-	var levels := LeagueTier.generated_level_range(tier)
-	return clampi(center + rng.randi_range(-TEAM_LEVEL_SPREAD, TEAM_LEVEL_SPREAD),
-		levels.x, mini(levels.y, LeagueTier.level_cap(tier)))
+## A level for a hero on a team whose level is `center`.
+static func team_hero_level(rng: RandomNumberGenerator, center: int) -> int:
+	return clampi(center + rng.randi_range(-TEAM_LEVEL_SPREAD, TEAM_LEVEL_SPREAD), 1, LeagueRules.LEVEL_CAP)
 
 
-## All 16 teams in a league. The team at `player_index` is the player's; it
-## starts with STARTING_ROSTER_SIZE heroes, and AI teams with a size rolled
-## from LeagueTier.ai_roster_size_range.
-static func generate_league_teams(rng: RandomNumberGenerator, tier: LeagueTier.Tier,
-		player_index: int = 0, season: int = 1) -> Array[Team]:
+## All 16 teams in the league. The team at `player_index` is the player's;
+## it starts with STARTING_ROSTER_SIZE heroes, and AI teams with a size
+## rolled from LeagueRules.AI_ROSTER_SIZE.
+static func generate_league_teams(rng: RandomNumberGenerator, player_index: int = 0, season: int = 1) -> Array[Team]:
 	var used_names := {}
 	var teams: Array[Team] = []
-	var sizes := LeagueTier.ai_roster_size_range(tier)
+	var sizes := LeagueRules.AI_ROSTER_SIZE
 	for i in TEAMS_PER_LEAGUE:
 		var size := STARTING_ROSTER_SIZE if i == player_index else rng.randi_range(sizes.x, sizes.y)
-		var team := generate_team(rng, i, tier, season, used_names, size)
+		var team := generate_team(rng, i, season, used_names, size)
 		team.is_player = i == player_index
 		teams.append(team)
 	return teams

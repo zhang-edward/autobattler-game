@@ -43,7 +43,7 @@ func _start() -> int:
 
 
 func _salary(length: int) -> int:
-	return ContractRules.extension_salary(hero, League.tier, length)
+	return ContractRules.extension_salary(hero, length)
 
 
 func _panel() -> Control:
@@ -57,7 +57,7 @@ func _panel() -> Control:
 	title.add_child(UIStyle.label("EXTEND CONTRACT", 14, UIStyle.PLAYER, 700))
 	title.add_child(UIStyle.label(hero.hero_name, 34, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(0)
-	sub.add_child(UIStyle.label("Lv %d · %s · " % [hero.level, Hero.power_type_name(hero.power_type)], 19, UIStyle.TEXT.darkened(0.1)))
+	sub.add_child(UIStyle.label("%s · %s · " % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 19, UIStyle.TEXT.darkened(0.1)))
 	var remaining := hero.contract.seasons_remaining(League.season)
 	sub.add_child(UIStyle.label("Final season" if remaining <= 1 else "%d seasons remaining" % remaining, 19,
 		UIStyle.PLAYER if remaining <= 1 else UIStyle.TEXT.darkened(0.1), 700 if remaining <= 1 else 400))

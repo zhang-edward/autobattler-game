@@ -7,6 +7,9 @@ extends VBoxContainer
 
 const CARD_WIDTH := 340.0
 
+## Propose trade: open the Trade tab with this team as the partner.
+signal trade_pressed(team: Team)
+
 var team: Team
 
 
@@ -26,7 +29,7 @@ func _ready() -> void:
 	var cards := UIStyle.hbox(20)
 	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var lead: Hero = null
-	var lineup := QuickSim.pick_lineup(team, League.tier)
+	var lineup := QuickSim.pick_lineup(team)
 	if not lineup.is_empty():
 		lead = lineup[0]
 	for hero in team.roster:
@@ -50,8 +53,8 @@ func _header() -> Control:
 	if team.is_player:
 		name_row.add_child(UIStyle.pill("YOU", UIStyle.MUTED, false, 13))
 	title.add_child(name_row)
-	title.add_child(UIStyle.label("%d–%d · %s of %d · %s" % [row_data.wins, row_data.losses,
-		UIStyle.ordinal(standings.rank_of(team)), League.teams.size(), LeagueTier.display_name(League.tier)], 19, UIStyle.MUTED))
+	title.add_child(UIStyle.label("%d–%d · %s of %d" % [row_data.wins, row_data.losses,
+		UIStyle.ordinal(standings.rank_of(team)), League.teams.size()], 19, UIStyle.MUTED))
 	h.add_child(title)
 	h.add_child(UIStyle.spacer())
 
@@ -71,8 +74,11 @@ func _header() -> Control:
 		v.add_child(UIStyle.label(fact[1], 24, fact[2], 700))
 		h.add_child(v)
 	if not team.is_player:
-		var trade := UIStyle.secondary_button("🔒 Trades unlock in Pro League" if not LeagueTier.trades_unlocked(League.tier) else "Propose trade", 17)
-		trade.disabled = true
+		var trade := UIStyle.secondary_button("Propose trade", 17)
+		trade.disabled = not League.trades_open()
+		if trade.disabled:
+			trade.tooltip_text = "Trades are closed during the post-season."
+		trade.pressed.connect(func() -> void: trade_pressed.emit(team))
 		trade.custom_minimum_size = Vector2(0, 58)
 		trade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(trade)
@@ -117,7 +123,7 @@ func _hero_card(hero: Hero, is_lead: bool) -> Control:
 	var name_box := UIStyle.vbox(2)
 	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_box.add_child(UIStyle.label(hero.hero_name, 22, UIStyle.TEXT, 700))
-	name_box.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 15, UIStyle.MUTED))
+	name_box.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 15, UIStyle.MUTED))
 	top.add_child(name_box)
 	if League.is_injured(hero):
 		top.add_child(UIStyle.spacer())

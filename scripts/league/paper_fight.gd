@@ -9,8 +9,7 @@ extends RefCounted
 ##   - each hero's own moves: damage, startup, recovery, cooldowns, launches,
 ##     combo cancels, which targets they can hit, statuses they apply
 ##   - Launch's launch distance, Hitstun's hitstun, Dash's lunge reach,
-##     Recovery's guard-break time, Vitality's health, Defense's block chance
-##     and block bar
+##     Vitality's health, Defense's block chance and block bar
 ##   - the shared team health, block bar (guard breaks, refill) and super
 ##     meter, supers by power type, statuses ticking, the 90 second clock
 ##     and overtime
@@ -113,7 +112,6 @@ class Fighter:
 	var hitstun := 0
 	var dash := 0
 	var defense := 0
-	var recovery := 0
 	var moves: Array[Ability] = []
 	var tag_in: Ability
 	var tag_out: Ability
@@ -139,6 +137,9 @@ class Fighter:
 	var downed_until := -1.0
 	var exhausted_until := -1.0
 	var combo := 0
+	## Stagger built up (CombatStats), as of stagger_at.
+	var stagger := 0.0
+	var stagger_at := 0.0
 
 	var is_active := false
 	var played := false
@@ -221,17 +222,14 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		f.hitstun = League.fight_stat(hero, Hero.Stat.HITSTUN)
 		f.dash = League.fight_stat(hero, Hero.Stat.DASH)
 		f.defense = League.fight_stat(hero, Hero.Stat.DEFENSE)
-		f.recovery = League.fight_stat(hero, Hero.Stat.RECOVERY)
 		for m in hero.moves:
 			if m != null:
 				f.moves.append(m)
 		f.tag_in = hero.tag_in_move
 		f.tag_out = hero.tag_out_move
 		f.power_type = hero.power_type
-		# SkirmishEntity: Recovery shortens a guard break.
-		f.exhausted_seconds = CombatStats.guard_break_seconds(f.recovery)
-		var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + f.recovery)
-		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale
+		f.exhausted_seconds = SkirmishEntity.EXHAUSTED_SECONDS
+		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS
 		# Heroes who haven't played count as benched since the start, in order.
 		f.benched_at = -1000.0 + i
 		total_health += CombatStats.max_health(League.fight_stat(hero, Hero.Stat.VITALITY))
@@ -304,9 +302,10 @@ func _exchange() -> void:
 		attacker.busy_until = _t + _active_after_hits(whiff) + _recovery(attacker, whiff, _t)
 		return
 	var hit: HitConfig = (plan["move"] as Ability).get_hit()
-	# Armor trade: an armored opener on its way out takes the hit and lands
-	# anyway (unless the hit launches).
-	if not other_plan.is_empty() and (other_plan["move"] as Ability).super_armor and hit != null and not hit.is_launcher:
+	# Armor trade: an armored opener (or one thrown during Power Up) on its
+	# way out takes the hit and lands anyway (unless the hit launches).
+	if not other_plan.is_empty() and ((other_plan["move"] as Ability).super_armor or plan["at"] < defender.power_up_until) \
+			and hit != null and not hit.is_launcher:
 		_run_chain(attacker, defender, plan["move"], plan["at"], false)
 		if not _finished:
 			defender.busy_until = minf(defender.busy_until, _t)
@@ -462,9 +461,10 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 			var chip := roundi(damage * SkirmishEntity.AERIAL_CHIP_SCALE)
 			att.dealt += chip
 			_lose_health(def, chip, att)
-		def.stun_until = maxf(def.stun_until, _t + hitstun)
+		if _t >= def.power_up_until:
+			def.stun_until = maxf(def.stun_until, _t + hitstun)
+			_push(hit)
 		def.busy_until = maxf(def.busy_until, maxf(def.stun_until, def.downed_until))
-		_push(hit)
 		_wait(hit.hitstop)
 		return
 	att.dealt += damage
@@ -476,11 +476,28 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 		return
 	if hit.is_launcher or airborne:
 		_launch(att, def, hit)
+	elif _t < def.power_up_until:
+		# Power Up's super armor: the hit hurts but doesn't stagger or push.
+		pass
+	elif not in_combo and not _staggers(att, def, damage):
+		# Not enough stagger built up: the hit lands but doesn't interrupt.
+		pass
 	else:
 		def.stun_until = _t + hitstun
 		def.busy_until = maxf(def.busy_until, def.stun_until)
 		_push(hit)
 	_wait(hit.hitstop)
+
+
+## Adds a hit's stagger to `def` (SkirmishEntity._staggers); true if that
+## makes them flinch.
+func _staggers(att: Fighter, def: Fighter, damage: int) -> bool:
+	def.stagger = CombatStats.drain_stagger(def.stagger, _t - def.stagger_at) + CombatStats.stagger_for(damage, att.hitstun)
+	def.stagger_at = _t
+	if def.stagger < CombatStats.STAGGER_THRESHOLD:
+		return false
+	def.stagger = 0.0
+	return true
 
 
 ## A grounded hit or block slides the defender back a little.

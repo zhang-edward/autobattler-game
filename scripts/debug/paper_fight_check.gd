@@ -73,7 +73,7 @@ func _ready() -> void:
 	League.new_game(league_seed)
 	var teams: Array[Team] = League.teams.duplicate()
 	teams.sort_custom(func(x: Team, y: Team) -> bool:
-		return QuickSim.team_rating(x, League.tier) > QuickSim.team_rating(y, League.tier))
+		return QuickSim.team_rating(x) > QuickSim.team_rating(y))
 	# Pairings by rank, from lopsided to even.
 	const PAIRS := [[0, 15], [1, 10], [3, 8], [5, 6], [7, 9], [11, 13], [2, 4], [12, 14]]
 	var pairs: Array = []
@@ -93,8 +93,8 @@ func _ready() -> void:
 	for i in pairs.size():
 		var team_a: Team = pairs[i][0]
 		var team_b: Team = pairs[i][1]
-		var lineup_a := QuickSim.pick_lineup(team_a, League.tier)
-		var lineup_b := QuickSim.pick_lineup(team_b, League.tier)
+		var lineup_a := QuickSim.pick_lineup(team_a)
+		var lineup_b := QuickSim.pick_lineup(team_b)
 		var paper := Tally.new()
 		for r in paper_rounds:
 			var result := PaperFight.play_round(lineup_a, lineup_b, _rng)

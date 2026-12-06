@@ -21,12 +21,14 @@ const DEATH_KNOCKBACK_MIN := 260.0
 const LAUNCH_STAT_SCALE := 30.0
 const BLOCK_METER_BASE := 1.0
 const BLOCK_METER_PER_DEFENSE := 5.0
-const RECOVERY_SCALE := 10.0
 const BLOCK_REFILL_DELAY := 2.0
 const BLOCK_REFILL_RATE := 5.0
 const AERIAL_CHIP_SCALE := 0.5
-const EXHAUSTED_SECONDS := 8.0
-const EXHAUSTED_DOWNED_SECONDS := 4.0
+# TUNE: a broken guard: knocked down for EXHAUSTED_DOWNED_SECONDS, then
+# slowed until EXHAUSTED_SECONDS. (About what a typical Recovery stat gave
+# before it was removed.)
+const EXHAUSTED_SECONDS := 5.0
+const EXHAUSTED_DOWNED_SECONDS := 2.5
 const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
 # Max depth-axis spread on a knockdown
@@ -109,6 +111,9 @@ var exhausted_time_left := 0.0
 var statuses: Array[Status] = []
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
+## Built up by hits; a hit that takes it to CombatStats.STAGGER_THRESHOLD
+## makes the fighter flinch. Drains over time.
+var stagger := 0.0
 
 
 var hit_shake := HitShake.NONE
@@ -154,9 +159,8 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
 	block_size = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
-	var recovery_scale := RECOVERY_SCALE / (RECOVERY_SCALE + ec.recovery)
-	exhausted_seconds = EXHAUSTED_SECONDS * recovery_scale
-	exhausted_slowed_seconds = (EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS) * recovery_scale
+	exhausted_seconds = EXHAUSTED_SECONDS
+	exhausted_slowed_seconds = EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
@@ -189,6 +193,7 @@ func _physics_process(delta: float) -> void:
 		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - delta * hitstop_scale, 0.0)
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
+	stagger = CombatStats.drain_stagger(stagger, delta * hitstop_scale)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
 		if exhausted_time_left <= 0.0:
@@ -280,6 +285,18 @@ func _build_move_map() -> void:
 		ability_to_state[ability] = instance
 
 # Returns whether or not the hit connected
+## Whether a hit of `damage` from `source` makes this fighter flinch: always
+## mid-combo, otherwise once stagger builds up (CombatStats.STAGGER_THRESHOLD).
+func _staggers(damage: int, source: SkirmishEntity, in_combo: bool) -> bool:
+	if in_combo:
+		return true
+	stagger += CombatStats.stagger_for(damage, source.entity_config.hitstun)
+	if stagger < CombatStats.STAGGER_THRESHOLD:
+		return false
+	stagger = 0.0
+	return true
+
+
 func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	if is_dead or not is_active:
 		return false
@@ -305,11 +322,11 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
-	# Super armor: hits still hurt but don't interrupt (a super, or a move
-	# with super armor before its recovery)
-	var is_armored := state_machine.state == super_state or (ability_state != null \
-		and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY \
-		and not hit.is_launcher)
+	# Super armor: hits still hurt but don't interrupt (a super, a move with
+	# super armor before its recovery, or a boost like Power Up). Launchers
+	# still launch through move and boost armor.
+	var is_armored := state_machine.state == super_state or (not hit.is_launcher and (entity_config.has_armor() \
+		or (ability_state != null and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY)))
 	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.hitstun)
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
@@ -352,7 +369,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	elif hit.is_launcher or is_knocked_down:
 		var launch_x := hit.launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
-	elif not is_armored:
+	elif not is_armored and _staggers(damage, source, in_combo):
 		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 
 	Hitstop.freeze(frozen, hit.hitstop)

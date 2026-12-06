@@ -19,7 +19,11 @@ func enter(msg := {}) -> void:
 	var entry_side := float(msg.get("entry_side", 0.0))
 	if entry_side == 0.0:
 		entry_side = -1.0 if e.entity_type == EntityConfig.EntityType.HERO else 1.0
-	e.position = Vector2(_destination.x + entry_side * RUN_DISTANCE, _destination.y)
+	var start := Vector2(_destination.x + entry_side * RUN_DISTANCE, _destination.y)
+	# Next to a wall, run on from the open side instead.
+	if e.skirmish != null and e.skirmish.clamp_to_arena(start) != start:
+		start.x = _destination.x - entry_side * RUN_DISTANCE
+	e.position = start if e.skirmish == null else e.skirmish.clamp_to_arena(start)
 	e.modulate.a = 0.0
 	_from = e.position
 	e.absolute_velocity = Vector2.ZERO

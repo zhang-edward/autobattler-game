@@ -7,8 +7,9 @@ extends HBoxContainer
 ## value in gems, and how interested the other team is. Each hero's ⓘ opens
 ## their stats and moveset (HeroInfoDialog). Propose shows
 ## Trade Accepted or Trade Declined (with the other manager's answer).
-## Draft picks trade until the draft starts; before the season's over they
-## show a projected range (13b).
+## The coming draft's picks trade until the draft starts, and picks for the
+## next League.FUTURE_PICK_SEASONS drafts any time trades are open. Before
+## the order is set they show a projected range (13b).
 
 ## Emitted when the player closes Trade Accepted: Done, or View roster.
 signal traded(partner: Team, view_roster: bool)
@@ -29,9 +30,9 @@ var show_roster_button := true
 var _player: Team
 var _partner: Team
 var _give_heroes: Array[Hero] = []
-var _give_picks: Array[Team] = []
+var _give_picks: Array[DraftPick] = []
 var _get_heroes: Array[Hero] = []
-var _get_picks: Array[Team] = []
+var _get_picks: Array[DraftPick] = []
 var _partners: Array[Team] = []
 var _left: PanelContainer
 var _middle: VBoxContainer
@@ -108,10 +109,6 @@ func _build_side(panel: PanelContainer, team: Team, mine: bool) -> void:
 	v.add_child(top)
 	v.add_child(UIStyle.label(_team_subtitle(team), 15, UIStyle.MUTED))
 
-	var out := _give_heroes if mine else _get_heroes
-	var in_ := _get_heroes if mine else _give_heroes
-	v.add_child(_payroll_box(team, out, in_, color, mine))
-
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -131,15 +128,15 @@ func _build_side(panel: PanelContainer, team: Team, mine: bool) -> void:
 		list.add_child(RosterScreen._gap(4))
 		list.add_child(UIStyle.heading("Draft pick" if picks.size() == 1 else "Draft picks"))
 		var chosen_picks := _give_picks if mine else _get_picks
-		for original in picks:
-			list.add_child(_pick_row(original, team, chosen_picks, mine))
+		for pick in picks:
+			list.add_child(_pick_row(pick, team, chosen_picks, mine))
 
 
-## "Rookie League · this season 6–2 · 3rd of 16"
+## "This season 6–2 · 3rd of 16"
 static func _team_subtitle(team: Team) -> String:
 	var table := League.standings()
 	var row := table.row_for(team)
-	return "%s · this season %d–%d · %s of %d" % [LeagueTier.display_name(League.tier), row.wins, row.losses,
+	return "This season %d–%d · %s of %d" % [row.wins, row.losses,
 		UIStyle.ordinal(table.rank_of(team)), League.teams.size()]
 
 
@@ -151,33 +148,6 @@ func _open_team_menu(button: Button) -> void:
 	_team_menu.reset_size()
 	var at := button.get_screen_position() + Vector2(button.size.x - _team_menu.size.x, button.size.y + 4)
 	_team_menu.popup(Rect2i(Vector2i(at), Vector2i(0, 0)))
-
-
-## Salaries after the trade: "$1.26M → $1.51M" due at the end of the
-## season, and the change. (No cap: the player pays whatever they hold at
-## payday.)
-func _payroll_box(team: Team, out: Array[Hero], in_: Array[Hero], color: Color, mine: bool) -> Control:
-	var start := League.signing_start()
-	var before := ContractRules.payroll_in_season(team, start)
-	var after := before
-	for hero in out:
-		var c := hero.contract_for_season(start)
-		after -= c.salary if c != null else 0
-	for hero in in_:
-		var c := hero.contract_for_season(start)
-		after += c.salary if c != null else 0
-	var v := UIStyle.vbox(6)
-	var head := UIStyle.hbox(6)
-	head.add_child(UIStyle.label("Salaries after trade" if start == League.season else "Next season's salaries after trade", 16, UIStyle.TEXT.darkened(0.05)))
-	head.add_child(UIStyle.spacer())
-	if after != before:
-		head.add_child(UIStyle.label("%s →" % UIStyle.money(before), 15, UIStyle.MUTED))
-	head.add_child(UIStyle.label(UIStyle.money(after), 15, UIStyle.TEXT, 700))
-	v.add_child(head)
-	var change := after - before
-	var note := "No change" if change == 0 else "%s salary" % Finances.signed_money(change)
-	v.add_child(UIStyle.label(note, 13, color if change != 0 else UIStyle.MUTED))
-	return UIStyle.panel(v, 14, UIStyle.PANEL_RAISED)
 
 
 func _hero_row(hero: Hero, chosen: Array[Hero], mine: bool) -> Control:
@@ -193,7 +163,7 @@ func _hero_row(hero: Hero, chosen: Array[Hero], mine: bool) -> Control:
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 10))
 	who.add_child(name_row)
-	who.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
+	who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
 	h.add_child(who)
 	h.add_child(ValueGems.create(League.hero_gems(hero), 15))
 	var money := UIStyle.vbox(0)
@@ -239,23 +209,23 @@ func _info_button(hero: Hero) -> Button:
 	return b
 
 
-func _pick_row(original: Team, owner: Team, chosen: Array[Team], mine: bool) -> Control:
-	var on := chosen.has(original)
+func _pick_row(pick: DraftPick, owner: Team, chosen: Array[DraftPick], mine: bool) -> Control:
+	var on := chosen.has(pick)
 	var h := UIStyle.hbox(14)
 	h.add_child(_check(on, mine))
 	var text := UIStyle.vbox(0)
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UIStyle.label(League.pick_text(original, owner), 17, UIStyle.TEXT, 700))
-	text.add_child(UIStyle.label(League.pick_subtitle(original), 14, UIStyle.MUTED))
+	text.add_child(UIStyle.label(League.pick_text(pick, owner), 17, UIStyle.TEXT, 700))
+	text.add_child(UIStyle.label(League.pick_subtitle(pick), 14, UIStyle.GOLD if League.is_generational_draft(pick.season) else UIStyle.MUTED))
 	h.add_child(text)
-	h.add_child(ValueGems.create(League.pick_gems(original), 15))
+	h.add_child(ValueGems.create(League.pick_gems(pick), 15))
 	var row := _toggle_row(h, on, mine, func() -> void:
-		if chosen.has(original):
-			chosen.erase(original)
+		if chosen.has(pick):
+			chosen.erase(pick)
 		else:
-			chosen.append(original))
-	if not League.picks_tradable():
+			chosen.append(pick))
+	if not League.pick_tradable(pick):
 		row.modulate.a = 0.5
 		row.tooltip_text = "Draft picks can't be traded now"
 	return row
@@ -298,8 +268,8 @@ func _build_middle() -> void:
 	_clear(_middle)
 	var v := UIStyle.vbox(12)
 	v.add_child(UIStyle.label("THE DEAL", 24, UIStyle.TEXT, 800))
-	var approximate_give := not _give_picks.is_empty() and not League.pick_order_set()
-	var approximate_get := not _get_picks.is_empty() and not League.pick_order_set()
+	var approximate_give := _any_projection(_give_picks)
+	var approximate_get := _any_projection(_get_picks)
 	v.add_child(_deal_header("You give", UIStyle.PLAYER, League.trade_side_gems(_give_heroes, _give_picks), approximate_give))
 	_add_deal_items(v, _give_heroes, _give_picks, _player, true)
 	var arrows := UIStyle.label("⇅", 26, UIStyle.MUTED)
@@ -359,7 +329,7 @@ static func _deal_header(title: String, color: Color, total: float, approximate:
 	return h
 
 
-func _add_deal_items(v: VBoxContainer, heroes: Array[Hero], picks: Array[Team], owner: Team, mine: bool) -> void:
+func _add_deal_items(v: VBoxContainer, heroes: Array[Hero], picks: Array[DraftPick], owner: Team, mine: bool) -> void:
 	if heroes.is_empty() and picks.is_empty():
 		var hint := UIStyle.label("Pick heroes or draft picks from %s" % ("your team" if mine else "their team"), 16, UIStyle.DIM)
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -367,19 +337,25 @@ func _add_deal_items(v: VBoxContainer, heroes: Array[Hero], picks: Array[Team], 
 		return
 	for hero in heroes:
 		var contract := hero.contract_for_season(League.signing_start())
-		var sub := "Lv %d · %s" % [hero.level, UIStyle.money(contract.salary) if contract != null else "expiring"]
+		var sub := "%s · %s" % ["Lv %d" % hero.level, UIStyle.money(contract.salary) if contract != null else "expiring"]
 		var row := _deal_row(UIStyle.portrait(hero, 34), hero.hero_name, sub, ValueGems.text(League.hero_gems(hero)), mine)
 		var info := _info_button(hero)
 		info.custom_minimum_size = Vector2(36, 36)
 		(row.get_child(0) as HBoxContainer).add_child(info)
 		v.add_child(row)
-	for original in picks:
-		var sub := "Draft pick"
-		if not League.pick_order_set():
-			var r := League.projected_pick_range(original)
-			sub = "Projected #%d–%d" % [r.x, r.y]
-		v.add_child(_deal_row(TeamBadge.create(original, 34), League.pick_text(original, owner), sub,
-			ValueGems.text(League.pick_gems(original), not League.pick_order_set()), mine))
+	for pick in picks:
+		v.add_child(_pick_deal_row(pick, owner, mine))
+
+
+## Whether any of `picks` is valued on a projected slot (its gems get a "~").
+static func _any_projection(picks: Array) -> bool:
+	return picks.any(func(pick: DraftPick) -> bool: return League.pick_is_projection(pick))
+
+
+## A pick in the deal: its team's badge, name, when it is, and its value.
+static func _pick_deal_row(pick: DraftPick, owner: Team, mine: bool) -> Control:
+	return _deal_row(TeamBadge.create(pick.original, 34), League.pick_text(pick, owner), League.pick_subtitle(pick),
+		ValueGems.text(League.pick_gems(pick), League.pick_is_projection(pick)), mine)
 
 
 static func _deal_row(icon: Control, title: String, sub: String, value: String, mine: bool) -> Control:
@@ -581,14 +557,14 @@ func _moved_box(title: String, heroes: Array, picks: Array, owner: Team, from_me
 		who.add_child(UIStyle.label(hero.hero_name, 20, UIStyle.TEXT, 700))
 		if not from_me:
 			var contract := hero.contract_for_season(League.signing_start())
-			who.add_child(UIStyle.label("Lv %d · %s%s" % [hero.level, Hero.power_type_name(hero.power_type),
+			who.add_child(UIStyle.label("%s · %s%s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type),
 				(" · " + UIStyle.money(contract.salary)) if contract != null else ""], 15, UIStyle.TEXT.darkened(0.15)))
 		h.add_child(who)
 		v.add_child(h)
-	for original: Team in picks:
+	for pick: DraftPick in picks:
 		var h := UIStyle.hbox(12)
-		h.add_child(TeamBadge.create(original, 38))
-		var label := UIStyle.label(League.pick_text(original, owner), 20, UIStyle.TEXT, 700)
+		h.add_child(TeamBadge.create(pick.original, 38))
+		var label := UIStyle.label(League.pick_text(pick, owner), 20, UIStyle.TEXT, 700)
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(label)
 		v.add_child(h)

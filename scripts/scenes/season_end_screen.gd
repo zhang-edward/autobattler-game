@@ -2,9 +2,8 @@ class_name SeasonEndScreen
 extends Control
 
 ## The end of a season (mockups 12, 12b, 12c): how the player's season
-## ended (promoted, champions, eliminated or missed the post-season), the
-## league's season awards, and either what's new next season (promoted) or
-## the player's heroes and draft pick. The button opens payday (PaydayDialog:
+## ended (champions, eliminated or missed the post-season), the league's
+## season awards, and the player's heroes and draft pick. The button opens payday (PaydayDialog:
 ## the season's salaries are paid), then goes to the offseason
 ## (OffseasonScreen), which starts the next season when it's done.
 
@@ -15,7 +14,6 @@ const EMBLEM_SIZE := 146.0
 
 var _player: Team
 var _champion: Team
-var _promoted := false
 var _won_title := false
 
 
@@ -27,7 +25,6 @@ func _ready() -> void:
 	_player = League.player_team()
 	_champion = League.bracket.champion() if League.bracket != null else null
 	_won_title = _champion == _player
-	_promoted = League.promoted_team() == _player
 
 	var bg := ColorRect.new()
 	bg.color = UIStyle.BG
@@ -43,7 +40,7 @@ func _ready() -> void:
 
 	var title := UIStyle.hbox(18)
 	title.add_child(UIStyle.label("SEASON %d COMPLETE" % League.season, 32, UIStyle.TEXT, 700))
-	var sub := UIStyle.label("%s · %s" % [_player.team_name, LeagueTier.display_name(League.tier)], 19, UIStyle.MUTED)
+	var sub := UIStyle.label(_player.team_name, 19, UIStyle.MUTED)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.add_child(sub)
 	column.add_child(title)
@@ -51,7 +48,7 @@ func _ready() -> void:
 	var body := UIStyle.hbox(20)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(_awards_panel())
-	body.add_child(_next_season_panel() if _promoted else _heroes_panel())
+	body.add_child(_heroes_panel())
 	column.add_child(body)
 
 
@@ -64,15 +61,14 @@ func _banner() -> Control:
 	var text := UIStyle.vbox(2)
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var league_name := LeagueTier.display_name(League.tier)
 	var kicker := ""
 	var headline := ""
 	var line := ""
 	var row := League.standings().row_for(_player)
 	if _won_title:
 		var final_match: LeagueMatch = League.bracket.current_round()[0]
-		kicker = "%s champions" % league_name
-		headline = "Promoted to %s!" % LeagueTier.display_name(LeagueTier.next_tier(League.tier)) if _promoted else "Champions!"
+		kicker = "Season %d champions" % League.season
+		headline = "Champions!"
 		line = "Beat the %s %d–%d in the final." % [final_match.loser().team_name, final_match.rounds_won_by(_player), final_match.rounds_lost_by(_player)]
 	elif League.bracket.has_team(_player):
 		var lost := League.elimination_match(_player)
@@ -161,7 +157,7 @@ func _round_index(match_: LeagueMatch) -> int:
 func _awards_panel() -> Control:
 	var awards := League.season_awards()
 	var v := UIStyle.vbox(14)
-	v.add_child(UIStyle.section_header("Season awards", "League-wide · %s" % LeagueTier.display_name(League.tier)))
+	v.add_child(UIStyle.section_header("Season awards", "League-wide"))
 	var h := UIStyle.hbox(16)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	h.add_child(_mvp_card(awards.get("mvp", {})))
@@ -301,58 +297,7 @@ static func _centered(content: Control) -> Control:
 
 # ----- right panel -----
 
-## Promoted: the league they're moving up to and what it unlocks.
-func _next_season_panel() -> Control:
-	var next := LeagueTier.next_tier(League.tier)
-	var v := UIStyle.vbox(14)
-	v.add_child(UIStyle.section_header("Next season"))
-	var league_card := UIStyle.hbox(10)
-	var names := UIStyle.vbox(0)
-	names.add_child(UIStyle.label("League", 15, UIStyle.TEXT.darkened(0.12)))
-	names.add_child(UIStyle.label(LeagueTier.display_name(next), 28, UIStyle.GOLD, 700))
-	league_card.add_child(names)
-	league_card.add_child(UIStyle.spacer())
-	var size := LeagueTier.fight_size(next)
-	var tagline := UIStyle.label("Tougher teams · %dv%d tag fights" % [size, size], 17, UIStyle.TEXT.darkened(0.05))
-	tagline.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	league_card.add_child(tagline)
-	var card := PanelContainer.new()
-	var s := UIStyle.box(UIStyle.GOLD.darkened(0.84), 10, UIStyle.GOLD.darkened(0.4), 1)
-	s.set_content_margin_all(18)
-	card.add_theme_stylebox_override("panel", s)
-	card.add_child(league_card)
-	v.add_child(card)
-
-	v.add_child(UIStyle.heading("New in %s" % LeagueTier.display_name(next)))
-	var unlocks := []
-	unlocks.append(["%dv%d tag fights" % [size, size], "Field a lead and %d tag-ins." % LeagueTier.tag_in_count(next)])
-	if LeagueTier.trades_unlocked(next) and not LeagueTier.trades_unlocked(League.tier):
-		unlocks.append(["Trades", "Swap heroes and picks with other teams."])
-	if LeagueTier.free_agency_unlocked(next) and not LeagueTier.free_agency_unlocked(League.tier):
-		unlocks.append(["Free agency", "Sign unsigned heroes, for a signing fee."])
-	if LeagueTier.negotiation_unlocked(next) and not LeagueTier.negotiation_unlocked(League.tier):
-		unlocks.append(["Contract negotiation", "Extend and re-sign your heroes."])
-	for i in unlocks.size():
-		if i > 0:
-			v.add_child(RosterScreen._rule())
-		var row := UIStyle.hbox(14)
-		row.custom_minimum_size.y = 64
-		var icon := UIStyle.pill("🔓", UIStyle.GOLD.darkened(0.5), false, 14)
-		row.add_child(icon)
-		var text := UIStyle.vbox(0)
-		text.alignment = BoxContainer.ALIGNMENT_CENTER
-		text.add_child(UIStyle.label(unlocks[i][0], 20, UIStyle.TEXT, 700))
-		text.add_child(UIStyle.label(unlocks[i][1], 15, UIStyle.TEXT.darkened(0.12)))
-		row.add_child(text)
-		v.add_child(row)
-	v.add_child(BracketScreen._filler())
-	v.add_child(_continue_button())
-	var panel := UIStyle.panel(v, 24)
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return panel
-
-
-## Everyone else: their heroes' season, the champions and their draft pick.
+## The player's heroes' season, the champions and the player's draft pick.
 func _heroes_panel() -> Control:
 	var v := UIStyle.vbox(10)
 	v.add_child(UIStyle.section_header("Your heroes this season"))
@@ -386,7 +331,7 @@ func _heroes_panel() -> Control:
 		who.add_child(UIStyle.portrait(hero, 34))
 		var names := UIStyle.vbox(0)
 		names.add_child(UIStyle.label(hero.hero_name, 17, UIStyle.TEXT, 700))
-		names.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 13, UIStyle.TEXT.darkened(0.15)))
+		names.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 13, UIStyle.TEXT.darkened(0.15)))
 		who.add_child(names)
 		row.add_child(who)
 		var none := s.fights == 0
@@ -406,8 +351,7 @@ func _heroes_panel() -> Control:
 
 	if _champion != null and not _won_title:
 		v.add_child(_champions_card())
-	if not _won_title:
-		v.add_child(_draft_card())
+	v.add_child(_draft_card())
 	v.add_child(_continue_button())
 	var panel := UIStyle.panel(v, 24)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -420,9 +364,8 @@ func _champions_card() -> Control:
 	h.add_child(TeamBadge.create(_champion, 70, UIStyle.OPPONENT))
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(UIStyle.heading("%s champions" % LeagueTier.display_name(League.tier), UIStyle.GOLD))
+	v.add_child(UIStyle.heading("Champions", UIStyle.GOLD))
 	v.add_child(UIStyle.label(_champion.team_name, 26, UIStyle.TEXT, 700))
-	# AI champions don't actually move up a league (yet), so no "promoted".
 	var line := "Beat the %s %d–%d in the final" % [final_match.loser().team_name, final_match.rounds_won_by(_champion), final_match.rounds_lost_by(_champion)]
 	v.add_child(UIStyle.label(line, 15, UIStyle.TEXT.darkened(0.08)))
 	h.add_child(v)

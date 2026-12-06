@@ -101,7 +101,7 @@ func _release_list() -> Control:
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.add_child(UIStyle.label(hero.hero_name, 18, UIStyle.TEXT, 700))
-		who.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
+		who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
 		h.add_child(who)
 		var salary := UIStyle.label(UIStyle.money(_salary(hero)), 18, UIStyle.TEXT, 700)
 		salary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -109,7 +109,7 @@ func _release_list() -> Control:
 		var release := UIStyle.secondary_button("Release", 16)
 		release.custom_minimum_size = Vector2(110, 44)
 		release.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var blocked := ContractRules.waive_blocked_reason(team, hero, League.tier)
+		var blocked := ContractRules.waive_blocked_reason(team, hero)
 		release.disabled = blocked != ""
 		release.tooltip_text = blocked
 		release.add_theme_color_override("font_color", UIStyle.LOSS)

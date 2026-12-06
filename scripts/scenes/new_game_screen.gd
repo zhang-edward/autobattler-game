@@ -3,8 +3,8 @@ extends Control
 
 ## The New Game screen (mockup 11): name the team, pick its badge letters
 ## and colour, then pick heroes in steps: a starting hero out of four
-## high-potential prospects (one per power type), then a second, level-1
-## hero to go with them, then a confirmation showing both. Start Season
+## high-potential prospects (one per power type), then a veteran
+## to go with them, then a confirmation showing both. Start Season
 ## builds the league and goes to the season hub, which opens with the
 ## season intro.
 
@@ -23,7 +23,7 @@ enum Step { STARTING_HERO, SECOND_HERO, CONFIRM }
 
 const STEP_TITLES := {
 	Step.STARTING_HERO: "CHOOSE YOUR STARTING HERO",
-	Step.SECOND_HERO: "CHOOSE YOUR SECOND HERO",
+	Step.SECOND_HERO: "CHOOSE YOUR VETERAN",
 	Step.CONFIRM: "YOUR HEROES",
 }
 
@@ -59,7 +59,7 @@ func _ready() -> void:
 		used_names[hero.hero_name] = true
 	# As many second-hero options as starting heroes.
 	for i in _choices.size():
-		_second_choices.append(LeagueGenerator.generate_hero(rng, used_names))
+		_second_choices.append(LeagueGenerator.generate_veteran(rng, used_names))
 	_preview_team.is_player = true
 	_preview_team.color = _color
 
@@ -222,7 +222,7 @@ func _hero_card(index: int) -> Control:
 	art.add_child(art_center)
 	var tag_text := "✓ SELECTED"
 	if _step == Step.CONFIRM:
-		tag_text = "STARTING HERO" if index == 0 else "SECOND HERO"
+		tag_text = "STARTING HERO" if index == 0 else "VETERAN"
 	var selected := UIStyle.pill(tag_text, UIStyle.PLAYER, true, 12)
 	selected.size_flags_horizontal = Control.SIZE_SHRINK_END
 	selected.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -237,9 +237,12 @@ func _hero_card(index: int) -> Control:
 	v.add_child(art_wrap)
 
 	v.add_child(UIStyle.label(hero.hero_name, 28, UIStyle.TEXT, 700))
-	var pill := UIStyle.power_pill(hero.power_type, 14)
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(pill)
+	var sub := UIStyle.hbox(10)
+	sub.add_child(UIStyle.power_pill(hero.power_type, 14))
+	var level := UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1))
+	level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub.add_child(level)
+	v.add_child(sub)
 
 	for stat in Hero.Stat.values():
 		var row := UIStyle.hbox(0)

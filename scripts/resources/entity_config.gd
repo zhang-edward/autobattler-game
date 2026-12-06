@@ -38,7 +38,6 @@ var launch: int = 0
 var hitstun: int = 0
 var dash: int = 0
 var defense: int = 0
-var recovery: int = 0
 var vitality: int = 0
 
 var abilities: Array[Ability] = []
@@ -56,7 +55,8 @@ var healing := 0
 var best_combo := 0
 
 ## Timed boosts from supers (Power Up): name -> {left, total, damage,
-## speed, taken, drain} (seconds, then multipliers).
+## speed, taken, drain} (seconds, then multipliers) and armor (hits don't
+## stagger).
 var _boosts := {}
 
 const BASE_HEALTH := 180
@@ -73,7 +73,6 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.hitstun = League.fight_stat(hero_, Hero.Stat.HITSTUN)
 	config.dash = League.fight_stat(hero_, Hero.Stat.DASH)
 	config.defense = League.fight_stat(hero_, Hero.Stat.DEFENSE)
-	config.recovery = League.fight_stat(hero_, Hero.Stat.RECOVERY)
 	config.vitality = League.fight_stat(hero_, Hero.Stat.VITALITY)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
@@ -104,11 +103,11 @@ func super_name() -> String:
 # ----- boosts -----
 
 ## Adds (or refreshes) a timed boost. `block_drain` scales how much of the
-## block bar a blocked hit drains.
-func add_boost(boost_name: String, seconds: float, damage := 1.0, speed := 1.0, damage_taken_ := 1.0, block_drain := 1.0) -> void:
+## block bar a blocked hit drains; `armor` gives super armor while it lasts.
+func add_boost(boost_name: String, seconds: float, damage := 1.0, speed := 1.0, damage_taken_ := 1.0, block_drain := 1.0, armor := false) -> void:
 	_boosts[boost_name] = {
 		"left": seconds, "total": seconds,
-		"damage": damage, "speed": speed, "taken": damage_taken_, "drain": block_drain,
+		"damage": damage, "speed": speed, "taken": damage_taken_, "drain": block_drain, "armor": armor,
 	}
 
 
@@ -132,6 +131,14 @@ func boost_names() -> Array:
 func boost_fraction(boost_name: String) -> float:
 	var boost: Dictionary = _boosts.get(boost_name, {})
 	return boost.left / boost.total if not boost.is_empty() and boost.total > 0.0 else 0.0
+
+
+## Whether a boost gives super armor: hits still hurt but don't stagger.
+func has_armor() -> bool:
+	for boost in _boosts.values():
+		if boost.get("armor", false):
+			return true
+	return false
 
 
 func damage_multiplier() -> float:

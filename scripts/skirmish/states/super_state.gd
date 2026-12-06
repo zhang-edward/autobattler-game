@@ -5,7 +5,8 @@ extends SkirmishState
 ##   Elemental       Nova Beam: a huge, fast energy beam that launches
 ##   Physical        Rush Combo: a lunging rush that launches on contact
 ##   Psychic         Mind Surge: heals the team and blasts the opponent from anywhere
-##   Transformation  Power Up: hits harder, attacks faster and takes less damage for a while
+##   Transformation  Power Up: hits harder, attacks faster, takes less damage and
+##                   has super armor for a while
 ## The hero has super armor while it plays:
 ## hits still deal damage but don't interrupt it.
 
@@ -24,7 +25,8 @@ const RUSH_SECONDS := 0.35
 const MIND_SURGE_DAMAGE := 25
 # TUNE: share of the team's max health Mind Surge heals.
 const MIND_SURGE_HEAL := 0.12
-# TUNE: Power Up lasts this long, with these multipliers.
+# TUNE: Power Up lasts this long, with these multipliers, and gives super
+# armor (hits don't stagger, launchers still launch) the whole time.
 const POWER_UP_SECONDS := 8.0
 const POWER_UP_DAMAGE := 1.4
 const POWER_UP_SPEED := 1.25
@@ -123,5 +125,5 @@ func _mind_surge(target: SkirmishEntity) -> void:
 
 func _power_up() -> void:
 	e.rig.play_animation("male-rig/idle")
-	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN)
+	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true)
 	ScreenShake.shake_horizontal(8, 0.3, 10)

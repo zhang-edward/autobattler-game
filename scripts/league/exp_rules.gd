@@ -3,7 +3,8 @@ extends RefCounted
 
 ## How heroes earn EXP from matches. Every hero in a match's box score gets
 ## EXP: more for a win, a bonus for the MVP, less if they never got into
-## the fight. AI teams spend their level-ups (and move picks) straight away;
+## the fight. AI heroes left out of the lineup still get PRACTICE_XP, so AI
+## benches develop over a career; the player's bench gets nothing. AI teams spend their level-ups (and move picks) straight away;
 ## the player's wait for them to pick (Hero.pending_level_ups,
 ## Hero.pending_move_picks).
 
@@ -15,6 +16,8 @@ const MVP_BONUS := 40
 ## Share of the EXP for a hero who was in the lineup but never fought
 ## (never tagged in).
 const BENCH_SHARE := 0.5
+# TUNE: EXP for an AI hero who wasn't in the lineup.
+const PRACTICE_XP := 40
 
 
 ## One hero's EXP from a match, with their level and EXP before and after.
@@ -41,21 +44,34 @@ static func award_match(match_: LeagueMatch, rng: RandomNumberGenerator, max_lev
 	if box == null:
 		return
 	var winner := match_.winner()
+	var in_lineup := {}
 	for line in box.lines:
-		var award := Award.new()
-		award.hero = line.hero
-		award.xp = 0 if line.hero.is_max_level(max_level) else xp_for(line, line.team == winner, line.hero == box.mvp)
-		award.level_before = line.hero.level
-		award.xp_before = line.hero.xp
-		line.hero.add_xp(award.xp, max_level)
-		award.level_after = line.hero.level
-		award.xp_after = line.hero.xp
-		match_.xp_awards.append(award)
-		if not line.team.is_player:
-			while line.hero.pending_level_ups > 0:
-				line.hero.apply_level_up(line.hero.pick_ai_level_up_stat(rng))
-			while line.hero.pending_move_picks > 0:
-				MoveRules.ai_learn(line.hero, rng)
+		in_lineup[line.hero] = true
+		var xp := xp_for(line, line.team == winner, line.hero == box.mvp)
+		match_.xp_awards.append(_give(line.hero, line.team, xp, max_level, rng))
+	for team: Team in [match_.team_a, match_.team_b]:
+		if team.is_player:
+			continue
+		for hero: Hero in team.roster:
+			if not in_lineup.has(hero):
+				match_.xp_awards.append(_give(hero, team, PRACTICE_XP, max_level, rng))
+
+
+static func _give(hero: Hero, team: Team, xp: int, max_level: int, rng: RandomNumberGenerator) -> Award:
+	var award := Award.new()
+	award.hero = hero
+	award.xp = 0 if hero.is_max_level(max_level) else xp
+	award.level_before = hero.level
+	award.xp_before = hero.xp
+	hero.add_xp(award.xp, max_level)
+	award.level_after = hero.level
+	award.xp_after = hero.xp
+	if not team.is_player:
+		while hero.pending_level_ups > 0:
+			hero.apply_level_up(hero.pick_ai_level_up_stat(rng))
+		while hero.pending_move_picks > 0:
+			MoveRules.ai_learn(hero, rng)
+	return award
 
 
 static func xp_for(line: BoxScore.Line, won: bool, was_mvp: bool) -> int:

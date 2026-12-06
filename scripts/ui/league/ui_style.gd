@@ -50,7 +50,6 @@ const STAT_SHORT_NAMES := {
 	Hero.Stat.HITSTUN: "HST",
 	Hero.Stat.DASH: "DSH",
 	Hero.Stat.DEFENSE: "DEF",
-	Hero.Stat.RECOVERY: "REC",
 	Hero.Stat.VITALITY: "VIT",
 }
 ## Stat bars are full at this value (CombatStats is tuned for about 2-25).

@@ -1,7 +1,7 @@
 class_name HeroInfoDialog
 extends Control
 
-## A quick look at a hero over the current screen: name, level, type and
+## A quick look at a hero over the current screen: name, Overall, type and
 ## contract, their stats with growth potential, and their moveset. Opened
 ## from the Trade screen's ⓘ buttons. Closes with Close, Esc, or a click
 ## outside.
@@ -90,7 +90,7 @@ func _content() -> Control:
 	return v
 
 
-## "Lv 5 · Rustwater Rams · $340K a season, 2 seasons left"
+## "Lv 5 · Rustwater Rams · $34 a season, 2 seasons left"
 func _subtitle() -> String:
 	var parts: Array[String] = ["Lv %d" % hero.level]
 	var where := League.team_of(hero)

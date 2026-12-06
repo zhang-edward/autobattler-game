@@ -25,7 +25,7 @@ const SUPER_DESCRIPTIONS := {
 	Hero.PowerType.ELEMENTAL: "A huge, fast energy beam that launches.",
 	Hero.PowerType.PHYSICAL: "A lunging rush that launches on contact.",
 	Hero.PowerType.PSYCHIC: "Heals the team and blasts the opponent from anywhere.",
-	Hero.PowerType.TRANSFORMATION: "Hits harder, attacks faster and takes less damage for a while.",
+	Hero.PowerType.TRANSFORMATION: "Hits harder, attacks faster, takes less damage and can't be staggered for a while.",
 }
 
 var kind: Kind

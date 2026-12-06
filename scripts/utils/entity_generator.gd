@@ -3,7 +3,7 @@ extends RefCounted
 
 const ABILITIES_PATH := "res://abilities/"
 const STARTING_STAT_POINTS := 4
-const ALL_STAT_KEYS := ["launch", "hitstun", "dash", "defense", "recovery"]
+const ALL_STAT_KEYS := ["launch", "hitstun", "dash", "defense"]
 
 static func random_ability() -> Ability:
 	return get_all_abilities().pick_random().duplicate()

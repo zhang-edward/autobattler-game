@@ -56,7 +56,6 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.hitstun = source.hitstun
 	copy.dash = source.dash
 	copy.defense = source.defense
-	copy.recovery = source.recovery
 	copy.vitality = source.vitality
 	copy.abilities = source.abilities.duplicate()
 	copy.portrait_config = source.portrait_config

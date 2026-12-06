@@ -4,8 +4,8 @@ extends RefCounted
 ## A team's shared block bar. Grounded hits on a fighter who can block drain
 ## it instead of health. When it empties, the guard breaks: the fighter on
 ## the field is exhausted, and the whole team can't block until the bar has
-## refilled, which takes that fighter's guard break time (shorter with more
-## Recovery). Otherwise it refills a while after the last blocked hit.
+## refilled, which takes the guard break time
+## (SkirmishEntity.EXHAUSTED_SECONDS). Otherwise it refills a while after the last blocked hit.
 
 # TUNE: seconds after the last blocked hit before the bar starts refilling.
 const REGEN_DELAY := SkirmishEntity.BLOCK_REFILL_DELAY
