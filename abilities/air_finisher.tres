@@ -9,8 +9,8 @@
 
 [sub_resource type="Resource" id="Resource_airjab"]
 script = ExtResource("1_8xc6n")
-launch = Vector2(680, -350)
 damage = 40
+launch = Vector2(800, -350)
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("2_gh2va")
@@ -28,7 +28,6 @@ script = ExtResource("3_xeuvf")
 duration = 0.08
 
 [resource]
-min_range = 40.0
 script = ExtResource("4_dsp1l")
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)

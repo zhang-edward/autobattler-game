@@ -33,7 +33,7 @@ const EXHAUSTED_DOWNED_SECONDS := 4.0
 const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
 # Max depth-axis spread on a knockdown
-const LAUNCH_Y_SPREAD := 0.25
+const LAUNCH_Y_SPREAD := 0.10
 
 const HERO_LAYER_INDEX = 9
 const VILLAIN_LAYER_INDEX = 10

@@ -18,7 +18,7 @@ enum Phase {AIRBORNE, SLIDING, RECOVERING}
 # Ragdolls fall faster than the entity gravity, so hangtime doesn't drag
 @export var gravity_scale := 1.0
 # Fraction of altitude speed kept per floor bounce
-@export var floor_restitution := 0.65
+@export var floor_restitution := 0.45
 # Fraction of floor-plane speed kept when hitting the floor
 @export var floor_skid_retention := 0.8
 @export var air_drag := 40.0
@@ -104,9 +104,9 @@ func update(delta: float) -> void:
 func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase
 	match phase:
-		Phase.SLIDING:
-			if not e.is_dead and e.exhausted_time_left <= 0.0 and not e.guard_broken:
-				state_machine.transition_to(move_state)
+		# Phase.SLIDING:
+			# if not e.is_dead and e.exhausted_time_left <= 0.0 and not e.guard_broken:
+			# 	state_machine.transition_to(move_state)
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
 			recovering_timer = recovering_seconds
