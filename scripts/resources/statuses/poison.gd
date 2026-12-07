@@ -1,7 +1,7 @@
 class_name Poison
 extends Status
 
-const DAMAGE_PER_STACK := 1
+const DAMAGE_PER_STACK := 5
 
 func _init() -> void:
 	status_name = "Poison"

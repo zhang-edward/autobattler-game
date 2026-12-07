@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="Resource_dashkick"]
 script = ExtResource("1_hitcfg")
-damage = 20
+damage = 100
 base_hitstun = 0.8
 
 [sub_resource type="Resource" id="Resource_hitbox"]

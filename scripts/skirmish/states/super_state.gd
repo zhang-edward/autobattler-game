@@ -14,14 +14,14 @@ const SPAWN_OFFSET := Vector2(60.0, -109.0)
 const SUPER_COLOR := Color(1.0, 0.8, 0.25)
 
 # TUNE: base damage of each attacking super.
-const NOVA_BEAM_DAMAGE := 40
+const NOVA_BEAM_DAMAGE := 200
 const NOVA_BEAM_SIZE := Vector2(240.0, 120.0)
 const NOVA_BEAM_SPEED := 1100.0
 const NOVA_BEAM_LIFESPAN := 1.6
-const RUSH_DAMAGE := 45
+const RUSH_DAMAGE := 225
 const RUSH_SPEED := 1400.0
 const RUSH_SECONDS := 0.35
-const MIND_SURGE_DAMAGE := 25
+const MIND_SURGE_DAMAGE := 125
 # TUNE: share of the team's max health Mind Surge heals.
 const MIND_SURGE_HEAL := 0.12
 # TUNE: Power Up lasts this long, with these multipliers.

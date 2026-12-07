@@ -59,7 +59,7 @@ var best_combo := 0
 ## speed, taken, drain} (seconds, then multipliers).
 var _boosts := {}
 
-const BASE_HEALTH := 180
+const BASE_HEALTH := 900
 
 
 static func from_hero(hero_: Hero) -> EntityConfig:

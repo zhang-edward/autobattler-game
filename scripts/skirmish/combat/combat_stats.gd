@@ -7,8 +7,8 @@ extends RefCounted
 ## Stats start around 2-9 at level 1 and rise 1-3 per level-up.
 
 # TUNE: 5 -> 150 health, 20 -> 300.
-const BASE_HEALTH := 100
-const HEALTH_PER_VITALITY := 10
+const BASE_HEALTH := 500
+const HEALTH_PER_VITALITY := 50
 
 
 static func hit_damage(hit: HitConfig, attacker: EntityConfig) -> int:

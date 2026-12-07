@@ -14,7 +14,7 @@ script = ExtResource("6_status")
 
 [sub_resource type="Resource" id="Resource_jab"]
 script = ExtResource("1_hitcfg")
-damage = 8
+damage = 40
 launch = Vector2(100, -400)
 is_launcher = true
 status = SubResource("Resource_status")

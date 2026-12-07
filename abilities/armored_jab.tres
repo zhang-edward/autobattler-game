@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="Resource_jab"]
 script = ExtResource("1_hitcfg")
-damage = 10
+damage = 50
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("4_hitbox")
