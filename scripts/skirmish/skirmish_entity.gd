@@ -88,6 +88,8 @@ var hitstop_scale := 1.0:
 		hitstop_scale = value
 		if state_machine != null:
 			state_machine.time_scale = value
+		if rig != null:
+			rig.anim_player.speed_scale = value
 
 var absolute_velocity := Vector2.ZERO
 
@@ -221,6 +223,21 @@ func _process(_delta: float) -> void:
 		rig_wrapper.modulate = Color.WHITE
 	_update_boost_icons()
 
+	# Hitstop shake logic
+	var shake_offset := Vector2.ZERO
+	if hit_shake != HitShake.NONE and hitstop_scale == 0.0:
+		_hit_shake_side = - _hit_shake_side
+		match hit_shake:
+			HitShake.HORIZONTAL:
+				shake_offset.x = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+			HitShake.VERTICAL:
+				shake_offset.y = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+			HitShake.ALL:
+				shake_offset = Vector2.from_angle(randf() * TAU) * randf_range(0, HIT_SHAKE_PIXELS)
+	else:
+		hit_shake = HitShake.NONE
+	rig.position = _rig_base_position + shake_offset
+
 # One icon per active boost, centred over the head, following the hero into the air.
 func _update_boost_icons() -> void:
 	if entity_config == null or _boost_icon_root == null:
@@ -247,21 +264,6 @@ func _update_boost_icons() -> void:
 func can_start_super() -> bool:
 	return is_active and not is_dead and state_machine.state == move_state \
 		and exhausted_time_left <= 0.0 and not guard_broken
-
-	# Hitstop shake logic
-	var shake_offset := Vector2.ZERO
-	if hit_shake != HitShake.NONE and hitstop_scale == 0.0:
-		_hit_shake_side = - _hit_shake_side
-		match hit_shake:
-			HitShake.HORIZONTAL:
-				shake_offset.x = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
-			HitShake.VERTICAL:
-				shake_offset.y = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
-			HitShake.ALL:
-				shake_offset = Vector2.from_angle(randf() * TAU) * randf_range(0, HIT_SHAKE_PIXELS)
-	else:
-		hit_shake = HitShake.NONE
-	rig.position = _rig_base_position + shake_offset
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
