@@ -10,6 +10,8 @@ enum Kind {
 
 @export var kind: Kind = Kind.STRIKE
 @export var damage: int = 50
+# Extra damage for each hit the target has already taken in the current combo
+@export var damage_per_combo_hit: int = 0
 # Airborne knockback. X is sideways speed. Y is vertical speed: negative goes up, 0 falls back to JUGGLE_LAUNCH.
 @export var launch: Vector2 = Vector2(100.0, 0.0)
 # Grounded knockback speed, for hitstun and blocked hits

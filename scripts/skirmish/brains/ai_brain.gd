@@ -11,7 +11,7 @@ func get_intent(delta: float) -> Intent:
 func draw_opener(target: SkirmishEntity) -> Ability:
 	var abilities: Array[Ability] = []
 	for ability in ready_abilities():
-		if ability.roles.has(Ability.Role.OPENER) and ability.can_target(target):
+		if ability.roles.has(Ability.Role.OPENER) and ability.can_target(target) and ability.meets_condition(entity, target):
 			abilities.append(ability)
 	return null if abilities.is_empty() else abilities.pick_random()
 

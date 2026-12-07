@@ -13,6 +13,8 @@ func _try_start_ability(intent: Intent) -> bool:
 	var next_state: State = e.ability_to_state.get(intent.ability)
 	if next_state == null or e.ability_cooldowns.get(intent.ability, 0.0) > 0.0:
 		return false
+	if is_instance_valid(intent.target) and not intent.ability.meets_condition(e, intent.target):
+		return false
 	if is_instance_valid(intent.target) \
 			and not (intent.ability.can_use_from_state(e) and intent.ability.in_reach(e, intent.target)):
 		if not MagnetState.can_reach(e, intent.target, intent.ability):

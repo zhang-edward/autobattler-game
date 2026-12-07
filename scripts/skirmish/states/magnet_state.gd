@@ -27,6 +27,8 @@ static func max_travel(user: SkirmishEntity) -> float:
 	return (BASE_SPEED + SPEED_PER_DASH * user.entity_config.dash) * SECONDS
 
 static func can_reach(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> bool:
+	if not ability.meets_condition(user, target):
+		return false
 	if ability.can_use_from_state(user) and ability.in_reach(user, target):
 		return true
 	if not ability.can_target(target) or user.exhausted_time_left > 0.0:

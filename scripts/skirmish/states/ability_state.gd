@@ -66,13 +66,17 @@ func _enter_phase(next_phase: Phase) -> void:
 func _start_timed_phase(config: PhaseConfig, duration: float, start_marker: StringName, end_marker: StringName) -> void:
 	phase_timer = duration
 	_apply_velocity(config.velocity)
-	if ability.anim.is_empty():
+	var anim := _phase_anim()
+	if anim.is_empty():
 		return
-	var animation: Animation = e.rig.anim_player.get_animation(ability.anim)
+	var animation: Animation = e.rig.anim_player.get_animation(anim)
 	var start_time: float = 0.0 if start_marker.is_empty() else animation.get_marker_time(start_marker)
 	var end_time: float = animation.length if end_marker.is_empty() else animation.get_marker_time(end_marker)
 	var speed: float = (end_time - start_time) / duration
-	e.rig.anim_player.play_section_with_markers(ability.anim, start_marker, end_marker, -1, speed)
+	e.rig.anim_player.play_section_with_markers(anim, start_marker, end_marker, -1, speed)
+
+func _phase_anim() -> String:
+	return ability.anim
 
 func _apply_velocity(velocity: Vector2) -> void:
 	if velocity.x != 0.0:

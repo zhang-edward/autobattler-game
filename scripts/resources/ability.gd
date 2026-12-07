@@ -8,6 +8,8 @@ const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
 @export var roles: Array[Role] = [Role.OPENER]
+## The move can only be used once the target has taken this many hits in the current combo.
+@export var min_combo_hits := 0
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
 @export var cooldown := 0.0
@@ -40,10 +42,14 @@ func get_description() -> String:
 	if hit.kind == HitConfig.Kind.PROJECTILE:
 		keywords.append("Ranged")
 	var lines: Array[String] = [". ".join(keywords) + "."]
+	if min_combo_hits > 0:
+		lines.append("Only at %d+ combo hits." % min_combo_hits)
 	if get_hit_count() > 1:
 		lines.append("Deal %d damage %d times." % [hit.damage, get_hit_count()])
 	else:
 		lines.append("Deal %d damage." % hit.damage)
+	if hit.damage_per_combo_hit > 0:
+		lines.append("+%d damage per combo hit." % hit.damage_per_combo_hit)
 	if hits_aerial and not hits_grounded:
 		lines.append("Only hits airborne targets.")
 	elif hits_aerial:
@@ -67,6 +73,9 @@ func can_use_from_state(user: SkirmishEntity) -> bool:
 		UserState.AERIAL:
 			return user.is_airborne()
 	return true
+
+func meets_condition(user: SkirmishEntity, target: SkirmishEntity) -> bool:
+	return target.combo_hits >= min_combo_hits
 
 # Determines whether this ability can target the entity, based on the target's grounded or aerial state
 func can_target(target: SkirmishEntity) -> bool:

@@ -26,7 +26,8 @@ func get_intent(_delta: float) -> Intent:
 
 	var to_target := target.global_position - brain.entity.global_position
 	var facing := _facing(to_target)
-	if _ability == null or brain.entity.ability_cooldowns.get(_ability, 0.0) > 0.0 or not _ability.can_target(target):
+	if _ability == null or brain.entity.ability_cooldowns.get(_ability, 0.0) > 0.0 or not _ability.can_target(target) \
+			or not _ability.meets_condition(brain.entity, target):
 		_ability = brain.draw_opener(target)
 		if _ability == null:
 			state_machine.transition_to(idle_state)

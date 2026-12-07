@@ -1,23 +1,12 @@
-[gd_resource type="Resource" script_class="MeleeAbility" format=3 uid="uid://dey4l0coraopv"]
+[gd_resource type="Resource" script_class="MultiHitAbility" format=3 uid="uid://dey4l0coraopv"]
 
 [ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_hitcfg"]
 [ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="1_rsky5"]
-[ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="2_jabab"]
-[ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_jstate"]
+[ext_resource type="Script" uid="uid://ci4lrlsfcs3fd" path="res://scripts/resources/multi_hit_ability.gd" id="2_ability"]
+[ext_resource type="PackedScene" path="res://abilities/multi_hit_state.tscn" id="3_state"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
-
-[sub_resource type="Resource" id="Resource_airjab"]
-script = ExtResource("1_hitcfg")
-damage = 8
-launch = Vector2(30, -350)
-
-[sub_resource type="Resource" id="Resource_hitbox"]
-script = ExtResource("4_hitbox")
-offset = Vector2(55, -109)
-size = Vector2(80, 90)
-lifetime = 0.1
-hit = SubResource("Resource_airjab")
+[ext_resource type="Script" uid="uid://paaaijmekw5d" path="res://scripts/resources/multi_hit_step.gd" id="6_step"]
 
 [sub_resource type="Resource" id="Resource_recovery"]
 script = ExtResource("5_phase")
@@ -27,20 +16,54 @@ duration = 0.25
 script = ExtResource("5_phase")
 duration = 0.08
 
+[sub_resource type="Resource" id="Resource_jab_hit"]
+script = ExtResource("1_hitcfg")
+damage = 40
+launch = Vector2(30, -350)
+
+[sub_resource type="Resource" id="Resource_jab_hitbox"]
+script = ExtResource("4_hitbox")
+offset = Vector2(55, -109)
+size = Vector2(80, 90)
+lifetime = 0.1
+hit = SubResource("Resource_jab_hit")
+
+[sub_resource type="Resource" id="Resource_jab_step"]
+script = ExtResource("6_step")
+anim = "male-rig/backarm_jab"
+hitbox = SubResource("Resource_jab_hitbox")
+velocity = Vector2(0, -350)
+
+[sub_resource type="Resource" id="Resource_punch_hit"]
+script = ExtResource("1_hitcfg")
+damage = 40
+launch = Vector2(30, -350)
+
+[sub_resource type="Resource" id="Resource_punch_hitbox"]
+script = ExtResource("4_hitbox")
+offset = Vector2(55, -109)
+size = Vector2(80, 90)
+lifetime = 0.1
+hit = SubResource("Resource_punch_hit")
+
+[sub_resource type="Resource" id="Resource_punch_step"]
+script = ExtResource("6_step")
+anim = "male-rig/frontarm_jab"
+hitbox = SubResource("Resource_punch_hitbox")
+velocity = Vector2(0, -350)
+
 [resource]
-min_range = 40.0
-script = ExtResource("2_jabab")
-hitbox = SubResource("Resource_hitbox")
-velocity = Vector2(250, -300)
+script = ExtResource("2_ability")
+steps = Array[ExtResource("6_step")]([SubResource("Resource_jab_step"), SubResource("Resource_punch_step")])
 ability_name = "Air Jab"
 roles = Array[int]([1])
-state_scene = ExtResource("3_jstate")
+state_scene = ExtResource("3_state")
 cooldown = 3.0
 user_state = 1
+min_range = 40.0
 ability_range = 100.0
 hits_grounded = false
 hits_aerial = true
-anim = "male-rig/backarm_jab"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("1_rsky5")

@@ -293,7 +293,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
-	var damage := roundi(hit.damage * _damage_taken_scale() * source.damage_dealt_scale())
+	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
+		or state_machine.state == exhausted_state
+	var combo_bonus := hit.damage_per_combo_hit * combo_hits if in_combo else 0
+	var damage := roundi((hit.damage + combo_bonus) * _damage_taken_scale() * source.damage_dealt_scale())
 	for status in source.statuses:
 		status.on_hit_landed(source)
 	for status in statuses:
@@ -303,8 +306,6 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	source.refresh_statuses()
 	refresh_statuses()
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
-	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
-		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
 	# Super armor: hits still hurt but don't interrupt (a super, or a move

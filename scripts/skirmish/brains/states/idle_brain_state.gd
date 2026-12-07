@@ -38,7 +38,7 @@ func get_intent(_delta: float) -> Intent:
 		if ability != null:
 			state_machine.transition_to(attack_state, {"ability": ability})
 	elif _ability != null and brain.entity.ability_cooldowns.get(_ability, 0.0) <= 0.0 and _target_is_hittable(target) \
-		and _ability.can_target(target):
+		and _ability.can_target(target) and _ability.meets_condition(brain.entity, target):
 		state_machine.transition_to(attack_state, {"ability": _ability})
 
 	var to_target := target.global_position - brain.entity.global_position
