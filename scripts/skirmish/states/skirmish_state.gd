@@ -25,5 +25,5 @@ func _try_start_ability(intent: Intent) -> bool:
 	if not intent.ability.can_use_from_state(e):
 		return false
 	e.ability_cooldowns[intent.ability] = intent.ability.cooldown
-	state_machine.transition_to(next_state)
+	state_machine.transition_to(next_state, {"target": intent.target})
 	return true

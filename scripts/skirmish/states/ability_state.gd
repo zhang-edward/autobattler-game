@@ -9,6 +9,8 @@ var ability: Ability
 var phase: Phase
 var phase_timer := 0.0
 var hit_connected := false
+# An aerial move drifts with its target until the strike, so the gap from the magnet dash holds
+var _carried_velocity := false
 var _hit_smear: HitSmearEffect
 
 func init(ability_: Ability) -> void:
@@ -17,10 +19,12 @@ func init(ability_: Ability) -> void:
 func can_cancel_into(other: Ability) -> bool:
 	return other.roles.has(Ability.Role.COMBO)
 
-func enter(_msg := {}) -> void:
+func enter(msg := {}) -> void:
 	hit_connected = false
 	_hit_smear = null
-	e.absolute_velocity = Vector2.ZERO
+	var target = msg.get("target")
+	_carried_velocity = ability.user_state == Ability.UserState.AERIAL and is_instance_valid(target)
+	e.absolute_velocity = (target as SkirmishEntity).absolute_velocity if _carried_velocity else Vector2.ZERO
 	_enter_phase(Phase.STARTUP)
 
 func physics_update(delta: float) -> void:
@@ -55,6 +59,8 @@ func _enter_phase(next_phase: Phase) -> void:
 				return
 			_start_timed_phase(ability.startup, ability.startup.duration / e.entity_config.speed_multiplier(), &"", &"active")
 		Phase.ACTIVE:
+			if _carried_velocity:
+				e.absolute_velocity = Vector2.ZERO
 			_spawn_hit_smear()
 			_active_entered()
 		Phase.RECOVERY:

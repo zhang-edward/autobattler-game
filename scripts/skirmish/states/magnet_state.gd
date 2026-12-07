@@ -111,7 +111,7 @@ func physics_update(delta: float) -> void:
 	if next_state == null or not _ability.can_use_from_state(e):
 		state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 		return
-	state_machine.transition_to(next_state)
+	state_machine.transition_to(next_state, {"target": _target})
 
 func _face_target() -> void:
 	if not is_instance_valid(_target):
