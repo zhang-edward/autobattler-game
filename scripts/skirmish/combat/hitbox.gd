@@ -53,7 +53,8 @@ func _handle_area_entered(body: Area2D):
 		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
 		var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
 		var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
-		spawn_effect(contact, target.global_position - _source.global_position, target)
+		if _hit.kind != HitConfig.Kind.GRAB:
+			spawn_effect(contact, target.global_position - _source.global_position, target)
 		hit_connected.emit()
 
 func spawn_effect(pos: Vector2, dir: Vector2, target: SkirmishEntity):

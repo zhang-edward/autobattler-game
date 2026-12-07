@@ -229,6 +229,12 @@ func _update_walls() -> void:
 	_place_wall(_top_wall, Vector2(vp.x * 0.5, TOP_WALL_CENTER_Y * scale_y), Vector2(vp.x - TOP_WALL_SIDE_INSET * 2.0, TOP_WALL_HEIGHT * scale_y))
 
 # Centres the wall's body on `center` and sizes its rectangle collider to `size`
+func nearest_side_wall_x(x: float) -> float:
+	var left := _left_wall.global_position.x
+	var right := _right_wall.global_position.x
+	return left if absf(x - left) <= absf(x - right) else right
+
+
 func _place_wall(wall: StaticBody2D, center: Vector2, size: Vector2) -> void:
 	wall.position = center
 	var collider := wall.get_node("CollisionShape2D") as CollisionShape2D

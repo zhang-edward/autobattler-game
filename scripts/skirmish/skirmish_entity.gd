@@ -320,8 +320,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	# Supers can't be blocked, and neither can a hero mid-super.
-	if can_block() and hit.kind != HitConfig.Kind.SUPER and state_machine.state != super_state \
+	# Supers and grabs can't be blocked, and neither can a hero mid-super.
+	if can_block() and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and state_machine.state != super_state \
 		and state_machine.state != ragdoll_state and not is_airborne():
 		if skirmish != null:
 			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())
@@ -349,6 +349,9 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 
 	if is_dead and not (hit.is_launcher or is_knocked_down):
 		state_machine.transition_to(death_state)
+	elif hit.kind == HitConfig.Kind.GRAB:
+		# The grabber's GrabState holds and throws from here
+		launch_entity(Vector2.ZERO, 0.0, source)
 	elif hit.is_launcher or is_knocked_down:
 		var launch_x := hit.launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)

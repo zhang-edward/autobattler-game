@@ -25,6 +25,9 @@ func damage_taken_scale() -> float:
 func max_block_bonus() -> float:
 	return 0.0
 
+func wall_slam_damage_scale() -> float:
+	return 1.0
+
 func on_tick(_entity: SkirmishEntity) -> void:
 	pass
 
@@ -32,6 +35,9 @@ func on_hit_landed(_entity: SkirmishEntity) -> void:
 	pass
 
 func on_hit_taken(_entity: SkirmishEntity) -> void:
+	pass
+
+func on_wall_slam(_entity: SkirmishEntity) -> void:
 	pass
 
 func get_description() -> String:
