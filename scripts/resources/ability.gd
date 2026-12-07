@@ -1,7 +1,9 @@
 class_name Ability
 extends Resource
 
-enum Role {OPENER, COMBO}
+## COUNTER: can be used out of a block, cutting the block short.
+## FINISHER: follows up a hit like COMBO, but nothing can cancel out of it.
+enum Role {OPENER, COMBO, COUNTER, FINISHER}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
 
 const GROUNDED_HEIGHT := 40.0
@@ -10,6 +12,9 @@ const GROUNDED_HEIGHT := 40.0
 @export var roles: Array[Role] = [Role.OPENER]
 ## The move can only be used once the target has taken this many hits in the current combo.
 @export var min_combo_hits := 0
+## Adds this many full segments to the user's team pressure bar when the move starts.
+## The move can't be used unless they fit without going over the max.
+@export var overload := 0
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
 @export var cooldown := 0.0
@@ -41,6 +46,8 @@ func get_description() -> String:
 		keywords.append("Super Armor")
 	if hit.kind == HitConfig.Kind.PROJECTILE:
 		keywords.append("Ranged")
+	if overload > 0:
+		keywords.append("Overload %d" % overload)
 	var lines: Array[String] = [". ".join(keywords) + "."]
 	if min_combo_hits > 0:
 		lines.append("Only at %d+ combo hits." % min_combo_hits)
@@ -75,6 +82,10 @@ func can_use_from_state(user: SkirmishEntity) -> bool:
 	return true
 
 func meets_condition(user: SkirmishEntity, target: SkirmishEntity) -> bool:
+	if overload > 0 and user.skirmish != null:
+		var bar := user.skirmish.pressure_bar_for(user.side)
+		if bar != null and not bar.has_room(overload):
+			return false
 	return target.combo_hits >= min_combo_hits
 
 # Determines whether this ability can target the entity, based on the target's grounded or aerial state

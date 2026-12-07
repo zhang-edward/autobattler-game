@@ -8,7 +8,6 @@ signal died
 signal took_hit(combo_hits: int, is_punish: bool)
 signal combo_ended
 signal character_moment_rolled
-signal hit_defended(damage: int, chip: int)
 signal damage_taken(damage: int, status: Status)
 
 const GRAVITY := 1000.0
@@ -19,12 +18,16 @@ const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
 const LAUNCH_STAT_SCALE := 30.0
-const BLOCK_METER_BASE := 1.0
-const BLOCK_METER_PER_DEFENSE := 5.0
+const PRESSURE_BASE_SEGMENTS := 2
+const PRESSURE_DEFENSE_PER_SEGMENT := 10
+const BLOCK_NEGATION_PER_DEFENSE := 1.0
+# Share of a blocked hit's damage that still goes through as chip
+const BLOCK_CHIP_SCALE := 0.2
+# Extra hitstop on a hit that gets countered, so the counter reads
+const COUNTER_HITSTOP := 0.05
 const RECOVERY_SCALE := 10.0
-const BLOCK_REFILL_DELAY := 2.0
-const BLOCK_REFILL_RATE := 5.0
-const AERIAL_CHIP_SCALE := 0.5
+const PRESSURE_DRAIN_DELAY := 2.0
+const PRESSURE_DRAIN_RATE := 25.0
 const EXHAUSTED_SECONDS := 8.0
 const EXHAUSTED_DOWNED_SECONDS := 4.0
 const EXHAUSTED_SPEED_SCALE := 0.7
@@ -98,8 +101,8 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
-## What this fighter adds to their team's shared block bar (see BlockBar).
-var block_size := BLOCK_METER_BASE
+## Segments this fighter adds to their team's shared pressure bar (see PressureBar).
+var pressure_segments := PRESSURE_BASE_SEGMENTS
 ## Set when the team's block bar broke on this fighter: they go exhausted
 ## as soon as they're on their feet and free.
 var guard_broken := false
@@ -141,7 +144,7 @@ func _ready() -> void:
 
 func _on_state_transitioned(_state_name: String) -> void:
 	if combo_hits == 0 or state_machine.state == hurt_state or state_machine.state == ragdoll_state \
-		or state_machine.state == exhausted_state:
+		or state_machine.state == exhausted_state or state_machine.state == block_state:
 		return
 	combo_hits = 0
 	combo_ended.emit()
@@ -155,7 +158,7 @@ func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D) -> Hi
 func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
-	block_size = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
+	pressure_segments = PRESSURE_BASE_SEGMENTS + floori(float(ec.defense) / PRESSURE_DEFENSE_PER_SEGMENT)
 	var recovery_scale := RECOVERY_SCALE / (RECOVERY_SCALE + ec.recovery)
 	exhausted_seconds = EXHAUSTED_SECONDS * recovery_scale
 	exhausted_slowed_seconds = (EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS) * recovery_scale
@@ -293,8 +296,19 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
+	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
+	var source_ability := source.state_machine.state as AbilityState if source.state_machine != null else null
+	# Supers and grabs can't be blocked, and neither can a counter's punish or a hero mid-super
+	var can_block_hit := can_block() and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB \
+		and not (source_ability != null and source_ability.is_counter) \
+		and state_machine.state != super_state and state_machine.state != ragdoll_state and not is_airborne()
+	# A counter negates the hit completely and answers with its own
+	if can_block_hit and block_state.try_counter(source):
+		Hitstop.freeze(frozen, hit.hitstop + COUNTER_HITSTOP)
+		return false
+
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
-		or state_machine.state == exhausted_state
+		or state_machine.state == exhausted_state or state_machine.state == block_state
 	var combo_bonus := hit.damage_per_combo_hit * combo_hits if in_combo else 0
 	var damage := roundi((hit.damage + combo_bonus) * _damage_taken_scale() * source.damage_dealt_scale())
 	for status in source.statuses:
@@ -315,22 +329,18 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		and not hit.is_launcher)
 	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.hitstun)
 	var pushback := hit.pushback
-	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
 	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
-	var source_ability := source.state_machine.state as AbilityState
-	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	# Supers and grabs can't be blocked, and neither can a hero mid-super.
-	if can_block() and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and state_machine.state != super_state \
-		and state_machine.state != ragdoll_state and not is_airborne():
+	if can_block_hit:
 		if skirmish != null:
 			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())
-		var chip := 0
-		if is_aerial_hit:
-			chip = roundi(damage * AERIAL_CHIP_SCALE)
-			source.entity_config.damage_dealt += chip
-			lose_health(chip, source)
-		hit_defended.emit(damage, chip)
+		var chip := maxi(roundi(damage * BLOCK_CHIP_SCALE - entity_config.defense * BLOCK_NEGATION_PER_DEFENSE), 0)
+		source.entity_config.damage_dealt += chip
+		combo_hits = combo_hits + 1 if in_combo else 1
+		source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
+		if chip > 0:
+			damage_taken.emit(chip, null)
+		lose_health(chip, source)
 		if is_dead:
 			state_machine.transition_to(death_state)
 		elif not is_armored:
@@ -344,7 +354,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	source.entity_config.damage_dealt += damage
 	combo_hits = combo_hits + 1 if in_combo else 1
 	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
-	damage_taken.emit(damage, null)
+	if damage > 0:
+		damage_taken.emit(damage, null)
 	lose_health(damage, source)
 
 	if is_dead and not (hit.is_launcher or is_knocked_down):
@@ -441,20 +452,12 @@ func damage_dealt_scale() -> float:
 	# Boosts (Power Up) multiply on top
 	return damage_scale * entity_config.damage_multiplier()
 
-## How much this fighter's statuses (Fragile) change their team's block
-## bar while they're on the field.
-func block_bonus() -> float:
-	var bonus := 0.0
-	for status in statuses:
-		bonus += status.max_block_bonus()
-	return bonus
-
 ## Whether a grounded hit on this fighter would be blocked: not exhausted,
-## and their team's guard isn't broken.
+## and their team isn't in a Pressure Break.
 func can_block() -> bool:
 	if exhausted_time_left > 0.0 or guard_broken:
 		return false
-	var bar := skirmish.block_bar_for(side) if skirmish != null else null
+	var bar := skirmish.pressure_bar_for(side) if skirmish != null else null
 	return bar == null or bar.can_block()
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:

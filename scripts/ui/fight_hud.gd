@@ -3,7 +3,7 @@ extends Control
 
 ## The fight HUD (mockups 02 and 03), built in code over a Skirmish:
 ##   Top     each team's hero on the field (portrait, name), team health,
-##           block bar, super meter and benched heroes; in the middle the
+##           pressure bar, super meter and benched heroes; in the middle the
 ##           rounds won, VS and the round number.
 ##   Bottom  the player's Tag In cards (with each hero's tag-in move and
 ##           their rest after tagging out) and the Super button.
@@ -16,14 +16,14 @@ const SIDE_WIDTH := 740.0
 const BOTTOM_HEIGHT := 132.0
 const TAG_CARD_SIZE := Vector2(270, 76)
 const SUPER_CARD_SIZE := Vector2(420, 76)
-const BLOCK_COLOR := Color("5aa8f5")
-const BLOCK_BROKEN := Color("4a5263")
+const PRESSURE_COLOR := Color("5aa8f5")
+const PRESSURE_BROKEN := Color("4a5263")
 const SUPER_READY_PULSE := 0.35
 
 
 var skirmish: Skirmish
 
-## Per side: {portrait, hero, name, health_text, health, block, meter, team_row}
+## Per side: {portrait, hero, name, health_text, health, pressure, meter, team_row}
 var _views := {}
 var _dots := {}
 var _round_label: Label
@@ -128,8 +128,13 @@ func _side_view(side: Skirmish.Side) -> Control:
 	v.add_child(name_row)
 	var health := _bar(color, 28, not is_a)
 	v.add_child(health)
-	var block := _bar(BLOCK_COLOR, 7, not is_a)
-	v.add_child(_labelled_bar("BLOCK", BLOCK_COLOR, block, is_a))
+	var pressure := _bar(PRESSURE_COLOR, 7, not is_a)
+	var dividers := Control.new()
+	dividers.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dividers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dividers.draw.connect(_draw_segment_dividers.bind(dividers, pressure))
+	pressure.add_child(dividers)
+	v.add_child(_labelled_bar("PRESSURE", PRESSURE_COLOR, pressure, is_a))
 	var meter := _bar(UIStyle.GOLD, 7, not is_a)
 	v.add_child(_labelled_bar("SUPER", UIStyle.GOLD, meter, is_a))
 	var team_row := UIStyle.hbox(8)
@@ -144,15 +149,22 @@ func _side_view(side: Skirmish.Side) -> Control:
 		h.add_child(frame)
 	_views[side] = {
 		"frame": frame, "hero": null, "name": name, "health_text": health_text,
-		"health": health, "block": block, "meter": meter, "team_row": team_row,
+		"health": health, "pressure": pressure, "pressure_dividers": dividers, "meter": meter, "team_row": team_row,
 	}
 	return h
+
+
+func _draw_segment_dividers(dividers: Control, bar: ProgressBar) -> void:
+	var segments := roundi(bar.max_value / PressureBar.SEGMENT_SIZE)
+	for i in range(1, segments):
+		var x := dividers.size.x * i / segments
+		dividers.draw_line(Vector2(x, 0), Vector2(x, dividers.size.y), Color(UIStyle.BG, 0.9), 2.0)
 
 
 func _labelled_bar(title: String, color: Color, bar: ProgressBar, label_first: bool) -> Control:
 	var row := UIStyle.hbox(10)
 	var label := _outlined(UIStyle.label(title, 12, color, 700))
-	label.custom_minimum_size.x = 46
+	label.custom_minimum_size.x = 72
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if label_first else HORIZONTAL_ALIGNMENT_RIGHT
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -197,13 +209,15 @@ func _update_side(side: Skirmish.Side) -> void:
 		bar.max_value = health.max_value
 		bar.value = health.value
 		(view["health_text"] as Label).text = "%s / %s" % [UIStyle.thousands(roundi(health.value)), UIStyle.thousands(roundi(health.max_value))]
-	var block := skirmish.block_bar_for(side)
-	(view["block"] as Control).get_parent().visible = block != null
-	if block != null:
-		var bar: ProgressBar = view["block"]
-		bar.max_value = block.max_value
-		bar.value = block.value
-		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = BLOCK_BROKEN if block.is_broken else BLOCK_COLOR
+	var pressure := skirmish.pressure_bar_for(side)
+	(view["pressure"] as Control).get_parent().visible = pressure != null
+	if pressure != null:
+		var bar: ProgressBar = view["pressure"]
+		if bar.max_value != pressure.max_value:
+			(view["pressure_dividers"] as Control).queue_redraw()
+		bar.max_value = pressure.max_value
+		bar.value = pressure.value
+		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = PRESSURE_BROKEN if pressure.is_broken else PRESSURE_COLOR
 	var meter := skirmish.meter_for(side)
 	(view["meter"] as Control).get_parent().visible = meter != null
 	if meter != null:

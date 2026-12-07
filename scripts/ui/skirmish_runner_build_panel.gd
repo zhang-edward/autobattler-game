@@ -74,7 +74,7 @@ func _build_move_toggles() -> void:
 			continue
 		var toggle := CheckBox.new()
 		toggle.text = "%s (%s)" % [ability.ability_name,
-				", ".join(ability.roles.map(func(r): return Ability.Role.keys()[r][0]))]
+				", ".join(ability.roles.map(func(r): return "N" if r == Ability.Role.COUNTER else Ability.Role.keys()[r][0]))]
 		toggle.tooltip_text = ability.get_description()
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggle.toggled.connect(_on_build_changed.unbind(1))
@@ -109,10 +109,11 @@ func _refresh_stat_info() -> void:
 	_hitstun_info.text = "Hitstun dealt ×%.2f" % [HurtState.hitstun_for(1.0, int(_hitstun.value))]
 	_dash_info.text = "Reach %d px" % [(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * _dash.value) * MagnetState.SECONDS]
 
-	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
+	var defense := int(_defense.value)
+	_defense_info.text = "-%d chip, %d seg" % [roundi(SkirmishEntity.BLOCK_NEGATION_PER_DEFENSE * defense), SkirmishEntity.PRESSURE_BASE_SEGMENTS + floori(float(defense) / SkirmishEntity.PRESSURE_DEFENSE_PER_SEGMENT)]
 
 	var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + _recovery.value)
-	_recovery_info.text = "Downed %.1fs, slowed %.1fs when block is empty" % [
+	_recovery_info.text = "Downed %.1fs, slowed %.1fs on Pressure Break" % [
 		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale,
 		(SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS) * recovery_scale,
 	]

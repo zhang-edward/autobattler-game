@@ -10,8 +10,8 @@ const MAX_VALUE := 100.0
 # round gives each team about 1.5 supers.
 const PER_DAMAGE_DEALT := 0.09
 const PER_DAMAGE_TAKEN := 0.06
-# Per point of block bar drained by a blocked hit.
-const PER_BLOCK_DRAIN := 0.25
+# Per point of pressure a blocked hit adds.
+const PER_BLOCK_PRESSURE := 0.05
 
 var value := 0.0
 

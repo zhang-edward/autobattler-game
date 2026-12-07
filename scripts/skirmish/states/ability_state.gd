@@ -9,6 +9,8 @@ var ability: Ability
 var phase: Phase
 var phase_timer := 0.0
 var hit_connected := false
+## Started as a counter out of a block: its hits can't be blocked
+var is_counter := false
 # An aerial move drifts with its target until the strike, so the gap from the magnet dash holds
 var _carried_velocity := false
 var _hit_smear: HitSmearEffect
@@ -17,14 +19,21 @@ func init(ability_: Ability) -> void:
 	ability = ability_
 
 func can_cancel_into(other: Ability) -> bool:
-	return other.roles.has(Ability.Role.COMBO)
+	if ability.roles.has(Ability.Role.FINISHER):
+		return false
+	return other.roles.has(Ability.Role.COMBO) or other.roles.has(Ability.Role.FINISHER)
 
 func enter(msg := {}) -> void:
 	hit_connected = false
+	is_counter = msg.get("is_counter", false)
 	_hit_smear = null
 	var target = msg.get("target")
 	_carried_velocity = ability.user_state == Ability.UserState.AERIAL and is_instance_valid(target)
 	e.absolute_velocity = (target as SkirmishEntity).absolute_velocity if _carried_velocity else Vector2.ZERO
+	if ability.overload > 0 and e.skirmish != null:
+		var bar := e.skirmish.pressure_bar_for(e.side)
+		if bar != null:
+			bar.add_segments(ability.overload)
 	_enter_phase(Phase.STARTUP)
 
 func physics_update(delta: float) -> void:

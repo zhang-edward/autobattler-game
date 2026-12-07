@@ -22,9 +22,6 @@ func damage_dealt_bonus() -> float:
 func damage_taken_scale() -> float:
 	return 1.0
 
-func max_block_bonus() -> float:
-	return 0.0
-
 func wall_slam_damage_scale() -> float:
 	return 1.0
 

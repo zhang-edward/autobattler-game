@@ -159,9 +159,10 @@ script = ExtResource("25_block")
 script = ExtResource("33_magnet")
 speed_lines = NodePath("../../RigWrapper/SpeedLines")
 
-[node name="AIBrain" type="Node" parent="." unique_id=1710442994 node_paths=PackedStringArray("state_machine")]
+[node name="AIBrain" type="Node" parent="." unique_id=1710442994 node_paths=PackedStringArray("state_machine", "follow_up_state")]
 script = ExtResource("17_brain")
 state_machine = NodePath("StateMachine")
+follow_up_state = NodePath("StateMachine/FollowUpBrainState")
 
 [node name="StateMachine" type="Node" parent="AIBrain" unique_id=482915573]
 script = ExtResource("6_state_machine")

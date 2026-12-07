@@ -31,9 +31,9 @@ static func stat_description(stat: Hero.Stat) -> String:
 		Hero.Stat.DASH:
 			return "Dashes cover more ground."
 		Hero.Stat.DEFENSE:
-			return "Blocking. Adds to the team's shared block bar, so it takes more hits before the guard breaks."
+			return "Blocking. Blocked hits do less chip damage, and every %d points adds a segment to the team's shared pressure bar." % SkirmishEntity.PRESSURE_DEFENSE_PER_SEGMENT
 		Hero.Stat.RECOVERY:
-			return "A broken guard wears off sooner."
+			return "A Pressure Break wears off sooner."
 		Hero.Stat.VITALITY:
 			return "Health. Every hero's health adds to the team's shared health bar."
 	return ""
@@ -49,14 +49,14 @@ static func stat_effect(stat: Hero.Stat, value: int) -> String:
 		Hero.Stat.DASH:
 			return "Reach %d px" % [(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * value) * MagnetState.SECONDS]
 		Hero.Stat.DEFENSE:
-			return "+%d team block" % roundi(SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * value)
+			return "-%d chip per blocked hit, %d pressure segments" % [roundi(SkirmishEntity.BLOCK_NEGATION_PER_DEFENSE * value), SkirmishEntity.PRESSURE_BASE_SEGMENTS + floori(float(value) / SkirmishEntity.PRESSURE_DEFENSE_PER_SEGMENT)]
 		Hero.Stat.RECOVERY:
-			return "Broken guard lasts %.1fs" % guard_break_seconds(value)
+			return "Pressure Break lasts %.1fs" % guard_break_seconds(value)
 		Hero.Stat.VITALITY:
 			return "%d health" % max_health(value)
 	return ""
 
 
-## How long a broken guard lasts with `recovery`.
+## How long a Pressure Break lasts with `recovery`.
 static func guard_break_seconds(recovery: float) -> float:
 	return SkirmishEntity.EXHAUSTED_SECONDS * SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + recovery)

@@ -2,6 +2,8 @@ class_name AIBrain
 extends Brain
 
 @export var state_machine: StateMachine
+## Entered when a counter starts, so combo moves can follow it like an opener
+@export var follow_up_state: BrainState
 
 var target: SkirmishEntity
 
@@ -12,6 +14,13 @@ func draw_opener(target: SkirmishEntity) -> Ability:
 	var abilities: Array[Ability] = []
 	for ability in ready_abilities():
 		if ability.roles.has(Ability.Role.OPENER) and ability.can_target(target) and ability.meets_condition(entity, target):
+			abilities.append(ability)
+	return null if abilities.is_empty() else abilities.pick_random()
+
+func draw_counter(target: SkirmishEntity) -> Ability:
+	var abilities: Array[Ability] = []
+	for ability in ready_abilities():
+		if ability.roles.has(Ability.Role.COUNTER) and MagnetState.can_reach(entity, target, ability):
 			abilities.append(ability)
 	return null if abilities.is_empty() else abilities.pick_random()
 

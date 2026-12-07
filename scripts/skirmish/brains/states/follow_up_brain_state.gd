@@ -26,9 +26,16 @@ func get_intent(_delta: float) -> Intent:
 		state_machine.transition_to(idle_state)
 	return _movement(Vector2.ZERO, facing)
 
+# Combo moves first. Finishers only once no combo move can follow.
 func _draw_follow_up(ability_state: AbilityState, target: SkirmishEntity) -> Ability:
-	var candidates: Array[Ability] = []
+	var combos: Array[Ability] = []
+	var finishers: Array[Ability] = []
 	for ability in brain.ready_abilities():
-		if ability_state.can_cancel_into(ability) and MagnetState.can_reach(brain.entity, target, ability):
-			candidates.append(ability)
+		if not ability_state.can_cancel_into(ability) or not MagnetState.can_reach(brain.entity, target, ability):
+			continue
+		if ability.roles.has(Ability.Role.COMBO):
+			combos.append(ability)
+		else:
+			finishers.append(ability)
+	var candidates := combos if not combos.is_empty() else finishers
 	return null if candidates.is_empty() else candidates.pick_random()

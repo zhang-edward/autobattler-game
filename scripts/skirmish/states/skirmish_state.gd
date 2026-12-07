@@ -20,10 +20,10 @@ func _try_start_ability(intent: Intent) -> bool:
 		if not MagnetState.can_reach(e, intent.target, intent.ability):
 			return false
 		e.ability_cooldowns[intent.ability] = intent.ability.cooldown
-		state_machine.transition_to(e.magnet_state, {"ability": intent.ability, "target": intent.target})
+		state_machine.transition_to(e.magnet_state, {"ability": intent.ability, "target": intent.target, "is_counter": intent.is_counter})
 		return true
 	if not intent.ability.can_use_from_state(e):
 		return false
 	e.ability_cooldowns[intent.ability] = intent.ability.cooldown
-	state_machine.transition_to(next_state, {"target": intent.target})
+	state_machine.transition_to(next_state, {"target": intent.target, "is_counter": intent.is_counter})
 	return true

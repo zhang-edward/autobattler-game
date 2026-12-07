@@ -18,3 +18,24 @@ func physics_update(delta: float) -> void:
 	block_timer -= delta
 	if block_timer <= 0.0:
 		state_machine.transition_to(e.move_state)
+
+## Called by take_hit for a hit that would be blocked. Starts a Counter move
+## against `source` instead.
+func try_counter(source: SkirmishEntity) -> bool:
+	var brain := e.brain as AIBrain
+	if brain == null:
+		return false
+	var counter := brain.draw_counter(source)
+	if counter == null:
+		return false
+	var dx := source.global_position.x - e.global_position.x
+	if absf(dx) > 1.0:
+		e.rig_wrapper.scale.x = signf(dx)
+	var intent := Intent.new()
+	intent.ability = counter
+	intent.target = source
+	intent.is_counter = true
+	if not _try_start_ability(intent):
+		return false
+	brain.state_machine.transition_to(brain.follow_up_state)
+	return true

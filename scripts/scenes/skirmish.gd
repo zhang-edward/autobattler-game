@@ -4,7 +4,7 @@ extends Node2D
 ## One round between two teams. Each team has its lead on the field and the
 ## rest on the bench, ready to tag in. Side A is the player's (left, the
 ## HERO entity type), side B the opponent's (right, VILLAIN). Each team
-## shares one health bar, one block bar (see BlockBar) and one super meter
+## shares one health bar, one pressure bar (see PressureBar) and one super meter
 ## (see SuperMeter); the round ends
 ## when a team's health is empty, or
 ## when time runs out (the team with more health left wins, a tie goes to
@@ -86,9 +86,9 @@ var _time_left := 0.0
 var _overtime := false
 var _tag_cooldowns: Dictionary[SkirmishEntity, float] = {}
 var _tagging_out: Dictionary[SkirmishEntity, SkirmishEntity] = {}
-## Each side's shared health and block bar.
+## Each side's shared health and pressure bar.
 var _team_health := {}
-var _team_block := {}
+var _team_pressure := {}
 var _meters := {}
 ## Supers asked for (by the player's button) and waiting for the hero to be free.
 var _super_requested := {Skirmish.Side.A: false, Skirmish.Side.B: false}
@@ -172,7 +172,7 @@ func _ready() -> void:
 	setup(hero_configs, bench_configs, villain_configs, villain_bench_configs)
 	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
 		_team_health[side] = TeamHealth.create(_total_health(team_for(side)))
-		_team_block[side] = _create_block_bar(team_for(side))
+		_team_pressure[side] = _create_pressure_bar(team_for(side))
 		_meters[side] = SuperMeter.new()
 	_time_left = time_limit
 	var auto_tag: Array[Skirmish.Side] = [Skirmish.Side.B]
@@ -194,11 +194,8 @@ func _process(delta: float) -> void:
 	for entity in all_entities():
 		if is_instance_valid(entity):
 			entity.tick_statuses(delta)
-	for side: Skirmish.Side in _team_block:
-		var bar: BlockBar = _team_block[side]
-		var active := active_for(side)
-		bar.set_bonus(active.block_bonus() if is_instance_valid(active) else 0.0)
-		bar.tick(delta)
+	for side: Skirmish.Side in _team_pressure:
+		(_team_pressure[side] as PressureBar).tick(delta)
 	for hero in _tag_cooldowns:
 		_tag_cooldowns[hero] = maxf(_tag_cooldowns[hero] - delta, 0.0)
 	for outgoing in _tagging_out.keys():
@@ -285,15 +282,15 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 	return _team_health.get(side)
 
 
-func block_bar_for(side: Skirmish.Side) -> BlockBar:
-	return _team_block.get(side)
+func pressure_bar_for(side: Skirmish.Side) -> PressureBar:
+	return _team_pressure.get(side)
 
 
-## A blocked hit on `entity` drains their team's block bar. If that empties
-## it, the guard breaks: `entity` is exhausted, and the team can't block
-## until the bar refills over their guard break time.
+## A blocked hit on `entity` fills their team's pressure bar. If the bar was
+## already full, it's a Pressure Break: `entity` is exhausted, and the team
+## can't block until the bar drains over their break time.
 func absorb_block(entity: SkirmishEntity, amount: float) -> void:
-	var bar := block_bar_for(entity.side)
+	var bar := pressure_bar_for(entity.side)
 	if bar == null:
 		return
 	_add_block_meter(entity.side, amount)
@@ -305,7 +302,7 @@ func absorb_block(entity: SkirmishEntity, amount: float) -> void:
 
 ## Fills `side`'s super meter from blocked damage.
 func _add_block_meter(side: Skirmish.Side, amount: float) -> void:
-	add_meter(side, amount * SuperMeter.PER_BLOCK_DRAIN)
+	add_meter(side, amount * SuperMeter.PER_BLOCK_PRESSURE)
 
 
 
@@ -347,14 +344,13 @@ func heal_team(hero: SkirmishEntity, amount: int) -> void:
 		EffectManager.spawn_popup(hero.global_position + Vector2(0.0, hero.z) + HEAL_POPUP_OFFSET, "+%d" % healed, HEAL_COLOR)
 
 
-## Each fighter adds their block size (from Defense) to the bar, and
-## refills at the rate one fighter's own meter used to, so a bigger team
-## refills a bigger bar in the same time.
-func _create_block_bar(team: Array[SkirmishEntity]) -> BlockBar:
-	var size := 0.0
+## Each fighter adds their pressure segments (from Defense) to the bar, and
+## it drains faster with a bigger team, so a bigger bar drains in the same time.
+func _create_pressure_bar(team: Array[SkirmishEntity]) -> PressureBar:
+	var segments := 0
 	for e in team:
-		size += e.block_size
-	return BlockBar.create(size, SkirmishEntity.BLOCK_REFILL_RATE * team.size())
+		segments += e.pressure_segments
+	return PressureBar.create(segments, SkirmishEntity.PRESSURE_DRAIN_RATE * team.size())
 
 
 func _total_health(team: Array[SkirmishEntity]) -> int:

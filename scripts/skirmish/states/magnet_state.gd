@@ -15,6 +15,7 @@ const SPEED_LINE_MAX_STRETCH := 1.5
 
 var _ability: Ability
 var _target: SkirmishEntity
+var _is_counter := false
 var _timer := 0.0
 var _speed_line_stretch: Array[float] = []
 
@@ -64,6 +65,7 @@ static func travel(user: SkirmishEntity, target: SkirmishEntity, ability: Abilit
 func enter(msg := {}) -> void:
 	_ability = msg["ability"]
 	_target = msg["target"]
+	_is_counter = msg.get("is_counter", false)
 	var offset := travel(e, _target, _ability)
 	e.absolute_velocity = Vector2(offset.x / SECONDS, offset.y / (SECONDS * IsometryUtils.DEPTH_SCALE))
 	if offset.z != 0.0:
@@ -111,7 +113,7 @@ func physics_update(delta: float) -> void:
 	if next_state == null or not _ability.can_use_from_state(e):
 		state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 		return
-	state_machine.transition_to(next_state, {"target": _target})
+	state_machine.transition_to(next_state, {"target": _target, "is_counter": _is_counter})
 
 func _face_target() -> void:
 	if not is_instance_valid(_target):
