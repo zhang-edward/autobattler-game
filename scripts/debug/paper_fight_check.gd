@@ -29,7 +29,7 @@ var _live: Skirmish
 var _live_counts: Array = [{}, {}]
 var _live_state := {}
 
-const COUNT_KEYS: Array[String] = ["hits", "blocked", "guard_breaks", "supers", "tags", "counters", "status_damage", "wall_hits", "wall_damage"]
+const COUNT_KEYS: Array[String] = ["hits", "blocked", "guard_breaks", "supers", "tags", "counters", "wall_hits", "wall_damage"]
 
 
 class Tally:
@@ -213,9 +213,9 @@ func _details(lineup_a: Array[Hero], lineup_b: Array[Hero], paper: Tally) -> Arr
 			var moves: Array[String] = []
 			for m in h.moves:
 				moves.append(m.ability_name)
-			out.append("        %s L%d %s [%s] moves: %s | in: %s | out: %s | dealt/round %d" % [
+			out.append("        %s L%d %s [%s] moves: %s | in: %s | dealt/round %d" % [
 				h.hero_name, h.level, Hero.power_type_name(h.power_type), " ".join(stats), ", ".join(moves),
-				h.tag_in_move.ability_name if h.tag_in_move else "-", h.tag_out_move.ability_name if h.tag_out_move else "-",
+				h.tag_in_move.ability_name if h.tag_in_move else "-",
 				roundi(paper.hero_dealt.get(h, 0) / n)])
 	return out
 

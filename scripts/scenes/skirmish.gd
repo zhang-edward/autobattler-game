@@ -194,13 +194,8 @@ func _process(delta: float) -> void:
 		_time_left = maxf(_time_left - delta, 0.0)
 		if _time_left == 0.0:
 			_on_time_up()
-	for entity in all_entities():
-		if is_instance_valid(entity):
-			entity.tick_statuses(delta)
 	for side: Skirmish.Side in _team_block:
 		var bar: BlockBar = _team_block[side]
-		var active := active_for(side)
-		bar.set_bonus(active.block_bonus() if is_instance_valid(active) else 0.0)
 		bar.tick(delta)
 	for hero in _tag_cooldowns:
 		_tag_cooldowns[hero] = maxf(_tag_cooldowns[hero] - delta, 0.0)
@@ -312,7 +307,7 @@ func absorb_block(entity: SkirmishEntity, amount: float) -> void:
 	var bar := block_bar_for(entity.side)
 	if bar == null:
 		return
-	_add_block_meter(entity.side, amount)
+	_add_block_meter(entity.side, amount * CombatStats.skill_meter_multiplier(entity.entity_config.skill))
 	if not bar.absorb(amount):
 		return
 	bar.break_for(entity.exhausted_seconds)
@@ -421,13 +416,8 @@ func tag_out(outgoing: SkirmishEntity, incoming: SkirmishEntity) -> void:
 
 
 func _start_tag_out(outgoing: SkirmishEntity) -> void:
-	var buff := outgoing.entity_config.tag_out_ability
-	var ally := _tagging_out[outgoing]
 	_tagging_out[outgoing] = null
-	if buff != null and is_instance_valid(ally) and not ally.is_dead and ally.is_active:
-		outgoing.state_machine.transition_to(outgoing.ability_to_state[buff], {"target": ally})
-	else:
-		outgoing.begin_tag_out()
+	outgoing.begin_tag_out()
 
 
 ## Records who's on the field after a tag.

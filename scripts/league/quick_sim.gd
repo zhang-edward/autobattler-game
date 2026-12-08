@@ -12,16 +12,17 @@ extends RefCounted
 
 # TUNE: how much each stat counts toward a hero's rating. Equal for now.
 const STAT_WEIGHTS := {
-	Hero.Stat.LAUNCH: 1.0,
-	Hero.Stat.HITSTUN: 1.0,
-	Hero.Stat.DASH: 1.0,
+	Hero.Stat.STRENGTH: 1.0,
+	Hero.Stat.SKILL: 1.0,
 	Hero.Stat.DEFENSE: 1.0,
 	Hero.Stat.VITALITY: 1.0,
+	# Growth doesn't help in a fight.
+	Hero.Stat.GROWTH: 0.0,
 }
 
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
 # round (it's the scale of a logistic curve). Smaller means more predictable.
-const ROUND_RATING_SCALE := 1.5
+const ROUND_RATING_SCALE := 1.7
 
 
 ## A hero's weighted average stat.

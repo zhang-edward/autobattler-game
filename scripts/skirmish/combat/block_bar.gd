@@ -10,8 +10,6 @@ extends RefCounted
 # TUNE: seconds after the last blocked hit before the bar starts refilling.
 const REGEN_DELAY := SkirmishEntity.BLOCK_REFILL_DELAY
 
-## The bar's size before statuses (Fragile shrinks it).
-var base_max := 0.0
 var max_value := 0.0
 var value := 0.0
 ## Block points refilled per second once REGEN_DELAY has passed.
@@ -25,7 +23,6 @@ var _break_total := 0.0
 
 static func create(max_value_: float, regen_per_second_: float) -> BlockBar:
 	var bar := BlockBar.new()
-	bar.base_max = max_value_
 	bar.max_value = max_value_
 	bar.value = max_value_
 	bar.regen_per_second = regen_per_second_
@@ -51,12 +48,6 @@ func break_for(seconds: float) -> void:
 	value = 0.0
 	_break_total = maxf(seconds, 0.01)
 	_break_left = _break_total
-
-
-## Adds `bonus` (from statuses, usually negative) to the bar's size.
-func set_bonus(bonus: float) -> void:
-	max_value = maxf(base_max + bonus, 0.0)
-	value = minf(value, max_value)
 
 
 ## How full the bar is, 0 to 1.

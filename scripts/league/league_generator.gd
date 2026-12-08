@@ -75,15 +75,13 @@ const BASE_STAT_BONUS := Vector2i(1, 4)
 const SALARY_MIN := 20
 const SALARY_MAX := 180
 const SALARY_CURVE := 1.5
-const SALARY_RATING_RANGE := Vector2(5.5, 15.5)
+const SALARY_RATING_RANGE := Vector2(5.5, 16.5)
 const SALARY_ROUNDING := 1
 const CONTRACT_LENGTH_RANGE := Vector2i(1, 3)
 
 const ABILITIES_PATH := "res://abilities/"
-const TAG_OUT_PATH := "res://abilities/tag_out/"
 
 static var _all_abilities: Array[Ability] = []
-static var _tag_out_moves: Array[Ability] = []
 
 
 ## A new level-1 hero with random stats and potential, and no contract.
@@ -134,13 +132,11 @@ static func roll_grade(rng: RandomNumberGenerator) -> int:
 	return rng.rand_weighted(PackedFloat32Array(POTENTIAL_GRADE_WEIGHTS)) + 1
 
 
-## Gives a hero their starting attacks and tag moves, weighted by their
+## Gives a hero their starting attacks and tag-in move, weighted by their
 ## power type (MoveRules). Call again if the power type changes.
 static func assign_starting_moves(hero: Hero, rng: RandomNumberGenerator) -> void:
 	hero.moves = MoveRules.starting_moves(hero.power_type, rng)
 	hero.tag_in_move = MoveRules.tag_in_move(hero.power_type, rng)
-	var tag_outs := tag_out_moves()
-	hero.tag_out_move = tag_outs[rng.randi_range(0, tag_outs.size() - 1)] if not tag_outs.is_empty() else null
 
 
 ## Every move in res://abilities/, sorted by file name so picks are
@@ -155,20 +151,6 @@ static func all_abilities() -> Array[Ability]:
 				if ability != null:
 					_all_abilities.append(ability)
 	return _all_abilities
-
-
-## Every tag-out move in res://abilities/tag_out/, sorted by file name.
-## Loaded once.
-static func tag_out_moves() -> Array[Ability]:
-	if _tag_out_moves.is_empty():
-		var file_names := Array(ResourceLoader.list_directory(TAG_OUT_PATH))
-		file_names.sort()
-		for file_name: String in file_names:
-			if file_name.ends_with(".tres"):
-				var ability := load(TAG_OUT_PATH + file_name) as Ability
-				if ability != null:
-					_tag_out_moves.append(ability)
-	return _tag_out_moves
 
 
 # TUNE: potential weights for the New Game's starting-hero choices: they're
@@ -197,7 +179,7 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}, grade := 0) -> Hero:
 	var hero := generate_hero(rng, used_names, grade)
 	for i in range(1, level):
-		hero.grant_level(hero.pick_ai_level_up_stat(rng))
+		hero.grant_level(hero.pick_ai_level_up_stat(rng), rng)
 		while hero.pending_move_picks > 0:
 			MoveRules.ai_learn(hero, rng)
 	return hero

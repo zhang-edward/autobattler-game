@@ -97,12 +97,13 @@ Each hero has:
 |---|---|
 | Attacks | An opener and a combo to start. More are learned through level-ups (up to 5). |
 | Super | Set by the hero's power type (see below). Uses the super meter. |
-| Tag assist | Fires when the hero tags in: Heal, Strike Boost or Guard Boost. |
+| Tag-in move | The attack the hero leaps in with when they tag in. There are no tag-out moves. |
 
 Movement (dashing) and blocking are built in for every hero, so they aren't moves.
 
 - **Projectiles:** a hero can only have one projectile on screen, and a projectile's recovery can't be cancelled, so a missed projectile can be punished.
-- **Juggles:** a knocked-down hero can only be hit twice in the air (the launch and one follow-up), and can't be hit while getting up.
+- **Knockdowns:** each move has its own chance to knock the opponent down (0 for most light hits, about 10% for a jab, up to 50% for Big Punch and uppercuts), rolled on every hit that isn't blocked. Supers always knock down. There are no status effects.
+- **Juggles:** a knocked-down hero can only be hit twice in the air (the knockdown and one follow-up), and can't be hit while getting up.
 
 ### Super meter
 
@@ -177,14 +178,16 @@ Heroes level up after gaining enough EXP, up to level 20.
 
 | Stat | What it does |
 |---|---|
-| Launch | How far hits knock the enemy back and up |
-| Hitstun | How long hits stun the enemy |
-| Dash | Movement speed and reach |
+| Strength | Damage: every hit deals more, supers included |
+| Skill | Super charge: the hero's hits and blocks fill the team's super meter faster |
 | Defense | Block chance, block bar size, less drain per blocked hit |
 | Vitality | Health |
+| Growth | EXP: earns more EXP from every match (doesn't count in a fight) |
 
 - Each stat has a potential, shown as 1 to 5 stars.
-- On a level-up, the player picks one stat to raise. The higher that stat's potential, the more it rises.
+- On a level-up, the player picks one stat to raise. The rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The card shows the range, then the roll.
+- Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
+- A hit only makes a hero flinch once enough stagger builds up (from damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 
 ### Moves
 

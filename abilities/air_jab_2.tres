@@ -11,6 +11,7 @@
 script = ExtResource("1_p3o0m")
 damage = 8
 launch = Vector2(30, -350)
+hitstun = 0.4
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("2_jc7jp")

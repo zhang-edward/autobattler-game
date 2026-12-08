@@ -4,15 +4,15 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-enum Stat { LAUNCH, HITSTUN, DASH, DEFENSE, VITALITY }
+enum Stat { STRENGTH, SKILL, DEFENSE, VITALITY, GROWTH }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
-	Stat.LAUNCH: "Launch",
-	Stat.HITSTUN: "Hitstun",
-	Stat.DASH: "Dash",
+	Stat.STRENGTH: "Strength",
+	Stat.SKILL: "Skill",
 	Stat.DEFENSE: "Defense",
 	Stat.VITALITY: "Vitality",
+	Stat.GROWTH: "Growth",
 }
 
 const POWER_TYPE_NAMES := {
@@ -33,10 +33,14 @@ const SUPER_NAMES := {
 const MIN_POTENTIAL := 1
 const MAX_POTENTIAL := 5
 
-## How much a stat rises when picked on a level-up, indexed by that stat's
-## potential in stars (index 0 unused). Matches the level-up mockup:
-## 5 stars +3, 4 stars +2, 3 stars +2, 2 stars +1.
-const GAIN_BY_POTENTIAL: Array[int] = [0, 1, 1, 2, 2, 3]
+## The stats that count in a fight (and toward the overall rating). Growth
+## only speeds up EXP (ExpRules).
+const FIGHT_STATS: Array[Stat] = [Stat.STRENGTH, Stat.SKILL, Stat.DEFENSE, Stat.VITALITY]
+
+# TUNE: how much a stat rises when picked on a level-up: a random roll in
+# this range (inclusive), indexed by that stat's potential in stars (index
+# 0 unused). Higher potential rolls higher.
+const GAIN_RANGE_BY_POTENTIAL: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 3), Vector2i(2, 3), Vector2i(2, 4)]
 
 # TUNE: XP needed to reach the next level is this times the current level.
 # Matches the roster mockup (500 XP at Lv 5).
@@ -76,9 +80,6 @@ var potential: Dictionary[Stat, int] = {}
 var moves: Array[Ability] = []
 ## The attack the hero leaps in with when they tag in.
 var tag_in_move: Ability
-## What the hero does for the teammate replacing them when they tag out
-## (a BuffAbility, e.g. Hype Up).
-var tag_out_move: Ability
 var contract: Contract
 ## An extension signed but not started yet: takes over when `contract` ends
 ## (League swaps it in at the season rollover). Null if not extended.
@@ -132,9 +133,15 @@ func get_potential(stat: Stat) -> int:
 	return potential[stat]
 
 
-## How much `stat` would rise if picked on a level-up.
-func stat_gain(stat: Stat) -> int:
-	return GAIN_BY_POTENTIAL[potential[stat]]
+## How much `stat` can rise if picked on a level-up (min, max).
+func stat_gain_range(stat: Stat) -> Vector2i:
+	return GAIN_RANGE_BY_POTENTIAL[potential[stat]]
+
+
+## Rolls how much `stat` rises on a level-up.
+func roll_stat_gain(stat: Stat, rng: RandomNumberGenerator) -> int:
+	var range_ := stat_gain_range(stat)
+	return rng.randi_range(range_.x, range_.y)
 
 
 func xp_to_next_level() -> int:
@@ -169,13 +176,13 @@ func is_max_level(max_level: int) -> bool:
 	return max_level > 0 and level >= max_level
 
 
-## Spends one pending level-up on `stat`. Returns how much the stat rose,
-## or 0 if there was no pending level-up.
-func apply_level_up(stat: Stat) -> int:
+## Spends one pending level-up on `stat` (the rise is rolled with `rng`).
+## Returns how much the stat rose, or 0 if there was no pending level-up.
+func apply_level_up(stat: Stat, rng: RandomNumberGenerator) -> int:
 	if pending_level_ups <= 0:
 		return 0
 	pending_level_ups -= 1
-	var gain := stat_gain(stat)
+	var gain := roll_stat_gain(stat, rng)
 	stats[stat] += gain
 	return gain
 
@@ -183,9 +190,9 @@ func apply_level_up(stat: Stat) -> int:
 ## Levels up immediately and raises `stat`, without XP. Used when
 ## generating heroes who start above level 1. On learn levels this adds a
 ## pending move pick for the caller to make (MoveRules.ai_learn).
-func grant_level(stat: Stat) -> int:
+func grant_level(stat: Stat, rng: RandomNumberGenerator) -> int:
 	level += 1
-	var gain := stat_gain(stat)
+	var gain := roll_stat_gain(stat, rng)
 	stats[stat] += gain
 	if MoveRules.learns_move_at(level):
 		pending_move_picks += 1
@@ -296,12 +303,12 @@ func form() -> float:
 	return total / FORM_FIGHTS
 
 
-## Average of the stats.
+## Average of the fight stats (FIGHT_STATS: not Growth).
 func overall_rating() -> float:
 	var total := 0
-	for stat in Stat.values():
+	for stat in FIGHT_STATS:
 		total += stats[stat]
-	return float(total) / Stat.size()
+	return float(total) / FIGHT_STATS.size()
 
 
 ## Average potential, rounded to the nearest half star (the draft board
@@ -315,7 +322,7 @@ func overall_potential() -> float:
 
 ## The stat with the highest potential. Ties go to the higher current value.
 func best_stat() -> Stat:
-	var best: Stat = Stat.LAUNCH
+	var best: Stat = Stat.STRENGTH
 	for stat in Stat.values():
 		if potential[stat] > potential[best] \
 				or (potential[stat] == potential[best] and stats[stat] > stats[best]):

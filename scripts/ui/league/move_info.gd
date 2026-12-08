@@ -60,7 +60,7 @@ static func color(kind_: Kind) -> Color:
 	return UIStyle.OPPONENT
 
 
-## A hero's full moveset: attacks, then super, then tag moves.
+## A hero's full moveset: attacks, then super, then the tag-in move.
 static func moveset(hero: Hero) -> Array[MoveInfo]:
 	var config := EntityConfig.from_hero(hero)
 	var result: Array[MoveInfo] = []
@@ -70,8 +70,6 @@ static func moveset(hero: Hero) -> Array[MoveInfo]:
 	result.append(for_super(hero, config))
 	if hero.tag_in_move != null:
 		result.append(for_tag_in(hero.tag_in_move, config))
-	if hero.tag_out_move != null:
-		result.append(for_tag_out(hero.tag_out_move))
 	return result
 
 
@@ -96,13 +94,11 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 				info.description += " Lunges forward to close the gap."
 			elif push <= -LUNGE_SPEED:
 				info.description += " Steps back while striking."
-		if hit != null and hit.is_launcher:
-			info.description += " Launches the opponent into the air."
+		if hit != null and hit.knockdown_chance > 0.0:
+			info.description += " %d%% chance to knock the opponent down." % roundi(hit.knockdown_chance * 100.0)
 		info.power = _damage_text(hit, config)
 	if ability.super_armor:
 		info.description += " Can't be interrupted."
-	if hit != null and hit.status != null:
-		info.description += " Applies %d %s." % [hit.status_stacks, hit.status.status_name]
 	return info
 
 
@@ -155,23 +151,9 @@ static func for_tag_in(ability: Ability, config: EntityConfig) -> MoveInfo:
 	return info
 
 
-## What a hero gives the teammate replacing them when they tag out.
-static func for_tag_out(ability: Ability) -> MoveInfo:
-	var info := MoveInfo.new()
-	info.kind = Kind.TAG
-	info.move_name = ability.ability_name
-	var buff := ability as BuffAbility
-	if buff != null and buff.status != null:
-		info.description = "Tag-out. The hero tagging in gets %d %s. %s" % [buff.status_stacks, buff.status.status_name, buff.status.get_description()]
-		info.power = "+%d %s" % [buff.status_stacks, buff.status.status_name]
-	else:
-		info.description = "Tag-out."
-	return info
-
-
 static func _damage_text(hit: HitConfig, _config: EntityConfig) -> String:
 	return "%d dmg" % hit.damage if hit != null else ""
 
 
 static func _super_damage(base: int, config: EntityConfig) -> int:
-	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, true, 0.1, HitConfig.Kind.SUPER), config)
+	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, 1.0, 0.1, HitConfig.Kind.SUPER), config)

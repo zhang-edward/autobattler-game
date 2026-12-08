@@ -46,14 +46,14 @@ const POWER_COLORS := {
 	Hero.PowerType.TRANSFORMATION: WIN,
 }
 const STAT_SHORT_NAMES := {
-	Hero.Stat.LAUNCH: "LCH",
-	Hero.Stat.HITSTUN: "HST",
-	Hero.Stat.DASH: "DSH",
+	Hero.Stat.STRENGTH: "STR",
+	Hero.Stat.SKILL: "SKL",
 	Hero.Stat.DEFENSE: "DEF",
 	Hero.Stat.VITALITY: "VIT",
+	Hero.Stat.GROWTH: "GRW",
 }
-## Stat bars are full at this value (CombatStats is tuned for about 2-25).
-const STAT_BAR_MAX := 25.0
+## Stat bars are full at this value (CombatStats is tuned for about 2-30).
+const STAT_BAR_MAX := 30.0
 
 const RADIUS := 12
 

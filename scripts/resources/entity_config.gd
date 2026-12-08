@@ -34,15 +34,13 @@ var entity_power_type: EntityPowerType # TODO: Does nothing currently
 var hero: Hero
 
 ## Stats
-var launch: int = 0
-var hitstun: int = 0
-var dash: int = 0
+var strength: int = 0
+var skill: int = 0
 var defense: int = 0
 var vitality: int = 0
 
 var abilities: Array[Ability] = []
 var tag_in_ability: Ability
-var tag_out_ability: Ability
 var portrait_config: PortraitConfig
 var power_type: Hero.PowerType = Hero.PowerType.PHYSICAL
 
@@ -69,15 +67,13 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
 	# Injured heroes who have to play fight with nerfed stats.
-	config.launch = League.fight_stat(hero_, Hero.Stat.LAUNCH)
-	config.hitstun = League.fight_stat(hero_, Hero.Stat.HITSTUN)
-	config.dash = League.fight_stat(hero_, Hero.Stat.DASH)
+	config.strength = League.fight_stat(hero_, Hero.Stat.STRENGTH)
+	config.skill = League.fight_stat(hero_, Hero.Stat.SKILL)
 	config.defense = League.fight_stat(hero_, Hero.Stat.DEFENSE)
 	config.vitality = League.fight_stat(hero_, Hero.Stat.VITALITY)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.tag_in_ability = hero_.tag_in_move
-	config.tag_out_ability = hero_.tag_out_move
 	config.curr_health = config.get_max_health()
 	return config
 
