@@ -5,7 +5,8 @@ extends SkirmishState
 ##   Elemental       Nova Beam: a huge, fast energy beam that launches
 ##   Physical        Rush Combo: a lunging rush that launches on contact
 ##   Psychic         Mind Surge: heals the team and blasts the opponent from anywhere
-##   Transformation  Power Up: hits harder, attacks faster and takes less damage for a while
+##   Transformation  Power Up: hits harder, attacks faster, takes less damage and
+##                   has super armor for a while
 ## The hero has super armor while it plays:
 ## hits still deal damage but don't interrupt it.
 
@@ -24,7 +25,8 @@ const RUSH_SECONDS := 0.35
 const MIND_SURGE_DAMAGE := 25
 # TUNE: share of the team's max health Mind Surge heals.
 const MIND_SURGE_HEAL := 0.12
-# TUNE: Power Up lasts this long, with these multipliers.
+# TUNE: Power Up lasts this long, with these multipliers, and gives super
+# armor (hits don't stagger, knockdowns still knock down) the whole time.
 const POWER_UP_SECONDS := 8.0
 const POWER_UP_DAMAGE := 1.4
 const POWER_UP_SPEED := 1.25
@@ -82,7 +84,7 @@ func _target() -> SkirmishEntity:
 
 func _nova_beam() -> void:
 	e.rig.play_animation("male-rig/punch_big")
-	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
+	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 	var beam := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(beam)
 	beam.init(e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0.0), SPAWN_OFFSET.y, e.facing(),
@@ -102,7 +104,7 @@ func _rush_combo() -> void:
 	config.offset = Vector2(80.0, -100.0)
 	config.size = Vector2(160.0, 140.0)
 	config.lifetime = RUSH_SECONDS
-	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
+	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 	e.spawn_hitbox(config, null)
 
 
@@ -111,7 +113,7 @@ func _mind_surge(target: SkirmishEntity) -> void:
 	e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * MIND_SURGE_HEAL))
 	if target == null:
 		return
-	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), true, 0.15, HitConfig.Kind.SUPER)
+	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 	if target.take_hit(hit, e):
 		var effect := EffectConfig.new()
 		effect.pos = target.global_position + Vector2(0.0, -110.0)
@@ -123,5 +125,5 @@ func _mind_surge(target: SkirmishEntity) -> void:
 
 func _power_up() -> void:
 	e.rig.play_animation("male-rig/idle")
-	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN)
+	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true)
 	ScreenShake.shake_horizontal(8, 0.3, 10)

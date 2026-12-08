@@ -7,12 +7,11 @@ extends RefCounted
 ## It follows the real fight's rules and reads the real numbers (Skirmish,
 ## SkirmishEntity, the AI brain and the move resources):
 ##   - each hero's own moves: damage, startup, recovery, cooldowns, launches,
-##     combo cancels, which targets they can hit, statuses they apply
-##   - Launch's launch distance, Hitstun's hitstun, Dash's lunge reach,
-##     Recovery's guard-break time, Vitality's health, Defense's block chance
-##     and block bar
+##     combo cancels, which targets they can hit, knockdown chances
+##   - each move's hitstun, Strength's damage, Skill's super meter gain,
+##     Vitality's health, Defense's block chance and block bar
 ##   - the shared team health, block bar (guard breaks, refill) and super
-##     meter, supers by power type, statuses ticking, the 90 second clock
+##     meter, supers by power type, the 90 second clock
 ##     and overtime
 ##   - AI tags every 10-18 seconds, with tag-in and tag-out moves.
 ## What it leaves out is movement: spacing, walking in, whiffs, the AI's
@@ -27,7 +26,7 @@ extends RefCounted
 ## ready combo move if one can still reach and hit the defender in their
 ## current state; if the defender gets free long enough before the next hit
 ## lands, they counter instead. Time moves on by the moves' real durations,
-## so cooldowns, the clock, status ticks and block refill all play out.
+## so cooldowns, the clock and block refill all play out.
 
 enum Side { A, B }
 
@@ -80,7 +79,7 @@ const ROUND_SECONDS := 90.0
 # pixels. That's what makes the later jabs of a Rapid Jab miss.
 const PUSHBACK_DISTANCE_SCALE := 1.0 / 6.0
 
-# Time step for bars, statuses and the clock.
+# Time step for bars and the clock.
 const TICK := 0.25
 # Safety net against a round that never ends.
 const MAX_EXCHANGES := 3000
@@ -99,7 +98,7 @@ class RoundResult:
 	## healing, best_combo, played).
 	var fighters: Array = []
 	## Per side, for checking the model: "hits", "blocked", "guard_breaks",
-	## "supers", "tags", "status_damage", "wall_damage", "counters".
+	## "supers", "tags", "wall_damage", "counters".
 	var counts: Array = [{}, {}]
 
 
@@ -109,24 +108,17 @@ class Fighter:
 	var hero: Hero
 	var side: int
 	var order := 0
-	var launch := 0
-	var hitstun := 0
-	var dash := 0
+	var strength := 0
+	var skill := 0
 	var defense := 0
-	var recovery := 0
 	var moves: Array[Ability] = []
 	var tag_in: Ability
-	var tag_out: Ability
 	var power_type: Hero.PowerType
 	var exhausted_seconds := 0.0
 	var downed_seconds := 0.0
 
 	## Ability -> fight time it's off cooldown.
 	var ready_at := {}
-	## Status kind ("mark", "poison"...) -> stacks, and who applied it.
-	var stacks := {}
-	var sources := {}
-	var next_status_tick := Status.TICK_SECONDS
 	var power_up_until := -1.0
 
 	## Can't start a move before this (recovery, hitstun, getting up).
@@ -139,6 +131,9 @@ class Fighter:
 	var downed_until := -1.0
 	var exhausted_until := -1.0
 	var combo := 0
+	## Stagger built up (CombatStats), as of stagger_at.
+	var stagger := 0.0
+	var stagger_at := 0.0
 
 	var is_active := false
 	var played := false
@@ -217,21 +212,16 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		f.hero = hero
 		f.side = side
 		f.order = i
-		f.launch = League.fight_stat(hero, Hero.Stat.LAUNCH)
-		f.hitstun = League.fight_stat(hero, Hero.Stat.HITSTUN)
-		f.dash = League.fight_stat(hero, Hero.Stat.DASH)
+		f.strength = League.fight_stat(hero, Hero.Stat.STRENGTH)
+		f.skill = League.fight_stat(hero, Hero.Stat.SKILL)
 		f.defense = League.fight_stat(hero, Hero.Stat.DEFENSE)
-		f.recovery = League.fight_stat(hero, Hero.Stat.RECOVERY)
 		for m in hero.moves:
 			if m != null:
 				f.moves.append(m)
 		f.tag_in = hero.tag_in_move
-		f.tag_out = hero.tag_out_move
 		f.power_type = hero.power_type
-		# SkirmishEntity: Recovery shortens a guard break.
-		f.exhausted_seconds = CombatStats.guard_break_seconds(f.recovery)
-		var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + f.recovery)
-		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale
+		f.exhausted_seconds = SkirmishEntity.EXHAUSTED_SECONDS
+		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS
 		# Heroes who haven't played count as benched since the start, in order.
 		f.benched_at = -1000.0 + i
 		total_health += CombatStats.max_health(League.fight_stat(hero, Hero.Stat.VITALITY))
@@ -304,9 +294,10 @@ func _exchange() -> void:
 		attacker.busy_until = _t + _active_after_hits(whiff) + _recovery(attacker, whiff, _t)
 		return
 	var hit: HitConfig = (plan["move"] as Ability).get_hit()
-	# Armor trade: an armored opener on its way out takes the hit and lands
-	# anyway (unless the hit launches).
-	if not other_plan.is_empty() and (other_plan["move"] as Ability).super_armor and hit != null and not hit.is_launcher:
+	# Armor trade: an armored opener (or one thrown during Power Up) on its
+	# way out takes the hit and lands anyway (unless it's a sure knockdown).
+	if not other_plan.is_empty() and ((other_plan["move"] as Ability).super_armor or plan["at"] < defender.power_up_until) \
+			and hit != null and hit.knockdown_chance < 1.0:
 		_run_chain(attacker, defender, plan["move"], plan["at"], false)
 		if not _finished:
 			defender.busy_until = minf(defender.busy_until, _t)
@@ -437,21 +428,13 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	var damage := roundi(base * _taken_scale(def) * _dealt_scale(att))
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
 	var airborne := _t < def.air_until
-	# Status hooks fire on every hit, blocked or not (SkirmishEntity.take_hit).
-	if att.stacks.get("momentum", 0) > 0:
-		att.stacks["momentum"] += 1
-	def.stacks.erase("momentum")
-	if def.stacks.get("rage", 0) > 0:
-		def.stacks["rage"] += 1
-	if def.stacks.get("mark", 0) > 0:
-		def.stacks["mark"] -= 1
-	if hit.status != null:
-		_add_status(def, hit.status, hit.status_stacks, att)
-	var hitstun := HurtState.hitstun_for(hit.base_hitstun, att.hitstun)
+	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
+	var knocks_down := hit.knockdown_chance >= 1.0 or _rng.randf() < hit.knockdown_chance
+	var hitstun := hit.hitstun
 	var squad := _squads[def.side]
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and _can_block(def) \
 			and _rng.randf() < CombatStats.block_chance(def.defense):
-		_add_meter(def.side, damage * SuperMeter.PER_BLOCK_DRAIN)
+		_add_meter(def.side, damage * SuperMeter.PER_BLOCK_DRAIN * CombatStats.skill_meter_multiplier(def.skill))
 		_count(att.side, "blocked")
 		if squad.block.absorb(damage):
 			_count(att.side, "guard_breaks")
@@ -462,9 +445,10 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 			var chip := roundi(damage * SkirmishEntity.AERIAL_CHIP_SCALE)
 			att.dealt += chip
 			_lose_health(def, chip, att)
-		def.stun_until = maxf(def.stun_until, _t + hitstun)
+		if _t >= def.power_up_until:
+			def.stun_until = maxf(def.stun_until, _t + hitstun)
+			_push(hit)
 		def.busy_until = maxf(def.busy_until, maxf(def.stun_until, def.downed_until))
-		_push(hit)
 		_wait(hit.hitstop)
 		return
 	att.dealt += damage
@@ -474,13 +458,30 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	_lose_health(def, damage, att)
 	if _finished:
 		return
-	if hit.is_launcher or airborne:
+	if knocks_down or airborne:
 		_launch(att, def, hit)
+	elif _t < def.power_up_until:
+		# Power Up's super armor: the hit hurts but doesn't stagger or push.
+		pass
+	elif not in_combo and not _staggers(def, damage):
+		# Not enough stagger built up: the hit lands but doesn't interrupt.
+		pass
 	else:
 		def.stun_until = _t + hitstun
 		def.busy_until = maxf(def.busy_until, def.stun_until)
 		_push(hit)
 	_wait(hit.hitstop)
+
+
+## Adds a hit's stagger to `def` (SkirmishEntity._staggers); true if that
+## makes them flinch.
+func _staggers(def: Fighter, damage: int) -> bool:
+	def.stagger = CombatStats.drain_stagger(def.stagger, _t - def.stagger_at) + CombatStats.stagger_for(damage)
+	def.stagger_at = _t
+	if def.stagger < CombatStats.STAGGER_THRESHOLD:
+		return false
+	def.stagger = 0.0
+	return true
 
 
 ## A grounded hit or block slides the defender back a little.
@@ -506,7 +507,7 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 	if _t < def.exhausted_until:
 		getup = maxf(def.air_until + RECOVERING_SECONDS, def.downed_until)
 	def.busy_until = maxf(def.busy_until, getup)
-	var vx := absf(hit.launch.x) * (SkirmishEntity.LAUNCH_STAT_SCALE + att.launch) / SkirmishEntity.LAUNCH_STAT_SCALE
+	var vx := absf(hit.launch.x) * SkirmishEntity.LAUNCH_SCALE
 	var gap := _gap_at(_t)
 	# Only a fighter who's exhausted slides on after landing; anyone else is
 	# straight back on their feet (RagdollState).
@@ -573,7 +574,7 @@ func _lose_health(f: Fighter, amount: int, source: Fighter) -> void:
 	f.taken += amount
 	_add_meter(f.side, amount * SuperMeter.PER_DAMAGE_TAKEN)
 	if source != null:
-		_add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT)
+		_add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT * CombatStats.skill_meter_multiplier(source.skill))
 	if _squads[f.side].health.take(amount) or _overtime:
 		_finish(1 - f.side)
 
@@ -591,72 +592,20 @@ func _can_target(m: Ability, def: Fighter, at: float) -> bool:
 	return m.hits_aerial if at < def.air_until else m.hits_grounded
 
 
-# ----- statuses -----
-
-func _add_status(f: Fighter, template: Status, amount: int, source: Fighter) -> void:
-	var kind := _status_kind(template)
-	if kind == "" or amount <= 0:
-		return
-	f.stacks[kind] = f.stacks.get(kind, 0) + amount
-	f.sources[kind] = source
-
-
-static func _status_kind(s: Status) -> String:
-	if s is Mark:
-		return "mark"
-	if s is Poison:
-		return "poison"
-	if s is Burn:
-		return "burn"
-	if s is Fragile:
-		return "fragile"
-	if s is Rage:
-		return "rage"
-	if s is Momentum:
-		return "momentum"
-	return ""
-
-
 func _taken_scale(f: Fighter) -> float:
-	var s := SuperState.POWER_UP_DAMAGE_TAKEN if _t < f.power_up_until else 1.0
-	if f.stacks.get("mark", 0) > 0:
-		s *= Mark.DAMAGE_TAKEN_SCALE
-	return s
+	return SuperState.POWER_UP_DAMAGE_TAKEN if _t < f.power_up_until else 1.0
 
 
 func _dealt_scale(f: Fighter) -> float:
-	var s: float = 1.0 + f.stacks.get("rage", 0) * Rage.DAMAGE_DEALT_PER_STACK \
-		+ f.stacks.get("momentum", 0) * Momentum.DAMAGE_DEALT_PER_STACK
+	var s := CombatStats.strength_multiplier(f.strength)
 	return s * (SuperState.POWER_UP_DAMAGE if _t < f.power_up_until else 1.0)
-
-
-## Burn and Poison tick every second (only hurting the fighter on the field;
-## Poison wears off either way).
-func _tick_statuses() -> void:
-	for squad in _squads:
-		for f in squad.fighters:
-			while _t >= f.next_status_tick and not _finished:
-				f.next_status_tick += Status.TICK_SECONDS
-				for kind: String in ["poison", "burn"]:
-					var n: int = f.stacks.get(kind, 0)
-					if n <= 0:
-						continue
-					var damage := n * (Poison.DAMAGE_PER_STACK if kind == "poison" else Burn.DAMAGE_PER_STACK)
-					if f.is_active:
-						var source: Fighter = f.sources.get(kind)
-						if source != null:
-							source.dealt += damage
-							_count(source.side, "status_damage", damage)
-						_lose_health(f, damage, source)
-					if kind == "poison":
-						f.stacks[kind] = n - 1
 
 
 # ----- tags and supers -----
 
 ## TagDirector: every 10-18 seconds the longest-benched rested hero comes
 ## in (not while the fighter on the field is down), leading with their
-## tag-in move. The one leaving buffs them with their tag-out move.
+## tag-in move.
 func _try_tag(squad: Squad) -> bool:
 	if _t < squad.next_tag or squad.fighters.size() < 2:
 		return false
@@ -674,8 +623,6 @@ func _try_tag(squad: Squad) -> bool:
 	out.is_active = false
 	out.rested_at = _t + Skirmish.TAG_OUT_COOLDOWN
 	out.benched_at = _t
-	out.stacks.erase("rage")
-	out.stacks.erase("momentum")
 	out.combo = 0
 	incoming.is_active = true
 	incoming.played = true
@@ -683,9 +630,6 @@ func _try_tag(squad: Squad) -> bool:
 	incoming.stun_until = 0.0
 	incoming.air_until = -1.0
 	squad.active = incoming
-	if out.tag_out is BuffAbility:
-		var buff := out.tag_out as BuffAbility
-		_add_status(incoming, buff.status, buff.status_stacks, out)
 	var foe := _foe_squad(squad.side).active
 	var move := incoming.tag_in
 	if move != null and foe != null:
@@ -719,14 +663,14 @@ func _try_super(squad: Squad) -> bool:
 	var hit: HitConfig = null
 	match hero.power_type:
 		Hero.PowerType.ELEMENTAL:
-			hit = HitConfig.create(SuperState.NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PHYSICAL:
-			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PSYCHIC:
 			var before := squad.health.value
 			squad.health.heal(roundi(squad.health.max_value * SuperState.MIND_SURGE_HEAL))
 			hero.healing += squad.health.value - before
-			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), true, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.TRANSFORMATION:
 			hero.power_up_until = _t + SuperState.POWER_UP_SECONDS
 	if hit != null and foe != null and _rng.randf() < SUPER_HIT_CHANCE.get(hero.power_type, 1.0):
@@ -766,7 +710,7 @@ func _lead_time_fixed(m: Ability) -> float:
 
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
-	return (MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * f.dash) * MagnetState.SECONDS
+	return MagnetState.BASE_SPEED * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:
@@ -801,17 +745,14 @@ func _gap_set(gap: float) -> void:
 	_gap_t1 = _t
 
 
-## Moves the clock on: block bars refill, statuses tick, and time can run out.
+## Moves the clock on: block bars refill and time can run out.
 func _wait(seconds: float) -> void:
 	var end := _t + maxf(seconds, 0.0)
 	while _t < end and not _finished:
 		var step := minf(TICK, end - _t)
 		_t += step
 		for squad in _squads:
-			var active := squad.active
-			squad.block.set_bonus(active.stacks.get("fragile", 0) * Fragile.MAX_BLOCK_PER_STACK if active != null else 0.0)
 			squad.block.tick(step)
-		_tick_statuses()
 		if not _overtime and _t >= ROUND_SECONDS:
 			_time_up(false)
 

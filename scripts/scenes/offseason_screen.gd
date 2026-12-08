@@ -2,15 +2,13 @@ class_name OffseasonScreen
 extends Control
 
 ## The offseason, between the end-of-season screen and the next season. A
-## step bar across the top (Contracts, Draft, Free agency; League
-## .offseason_steps skips the ones that don't apply) and the current step:
+## step bar across the top (Contracts, Draft) and the current step:
 ##   Contracts     award winners who want a raise (pay it, or they leave
 ##                 when their deal ends), and the player's heroes whose deals
 ##                 end this season: extend them, or they leave for free
 ##                 agency when the step ends. AI teams make their own
 ##                 decisions then.
 ##   Draft         DraftScreen: pick a prospect (or pass) when on the clock.
-##   Free agency   FreeAgentsScreen: sign free agents for next season.
 ## After the last step the next season starts.
 
 const HUB_SCENE := "res://scenes/season_hub.tscn"
@@ -21,7 +19,6 @@ const ROW_HEIGHT := 88.0
 const STEP_NAMES := {
 	League.OffseasonStep.CONTRACTS: "Contracts",
 	League.OffseasonStep.DRAFT: "Draft",
-	League.OffseasonStep.FREE_AGENCY: "Free agency",
 }
 
 var _team: Team
@@ -70,10 +67,6 @@ func _build() -> void:
 			_draft_screen.continue_text = _continue_text()
 			_draft_screen.continue_pressed.connect(_continue)
 			content = _draft_screen
-		League.OffseasonStep.FREE_AGENCY:
-			var free_agents := FreeAgentsScreen.new()
-			free_agents.signed.connect(func(_hero: Hero) -> void: _build.call_deferred())
-			content = free_agents
 		_:
 			content = _placeholder_step()
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -206,7 +199,7 @@ func _expiring_row(hero: Hero) -> Control:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(UIStyle.label(hero.hero_name, 21, UIStyle.TEXT, 700))
-	who.add_child(UIStyle.label("Lv %d · %s · %s now" % [hero.level, Hero.power_type_name(hero.power_type), UIStyle.money(hero.contract.salary)], 15, UIStyle.MUTED))
+	who.add_child(UIStyle.label("%s · %s · %s now" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type), UIStyle.money(hero.contract.salary)], 15, UIStyle.MUTED))
 	h.add_child(who)
 	var status := UIStyle.vbox(2)
 	status.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -326,7 +319,7 @@ func _next_season_panel() -> Control:
 		salary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(salary)
 		v.add_child(row)
-	var short := LeagueTier.fight_size(League.next_season_tier()) - staying.size()
+	var short := LeagueRules.FIGHT_SIZE - staying.size()
 	if short > 0:
 		var note := UIStyle.label("%d hero%s short of a full team. Level-matched heroes join so you can field one." % [short, "" if short == 1 else "es"], 15, UIStyle.PLAYER)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

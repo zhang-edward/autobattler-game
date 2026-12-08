@@ -50,6 +50,9 @@ const BOTTOM_WALL_HEIGHT := 136.375
 const TOP_WALL_CENTER_Y := 150.0
 const TOP_WALL_HEIGHT := 320.0
 const TOP_WALL_SIDE_INSET := 15.0
+# TUNE: how far from a wall a fighter's position is kept when it's placed
+# directly (tag-ins and tag-outs), so their body doesn't poke past it.
+const ARENA_EDGE_MARGIN := 40.0
 
 @export var entity_scene: PackedScene
 
@@ -191,13 +194,8 @@ func _process(delta: float) -> void:
 		_time_left = maxf(_time_left - delta, 0.0)
 		if _time_left == 0.0:
 			_on_time_up()
-	for entity in all_entities():
-		if is_instance_valid(entity):
-			entity.tick_statuses(delta)
 	for side: Skirmish.Side in _team_block:
 		var bar: BlockBar = _team_block[side]
-		var active := active_for(side)
-		bar.set_bonus(active.block_bonus() if is_instance_valid(active) else 0.0)
 		bar.tick(delta)
 	for hero in _tag_cooldowns:
 		_tag_cooldowns[hero] = maxf(_tag_cooldowns[hero] - delta, 0.0)
@@ -227,6 +225,25 @@ func _update_walls() -> void:
 	_place_wall(_right_wall, Vector2(vp.x, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
 	_place_wall(_bottom_wall, Vector2(vp.x * 0.5, BOTTOM_WALL_CENTER_Y * scale_y), Vector2(vp.x, BOTTOM_WALL_HEIGHT * scale_y))
 	_place_wall(_top_wall, Vector2(vp.x * 0.5, TOP_WALL_CENTER_Y * scale_y), Vector2(vp.x - TOP_WALL_SIDE_INSET * 2.0, TOP_WALL_HEIGHT * scale_y))
+
+## The area inside the four walls that fighters can stand in, less
+## ARENA_EDGE_MARGIN.
+func arena_rect() -> Rect2:
+	var vp := get_viewport_rect().size
+	var scale_y := vp.y / WALL_BASE_SIZE.y
+	var left := SIDE_WALL_THICKNESS * 0.5 + ARENA_EDGE_MARGIN
+	var right := vp.x - SIDE_WALL_THICKNESS * 0.5 - ARENA_EDGE_MARGIN
+	var top := (TOP_WALL_CENTER_Y + TOP_WALL_HEIGHT * 0.5) * scale_y + ARENA_EDGE_MARGIN
+	var bottom := (BOTTOM_WALL_CENTER_Y - BOTTOM_WALL_HEIGHT * 0.5) * scale_y - ARENA_EDGE_MARGIN
+	return Rect2(left, top, maxf(right - left, 0.0), maxf(bottom - top, 0.0))
+
+
+## `pos` moved inside arena_rect(). Tags place fighters directly rather than
+## moving them, so the walls don't stop them.
+func clamp_to_arena(pos: Vector2) -> Vector2:
+	var r := arena_rect()
+	return Vector2(clampf(pos.x, r.position.x, r.end.x), clampf(pos.y, r.position.y, r.end.y))
+
 
 # Centres the wall's body on `center` and sizes its rectangle collider to `size`
 func _place_wall(wall: StaticBody2D, center: Vector2, size: Vector2) -> void:
@@ -290,7 +307,7 @@ func absorb_block(entity: SkirmishEntity, amount: float) -> void:
 	var bar := block_bar_for(entity.side)
 	if bar == null:
 		return
-	_add_block_meter(entity.side, amount)
+	_add_block_meter(entity.side, amount * CombatStats.skill_meter_multiplier(entity.entity_config.skill))
 	if not bar.absorb(amount):
 		return
 	bar.break_for(entity.exhausted_seconds)
@@ -399,13 +416,8 @@ func tag_out(outgoing: SkirmishEntity, incoming: SkirmishEntity) -> void:
 
 
 func _start_tag_out(outgoing: SkirmishEntity) -> void:
-	var buff := outgoing.entity_config.tag_out_ability
-	var ally := _tagging_out[outgoing]
 	_tagging_out[outgoing] = null
-	if buff != null and is_instance_valid(ally) and not ally.is_dead and ally.is_active:
-		outgoing.state_machine.transition_to(outgoing.ability_to_state[buff], {"target": ally})
-	else:
-		outgoing.begin_tag_out()
+	outgoing.begin_tag_out()
 
 
 ## Records who's on the field after a tag.

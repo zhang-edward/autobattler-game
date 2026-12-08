@@ -1,71 +1,35 @@
-      A per round: hits 19.3, blocked 4.7, guard_breaks 0.1, supers 1.8, tags 2.7, counters 0.3, status_damage 9.0, wall_hits 3.7, wall_damage 46.8
-        Frostwell L6 Elemental [Str6 Ski10 Agi6 Vit7 Def15] moves: Jab, Dive Kick, Energy Blast, Air Finisher | in: Energy Blast | out: Rile Up | dealt/round 214
-        Silent Warden L6 Elemental [Str4 Ski3 Agi17 Vit5 Def7] moves: Light Kick, Energy Blast, Air Punch, Big Punch | in: Venom Jab | out: Hype Up | dealt/round 175
-      B per round: hits 14.0, blocked 9.0, guard_breaks 0.0, supers 1.5, tags 2.6, counters 0.1, status_damage 44.1, wall_hits 0.4, wall_damage 2.3
-        Bright Ballast L5 Transformation [Str9 Ski7 Agi4 Vit9 Def4] moves: Light Kick, Uppercut, Dash Kick | in: Dive Kick | out: Hype Up | dealt/round 92
-        Nova Comet L4 Psychic [Str4 Ski4 Agi8 Vit7 Def7] moves: Venom Jab, Dash Kick, Air Punch | in: Energy Blast | out: Rile Up | dealt/round 155
-M1  Frostwell L6 Elem + Silent Warden L6 Elem (8.0)  vs  Bright Ballast L5 Tran + Nova Comet L4 Psyc (6.3)
-    real  ( 0): A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-            hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-    paper (300): A wins  73%    49s  on time   0%  dmg/round  389-246   best combo avg  5.0 max 11
-            hits 19.3/14.0  blocked 4.7/9.0  guard_breaks 0.1/0.0  supers 1.8/1.5  tags 2.7/2.6  wall_hits 3.7/0.4
-      A per round: hits 20.8, blocked 4.7, guard_breaks 0.0, supers 1.1, tags 2.0, counters 0.0, status_damage 28.1, wall_hits 0.8, wall_damage 6.4
-        Nova Ballast L6 Physical [Str7 Ski12 Agi11 Vit9 Def4] moves: Venom Jab, Rising Uppercut, Dive Kick, Uppercut | in: Cracking Kick | out: Rile Up | dealt/round 170
-        Wild Echo L6 Psychic [Str4 Ski10 Agi9 Vit4 Def8] moves: Dive Kick, Uppercut, Energy Blast, Air Jab | in: Uppercut | out: Hype Up | dealt/round 162
-      B per round: hits 8.2, blocked 3.2, guard_breaks 0.0, supers 0.7, tags 1.6, counters 0.0, status_damage 0.0, wall_hits 0.6, wall_damage 4.6
-        Dusttide L5 Psychic [Str6 Ski4 Agi9 Vit7 Def9] moves: Marking Jab, Rising Uppercut, Energy Blast | in: Armored Jab | out: Hype Up | dealt/round 50
-        Nova Lantern L3 Elemental [Str9 Ski7 Agi7 Vit4 Def5] moves: Dive Kick, Energy Blast, Rapid Jab | in: Energy Blast | out: Hype Up | dealt/round 76
-M2  Nova Ballast L6 Phys + Wild Echo L6 Psyc (7.8)  vs  Dusttide L5 Psyc + Nova Lantern L3 Elem (6.7)
-    real  ( 0): A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-            hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-    paper (300): A wins 100%    39s  on time   0%  dmg/round  331-126   best combo avg  6.0 max 11
-            hits 20.8/8.2  blocked 4.7/3.2  guard_breaks 0.0/0.0  supers 1.1/0.7  tags 2.0/1.6  wall_hits 0.8/0.6
-      A per round: hits 36.1, blocked 11.2, guard_breaks 0.1, supers 1.8, tags 3.3, counters 0.1, status_damage 0.0, wall_hits 0.8, wall_damage 9.3
-        Quickline L6 Transformation [Str11 Ski4 Agi12 Vit2 Def8] moves: Armored Jab, Uppercut, Big Punch, Rapid Jab | in: Cracking Kick | out: Hype Up | dealt/round 178
-        Shadeguard L5 Transformation [Str6 Ski6 Agi9 Vit8 Def7] moves: Dive Kick, Uppercut, Air Punch | in: Rising Uppercut | out: Hype Up | dealt/round 153
-      B per round: hits 15.8, blocked 7.4, guard_breaks 0.0, supers 1.4, tags 2.9, counters 0.0, status_damage 0.0, wall_hits 2.8, wall_damage 48.2
-        Starwell L5 Transformation [Str14 Ski3 Agi6 Vit10 Def5] moves: Dive Kick, Air Finisher, Rapid Jab | in: Light Kick | out: Rile Up | dealt/round 174
-        Flinttide L2 Transformation [Str3 Ski8 Agi7 Vit7 Def6] moves: Dash Kick, Big Punch | in: Dive Kick | out: Rile Up | dealt/round 105
-M3  Quickline L6 Tran + Shadeguard L5 Tran (7.3)  vs  Starwell L5 Tran + Flinttide L2 Tran (6.9)
-    real  ( 0): A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-            hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-    paper (300): A wins  44%    60s  on time   0%  dmg/round  332-279   best combo avg  8.4 max 17
-            hits 36.1/15.8  blocked 11.2/7.4  guard_breaks 0.1/0.0  supers 1.8/1.4  tags 3.3/2.9  wall_hits 0.8/2.8
-      A per round: hits 18.4, blocked 5.9, guard_breaks 0.1, supers 1.8, tags 3.0, counters 0.1, status_damage 0.0, wall_hits 0.7, wall_damage 5.0
-        Emberline L5 Elemental [Str5 Ski6 Agi3 Vit2 Def20] moves: Marking Jab, Energy Blast, Air Jab | in: Energy Blast | out: Hype Up | dealt/round 235
-        Grim Echo L4 Psychic [Str6 Ski11 Agi5 Vit7 Def7] moves: Light Kick, Dive Kick, Energy Blast | in: Marking Jab | out: Rile Up | dealt/round 179
-      B per round: hits 13.8, blocked 12.9, guard_breaks 0.0, supers 1.1, tags 2.6, counters 0.0, status_damage 11.6, wall_hits 0.5, wall_damage 3.4
-        Dustdevil L3 Psychic [Str10 Ski8 Agi8 Vit7 Def6] moves: Uppercut, Energy Blast, Rapid Jab | in: Energy Blast | out: Rile Up | dealt/round 86
-        Quiet Anvil L2 Psychic [Str9 Ski3 Agi7 Vit8 Def6] moves: Uppercut, Air Punch | in: Venom Jab | out: Rile Up | dealt/round 90
-M4  Emberline L5 Elem + Grim Echo L4 Psyc (7.2)  vs  Dustdevil L3 Psyc + Quiet Anvil L2 Psyc (7.2)
-    real  ( 0): A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-            hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-    paper (300): A wins  96%    53s  on time   0%  dmg/round  414-176   best combo avg  4.5 max  9
-            hits 18.4/13.8  blocked 5.9/12.9  guard_breaks 0.1/0.0  supers 1.8/1.1  tags 3.0/2.6  wall_hits 0.7/0.5
-      A per round: hits 32.2, blocked 10.0, guard_breaks 0.1, supers 2.0, tags 3.5, counters 0.0, status_damage 35.9, wall_hits 0.0, wall_damage 0.0
-        Hulldevil L5 Transformation [Str7 Ski3 Agi3 Vit21 Def5] moves: Jab, Dash Kick, Rapid Jab | in: Cracking Kick | out: Rile Up | dealt/round 122
-        Hollow Kane L6 Transformation [Str11 Ski3 Agi6 Vit4 Def8] moves: Venom Jab, Dive Kick, Uppercut, Air Punch | in: Rising Uppercut | out: Rile Up | dealt/round 286
-      B per round: hits 22.2, blocked 4.5, guard_breaks 0.0, supers 2.0, tags 3.3, counters 0.0, status_damage 60.9, wall_hits 4.1, wall_damage 63.0
-        Stormling L4 Psychic [Str7 Ski9 Agi9 Vit4 Def6] moves: Flame Punch, Uppercut, Energy Blast | in: Cracking Kick | out: Hype Up | dealt/round 173
-        Dustbreaker L5 Psychic [Str8 Ski4 Agi4 Vit11 Def6] moves: Dive Kick, Rising Uppercut, Air Finisher | in: Uppercut | out: Rile Up | dealt/round 223
-M5  Hulldevil L5 Tran + Hollow Kane L6 Tran (7.1)  vs  Stormling L4 Psyc + Dustbreaker L5 Psyc (6.8)
-    real  ( 0): A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-            hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-    paper (300): A wins  56%    66s  on time   0%  dmg/round  408-396   best combo avg  7.3 max 12
-            hits 32.2/22.2  blocked 10.0/4.5  guard_breaks 0.1/0.0  supers 2.0/2.0  tags 3.5/3.3  wall_hits 0.0/4.1
-      A per round: hits 34.2, blocked 14.4, guard_breaks 0.1, supers 1.5, tags 3.5, counters 0.0, status_damage 18.7, wall_hits 0.7, wall_damage 4.4
-        Hollow Sentry L6 Psychic [Str7 Ski12 Agi6 Vit4 Def7] moves: Cracking Kick, Dash Kick, Air Punch, Rapid Jab | in: Light Kick | out: Rile Up | dealt/round 195
-        Frostdevil L2 Psychic [Str6 Ski8 Agi6 Vit5 Def6] moves: Marking Jab, Rising Uppercut | in: Venom Jab | out: Rile Up | dealt/round 110
-      B per round: hits 20.9, blocked 5.1, guard_breaks 0.0, supers 1.9, tags 3.4, counters 0.0, status_damage 11.0, wall_hits 3.0, wall_damage 43.0
-        Ripline L4 Transformation [Str7 Ski7 Agi6 Vit10 Def5] moves: Uppercut, Dash Kick, Air Jab | in: Flame Punch | out: Rile Up | dealt/round 147
-        Velvet Warden L3 Elemental [Str5 Ski2 Agi10 Vit7 Def7] moves: Rising Uppercut, Air Finisher, Big Punch | in: Dive Kick | out: Hype Up | dealt/round 180
-M6  Hollow Sentry L6 Psyc + Frostdevil L2 Psyc (6.7)  vs  Ripline L4 Tran + Velvet Warden L3 Elem (6.6)
-    real  ( 0): A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-            hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-    paper (300): A wins  34%    63s  on time   1%  dmg/round  305-328   best combo avg  6.7 max 13
-            hits 34.2/20.9  blocked 14.4/5.1  guard_breaks 0.1/0.0  supers 1.5/1.9  tags 3.5/3.4  wall_hits 0.7/3.0
-ALL real:  A wins   0%     0s  on time   0%  dmg/round    0-0     best combo avg  0.0 max  0
-           hits 0.0/0.0  blocked 0.0/0.0  guard_breaks 0.0/0.0  supers 0.0/0.0  tags 0.0/0.0  wall_hits 0.0/0.0
-ALL paper: A wins  67%    55s  on time   0%  dmg/round  363-258   best combo avg  6.3 max 17
-           hits 26.8/15.8  blocked 8.5/7.0  guard_breaks 0.1/0.0  supers 1.7/1.4  tags 3.0/2.7  wall_hits 1.1/1.9
-Mean |real - paper| A-win rate per matchup: 67 points
+M1  Mindbreaker L13 Phys + Frostjaw L15 Tran (13.8)  vs  Ironfall L5 Elem + Patchling L4 Psyc (7.5)
+    real  (10): A wins 100%    54s  on time   0%  dmg/round  275-144   best combo avg  8.9 max 14
+            hits 32.8/19.4  blocked 12.6/15.6  guard_breaks 0.1/0.0  supers 1.4/0.8  tags 3.3/3.4  wall_hits 0.3/0.3
+    paper (300): A wins 100%    47s  on time   0%  dmg/round  263-113   best combo avg  7.0 max 15
+            hits 26.6/15.3  blocked 11.9/19.1  guard_breaks 0.1/0.0  supers 1.3/0.6  tags 2.5/2.1  wall_hits 0.5/0.3
+M2  Velvet Ballast L11 Elem + Velvet Warden L12 Elem (13.1)  vs  Brickwing L9 Psyc + Quiet Warden L9 Tran (8.5)
+    real  (10): A wins  90%    56s  on time   0%  dmg/round  265-194   best combo avg  6.5 max 13
+            hits 28.0/20.0  blocked 15.8/18.5  guard_breaks 0.0/0.0  supers 1.5/1.1  tags 3.7/3.1  wall_hits 1.1/1.2
+    paper (300): A wins  90%    66s  on time   1%  dmg/round  256-229   best combo avg  6.5 max 13
+            hits 29.0/23.5  blocked 21.6/27.0  guard_breaks 0.0/0.0  supers 1.4/1.0  tags 3.6/3.4  wall_hits 0.9/1.5
+M3  Golden Echo L15 Phys + Bright Comet L11 Tran (11.1)  vs  Stormmer L12 Psyc + Golden Kane L11 Phys (9.4)
+    real  (10): A wins  20%    55s  on time   0%  dmg/round  224-309   best combo avg  8.4 max 12
+            hits 21.9/34.2  blocked 12.6/13.4  guard_breaks 0.0/0.2  supers 1.1/1.4  tags 3.4/3.4  wall_hits 0.5/1.5
+    paper (300): A wins  63%    66s  on time   2%  dmg/round  296-277   best combo avg  6.5 max 14
+            hits 29.6/24.5  blocked 24.6/12.5  guard_breaks 0.1/0.0  supers 1.3/1.7  tags 3.6/3.5  wall_hits 0.8/1.4
+M4  Irondevil L13 Elem + Hollow Specter L10 Tran (10.3)  vs  Starfall L9 Elem + Riphook L7 Phys (9.8)
+    real  (10): A wins 100%    64s  on time   0%  dmg/round  325-262   best combo avg  8.8 max 13
+            hits 32.6/26.4  blocked 17.5/10.0  guard_breaks 0.0/0.0  supers 1.3/1.5  tags 3.8/4.3  wall_hits 0.9/0.8
+    paper (300): A wins  91%    77s  on time  14%  dmg/round  316-362   best combo avg  6.6 max 14
+            hits 28.3/33.2  blocked 26.5/14.5  guard_breaks 0.0/0.0  supers 1.6/1.8  tags 4.3/4.0  wall_hits 1.1/1.8
+M5  Nightfall L7 Elem + Bright Specter L8 Tran (9.6)  vs  Patchdevil L8 Psyc + Ripspark L9 Psyc (9.1)
+    real  (10): A wins  50%    69s  on time  10%  dmg/round  312-301   best combo avg  6.4 max 10
+            hits 32.2/21.7  blocked 14.4/9.6  guard_breaks 0.0/0.0  supers 1.9/1.9  tags 4.3/4.6  wall_hits 1.8/1.0
+    paper (300): A wins   8%    67s  on time   1%  dmg/round  242-340   best combo avg  5.7 max 12
+            hits 30.3/23.4  blocked 15.6/13.6  guard_breaks 0.0/0.0  supers 1.4/1.9  tags 3.7/3.8  wall_hits 0.8/1.0
+M6  Copper Warden L8 Tran + Quiet Moth L7 Tran (8.3)  vs  Mindwell L7 Psyc + Voltfist L9 Tran (7.8)
+    real  (10): A wins   0%    55s  on time   0%  dmg/round  174-310   best combo avg  7.0 max 13
+            hits 33.9/30.6  blocked 17.0/8.2  guard_breaks 0.0/0.0  supers 1.1/1.0  tags 3.3/3.3  wall_hits 0.0/1.1
+    paper (300): A wins   2%    60s  on time   0%  dmg/round  198-304   best combo avg  6.9 max 14
+            hits 36.4/28.1  blocked 24.9/9.4  guard_breaks 0.0/0.1  supers 1.0/1.1  tags 3.2/3.3  wall_hits 0.0/1.1
+ALL real:  A wins  60%    59s  on time   2%  dmg/round  263-253   best combo avg  7.7 max 14
+           hits 30.2/25.4  blocked 15.0/12.6  guard_breaks 0.0/0.0  supers 1.4/1.3  tags 3.6/3.7  wall_hits 0.8/1.0
+ALL paper: A wins  59%    64s  on time   3%  dmg/round  262-271   best combo avg  6.5 max 15
+           hits 30.0/24.7  blocked 20.9/16.0  guard_breaks 0.0/0.0  supers 1.3/1.3  tags 3.5/3.3  wall_hits 0.7/1.2
+Mean |real - paper| A-win rate per matchup: 16 points

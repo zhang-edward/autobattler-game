@@ -2,7 +2,7 @@ class_name QuickSim
 extends RefCounted
 
 ## Decides matches nobody watches. Each team fields its best heroes (as
-## many as the tier's fight size), and every round is played out by
+## many as the fight size), and every round is played out by
 ## PaperFight, a quick model of a real skirmish, so results and box scores
 ## come from the heroes' actual stats and moves.
 ##
@@ -12,17 +12,17 @@ extends RefCounted
 
 # TUNE: how much each stat counts toward a hero's rating. Equal for now.
 const STAT_WEIGHTS := {
-	Hero.Stat.LAUNCH: 1.0,
-	Hero.Stat.HITSTUN: 1.0,
-	Hero.Stat.DASH: 1.0,
+	Hero.Stat.STRENGTH: 1.0,
+	Hero.Stat.SKILL: 1.0,
 	Hero.Stat.DEFENSE: 1.0,
-	Hero.Stat.RECOVERY: 1.0,
 	Hero.Stat.VITALITY: 1.0,
+	# Growth doesn't help in a fight.
+	Hero.Stat.GROWTH: 0.0,
 }
 
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
 # round (it's the scale of a logistic curve). Smaller means more predictable.
-const ROUND_RATING_SCALE := 1.5
+const ROUND_RATING_SCALE := 1.7
 
 
 ## A hero's weighted average stat.
@@ -36,21 +36,21 @@ static func hero_rating(hero: Hero) -> float:
 
 
 ## The heroes a team fields: its highest-rated healthy heroes, as many as
-## the tier's fight size (injured ones only if it's short). The first one is
+## the fight size (injured ones only if it's short). The first one is
 ## the lead.
-static func pick_lineup(team: Team, tier: LeagueTier.Tier) -> Array[Hero]:
+static func pick_lineup(team: Team) -> Array[Hero]:
 	var heroes: Array[Hero] = team.roster.duplicate()
 	heroes.sort_custom(func(a: Hero, b: Hero) -> bool:
 		var a_hurt := League.is_injured(a)
 		if a_hurt != League.is_injured(b):
 			return not a_hurt
 		return hero_rating(a) > hero_rating(b))
-	return heroes.slice(0, LeagueTier.fight_size(tier))
+	return heroes.slice(0, LeagueRules.FIGHT_SIZE)
 
 
 ## Average rating of the team's best lineup. 0 for an empty roster.
-static func team_rating(team: Team, tier: LeagueTier.Tier) -> float:
-	return lineup_rating(pick_lineup(team, tier))
+static func team_rating(team: Team) -> float:
+	return lineup_rating(pick_lineup(team))
 
 
 ## Average rating of the heroes in a lineup. 0 for an empty one.
@@ -84,19 +84,19 @@ static func match_win_chance(round_chance: float, rounds_to_win := LeagueMatch.R
 
 
 ## Team A's chance of winning the match.
-static func team_a_win_chance(match_: LeagueMatch, tier: LeagueTier.Tier) -> float:
-	return match_win_chance(round_win_chance(team_rating(match_.team_a, tier), team_rating(match_.team_b, tier)), match_.rounds_to_win)
+static func team_a_win_chance(match_: LeagueMatch) -> float:
+	return match_win_chance(round_win_chance(team_rating(match_.team_a), team_rating(match_.team_b)), match_.rounds_to_win)
 
 
 ## Plays the match out round by round with PaperFight, and records the
 ## result with the box score from those rounds. Each team fields the lineup
 ## given (lead first), or its best heroes if none is given.
-static func simulate(match_: LeagueMatch, tier: LeagueTier.Tier, rng: RandomNumberGenerator,
+static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 		lineup_a: Array[Hero] = [], lineup_b: Array[Hero] = []) -> void:
 	if lineup_a.is_empty():
-		lineup_a = pick_lineup(match_.team_a, tier)
+		lineup_a = pick_lineup(match_.team_a)
 	if lineup_b.is_empty():
-		lineup_b = pick_lineup(match_.team_b, tier)
+		lineup_b = pick_lineup(match_.team_b)
 	var box := BoxScore.new()
 	var rounds_a := 0
 	var rounds_b := 0

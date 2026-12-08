@@ -122,7 +122,11 @@ func show_team(team: Team) -> void:
 		show_tab(NavBar.Tab.ROSTER)
 		return
 	_nav.select(NavBar.Tab.STANDINGS)
-	_set_screen(TeamScreen.create(team))
+	var screen := TeamScreen.create(team)
+	screen.trade_pressed.connect(func(partner: Team) -> void:
+		TradeScreen.start_partner = partner
+		show_tab(NavBar.Tab.TRADE))
+	_set_screen(screen)
 
 
 func _set_screen(screen: Control) -> void:

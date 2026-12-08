@@ -9,6 +9,8 @@ extends HBoxContainer
 
 const LIST_WIDTH := 440.0
 const CARD_HEIGHT := 84.0
+## Recent form (Hero.form) that shows an up or down arrow by trade value.
+const FORM_ARROW_THRESHOLD := 0.3
 
 
 ## Stays selected between visits to the tab.
@@ -98,7 +100,7 @@ func _hero_card(hero: Hero) -> Control:
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	left.add_child(name_row)
-	left.add_child(UIStyle.label("Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
+	left.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
 	h.add_child(left)
 	var right := UIStyle.vbox(2)
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -150,7 +152,7 @@ func _header_panel(hero: Hero) -> Control:
 	level.add_child(lv)
 	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
 	level_row.add_child(level)
-	var maxed := hero.is_max_level(League.level_cap())
+	var maxed := hero.is_max_level(LeagueRules.LEVEL_CAP)
 	var bar := UIStyle.thin_bar(1.0 if maxed else float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -159,8 +161,29 @@ func _header_panel(hero: Hero) -> Control:
 	xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	level_row.add_child(xp)
 	v.add_child(level_row)
+	v.add_child(_trade_value_row(hero))
 	h.add_child(v)
 	return UIStyle.panel(h, 24)
+
+
+## "Trade value ◆◆◆◇◇ 3", with an arrow when recent form is moving it.
+static func _trade_value_row(hero: Hero) -> Control:
+	var row := UIStyle.hbox(10)
+	var title := UIStyle.label("Trade value", 15, UIStyle.MUTED)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(title)
+	var gems := League.hero_gems(hero)
+	row.add_child(ValueGems.create(gems, 18))
+	row.add_child(UIStyle.label(ValueGems.text(gems), 17, UIStyle.TEXT, 700))
+	var form := hero.form()
+	if absf(form) >= FORM_ARROW_THRESHOLD:
+		var hot := form > 0.0
+		var arrow := UIStyle.label("▲" if hot else "▼", 15, UIStyle.WIN if hot else UIStyle.LOSS, 700)
+		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		arrow.mouse_filter = Control.MOUSE_FILTER_PASS
+		arrow.tooltip_text = "Playing well lately" if hot else "Struggling lately"
+		row.add_child(arrow)
+	return row
 
 
 ## What the hero has waiting: "LEVEL UP" (×2 for two), or "NEW MOVE" when
@@ -291,7 +314,7 @@ func _contract_panel(hero: Hero) -> Control:
 	v.add_child(_gap(10))
 	var waive := UIStyle.secondary_button("Waive hero", 17)
 	waive.custom_minimum_size.y = 52
-	var blocked := ContractRules.waive_blocked_reason(_team, hero, League.tier)
+	var blocked := ContractRules.waive_blocked_reason(_team, hero)
 	waive.disabled = blocked != ""
 	waive.tooltip_text = blocked
 	waive.add_theme_color_override("font_color", UIStyle.LOSS)

@@ -4,29 +4,22 @@ extends PanelContainer
 signal build_changed
 
 const ABILITIES_PATH := "res://abilities/"
-const TAG_OUT_PATH := "res://abilities/tag_out/"
 
 @export var entity_type: EntityConfig.EntityType
 
 @onready var _title_label: Label = %TitleLabel
-@onready var _launch: SpinBox = %Launch
-@onready var _hitstun: SpinBox = %Hitstun
-@onready var _dash: SpinBox = %Dash
+@onready var _strength: SpinBox = %Strength
+@onready var _skill: SpinBox = %Skill
 @onready var _defense: SpinBox = %Defense
-@onready var _recovery: SpinBox = %Recovery
-@onready var _launch_info: Label = %LaunchInfo
-@onready var _hitstun_info: Label = %HitstunInfo
-@onready var _dash_info: Label = %DashInfo
+@onready var _strength_info: Label = %StrengthInfo
+@onready var _skill_info: Label = %SkillInfo
 @onready var _defense_info: Label = %DefenseInfo
-@onready var _recovery_info: Label = %RecoveryInfo
 @onready var _points_label: Label = %PointsLabel
 @onready var _moves: GridContainer = %Moves
 @onready var _tag_in: OptionButton = %TagIn
-@onready var _tag_out: OptionButton = %TagOut
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
 var _tag_in_abilities: Array[Ability] = []
-var _tag_out_abilities: Array[Ability] = []
 
 func _ready() -> void:
 	_title_label.text = _build_name()
@@ -35,10 +28,6 @@ func _ready() -> void:
 	_build_move_toggles()
 	_tag_in_abilities.assign(_move_toggles.keys())
 	_build_tag_picker(_tag_in, _tag_in_abilities)
-	for file_name in ResourceLoader.list_directory(TAG_OUT_PATH):
-		if file_name.ends_with(".tres"):
-			_tag_out_abilities.append(load(TAG_OUT_PATH + file_name) as Ability)
-	_build_tag_picker(_tag_out, _tag_out_abilities)
 	_refresh_points_label()
 	_refresh_stat_info()
 
@@ -54,15 +43,12 @@ func has_moves() -> bool:
 func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
-	config.launch = int(_launch.value)
-	config.hitstun = int(_hitstun.value)
-	config.dash = int(_dash.value)
+	config.strength = int(_strength.value)
+	config.skill = int(_skill.value)
 	config.defense = int(_defense.value)
-	config.recovery = int(_recovery.value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
 	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
-	config.tag_out_ability = _tag_out_abilities[_tag_out.selected - 1] if _tag_out.selected > 0 else null
 	return config
 
 func _build_move_toggles() -> void:
@@ -89,7 +75,7 @@ func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
 	picker.item_selected.connect(_on_build_changed.unbind(1))
 
 func _stats() -> Array[SpinBox]:
-	return [_launch, _hitstun, _dash, _defense, _recovery]
+	return [_strength, _skill, _defense]
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -105,17 +91,10 @@ func _refresh_points_label() -> void:
 	_points_label.text = "Points: %d" % points()
 
 func _refresh_stat_info() -> void:
-	_launch_info.text = "Launch dealt ×%.2f" % [(SkirmishEntity.LAUNCH_STAT_SCALE + _launch.value) / SkirmishEntity.LAUNCH_STAT_SCALE]
-	_hitstun_info.text = "Hitstun dealt ×%.2f" % [HurtState.hitstun_for(1.0, int(_hitstun.value))]
-	_dash_info.text = "Reach %d px" % [(MagnetState.BASE_SPEED + MagnetState.SPEED_PER_DASH * _dash.value) * MagnetState.SECONDS]
+	_strength_info.text = "Damage ×%.2f" % CombatStats.strength_multiplier(_strength.value)
+	_skill_info.text = "Meter ×%.2f" % CombatStats.skill_meter_multiplier(_skill.value)
 
 	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
-
-	var recovery_scale := SkirmishEntity.RECOVERY_SCALE / (SkirmishEntity.RECOVERY_SCALE + _recovery.value)
-	_recovery_info.text = "Downed %.1fs, slowed %.1fs when block is empty" % [
-		SkirmishEntity.EXHAUSTED_DOWNED_SECONDS * recovery_scale,
-		(SkirmishEntity.EXHAUSTED_SECONDS - SkirmishEntity.EXHAUSTED_DOWNED_SECONDS) * recovery_scale,
-	]
 
 func _on_build_changed() -> void:
 	_refresh_points_label()

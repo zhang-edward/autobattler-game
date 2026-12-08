@@ -150,7 +150,7 @@ func _bounce_off_side_walls() -> void:
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
 			e.lose_health(damage, launched_by if launched_by != null and is_instance_valid(launched_by) else null)
-			e.damage_taken.emit(damage, null)
+			e.damage_taken.emit(damage)
 			e.hit_shake = SkirmishEntity.HitShake.VERTICAL
 			e.combo_hits += 1
 			if launched_by != null and is_instance_valid(launched_by):

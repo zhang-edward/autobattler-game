@@ -3,8 +3,9 @@ extends Control
 
 ## The Level Up pop-up (mockup 05). Steps through everything the hero has
 ## waiting, then emits `finished` and closes:
-##   Stat picks  one per pending level-up: raise one stat. Each stat shows how
-##               much it would rise, which depends on its potential.
+##   Stat picks  one per pending level-up: raise one stat. Each stat shows the
+##               range it can rise by (higher potential rolls higher); the
+##               roll shows on the card before the next page.
 ##   Move picks  one per learn level (MoveRules): learn one of a few new
 ##               moves, with the hero's current moves shown below. When the
 ##               hero already has MoveRules.MAX_ATTACKS attacks they pick one
@@ -22,6 +23,10 @@ var _confirm: Button
 # Stat page
 var _picked := -1
 var _cards := {}
+var _gain_labels := {}
+var _rolling := false
+## Seconds the rolled gain shows before the next page.
+const ROLL_SHOW_SECONDS := 0.7
 
 # Move page
 var _move_options: Array[Ability] = []
@@ -158,7 +163,9 @@ func _remaining_text() -> String:
 
 func _stat_page() -> Control:
 	_picked = -1
+	_rolling = false
 	_cards.clear()
+	_gain_labels.clear()
 	var v := UIStyle.vbox(14)
 	var from_level := hero.level - hero.pending_level_ups
 	v.add_child(_title("LEVEL UP!", "Lv %d → %d · %s" % [from_level, from_level + 1, Hero.power_type_name(hero.power_type)]))
@@ -179,13 +186,15 @@ func _stat_card(stat: Hero.Stat) -> Control:
 	v.add_child(UIStyle.label(Hero.stat_name(stat), 16, UIStyle.TEXT.darkened(0.05)))
 	var value_row := UIStyle.hbox(8)
 	value_row.add_child(UIStyle.label(str(hero.get_stat(stat)), 28, UIStyle.TEXT, 700))
-	var gain := UIStyle.label("+%d" % hero.stat_gain(stat), 18, UIStyle.WIN, 700)
+	var range_ := hero.stat_gain_range(stat)
+	var gain := UIStyle.label("+%d" % range_.x if range_.x == range_.y else "+%d–%d" % [range_.x, range_.y], 18, UIStyle.WIN, 700)
+	_gain_labels[stat] = gain
 	gain.size_flags_vertical = Control.SIZE_SHRINK_END
 	value_row.add_child(gain)
 	v.add_child(value_row)
 	v.add_child(UIStyle.stars(hero.get_potential(stat), 15))
 	var card := StatTip.new()
-	card.setup(stat, hero.get_stat(stat), hero.get_stat(stat) + hero.stat_gain(stat))
+	card.setup(stat, hero.get_stat(stat))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size.y = 104
 	card.add_child(v)
@@ -197,6 +206,8 @@ func _stat_card(stat: Hero.Stat) -> Control:
 
 
 func _pick_stat(stat: int) -> void:
+	if _rolling:
+		return
 	_picked = stat
 	for key in _cards:
 		(_cards[key] as Control).add_theme_stylebox_override("panel", _picked_style(key == stat))
@@ -206,7 +217,16 @@ func _pick_stat(stat: int) -> void:
 func _confirm_stat() -> void:
 	if _picked < 0:
 		return
-	hero.apply_level_up(_picked as Hero.Stat)
+	var stat := _picked as Hero.Stat
+	_picked = -1
+	_rolling = true
+	_confirm.disabled = true
+	var before := hero.get_stat(stat)
+	var gain := hero.apply_level_up(stat, League.rng)
+	var label: Label = _gain_labels[stat]
+	label.text = "→ %d  (+%d)" % [before + gain, gain]
+	label.add_theme_font_size_override("font_size", 22)
+	await get_tree().create_timer(ROLL_SHOW_SECONDS).timeout
 	_next_page()
 
 

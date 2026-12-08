@@ -48,12 +48,8 @@ func get_description() -> String:
 		lines.append("Only hits airborne targets.")
 	elif hits_aerial:
 		lines.append("Also hits airborne targets.")
-	if hit.is_launcher:
-		lines.append("Launch.")
-	if hit.status != null:
-		lines.append("Apply %d %s." % [hit.status_stacks, hit.status.status_name])
-		lines.append("")
-		lines.append(hit.status.get_description())
+	if hit.knockdown_chance > 0.0:
+		lines.append("%d%% knockdown chance." % roundi(hit.knockdown_chance * 100.0))
 	return "\n".join(lines)
 
 func get_range_band() -> Vector2:

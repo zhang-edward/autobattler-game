@@ -29,7 +29,7 @@ var _live: Skirmish
 var _live_counts: Array = [{}, {}]
 var _live_state := {}
 
-const COUNT_KEYS: Array[String] = ["hits", "blocked", "guard_breaks", "supers", "tags", "counters", "status_damage", "wall_hits", "wall_damage"]
+const COUNT_KEYS: Array[String] = ["hits", "blocked", "guard_breaks", "supers", "tags", "counters", "wall_hits", "wall_damage"]
 
 
 class Tally:
@@ -73,7 +73,7 @@ func _ready() -> void:
 	League.new_game(league_seed)
 	var teams: Array[Team] = League.teams.duplicate()
 	teams.sort_custom(func(x: Team, y: Team) -> bool:
-		return QuickSim.team_rating(x, League.tier) > QuickSim.team_rating(y, League.tier))
+		return QuickSim.team_rating(x) > QuickSim.team_rating(y))
 	# Pairings by rank, from lopsided to even.
 	const PAIRS := [[0, 15], [1, 10], [3, 8], [5, 6], [7, 9], [11, 13], [2, 4], [12, 14]]
 	var pairs: Array = []
@@ -93,8 +93,8 @@ func _ready() -> void:
 	for i in pairs.size():
 		var team_a: Team = pairs[i][0]
 		var team_b: Team = pairs[i][1]
-		var lineup_a := QuickSim.pick_lineup(team_a, League.tier)
-		var lineup_b := QuickSim.pick_lineup(team_b, League.tier)
+		var lineup_a := QuickSim.pick_lineup(team_a)
+		var lineup_b := QuickSim.pick_lineup(team_b)
 		var paper := Tally.new()
 		for r in paper_rounds:
 			var result := PaperFight.play_round(lineup_a, lineup_b, _rng)
@@ -213,9 +213,9 @@ func _details(lineup_a: Array[Hero], lineup_b: Array[Hero], paper: Tally) -> Arr
 			var moves: Array[String] = []
 			for m in h.moves:
 				moves.append(m.ability_name)
-			out.append("        %s L%d %s [%s] moves: %s | in: %s | out: %s | dealt/round %d" % [
+			out.append("        %s L%d %s [%s] moves: %s | in: %s | dealt/round %d" % [
 				h.hero_name, h.level, Hero.power_type_name(h.power_type), " ".join(stats), ", ".join(moves),
-				h.tag_in_move.ability_name if h.tag_in_move else "-", h.tag_out_move.ability_name if h.tag_out_move else "-",
+				h.tag_in_move.ability_name if h.tag_in_move else "-",
 				roundi(paper.hero_dealt.get(h, 0) / n)])
 	return out
 

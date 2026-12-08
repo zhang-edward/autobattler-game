@@ -8,8 +8,8 @@ extends RefCounted
 ## strikes, but off-type moves can still turn up.
 ##
 ## A hero holds at most MAX_ATTACKS attacks. Learning a move when full means
-## forgetting one (or skipping the pick). The super and the tag moves (the
-## tag-in attack and the tag-out buff) aren't attacks and never change.
+## forgetting one (or skipping the pick). The super and the tag-in attack
+## aren't attacks and never change.
 ##
 ## Every move is an opener (starts an attack from neutral), a combo (only
 ## follows up a hit) or both (Ability.roles). A hero always keeps at least

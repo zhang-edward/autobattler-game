@@ -9,7 +9,7 @@ signal took_hit(combo_hits: int, is_punish: bool)
 signal combo_ended
 signal character_moment_rolled
 signal hit_defended(damage: int, chip: int)
-signal damage_taken(damage: int, status: Status)
+signal damage_taken(damage: int)
 
 const GRAVITY := 1000.0
 
@@ -18,17 +18,24 @@ const GRAVITY := 1000.0
 const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
-const LAUNCH_STAT_SCALE := 30.0
+# TUNE: how far hits knock fighters (times each hit's own launch).
+const LAUNCH_SCALE := 1.25
 const BLOCK_METER_BASE := 1.0
 const BLOCK_METER_PER_DEFENSE := 5.0
-const RECOVERY_SCALE := 10.0
 const BLOCK_REFILL_DELAY := 2.0
 const BLOCK_REFILL_RATE := 5.0
 const AERIAL_CHIP_SCALE := 0.5
-const EXHAUSTED_SECONDS := 8.0
-const EXHAUSTED_DOWNED_SECONDS := 4.0
+# TUNE: a broken guard: knocked down for EXHAUSTED_DOWNED_SECONDS, then
+# slowed until EXHAUSTED_SECONDS. (About what a typical Recovery stat gave
+# before it was removed.)
+const EXHAUSTED_SECONDS := 5.0
+const EXHAUSTED_DOWNED_SECONDS := 2.5
 const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
+# TUNE: a hit that lands without staggering still shows the hurt animation
+# for this long (a flinch). A fighter walking or standing stops for it; one
+# mid-attack keeps attacking.
+const FLINCH_SECONDS := 0.25
 # Max depth-axis spread on a knockdown
 const LAUNCH_Y_SPREAD := 0.25
 
@@ -106,9 +113,14 @@ var super_state: SuperState
 var _boost_icons := {}
 var _boost_icon_root: Node2D
 var exhausted_time_left := 0.0
-var statuses: Array[Status] = []
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
+## Built up by hits; a hit that takes it to CombatStats.STAGGER_THRESHOLD
+## makes the fighter flinch. Drains over time.
+var stagger := 0.0
+## Time left on a flinch (FLINCH_SECONDS): MoveState holds still and lets
+## the hurt animation play.
+var flinch_time_left := 0.0
 
 
 var hit_shake := HitShake.NONE
@@ -126,7 +138,7 @@ func is_airborne() -> bool:
 func _ready() -> void:
 	_shadow_base_scale = shadow.scale
 	_rig_base_position = rig.position
-	damage_taken.connect(func(_damage: int, _status: Status): hit_shake = HitShake.ALL if is_airborne() else HitShake.HORIZONTAL)
+	damage_taken.connect(func(_damage: int): hit_shake = HitShake.ALL if is_airborne() else HitShake.HORIZONTAL)
 	super_state = SuperState.new()
 	super_state.name = "SuperState"
 	state_machine.add_child(super_state)
@@ -154,9 +166,8 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
 	block_size = BLOCK_METER_BASE + BLOCK_METER_PER_DEFENSE * ec.defense
-	var recovery_scale := RECOVERY_SCALE / (RECOVERY_SCALE + ec.recovery)
-	exhausted_seconds = EXHAUSTED_SECONDS * recovery_scale
-	exhausted_slowed_seconds = (EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS) * recovery_scale
+	exhausted_seconds = EXHAUSTED_SECONDS
+	exhausted_slowed_seconds = EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
@@ -180,7 +191,6 @@ func set_active(value: bool) -> void:
 		hurtbox.set_deferred("monitoring", value)
 	if not value:
 		absolute_velocity = Vector2.ZERO
-		statuses.assign(statuses.filter(func(status: Status): return status.bench_rule != Status.BenchRule.CLEARED))
 
 func _physics_process(delta: float) -> void:
 	if not is_active or brain == null:
@@ -189,6 +199,8 @@ func _physics_process(delta: float) -> void:
 		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - delta * hitstop_scale, 0.0)
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
+	stagger = CombatStats.drain_stagger(stagger, delta * hitstop_scale)
+	flinch_time_left = maxf(flinch_time_left - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
 		if exhausted_time_left <= 0.0:
@@ -267,7 +279,7 @@ func _build_move_map() -> void:
 	ability_to_state.clear()
 	if entity_config == null:
 		return
-	for ability in entity_config.abilities + [entity_config.tag_in_ability, entity_config.tag_out_ability]:
+	for ability in entity_config.abilities + [entity_config.tag_in_ability]:
 		if ability == null or ability.state_scene == null or ability_to_state.has(ability):
 			continue
 		var instance := ability.state_scene.instantiate() as AbilityState
@@ -280,6 +292,28 @@ func _build_move_map() -> void:
 		ability_to_state[ability] = instance
 
 # Returns whether or not the hit connected
+## Whether a hit of `damage` makes this fighter flinch: always
+## mid-combo, otherwise once stagger builds up (CombatStats.STAGGER_THRESHOLD).
+func _staggers(damage: int, in_combo: bool) -> bool:
+	if in_combo:
+		return true
+	stagger += CombatStats.stagger_for(damage)
+	if stagger < CombatStats.STAGGER_THRESHOLD:
+		return false
+	stagger = 0.0
+	return true
+
+
+## A hit that didn't stagger: a fighter who's walking or standing shows
+## the hurt animation for FLINCH_SECONDS (see MoveState). Attacks carry on.
+func _flinch() -> void:
+	if state_machine.state != move_state:
+		return
+	flinch_time_left = FLINCH_SECONDS
+	absolute_velocity = Vector2.ZERO
+	rig.play_animation("male-rig/hurt")
+
+
 func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	if is_dead or not is_active:
 		return false
@@ -292,25 +326,19 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 			return false
 
 	var damage := roundi(hit.damage * _damage_taken_scale() * source.damage_dealt_scale())
-	for status in source.statuses:
-		status.on_hit_landed(source)
-	for status in statuses:
-		status.on_hit_taken(self)
-	if hit.status != null:
-		apply_status(hit.status, hit.status_stacks, source)
-	source.refresh_statuses()
-	refresh_statuses()
+	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
+	var knocks_down := hit.rolls_knockdown()
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
-	# Super armor: hits still hurt but don't interrupt (a super, or a move
-	# with super armor before its recovery)
-	var is_armored := state_machine.state == super_state or (ability_state != null \
-		and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY \
-		and not hit.is_launcher)
-	var hitstun := HurtState.hitstun_for(hit.base_hitstun, source.entity_config.hitstun)
+	# Super armor: hits still hurt but don't interrupt (a super, a move with
+	# super armor before its recovery, or a boost like Power Up). A knockdown
+	# still knocks down through move and boost armor.
+	var is_armored := state_machine.state == super_state or (not knocks_down and (entity_config.has_armor() \
+		or (ability_state != null and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY)))
+	var hitstun := hit.hitstun
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
 	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
@@ -344,59 +372,25 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	source.entity_config.damage_dealt += damage
 	combo_hits = combo_hits + 1 if in_combo else 1
 	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
-	damage_taken.emit(damage, null)
+	damage_taken.emit(damage)
 	lose_health(damage, source)
 
-	if is_dead and not (hit.is_launcher or is_knocked_down):
+	if is_dead and not (knocks_down or is_knocked_down):
 		state_machine.transition_to(death_state)
-	elif hit.is_launcher or is_knocked_down:
-		var launch_x := hit.launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
+	elif knocks_down or is_knocked_down:
+		var launch_x := hit.launch.x * LAUNCH_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif not is_armored:
-		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
+		if _staggers(damage, in_combo):
+			state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
+		else:
+			_flinch()
 
 	Hitstop.freeze(frozen, hit.hitstop)
-	if hit.is_launcher:
+	if knocks_down:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 	took_hit.emit(combo_hits, is_punish)
 	return true
-
-func apply_status(template: Status, stacks: int, source: SkirmishEntity) -> void:
-	var status: Status = null
-	for existing in statuses:
-		if existing.get_script() == template.get_script():
-			status = existing
-	if status == null:
-		status = template.get_script().new()
-		statuses.append(status)
-	status.stacks += stacks
-	status.source = source
-	refresh_statuses()
-
-func refresh_statuses() -> void:
-	statuses.assign(statuses.filter(func(status: Status): return status.stacks > 0))
-
-func tick_statuses(delta: float) -> void:
-	if is_dead:
-		return
-	for status in statuses.duplicate():
-		status.tick_left -= delta * hitstop_scale
-		if status.tick_left > 0.0:
-			continue
-		status.tick_left += Status.TICK_SECONDS
-		status.on_tick(self)
-		if is_dead:
-			return
-		refresh_statuses()
-
-func take_status_damage(status: Status, damage: int) -> void:
-	if is_instance_valid(status.source):
-		status.source.entity_config.damage_dealt += damage
-	damage_taken.emit(damage, status)
-	if not lose_health(damage, status.source if is_instance_valid(status.source) else null):
-		return
-	if not (state_machine.state == ragdoll_state and is_airborne()):
-		state_machine.transition_to(death_state)
 
 ## Takes `amount` off this fighter's team health (their own health outside
 ## a skirmish), and fills both teams' super meters. Returns true if that
@@ -408,7 +402,7 @@ func lose_health(amount: int, source: SkirmishEntity = null) -> bool:
 	if skirmish != null:
 		skirmish.add_meter(side, amount * SuperMeter.PER_DAMAGE_TAKEN)
 		if source != null and is_instance_valid(source):
-			skirmish.add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT)
+			skirmish.add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT * CombatStats.skill_meter_multiplier(source.entity_config.skill))
 	var knocked_out := false
 	if skirmish != null and skirmish.health_for(side) != null:
 		knocked_out = skirmish.deal_team_damage(side, amount)
@@ -426,25 +420,11 @@ func is_down() -> bool:
 	return state_machine.state == ragdoll_state or state_machine.state == exhausted_state
 
 func _damage_taken_scale() -> float:
-	var damage_scale := entity_config.damage_taken_multiplier()
-	for status in statuses:
-		damage_scale *= status.damage_taken_scale()
-	return damage_scale
+	return entity_config.damage_taken_multiplier()
 
 func damage_dealt_scale() -> float:
-	var damage_scale := 1.0
-	for status in statuses:
-		damage_scale += status.damage_dealt_bonus()
-	# Boosts (Power Up) multiply on top
-	return damage_scale * entity_config.damage_multiplier()
-
-## How much this fighter's statuses (Fragile) change their team's block
-## bar while they're on the field.
-func block_bonus() -> float:
-	var bonus := 0.0
-	for status in statuses:
-		bonus += status.max_block_bonus()
-	return bonus
+	# Strength, and boosts (Power Up)
+	return CombatStats.strength_multiplier(entity_config.strength) * entity_config.damage_multiplier()
 
 ## Whether a grounded hit on this fighter would be blocked: not exhausted,
 ## and their team's guard isn't broken.

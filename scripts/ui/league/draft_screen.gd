@@ -25,7 +25,7 @@ const ROW_HEIGHT := 58.0
 const AI_PICK_SECONDS := 0.35
 const STAT_WIDTH := 52.0
 ## Prospects table columns after the name: header and width.
-const COLUMNS := [["Type", 128.0], ["Potential", 104.0]]
+const COLUMNS := [["Lv", 32.0], ["Type", 112.0], ["Potential", 88.0]]
 const STATUS_WIDTH := 150.0
 
 var draft: Draft
@@ -127,6 +127,8 @@ func _build_banner() -> void:
 		text.add_child(UIStyle.label("%s picking…" % on_clock.team_name, 20, UIStyle.MUTED))
 	else:
 		text.add_child(UIStyle.label("Draft complete", 20, UIStyle.WIN, 700))
+	if League.is_generational_draft(draft.season):
+		text.add_child(UIStyle.label("· Generational class", 20, UIStyle.GOLD, 700))
 	for label in text.get_children():
 		(label as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var s := UIStyle.box(UIStyle.PLAYER_ROW if on_clock == _player else UIStyle.PANEL, 10,
@@ -273,17 +275,22 @@ func _row_content(hero: Hero) -> Control:
 	var name := UIStyle.label(hero.hero_name, 18, dim if taken else UIStyle.TEXT, 700)
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	who.add_child(name)
+	if hero.generational:
+		var tag := UIStyle.pill("GENERATIONAL", UIStyle.GOLD, true, 11)
+		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		who.add_child(tag)
 	who.add_child(UIStyle.spacer())
 	var buzz_icon := _buzz_icon(hero)
 	h.add_child(who)
-	h.add_child(_cell(Hero.power_type_name(hero.power_type), COLUMNS[0][1], 16, dim if taken else UIStyle.TEXT.darkened(0.08)))
+	h.add_child(_cell(str(hero.level), COLUMNS[0][1], 17, dim if taken else UIStyle.TEXT))
+	h.add_child(_cell(Hero.power_type_name(hero.power_type), COLUMNS[1][1], 16, dim if taken else UIStyle.TEXT.darkened(0.08)))
 	if draft.is_scouted(hero):
 		var stars := UIStyle.stars(roundi(hero.overall_potential()), 15)
-		stars.custom_minimum_size.x = COLUMNS[1][1]
+		stars.custom_minimum_size.x = COLUMNS[2][1]
 		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(stars)
 	else:
-		h.add_child(_cell("?", COLUMNS[1][1], 17, UIStyle.MUTED))
+		h.add_child(_cell("?", COLUMNS[2][1], 17, UIStyle.MUTED))
 	for stat in Hero.Stat.values():
 		var visible := draft.is_stat_visible(hero, stat)
 		var c := _cell(str(hero.get_stat(stat)) if visible else "?", STAT_WIDTH, 18,
@@ -345,7 +352,9 @@ func _build_detail() -> void:
 	title.add_child(UIStyle.label(hero.hero_name, 30, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(8)
 	sub.add_child(UIStyle.power_pill(hero.power_type, 14))
-	sub.add_child(UIStyle.label("Lv %d prospect" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
+	sub.add_child(UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
+	if hero.generational:
+		sub.add_child(UIStyle.pill("GENERATIONAL", UIStyle.GOLD, true, 12))
 	title.add_child(sub)
 	top.add_child(title)
 	v.add_child(top)

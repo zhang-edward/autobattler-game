@@ -44,7 +44,7 @@ func _new_league() -> void:
 	_log_lines.clear()
 	_favourite_wins = 0
 	_matches_counted = 0
-	_log("[b]New %s[/b] (seed %d)" % [LeagueTier.display_name(League.tier), League.seed_value])
+	_log("[b]New league[/b] (seed %d)" % League.seed_value)
 	_log("You are the [color=%s]%s[/color]." % [PLAYER_COLOR, League.player_team().team_name])
 	_refresh()
 
@@ -95,7 +95,7 @@ func _sim_everything() -> void:
 func _chances_before(matches: Array[LeagueMatch]) -> Dictionary:
 	var chances := {}
 	for match_ in matches:
-		chances[match_] = QuickSim.team_a_win_chance(match_, League.tier)
+		chances[match_] = QuickSim.team_a_win_chance(match_)
 	return chances
 
 
@@ -116,9 +116,7 @@ func _log_season_summary() -> void:
 	var champion := bracket.champion()
 	var standings := League.standings()
 	_log("")
-	var promoted := League.promoted_team()
-	var promotion_text := ", promoted to the %s" % LeagueTier.display_name(LeagueTier.next_tier(League.tier)) if promoted != null else ""
-	_log("[b]Champion: %s[/b] (%d seed)%s." % [_team_label(champion), bracket.seed_of(champion), promotion_text])
+	_log("[b]Champion: %s[/b] (%d seed)." % [_team_label(champion), bracket.seed_of(champion)])
 	_log("Your season: %s" % _player_finish_text(League.player_team(), standings))
 	if _matches_counted > 0:
 		_log("[color=%s]The higher-rated team won %d of %d matches (%d%%).[/color]" % [
@@ -137,8 +135,6 @@ func _log_season_summary() -> void:
 			elif team == champion:
 				how_far = "champion"
 		_log("  %2d. %s  [color=%s]%d-%d, %s[/color]" % [i + 1, _team_label(team, 24), DIM_COLOR, row.wins, row.losses, how_far])
-	if promoted != null:
-		_log("  [color=%s]%s skips the draft (promoted).[/color]" % [DIM_COLOR, champion.team_name])
 
 
 func _player_finish_text(player: Team, standings: Standings) -> String:
@@ -233,7 +229,7 @@ func _standings_bbcode() -> String:
 		var behind := row.games_behind(leader)
 		var gb := "-" if is_zero_approx(behind) else ("%d" % behind if is_equal_approx(behind, roundf(behind)) else "%.1f" % behind)
 		var team_name := row.team.team_name + (" (YOU)" if row.team.is_player else "")
-		var rating := "%.1f" % QuickSim.team_rating(row.team, League.tier)
+		var rating := "%.1f" % QuickSim.team_rating(row.team)
 		var line := "%2d  %-24s %4s %3d %3d %5s %6s %5s  %-5s %4s" % [i + 1, team_name, rating, row.wins, row.losses, win_pct, diff, row.streak(), last_five, gb]
 		if row.team.is_player:
 			line = "[color=%s]%s[/color]" % [PLAYER_COLOR, line]
