@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dpxm4n7e2smii" path="res://scripts/scenes/skirmish_runner.gd" id="1_runner"]
 [ext_resource type="PackedScene" uid="uid://bfpvhsq4kc0gc" path="res://scenes/skirmish.tscn" id="2_skirmish"]
-[ext_resource type="PackedScene" uid="uid://m2m0omt2crgw" path="res://prefabs/ui/skirmish/skirmish_runner_build_panel.tscn" id="3_panel"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/skirmish_runner_roster.tscn" id="3_roster"]
 [ext_resource type="StyleBox" uid="uid://dya0yxdxg7s11" path="res://prefabs/styles/dark_panel.tres" id="4_style"]
 
 [node name="SkirmishRunner" type="Node" unique_id=1880042001]
@@ -20,83 +20,119 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = ExtResource("4_style")
 
-[node name="CenterContainer" type="CenterContainer" parent="SetupLayer/Root" unique_id=1880042004]
+[node name="ScrollContainer" type="ScrollContainer" parent="SetupLayer/Root" unique_id=1880042030]
 layout_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="SetupLayer/Root/CenterContainer" unique_id=1880042005]
+[node name="CenterContainer" type="CenterContainer" parent="SetupLayer/Root/ScrollContainer" unique_id=1880042004]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="SetupLayer/Root/ScrollContainer/CenterContainer" unique_id=1880042005]
 layout_mode = 2
 theme_override_constants/separation = 25
 
-[node name="Builds" type="HBoxContainer" parent="SetupLayer/Root/CenterContainer/VBoxContainer" unique_id=1880042006]
+[node name="Rosters" type="HBoxContainer" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer" unique_id=1880042006]
 layout_mode = 2
 theme_override_constants/separation = 25
 
-[node name="HeroBuild" parent="SetupLayer/Root/CenterContainer/VBoxContainer/Builds" unique_id=1880042007 instance=ExtResource("3_panel")]
+[node name="HeroRoster" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Rosters" unique_id=1880042007 instance=ExtResource("3_roster")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="VillainBuild" parent="SetupLayer/Root/CenterContainer/VBoxContainer/Builds" unique_id=1880042008 instance=ExtResource("3_panel")]
+[node name="VillainRoster" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Rosters" unique_id=1880042008 instance=ExtResource("3_roster")]
 unique_name_in_owner = true
 layout_mode = 2
 entity_type = 1
 
-[node name="RunOptions" type="HBoxContainer" parent="SetupLayer/Root/CenterContainer/VBoxContainer" unique_id=1880042009]
+[node name="Matchup" type="HBoxContainer" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer" unique_id=1880042040]
 layout_mode = 2
 theme_override_constants/separation = 15
 alignment = 1
 
-[node name="HeroCountLabel" type="Label" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042012]
+[node name="MatchupLabel" type="Label" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Matchup" unique_id=1880042041]
 layout_mode = 2
-text = "Heroes"
+text = "Learn set matchup"
 
-[node name="HeroCount" type="SpinBox" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042013]
+[node name="HeroLearnSet" type="OptionButton" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Matchup" unique_id=1880042042]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="VsLabel" type="Label" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Matchup" unique_id=1880042043]
+layout_mode = 2
+text = "vs"
+
+[node name="VillainLearnSet" type="OptionButton" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Matchup" unique_id=1880042044]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="LoadPresetTeams" type="Button" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Matchup" unique_id=1880042045]
 unique_name_in_owner = true
 layout_mode = 2
-min_value = 1.0
-max_value = 3.0
-value = 1.0
+tooltip_text = "Loads the saved team named after each learn set. Falls back to random builds if there isn't one."
+text = "Load preset teams"
 
-[node name="BenchCountLabel" type="Label" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042024]
-layout_mode = 2
-text = "Bench"
-
-[node name="BenchCount" type="SpinBox" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042025]
+[node name="RandomTeams" type="Button" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/Matchup" unique_id=1880042046]
 unique_name_in_owner = true
 layout_mode = 2
-max_value = 2.0
+tooltip_text = "Three random fighters per side, built only from each learn set"
+text = "Random teams"
 
-[node name="VillainCountLabel" type="Label" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042022]
+[node name="RunOptions" type="HBoxContainer" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer" unique_id=1880042009]
 layout_mode = 2
-text = "Villains"
+theme_override_constants/separation = 15
+alignment = 1
 
-[node name="VillainCount" type="SpinBox" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042023]
+[node name="CopyToVillains" type="Button" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042026]
 unique_name_in_owner = true
 layout_mode = 2
-min_value = 1.0
-max_value = 3.0
-value = 1.0
+text = "Copy heroes to villains"
 
-[node name="FightsLabel" type="Label" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042010]
+[node name="CopyToHeroes" type="Button" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042027]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copy villains to heroes"
+
+[node name="FightsLabel" type="Label" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042010]
 layout_mode = 2
 text = "Fights"
 
-[node name="Fights" type="SpinBox" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042011]
+[node name="Fights" type="SpinBox" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042011]
 unique_name_in_owner = true
 layout_mode = 2
 min_value = 1.0
 max_value = 200.0
 value = 10.0
 
-[node name="FightButton" type="Button" parent="SetupLayer/Root/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042014]
+[node name="SpeedLabel" type="Label" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042050]
+layout_mode = 2
+text = "Speed"
+
+[node name="Speed" type="OptionButton" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042051]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Fights play out the same at every speed"
+
+[node name="FightButton" type="Button" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer/RunOptions" unique_id=1880042014]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 0)
 layout_mode = 2
 text = "Fight"
 
-[node name="ResultsLabel" type="Label" parent="SetupLayer/Root/CenterContainer/VBoxContainer" unique_id=1880042015]
+[node name="ResultsLabel" type="Label" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer" unique_id=1880042015]
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
+
+[node name="Report" type="TextEdit" parent="SetupLayer/Root/ScrollContainer/CenterContainer/VBoxContainer" unique_id=1880042052]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(1700, 600)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+editable = false
 
 [node name="FightLayer" type="CanvasLayer" parent="." unique_id=1880042016]
 layer = 12

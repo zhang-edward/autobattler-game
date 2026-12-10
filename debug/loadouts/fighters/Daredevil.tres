@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_b6fcl"]
+[ext_resource type="Resource" path="res://abilities/reversal_elbow.tres" id="2_f5w5t"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="3_1wnk8"]
+[ext_resource type="Resource" path="res://abilities/haymaker.tres" id="4_fe66d"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="5_gkg1w"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_ujbdi"]
+
+[resource]
+script = ExtResource("6_ujbdi")
+loadout_name = "Daredevil"
+archetype = 4
+launch = 2
+defense = 2
+abilities = Array[ExtResource("1_b6fcl")]([ExtResource("2_f5w5t"), ExtResource("3_1wnk8"), ExtResource("4_fe66d"), ExtResource("5_gkg1w")])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_nm1l3"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="2_skm3l"]
+[ext_resource type="Resource" path="res://abilities/uppercut.tres" id="3_yonjk"]
+[ext_resource type="Resource" path="res://abilities/air_jab.tres" id="4_g007i"]
+[ext_resource type="Resource" path="res://abilities/air_finisher.tres" id="5_jgktb"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_mk4k3"]
+
+[resource]
+script = ExtResource("6_mk4k3")
+loadout_name = "Skyhawk"
+archetype = 0
+launch = 2
+dash = 2
+abilities = Array[ExtResource("1_nm1l3")]([ExtResource("2_skm3l"), ExtResource("3_yonjk"), ExtResource("4_g007i"), ExtResource("5_jgktb")])

@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/skirmish_runner_roster.gd" id="1_roster"]
+[ext_resource type="PackedScene" uid="uid://m2m0omt2crgw" path="res://prefabs/ui/skirmish/skirmish_runner_build_panel.tscn" id="2_build"]
+
+[node name="SkirmishRunnerRoster" type="VBoxContainer" unique_id=1620031101]
+theme_override_constants/separation = 10
+script = ExtResource("1_roster")
+
+[node name="Header" type="HBoxContainer" parent="." unique_id=1620031102]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Header" unique_id=1620031103]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hero team"
+
+[node name="TeamPointsLabel" type="Label" parent="Header" unique_id=1620031104]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Team points: 0"
+
+[node name="SlotRow" type="HBoxContainer" parent="." unique_id=1620031105]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Slots" type="HBoxContainer" parent="SlotRow" unique_id=1620031106]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Add" type="Button" parent="SlotRow" unique_id=1620031107]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Add"
+
+[node name="Duplicate" type="Button" parent="SlotRow" unique_id=1620031108]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Duplicate"
+
+[node name="Remove" type="Button" parent="SlotRow" unique_id=1620031109]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Remove"
+
+[node name="Randomize" type="Button" parent="SlotRow" unique_id=1620031110]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Randomize"
+
+[node name="TeamRow" type="HBoxContainer" parent="." unique_id=1620031111]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TeamNameEdit" type="LineEdit" parent="TeamRow" unique_id=1620031112]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Team name"
+
+[node name="SaveTeam" type="Button" parent="TeamRow" unique_id=1620031113]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save team"
+
+[node name="TeamPicker" type="OptionButton" parent="TeamRow" unique_id=1620031114]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="LoadTeam" type="Button" parent="TeamRow" unique_id=1620031115]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Load team"
+
+[node name="Build" parent="." unique_id=1620031116 instance=ExtResource("2_build")]
+unique_name_in_owner = true
+layout_mode = 2

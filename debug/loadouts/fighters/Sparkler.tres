@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_ljnt7"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="2_v264c"]
+[ext_resource type="Resource" path="res://abilities/triple_shot.tres" id="3_3jpfk"]
+[ext_resource type="Resource" path="res://abilities/energy_blast_default.tres" id="4_ppjnr"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="5_72itm"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_e4e8g"]
+
+[resource]
+script = ExtResource("6_e4e8g")
+loadout_name = "Sparkler"
+archetype = 2
+launch = 2
+recovery = 2
+abilities = Array[ExtResource("1_ljnt7")]([ExtResource("2_v264c"), ExtResource("3_3jpfk"), ExtResource("4_ppjnr"), ExtResource("5_72itm")])

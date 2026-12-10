@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_1okdr"]
+[ext_resource type="Resource" path="res://abilities/grab.tres" id="2_t1hyb"]
+[ext_resource type="Resource" path="res://abilities/drop_kick.tres" id="3_3psam"]
+[ext_resource type="Resource" path="res://abilities/wall_driver.tres" id="4_iqsm1"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="5_anesx"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_qw085"]
+
+[resource]
+script = ExtResource("6_qw085")
+loadout_name = "Bulldozer"
+archetype = 1
+launch = 4
+abilities = Array[ExtResource("1_1okdr")]([ExtResource("2_t1hyb"), ExtResource("3_3psam"), ExtResource("4_iqsm1"), ExtResource("5_anesx")])

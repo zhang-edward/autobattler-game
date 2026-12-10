@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="TeamLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="1_pgjgm"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="2_mu5o0"]
+[ext_resource type="Resource" path="res://abilities/haymaker.tres" id="3_lsooi"]
+[ext_resource type="Resource" path="res://abilities/redline_rush.tres" id="4_jxdvp"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="5_i0gvo"]
+[ext_resource type="Resource" path="res://abilities/rising_uppercut.tres" id="6_44p4t"]
+[ext_resource type="Resource" path="res://abilities/reversal_elbow.tres" id="7_1mdvl"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="8_r6pr1"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="9_a20dg"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/team_loadout.gd" id="10_1iqfl"]
+
+[sub_resource type="Resource" id="Resource_whxms"]
+script = ExtResource("1_pgjgm")
+loadout_name = "Redline"
+archetype = 4
+defense = 2
+recovery = 2
+abilities = Array[ExtResource("2_mu5o0")]([ExtResource("3_lsooi"), ExtResource("4_jxdvp"), ExtResource("5_i0gvo"), ExtResource("6_44p4t")])
+
+[sub_resource type="Resource" id="Resource_tya66"]
+script = ExtResource("1_pgjgm")
+loadout_name = "Daredevil"
+archetype = 4
+launch = 2
+defense = 2
+abilities = Array[ExtResource("2_mu5o0")]([ExtResource("7_1mdvl"), ExtResource("5_i0gvo"), ExtResource("3_lsooi"), ExtResource("8_r6pr1")])
+
+[sub_resource type="Resource" id="Resource_xw07q"]
+script = ExtResource("1_pgjgm")
+loadout_name = "Overdrive"
+archetype = 4
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("2_mu5o0")]([ExtResource("4_jxdvp"), ExtResource("6_44p4t"), ExtResource("7_1mdvl"), ExtResource("9_a20dg")])
+
+[resource]
+script = ExtResource("10_1iqfl")
+team_name = "Pressure Burner"
+fighters = Array[ExtResource("1_pgjgm")]([SubResource("Resource_whxms"), SubResource("Resource_tya66"), SubResource("Resource_xw07q")])

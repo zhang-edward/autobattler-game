@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_723bm"]
+[ext_resource type="Resource" path="res://abilities/haymaker.tres" id="2_f4iem"]
+[ext_resource type="Resource" path="res://abilities/redline_rush.tres" id="3_5a3xw"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="4_os4a8"]
+[ext_resource type="Resource" path="res://abilities/rising_uppercut.tres" id="5_swcqf"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_7xuak"]
+
+[resource]
+script = ExtResource("6_7xuak")
+loadout_name = "Redline"
+archetype = 4
+defense = 2
+recovery = 2
+abilities = Array[ExtResource("1_723bm")]([ExtResource("2_f4iem"), ExtResource("3_5a3xw"), ExtResource("4_os4a8"), ExtResource("5_swcqf")])

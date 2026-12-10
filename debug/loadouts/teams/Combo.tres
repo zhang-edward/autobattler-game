@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="TeamLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="1_fsx3b"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="2_dss42"]
+[ext_resource type="Resource" path="res://abilities/jab_kick.tres" id="3_0hahy"]
+[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="4_yeiym"]
+[ext_resource type="Resource" path="res://abilities/pummel.tres" id="5_h46pb"]
+[ext_resource type="Resource" path="res://abilities/heavy_kick.tres" id="6_5aaub"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="7_qsmiy"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="8_xkrf5"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/team_loadout.gd" id="9_yfe2y"]
+
+[sub_resource type="Resource" id="Resource_wcfgy"]
+script = ExtResource("1_fsx3b")
+loadout_name = "Flurry"
+archetype = 6
+hitstun = 4
+abilities = Array[ExtResource("2_dss42")]([ExtResource("3_0hahy"), ExtResource("4_yeiym"), ExtResource("5_h46pb"), ExtResource("6_5aaub")])
+
+[sub_resource type="Resource" id="Resource_328gr"]
+script = ExtResource("1_fsx3b")
+loadout_name = "Chain"
+archetype = 6
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("2_dss42")]([ExtResource("3_0hahy"), ExtResource("5_h46pb"), ExtResource("6_5aaub"), ExtResource("7_qsmiy")])
+
+[sub_resource type="Resource" id="Resource_3rgst"]
+script = ExtResource("1_fsx3b")
+loadout_name = "Rush"
+archetype = 6
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("2_dss42")]([ExtResource("4_yeiym"), ExtResource("3_0hahy"), ExtResource("6_5aaub"), ExtResource("8_xkrf5")])
+
+[resource]
+script = ExtResource("9_yfe2y")
+team_name = "Combo"
+fighters = Array[ExtResource("1_fsx3b")]([SubResource("Resource_wcfgy"), SubResource("Resource_328gr"), SubResource("Resource_3rgst")])

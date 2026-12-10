@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="TeamLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="1_kaow3"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="2_jjf61"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="3_drky3"]
+[ext_resource type="Resource" path="res://abilities/uppercut.tres" id="4_f87qb"]
+[ext_resource type="Resource" path="res://abilities/air_jab.tres" id="5_8uy1o"]
+[ext_resource type="Resource" path="res://abilities/air_finisher.tres" id="6_ce87r"]
+[ext_resource type="Resource" path="res://abilities/rising_uppercut.tres" id="7_dv1wq"]
+[ext_resource type="Resource" path="res://abilities/sky_flurry.tres" id="8_1jgeq"]
+[ext_resource type="Resource" path="res://abilities/dive_kick.tres" id="9_sjed2"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/team_loadout.gd" id="10_6wvu5"]
+
+[sub_resource type="Resource" id="Resource_jh7it"]
+script = ExtResource("1_kaow3")
+loadout_name = "Skyhawk"
+archetype = 0
+launch = 2
+dash = 2
+abilities = Array[ExtResource("2_jjf61")]([ExtResource("3_drky3"), ExtResource("4_f87qb"), ExtResource("5_8uy1o"), ExtResource("6_ce87r")])
+
+[sub_resource type="Resource" id="Resource_h72o0"]
+script = ExtResource("1_kaow3")
+loadout_name = "Kestrel"
+archetype = 0
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("2_jjf61")]([ExtResource("3_drky3"), ExtResource("7_dv1wq"), ExtResource("8_1jgeq"), ExtResource("9_sjed2")])
+
+[sub_resource type="Resource" id="Resource_nl58a"]
+script = ExtResource("1_kaow3")
+loadout_name = "Falcon"
+archetype = 0
+launch = 2
+recovery = 2
+abilities = Array[ExtResource("2_jjf61")]([ExtResource("3_drky3"), ExtResource("4_f87qb"), ExtResource("8_1jgeq"), ExtResource("6_ce87r")])
+
+[resource]
+script = ExtResource("10_6wvu5")
+team_name = "Aerial"
+fighters = Array[ExtResource("1_kaow3")]([SubResource("Resource_jh7it"), SubResource("Resource_h72o0"), SubResource("Resource_nl58a")])

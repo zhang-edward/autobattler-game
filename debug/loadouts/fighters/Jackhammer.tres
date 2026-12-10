@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_2d8db"]
+[ext_resource type="Resource" path="res://abilities/hammer_fists.tres" id="2_wygkw"]
+[ext_resource type="Resource" path="res://abilities/exploit.tres" id="3_ta6i5"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="4_hbt4d"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="5_6c0s2"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_wbean"]
+
+[resource]
+script = ExtResource("6_wbean")
+loadout_name = "Jackhammer"
+archetype = 3
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_2d8db")]([ExtResource("2_wygkw"), ExtResource("3_ta6i5"), ExtResource("4_hbt4d"), ExtResource("5_6c0s2")])

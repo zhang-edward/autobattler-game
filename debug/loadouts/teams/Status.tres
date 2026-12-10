@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="TeamLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="1_47nsu"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="2_cnpjd"]
+[ext_resource type="Resource" path="res://abilities/flame_punch.tres" id="3_gs765"]
+[ext_resource type="Resource" path="res://abilities/kindle.tres" id="4_np35a"]
+[ext_resource type="Resource" path="res://abilities/detonate.tres" id="5_cmng6"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="6_nh80f"]
+[ext_resource type="Resource" path="res://abilities/venom_jab.tres" id="7_xklga"]
+[ext_resource type="Resource" path="res://abilities/marking_jab.tres" id="8_pxnr7"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="9_y1niy"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="10_j3ejq"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/team_loadout.gd" id="11_sxacu"]
+
+[sub_resource type="Resource" id="Resource_dpehd"]
+script = ExtResource("1_47nsu")
+loadout_name = "Pyro"
+archetype = 5
+launch = 2
+hitstun = 2
+abilities = Array[ExtResource("2_cnpjd")]([ExtResource("3_gs765"), ExtResource("4_np35a"), ExtResource("5_cmng6"), ExtResource("6_nh80f")])
+
+[sub_resource type="Resource" id="Resource_kx3qq"]
+script = ExtResource("1_47nsu")
+loadout_name = "Viper"
+archetype = 5
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("2_cnpjd")]([ExtResource("7_xklga"), ExtResource("8_pxnr7"), ExtResource("4_np35a"), ExtResource("9_y1niy")])
+
+[sub_resource type="Resource" id="Resource_7ft8g"]
+script = ExtResource("1_47nsu")
+loadout_name = "Ember"
+archetype = 5
+launch = 2
+defense = 2
+abilities = Array[ExtResource("2_cnpjd")]([ExtResource("3_gs765"), ExtResource("5_cmng6"), ExtResource("7_xklga"), ExtResource("10_j3ejq")])
+
+[resource]
+script = ExtResource("11_sxacu")
+team_name = "Status"
+fighters = Array[ExtResource("1_47nsu")]([SubResource("Resource_dpehd"), SubResource("Resource_kx3qq"), SubResource("Resource_7ft8g")])

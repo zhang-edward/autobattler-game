@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_1ohit"]
+[ext_resource type="Resource" path="res://abilities/jab_kick.tres" id="2_0sxqx"]
+[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="3_tily4"]
+[ext_resource type="Resource" path="res://abilities/pummel.tres" id="4_vh045"]
+[ext_resource type="Resource" path="res://abilities/heavy_kick.tres" id="5_au37l"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_krof4"]
+
+[resource]
+script = ExtResource("6_krof4")
+loadout_name = "Flurry"
+archetype = 6
+hitstun = 4
+abilities = Array[ExtResource("1_1ohit")]([ExtResource("2_0sxqx"), ExtResource("3_tily4"), ExtResource("4_vh045"), ExtResource("5_au37l")])

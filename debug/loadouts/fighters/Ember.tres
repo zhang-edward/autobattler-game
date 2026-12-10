@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_f5q0g"]
+[ext_resource type="Resource" path="res://abilities/flame_punch.tres" id="2_85jrv"]
+[ext_resource type="Resource" path="res://abilities/detonate.tres" id="3_u2hy2"]
+[ext_resource type="Resource" path="res://abilities/venom_jab.tres" id="4_cfn05"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="5_k5icl"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_sdopl"]
+
+[resource]
+script = ExtResource("6_sdopl")
+loadout_name = "Ember"
+archetype = 5
+launch = 2
+defense = 2
+abilities = Array[ExtResource("1_f5q0g")]([ExtResource("2_85jrv"), ExtResource("3_u2hy2"), ExtResource("4_cfn05"), ExtResource("5_k5icl")])

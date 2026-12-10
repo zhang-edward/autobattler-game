@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_2t1a6"]
+[ext_resource type="Resource" path="res://abilities/venom_jab.tres" id="2_3nbfi"]
+[ext_resource type="Resource" path="res://abilities/marking_jab.tres" id="3_yhny5"]
+[ext_resource type="Resource" path="res://abilities/kindle.tres" id="4_jl586"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="5_sul7u"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_8dp0k"]
+
+[resource]
+script = ExtResource("6_8dp0k")
+loadout_name = "Viper"
+archetype = 5
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_2t1a6")]([ExtResource("2_3nbfi"), ExtResource("3_yhny5"), ExtResource("4_jl586"), ExtResource("5_sul7u")])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_3hgno"]
+[ext_resource type="Resource" path="res://abilities/guard_crusher.tres" id="2_hnngt"]
+[ext_resource type="Resource" path="res://abilities/hammer_fists.tres" id="3_ap54r"]
+[ext_resource type="Resource" path="res://abilities/exploit.tres" id="4_jhqqr"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="5_84fp2"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_77y45"]
+
+[resource]
+script = ExtResource("6_77y45")
+loadout_name = "Siege"
+archetype = 3
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_3hgno")]([ExtResource("2_hnngt"), ExtResource("3_ap54r"), ExtResource("4_jhqqr"), ExtResource("5_84fp2")])

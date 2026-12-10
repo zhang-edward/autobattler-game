@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="TeamLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="1_5dda3"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="2_cadso"]
+[ext_resource type="Resource" path="res://abilities/energy_blast_default.tres" id="3_m67cb"]
+[ext_resource type="Resource" path="res://abilities/triple_shot.tres" id="4_mmcke"]
+[ext_resource type="Resource" path="res://abilities/repulse.tres" id="5_xv0ew"]
+[ext_resource type="Resource" path="res://abilities/lightning_strike.tres" id="6_tpjny"]
+[ext_resource type="Resource" path="res://abilities/hammer_throw.tres" id="7_d0mfn"]
+[ext_resource type="Resource" path="res://abilities/shield_toss.tres" id="8_b6m1f"]
+[ext_resource type="Resource" path="res://abilities/web_line.tres" id="9_kucsy"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="10_bs7ge"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="11_aqo7b"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/team_loadout.gd" id="12_70oxd"]
+
+[sub_resource type="Resource" id="Resource_2ymoc"]
+script = ExtResource("1_5dda3")
+loadout_name = "Beacon"
+archetype = 2
+dash = 2
+defense = 2
+abilities = Array[ExtResource("2_cadso")]([ExtResource("3_m67cb"), ExtResource("4_mmcke"), ExtResource("5_xv0ew"), ExtResource("6_tpjny")])
+
+[sub_resource type="Resource" id="Resource_nwf5x"]
+script = ExtResource("1_5dda3")
+loadout_name = "Boomerang"
+archetype = 2
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("2_cadso")]([ExtResource("7_d0mfn"), ExtResource("8_b6m1f"), ExtResource("9_kucsy"), ExtResource("5_xv0ew")])
+
+[sub_resource type="Resource" id="Resource_vntir"]
+script = ExtResource("1_5dda3")
+loadout_name = "Sparkler"
+archetype = 2
+launch = 2
+recovery = 2
+abilities = Array[ExtResource("2_cadso")]([ExtResource("10_bs7ge"), ExtResource("4_mmcke"), ExtResource("3_m67cb"), ExtResource("11_aqo7b")])
+
+[resource]
+script = ExtResource("12_70oxd")
+team_name = "Zoner"
+fighters = Array[ExtResource("1_5dda3")]([SubResource("Resource_2ymoc"), SubResource("Resource_nwf5x"), SubResource("Resource_vntir")])

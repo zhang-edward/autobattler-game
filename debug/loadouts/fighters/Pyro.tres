@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_hcogb"]
+[ext_resource type="Resource" path="res://abilities/flame_punch.tres" id="2_dwebt"]
+[ext_resource type="Resource" path="res://abilities/kindle.tres" id="3_brk5r"]
+[ext_resource type="Resource" path="res://abilities/detonate.tres" id="4_urpep"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="5_3irs3"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_6wtjm"]
+
+[resource]
+script = ExtResource("6_6wtjm")
+loadout_name = "Pyro"
+archetype = 5
+launch = 2
+hitstun = 2
+abilities = Array[ExtResource("1_hcogb")]([ExtResource("2_dwebt"), ExtResource("3_brk5r"), ExtResource("4_urpep"), ExtResource("5_3irs3")])

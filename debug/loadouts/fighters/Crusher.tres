@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_1o07f"]
+[ext_resource type="Resource" path="res://abilities/guard_crusher.tres" id="2_343uu"]
+[ext_resource type="Resource" path="res://abilities/exploit.tres" id="3_kvo6w"]
+[ext_resource type="Resource" path="res://abilities/armored_jab.tres" id="4_l2rfd"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="5_t5lnf"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_c1dek"]
+
+[resource]
+script = ExtResource("6_c1dek")
+loadout_name = "Crusher"
+archetype = 3
+launch = 2
+defense = 2
+abilities = Array[ExtResource("1_1o07f")]([ExtResource("2_343uu"), ExtResource("3_kvo6w"), ExtResource("4_l2rfd"), ExtResource("5_t5lnf")])

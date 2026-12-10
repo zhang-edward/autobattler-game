@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_0n3ve"]
+[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="2_pxsxi"]
+[ext_resource type="Resource" path="res://abilities/jab_kick.tres" id="3_tk48v"]
+[ext_resource type="Resource" path="res://abilities/heavy_kick.tres" id="4_7qskh"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="5_bc447"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_oqden"]
+
+[resource]
+script = ExtResource("6_oqden")
+loadout_name = "Rush"
+archetype = 6
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_0n3ve")]([ExtResource("2_pxsxi"), ExtResource("3_tk48v"), ExtResource("4_7qskh"), ExtResource("5_bc447")])

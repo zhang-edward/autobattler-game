@@ -1,0 +1,231 @@
+[gd_scene format=3 uid="uid://clhborv4qdryt"]
+
+[ext_resource type="Script" uid="uid://bgmg83jf2dob1" path="res://scripts/debug/move_editor.gd" id="1_editor"]
+[ext_resource type="Script" uid="uid://wb0ebrob2lgi" path="res://scripts/skirmish/fx/effect_manager.gd" id="2_effects"]
+[ext_resource type="StyleBox" uid="uid://dya0yxdxg7s11" path="res://prefabs/styles/dark_panel.tres" id="3_style"]
+
+[node name="MoveEditor" type="Node2D" unique_id=1730050101]
+script = ExtResource("1_editor")
+
+[node name="World" type="Node2D" parent="." unique_id=1730050102]
+y_sort_enabled = true
+
+[node name="Overlay" type="Node2D" parent="." unique_id=1730050103]
+z_index = 50
+
+[node name="EffectManager" type="Node2D" parent="." unique_id=1730050104]
+z_index = 100
+script = ExtResource("2_effects")
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1730050105]
+
+[node name="Root" type="Control" parent="UI" unique_id=1730050106]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Left" type="PanelContainer" parent="UI/Root" unique_id=1730050107]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 340.0
+offset_bottom = -280.0
+grow_vertical = 2
+theme_override_styles/panel = ExtResource("3_style")
+
+[node name="Margin" type="MarginContainer" parent="UI/Root/Left" unique_id=1730050108]
+layout_mode = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/Left/Margin" unique_id=1730050109]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MovesLabel" type="Label" parent="UI/Root/Left/Margin/VBox" unique_id=1730050110]
+layout_mode = 2
+text = "Moves"
+
+[node name="MoveList" type="ItemList" parent="UI/Root/Left/Margin/VBox" unique_id=1730050111]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Options" type="GridContainer" parent="UI/Root/Left/Margin/VBox" unique_id=1730050112]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+columns = 2
+
+[node name="PassiveLabel" type="Label" parent="UI/Root/Left/Margin/VBox/Options" unique_id=1730050113]
+layout_mode = 2
+text = "Passive"
+
+[node name="Passive" type="OptionButton" parent="UI/Root/Left/Margin/VBox/Options" unique_id=1730050114]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DistanceLabel" type="Label" parent="UI/Root/Left/Margin/VBox/Options" unique_id=1730050115]
+layout_mode = 2
+text = "Dummy distance"
+
+[node name="Distance" type="SpinBox" parent="UI/Root/Left/Margin/VBox/Options" unique_id=1730050116]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1000.0
+step = 5.0
+
+[node name="HeightLabel" type="Label" parent="UI/Root/Left/Margin/VBox/Options" unique_id=1730050117]
+layout_mode = 2
+text = "Height"
+
+[node name="Height" type="SpinBox" parent="UI/Root/Left/Margin/VBox/Options" unique_id=1730050118]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -600.0
+max_value = 0.0
+step = 5.0
+
+[node name="Right" type="PanelContainer" parent="UI/Root" unique_id=1730050119]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -500.0
+offset_bottom = -280.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_override_styles/panel = ExtResource("3_style")
+
+[node name="Margin" type="MarginContainer" parent="UI/Root/Right" unique_id=1730050120]
+layout_mode = 2
+theme_override_constants/margin_left = 15
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 15
+theme_override_constants/margin_bottom = 15
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/Right/Margin" unique_id=1730050121]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="MoveTitle" type="Label" parent="UI/Root/Right/Margin/VBox" unique_id=1730050122]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="UI/Root/Right/Margin/VBox" unique_id=1730050123]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Fields" type="VBoxContainer" parent="UI/Root/Right/Margin/VBox/Scroll" unique_id=1730050124]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SaveRow" type="HBoxContainer" parent="UI/Root/Right/Margin/VBox" unique_id=1730050125]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Save" type="Button" parent="UI/Root/Right/Margin/VBox/SaveRow" unique_id=1730050126]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Save"
+
+[node name="Revert" type="Button" parent="UI/Root/Right/Margin/VBox/SaveRow" unique_id=1730050127]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Revert"
+
+[node name="SaveStatus" type="Label" parent="UI/Root/Right/Margin/VBox/SaveRow" unique_id=1730050128]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.65)
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+
+[node name="Bottom" type="PanelContainer" parent="UI/Root" unique_id=1730050129]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -280.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = ExtResource("3_style")
+
+[node name="Margin" type="MarginContainer" parent="UI/Root/Bottom" unique_id=1730050130]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 15
+
+[node name="VBox" type="VBoxContainer" parent="UI/Root/Bottom/Margin" unique_id=1730050131]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Controls" type="HBoxContainer" parent="UI/Root/Bottom/Margin/VBox" unique_id=1730050132]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Back" type="Button" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050133]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Back one frame (Left arrow)"
+text = "<"
+
+[node name="Play" type="Button" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050134]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+tooltip_text = "Play or pause (Space)"
+text = "Play"
+
+[node name="Forward" type="Button" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050135]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Forward one frame (Right arrow)"
+text = ">"
+
+[node name="Speed" type="OptionButton" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050136]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Playback speed, for Play and Play live"
+
+[node name="PlayLive" type="Button" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050137]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Run the real move on a real fighter against the dummy"
+text = "Play live"
+
+[node name="FrameLabel" type="Label" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050138]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Legend" type="Label" parent="UI/Root/Bottom/Margin/VBox/Controls" unique_id=1730050139]
+modulate = Color(1, 1, 1, 0.65)
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Red: hitbox   Blue: hurtbox   Yellow: range   Cyan: projectile path   Purple: cancel window"
+
+[node name="Timeline" type="Control" parent="UI/Root/Bottom/Margin/VBox" unique_id=1730050140]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 66)
+layout_mode = 2
+
+[node name="FrameData" type="Label" parent="UI/Root/Bottom/Margin/VBox" unique_id=1730050141]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16

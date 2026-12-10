@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_4klvx"]
+[ext_resource type="Resource" path="res://abilities/hammer_throw.tres" id="2_fwxsv"]
+[ext_resource type="Resource" path="res://abilities/shield_toss.tres" id="3_ukuvg"]
+[ext_resource type="Resource" path="res://abilities/web_line.tres" id="4_7cijj"]
+[ext_resource type="Resource" path="res://abilities/repulse.tres" id="5_61mwg"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_om34n"]
+
+[resource]
+script = ExtResource("6_om34n")
+loadout_name = "Boomerang"
+archetype = 2
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_4klvx")]([ExtResource("2_fwxsv"), ExtResource("3_ukuvg"), ExtResource("4_7cijj"), ExtResource("5_61mwg")])

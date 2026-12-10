@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_byera"]
+[ext_resource type="Resource" path="res://abilities/energy_blast_default.tres" id="2_52ieo"]
+[ext_resource type="Resource" path="res://abilities/triple_shot.tres" id="3_gvmsu"]
+[ext_resource type="Resource" path="res://abilities/repulse.tres" id="4_hs5s5"]
+[ext_resource type="Resource" path="res://abilities/lightning_strike.tres" id="5_s7pir"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_tsyyh"]
+
+[resource]
+script = ExtResource("6_tsyyh")
+loadout_name = "Beacon"
+archetype = 2
+dash = 2
+defense = 2
+abilities = Array[ExtResource("1_byera")]([ExtResource("2_52ieo"), ExtResource("3_gvmsu"), ExtResource("4_hs5s5"), ExtResource("5_s7pir")])

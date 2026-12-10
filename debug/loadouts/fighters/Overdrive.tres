@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_00c4p"]
+[ext_resource type="Resource" path="res://abilities/redline_rush.tres" id="2_pmayg"]
+[ext_resource type="Resource" path="res://abilities/rising_uppercut.tres" id="3_kvi07"]
+[ext_resource type="Resource" path="res://abilities/reversal_elbow.tres" id="4_0x618"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="5_3t57c"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_futq4"]
+
+[resource]
+script = ExtResource("6_futq4")
+loadout_name = "Overdrive"
+archetype = 4
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_00c4p")]([ExtResource("2_pmayg"), ExtResource("3_kvi07"), ExtResource("4_0x618"), ExtResource("5_3t57c")])

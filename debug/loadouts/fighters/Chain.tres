@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_pihxh"]
+[ext_resource type="Resource" path="res://abilities/jab_kick.tres" id="2_kb4uu"]
+[ext_resource type="Resource" path="res://abilities/pummel.tres" id="3_3byiv"]
+[ext_resource type="Resource" path="res://abilities/heavy_kick.tres" id="4_rik51"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="5_hju1t"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_ih2xu"]
+
+[resource]
+script = ExtResource("6_ih2xu")
+loadout_name = "Chain"
+archetype = 6
+hitstun = 2
+dash = 2
+abilities = Array[ExtResource("1_pihxh")]([ExtResource("2_kb4uu"), ExtResource("3_3byiv"), ExtResource("4_rik51"), ExtResource("5_hju1t")])

@@ -1,14 +1,20 @@
 class_name SkirmishRunnerBuildPanel
 extends PanelContainer
 
+## Edits one fighter's loadout in the skirmish runner.
+
 signal build_changed
 
 const ABILITIES_PATH := "res://abilities/"
 const TAG_OUT_PATH := "res://abilities/tag_out/"
-
-@export var entity_type: EntityConfig.EntityType
+const PASSIVES_PATH := "res://passives/"
 
 @onready var _title_label: Label = %TitleLabel
+@onready var _name_edit: LineEdit = %NameEdit
+@onready var _save_loadout: Button = %SaveLoadout
+@onready var _loadout_picker: OptionButton = %LoadoutPicker
+@onready var _load_loadout: Button = %LoadLoadout
+@onready var _learn_set: OptionButton = %LearnSet
 @onready var _launch: SpinBox = %Launch
 @onready var _hitstun: SpinBox = %Hitstun
 @onready var _dash: SpinBox = %Dash
@@ -23,13 +29,17 @@ const TAG_OUT_PATH := "res://abilities/tag_out/"
 @onready var _moves: GridContainer = %Moves
 @onready var _tag_in: OptionButton = %TagIn
 @onready var _tag_out: OptionButton = %TagOut
+@onready var _passive: OptionButton = %Passive
 
+var loadout: FighterLoadout
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
 var _tag_in_abilities: Array[Ability] = []
 var _tag_out_abilities: Array[Ability] = []
+var _passives: Array[Passive] = []
+# Set while the controls are being filled from a loadout, so they don't write back half-filled
+var _filling := false
 
 func _ready() -> void:
-	_title_label.text = _build_name()
 	for stat in _stats():
 		stat.value_changed.connect(_on_build_changed.unbind(1))
 	_build_move_toggles()
@@ -39,31 +49,88 @@ func _ready() -> void:
 		if file_name.ends_with(".tres"):
 			_tag_out_abilities.append(load(TAG_OUT_PATH + file_name) as Ability)
 	_build_tag_picker(_tag_out, _tag_out_abilities)
+	_build_passive_picker()
+	_learn_set.add_item("Any move")
+	for archetype_name in EntityConfig.EntityPowerType.keys():
+		_learn_set.add_item(archetype_name.capitalize())
+	_learn_set.item_selected.connect(_on_learn_set_selected)
+	_name_edit.text_changed.connect(_on_build_changed.unbind(1))
+	_save_loadout.pressed.connect(_on_save_loadout)
+	_load_loadout.pressed.connect(_on_load_loadout)
+	refresh_loadout_picker()
+
+func set_title(text: String) -> void:
+	_title_label.text = text
+
+func edit(loadout_: FighterLoadout) -> void:
+	loadout = loadout_
+	_filling = true
+	_name_edit.text = loadout.loadout_name
+	_learn_set.selected = loadout.archetype + 1
+	_launch.value = loadout.launch
+	_hitstun.value = loadout.hitstun
+	_dash.value = loadout.dash
+	_defense.value = loadout.defense
+	_recovery.value = loadout.recovery
+	var picked := loadout.abilities.map(func(a: Ability): return a.resource_path)
+	for ability in _move_toggles:
+		_move_toggles[ability].button_pressed = picked.has(ability.resource_path)
+	_tag_in.selected = _picker_index(_tag_in_abilities, loadout.tag_in_ability)
+	_tag_out.selected = _picker_index(_tag_out_abilities, loadout.tag_out_ability)
+	_passive.selected = 0
+	for i in _passives.size():
+		if loadout.passive != null and _passives[i].resource_path == loadout.passive.resource_path:
+			_passive.selected = i + 1
+	_filling = false
+	_refresh_learnable()
 	_refresh_points_label()
 	_refresh_stat_info()
 
-func points() -> int:
-	var total := 0
-	for stat in _stats():
-		total += roundi(stat.value / stat.step)
-	return total
+func refresh_loadout_picker() -> void:
+	_loadout_picker.clear()
+	for loadout_name in FighterLoadout.saved_names():
+		_loadout_picker.add_item(loadout_name)
+	_load_loadout.disabled = _loadout_picker.item_count == 0
 
-func has_moves() -> bool:
-	return not _selected_abilities().is_empty()
+func _on_save_loadout() -> void:
+	var loadout_name := _name_edit.text.strip_edges()
+	if loadout == null or loadout_name.is_empty():
+		return
+	loadout.save_as(loadout_name)
+	refresh_loadout_picker()
 
-func build_config() -> EntityConfig:
-	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
-	config.entity_name = _build_name()
-	config.launch = int(_launch.value)
-	config.hitstun = int(_hitstun.value)
-	config.dash = int(_dash.value)
-	config.defense = int(_defense.value)
-	config.recovery = int(_recovery.value)
-	config.curr_health = config.get_max_health()
-	config.abilities = _selected_abilities()
-	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
-	config.tag_out_ability = _tag_out_abilities[_tag_out.selected - 1] if _tag_out.selected > 0 else null
-	return config
+func _on_load_loadout() -> void:
+	if loadout == null or _loadout_picker.selected < 0:
+		return
+	var loaded := FighterLoadout.load_named(_loadout_picker.get_item_text(_loadout_picker.selected))
+	if loaded == null:
+		return
+	loadout.copy_from(loaded)
+	edit(loadout)
+	build_changed.emit()
+
+func _on_learn_set_selected(index: int) -> void:
+	if _filling or loadout == null:
+		return
+	loadout.archetype = index - 1
+	_refresh_learnable()
+	_on_build_changed()
+
+## Hides and unpicks the moves outside the fighter's learn set
+func _refresh_learnable() -> void:
+	for ability in _move_toggles:
+		var toggle := _move_toggles[ability]
+		toggle.visible = loadout == null or loadout.can_learn(ability)
+		if not toggle.visible:
+			toggle.set_pressed_no_signal(false)
+
+func _picker_index(abilities: Array[Ability], ability: Ability) -> int:
+	if ability == null:
+		return 0
+	for i in abilities.size():
+		if abilities[i].resource_path == ability.resource_path:
+			return i + 1
+	return 0
 
 func _build_move_toggles() -> void:
 	for file_name in ResourceLoader.list_directory(ABILITIES_PATH):
@@ -75,7 +142,8 @@ func _build_move_toggles() -> void:
 		var toggle := CheckBox.new()
 		toggle.text = "%s (%s)" % [ability.ability_name,
 				", ".join(ability.roles.map(func(r): return "N" if r == Ability.Role.COUNTER else Ability.Role.keys()[r][0]))]
-		toggle.tooltip_text = ability.get_description()
+		var learn_sets := ", ".join(ability.archetypes.map(func(a): return EntityConfig.EntityPowerType.keys()[a].capitalize()))
+		toggle.tooltip_text = "%s\n\nLearn sets: %s" % [ability.get_description(), learn_sets if not learn_sets.is_empty() else "every hero (basic)"]
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggle.toggled.connect(_on_build_changed.unbind(1))
 		_moves.add_child(toggle)
@@ -88,6 +156,17 @@ func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
 		picker.set_item_tooltip(picker.item_count - 1, ability.get_description())
 	picker.item_selected.connect(_on_build_changed.unbind(1))
 
+func _build_passive_picker() -> void:
+	_passive.add_item("None")
+	for file_name in ResourceLoader.list_directory(PASSIVES_PATH):
+		if not file_name.ends_with(".tres"):
+			continue
+		var passive := load(PASSIVES_PATH + file_name) as Passive
+		_passives.append(passive)
+		_passive.add_item(passive.passive_name)
+		_passive.set_item_tooltip(_passive.item_count - 1, passive.get_description())
+	_passive.item_selected.connect(_on_build_changed.unbind(1))
+
 func _stats() -> Array[SpinBox]:
 	return [_launch, _hitstun, _dash, _defense, _recovery]
 
@@ -98,11 +177,8 @@ func _selected_abilities() -> Array[Ability]:
 			abilities.append(ability)
 	return abilities
 
-func _build_name() -> String:
-	return EntityConfig.EntityType.keys()[entity_type].capitalize()
-
 func _refresh_points_label() -> void:
-	_points_label.text = "Points: %d" % points()
+	_points_label.text = "Points: %d" % (loadout.points() if loadout != null else 0)
 
 func _refresh_stat_info() -> void:
 	_launch_info.text = "Launch dealt ×%.2f" % [(SkirmishEntity.LAUNCH_STAT_SCALE + _launch.value) / SkirmishEntity.LAUNCH_STAT_SCALE]
@@ -119,6 +195,18 @@ func _refresh_stat_info() -> void:
 	]
 
 func _on_build_changed() -> void:
+	if _filling or loadout == null:
+		return
+	loadout.loadout_name = _name_edit.text.strip_edges()
+	loadout.launch = int(_launch.value)
+	loadout.hitstun = int(_hitstun.value)
+	loadout.dash = int(_dash.value)
+	loadout.defense = int(_defense.value)
+	loadout.recovery = int(_recovery.value)
+	loadout.abilities = _selected_abilities()
+	loadout.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
+	loadout.tag_out_ability = _tag_out_abilities[_tag_out.selected - 1] if _tag_out.selected > 0 else null
+	loadout.passive = _passives[_passive.selected - 1] if _passive.selected > 0 else null
 	_refresh_points_label()
 	_refresh_stat_info()
 	build_changed.emit()

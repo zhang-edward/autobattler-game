@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="FighterLoadout" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_53ii8"]
+[ext_resource type="Resource" path="res://abilities/concussive_kick.tres" id="2_gmwa5"]
+[ext_resource type="Resource" path="res://abilities/drop_kick.tres" id="3_4pm7f"]
+[ext_resource type="Resource" path="res://abilities/wall_driver.tres" id="4_hpxtw"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="5_2mssq"]
+[ext_resource type="Script" path="res://scripts/resources/loadouts/fighter_loadout.gd" id="6_trscj"]
+
+[resource]
+script = ExtResource("6_trscj")
+loadout_name = "Ram"
+archetype = 1
+launch = 2
+defense = 2
+abilities = Array[ExtResource("1_53ii8")]([ExtResource("2_gmwa5"), ExtResource("3_4pm7f"), ExtResource("4_hpxtw"), ExtResource("5_2mssq")])
