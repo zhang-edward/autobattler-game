@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="ProjectileAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="hit"]
+[ext_resource type="Script" uid="uid://dd17pi42daok5" path="res://scripts/resources/projectile_ability.gd" id="ability"]
+[ext_resource type="PackedScene" uid="uid://c57k0qbtafe7g" path="res://abilities/energy_blast_state.tscn" id="state"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/straight_motion.gd" id="straight_motion"]
+[ext_resource type="Texture2D" uid="uid://by6n8eimr7owt" path="res://prefabs/fx_ramps/void.tres" id="fx_ramp"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("hit")
+kind = 1
+damage = 6
+launch = Vector2(100, -200)
+hitstun = 0.5
+
+[sub_resource type="Resource" id="motion"]
+script = ExtResource("straight_motion")
+speed = 800.0
+
+[sub_resource type="Resource" id="projectile"]
+script = ExtResource("config")
+motion = SubResource("motion")
+hit = SubResource("hit")
+size = Vector2(24, 16)
+lifespan = 0.6
+color = Color(1, 0.95, 0.6, 1)
+
+[sub_resource type="Resource" id="startup"]
+script = ExtResource("phase")
+duration = 0.1
+
+[sub_resource type="Resource" id="recovery"]
+script = ExtResource("phase")
+duration = 0.3
+
+[resource]
+script = ExtResource("ability")
+attack_type = 4
+projectile = SubResource("projectile")
+active_duration = 0.15
+ability_name = "Quick Shot"
+roles = Array[int]([0, 1])
+cooldown = 3.0
+min_range = 150.0
+ability_range = 450.0
+state_scene = ExtResource("state")
+anim = "male-rig/frontarm_jab"
+startup = SubResource("startup")
+recovery = SubResource("recovery")
+hit_smear_ramp = ExtResource("fx_ramp")
