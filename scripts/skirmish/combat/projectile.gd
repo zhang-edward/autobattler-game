@@ -1,63 +1,148 @@
 class_name Projectile
 extends Area2D
 
-var _source: SkirmishEntity
-var _hit: HitConfig
-var _hit_smear_ramp: GradientTexture1D
-var _direction := 1.0
-var _speed := 0.0
-var _life_timer := 0.0
+## Moves by its config's motion and hits each fighter once. Behaviors run on
+## hits, side walls and when it ends. Without a behavior that keeps it going,
+## a hit or a side wall ends it.
+
+# The visual diamond is this many px across
+const VISUAL_SIZE := 30.0
+
+var config: ProjectileConfig
+var motion: ProjectileMotion
+var behaviors: Array[ProjectileBehavior] = []
+var source: SkirmishEntity
+var direction := 1.0
+## Height on top of the config's height; negative is up
+var z := 0.0
+var hit_smear_ramp: GradientTexture1D
+var _life_left := 0.0
+var _delay_left := 0.0
+var _hit_targets: Array[SkirmishEntity] = []
+var _ended := false
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _visual: Polygon2D = $Polygon2D
 
-func init(pos: Vector2, height: float, direction: float, speed: float, lifespan: float, size: Vector2, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D) -> void:
+func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D) -> void:
+	config = config_
+	source = source_
 	position = pos
-	_collision_shape.position.y = height
+	direction = direction_
+	hit_smear_ramp = hit_smear_ramp_
+	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
+	for behavior in config.behaviors:
+		behaviors.append(behavior.duplicate())
+	_life_left = config.lifespan
+	_delay_left = config.delay
 	_collision_shape.shape = RectangleShape2D.new()
-	_collision_shape.shape.size = size
-	_visual.position.y = height
-	_direction = direction
-	_speed = speed
-	_life_timer = lifespan
-	_source = source
-	_hit = hit
-	_hit_smear_ramp = hit_smear_ramp
-	area_entered.connect(_handle_area_entered)
+	_collision_shape.shape.size = config.size
+	_visual.scale = config.size / VISUAL_SIZE
+	_visual.color = config.color
+	motion.start(self)
+	_place_at_height()
 
 func _physics_process(delta: float) -> void:
-	position.x += _direction * _speed * delta
-	_life_timer -= delta
-	if _life_timer <= 0.0:
-		queue_free()
+	if _ended:
+		return
+	motion.step(self, delta)
+	if _ended:
+		return
+	_place_at_height()
+	if _reached_side_wall() and not _keeps_going_at_wall():
+		end()
+		return
+	_life_left -= delta
+	if _life_left <= 0.0:
+		end()
+		return
+	_delay_left -= delta
+	_visual.modulate.a = 0.4 if _delay_left > 0.0 else 1.0
+	if _delay_left > 0.0:
+		return
+	for area in _nearest_first(get_overlapping_areas()):
+		_try_hit(area)
+		if _ended:
+			return
 
-func _handle_area_entered(body: Area2D) -> void:
-	if is_queued_for_deletion():
-		return
-	if body is not Hurtbox:
-		return
-	if not is_instance_valid(_source):
-		queue_free()
-		return
-	var target := (body as Hurtbox).parent as SkirmishEntity
-	if target == null or target.entity_type == _source.entity_type:
-		return
-	if abs(position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
-		return
+# The physics engine's overlap order changes from run to run, so the same fight
+# could pick a different target at a different game speed
+func _nearest_first(areas: Array[Area2D]) -> Array[Area2D]:
+	areas.sort_custom(func(a: Area2D, b: Area2D):
+		var gap_a := absf(a.global_position.x - global_position.x)
+		var gap_b := absf(b.global_position.x - global_position.x)
+		return gap_a < gap_b if gap_a != gap_b else str(a.get_path()) < str(b.get_path()))
+	return areas
 
-	if target.take_hit(_hit, _source):
-		var hurt_shape := (body as Hurtbox).collision_shape
-		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
-		var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
-		var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
-		if target.state_machine.state != target.block_state:
-			EffectManager.spawn_hit_marks(contact, target.global_position - _source.global_position, _hit_smear_ramp)
-			EffectManager.spawn_hit_spark(contact, target.global_position - _source.global_position, _hit_smear_ramp)
-		else:
-			var config = EffectConfig.new()
-			config.pos = contact
-			config.anim = HitEffectRegistry.HIT_BLOCKED
-			config.dir = target.global_position - _source.global_position
-			config.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE
-			EffectManager.spawn_effect(config)
+## Clears who it has hit, so it can hit them again on the way back
+func turn_around() -> void:
+	_hit_targets.clear()
+	motion.turn_around(self)
+
+func has_hit(target: SkirmishEntity) -> bool:
+	return _hit_targets.has(target)
+
+func end() -> void:
+	if _ended:
+		return
+	_ended = true
+	for behavior in behaviors:
+		behavior.on_end(self)
 	queue_free()
+
+func _place_at_height() -> void:
+	_collision_shape.position.y = config.height + z
+	_visual.position.y = config.height + z
+
+func _reached_side_wall() -> bool:
+	if not is_instance_valid(source) or source.skirmish == null:
+		return false
+	var wall_x := source.skirmish.nearest_side_wall_x(position.x)
+	var inward := signf(source.skirmish.get_viewport_rect().size.x * 0.5 - wall_x)
+	var edge := wall_x + inward * Skirmish.SIDE_WALL_THICKNESS * 0.5
+	return direction == -inward and (position.x - edge) * inward <= 0.0
+
+func _keeps_going_at_wall() -> bool:
+	if motion.turns_at_walls():
+		turn_around()
+		return true
+	for behavior in behaviors:
+		if behavior.on_wall(self):
+			return true
+	return false
+
+func _try_hit(area: Area2D) -> void:
+	if area is not Hurtbox:
+		return
+	var target := (area as Hurtbox).parent as SkirmishEntity
+	if target == null or not is_instance_valid(source) or target.entity_type == source.entity_type or _hit_targets.has(target):
+		return
+	if absf(position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
+		return
+	_hit_targets.append(target)
+	if not target.take_hit(config.hit, source):
+		end()
+		return
+	_spawn_hit_effect(area as Hurtbox, target)
+	var keeps_going := false
+	for behavior in behaviors:
+		keeps_going = behavior.on_hit(self, target) or keeps_going
+	if not keeps_going:
+		end()
+
+func _spawn_hit_effect(hurtbox: Hurtbox, target: SkirmishEntity) -> void:
+	var hurt_shape := hurtbox.collision_shape
+	var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
+	var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
+	var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
+	var dir := target.global_position - source.global_position
+	if target.state_machine.state != target.block_state:
+		EffectManager.spawn_hit_marks(contact, dir, hit_smear_ramp)
+		EffectManager.spawn_hit_spark(contact, dir, hit_smear_ramp)
+		return
+	var effect := EffectConfig.new()
+	effect.pos = contact
+	effect.anim = HitEffectRegistry.HIT_BLOCKED
+	effect.dir = dir
+	effect.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE
+	EffectManager.spawn_effect(effect)

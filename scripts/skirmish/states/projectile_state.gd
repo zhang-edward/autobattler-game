@@ -1,41 +1,57 @@
 class_name ProjectileState
 extends AbilityState
 
-const SPAWN_OFFSET := Vector2(50, -109)
+const PROJECTILE_SCENE := preload("res://prefabs/projectile.tscn")
+const SPAWN_OFFSET_X := 50.0
 
 var projectile_ability: ProjectileAbility
+var _target: SkirmishEntity
+var _released := 0
+var _since_active := 0.0
 
 func init(ability_: Ability) -> void:
 	super.init(ability_)
 	projectile_ability = ability as ProjectileAbility
 
+func enter(msg := {}) -> void:
+	_target = msg.get("target")
+	super.enter(msg)
+
 func can_cancel_into(_other: Ability) -> bool:
 	return true
 
 func _active_entered() -> void:
-	phase_timer = projectile_ability.active_duration
+	phase_timer = maxf(projectile_ability.active_duration, projectile_ability.burst_interval * (projectile_ability.count - 1))
 	_apply_velocity(projectile_ability.velocity)
 	e.rig.anim_player.play_section_with_markers(ability.anim, "active", "recovery")
-	_release()
+	_released = 0
+	_since_active = 0.0
+	_release_due()
 	hit_connected = true
 
 func _active_update(delta: float) -> void:
 	e.absolute_velocity *= 1.0 - projectile_ability.friction
 	phase_timer -= delta
+	_since_active += delta
+	_release_due()
 	if phase_timer <= 0.0:
 		_enter_phase(Phase.RECOVERY)
 
+func _release_due() -> void:
+	while _released < projectile_ability.count and _released * projectile_ability.burst_interval <= _since_active:
+		_release()
+		_released += 1
+
 func _release() -> void:
-	var projectile := projectile_ability.projectile_scene.instantiate() as Projectile
+	var pos := e.position + Vector2(e.facing() * SPAWN_OFFSET_X, 0.0)
+	if projectile_ability.spawn_point == ProjectileAbility.SpawnPoint.TARGET:
+		pos = _target.position if is_instance_valid(_target) else e.position + Vector2(e.facing() * ability.ability_range, 0.0)
+	var config := projectile_ability.projectile
+	if not e.passives.is_empty():
+		config = config.duplicate()
+		config.behaviors = config.behaviors.duplicate()
+		for passive in e.passives:
+			passive.modify_projectile(e, config)
+	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(projectile)
-	projectile.init(
-		e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0),
-		SPAWN_OFFSET.y,
-		e.facing(),
-		projectile_ability.speed,
-		projectile_ability.lifespan,
-		projectile_ability.hitbox_size,
-		e,
-		projectile_ability.hit,
-		projectile_ability.hit_smear_ramp
-	)
+	projectile.init(config, e, pos, e.facing(), ability.hit_smear_ramp)
