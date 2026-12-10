@@ -124,7 +124,7 @@ class HowToPlayDialog extends Control:
 		["Tag in", "Tap a benched hero to tag them in. They leap in with their tag-in move. A hero who tags out needs a short rest on the bench before they can tag back in."],
 		["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
 		["Blocking", "Heroes block on their own. Blocked hits drain the team's block bar; when it empties, the guard breaks and the hero is open to hits."],
-		["Your heroes", "Pick your lead and tag-in on the match preview. Heroes earn EXP from matches; on a level-up, pick a stat to raise. Higher potential means a bigger boost. Every 3 levels a hero can learn a new move (up to 5 attacks)."],
+		["Your heroes", "Pick your lead and tag-in on the match preview. Heroes earn EXP from matches; on a level-up, every stat rises. Higher potential means a bigger boost. Stats are resistances: each one cuts the damage a hero takes from one attack type (strikes, aerials, wall slams, grabs, projectiles). Every 3 levels a hero can learn a new move (up to 5 attacks)."],
 	]
 
 	func _ready() -> void:

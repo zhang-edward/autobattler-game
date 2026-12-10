@@ -27,7 +27,7 @@ An example run:
 1. Start a new game: name the team, pick its badge letters and colour, choose one high-potential level-1 starting hero (one of four, one per power type), then a veteran to go with them. The roster grows through the draft, free agency and trades.
 2. Play through the regular season: 15 matches, one per week.
    1. Before each match, the player sees a match preview and picks their lead hero and tag-ins.
-   2. After each match, heroes gain EXP. On a level-up, the player picks one stat to raise and may pick a new move.
+   2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.
 3. If the team finishes in the top 8, it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
 5. Repeat, building towards a championship.
@@ -83,9 +83,9 @@ The opposing team tags and uses supers on its own.
 
 There are no dodges. Defense is blocking only.
 
-- Heroes block automatically. Each incoming hit has a chance to be blocked, based on the defending hero's Defense.
-- Each team has a shared block bar. Its size scales with the team's Defense.
-- A blocked hit does no health damage. Instead it drains the block bar. Higher Defense means each blocked hit drains less.
+- Heroes block automatically. Each incoming hit has a flat chance to be blocked (50%).
+- Each team has a shared block bar. Every hero adds the same amount to it.
+- A blocked hit does no health damage. Instead it drains the block bar.
 - When the block bar empties, the guard breaks: the hero on the field is knocked down for a moment and can be hit freely. The team can't block again until the bar has refilled completely.
 - The block bar refills slowly while the team isn't blocking.
 
@@ -176,16 +176,20 @@ Heroes level up after gaining enough EXP, up to level 20.
 
 ### Stats
 
+Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
+
+The stats are resistances, one per attack type. Each one cuts the damage the hero takes from that type. A hero at 12 takes a move's listed damage; lower takes more, higher takes less (3 → 1.39x, 30 → 0.64x, 60 → 0.4x). Every hero has the same health (165).
+
 | Stat | What it does |
 |---|---|
-| Strength | Damage: every hit deals more, supers included |
-| Skill | Super charge: the hero's hits and blocks fill the team's super meter faster |
-| Defense | Block chance, block bar size, less drain per blocked hit |
-| Vitality | Health |
-| Growth | EXP: earns more EXP from every match (doesn't count in a fight) |
+| Strike Resist | Less damage from strikes |
+| Aerial Resist | Less damage from aerial moves (launchers, juggles, air attacks) |
+| Wall Slam Resist | Less damage from wall slam moves and from hitting the wall |
+| Grab Resist | Less damage from grabs |
+| Projectile Resist | Less damage from projectiles |
 
 - Each stat has a potential, shown as 1 to 5 stars.
-- On a level-up, the player picks one stat to raise. The rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The card shows the range, then the roll.
+- On a level-up, every stat rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
 - Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
 - A hit only makes a hero flinch once enough stagger builds up (from damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 

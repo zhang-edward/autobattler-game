@@ -3,7 +3,6 @@ extends RefCounted
 
 const ABILITIES_PATH := "res://abilities/"
 const STARTING_STAT_POINTS := 4
-const ALL_STAT_KEYS := ["strength", "skill", "defense"]
 
 static func random_ability() -> Ability:
 	return get_all_abilities().pick_random().duplicate()
@@ -38,7 +37,7 @@ static func generate_random_entity_configs(num_heroes: int, entity_type: EntityC
 			.with_abilities(abilities) \
 			.build()
 		for j in range(0, STARTING_STAT_POINTS):
-			entity_config[ALL_STAT_KEYS.pick_random()] += 1
+			entity_config.resistances[randi() % Hero.Stat.size()] += 1
 		var portrait_config = PortraitConfig.generate_random_portrait_config(entity_config.gender)
 		entity_config.portrait_config = portrait_config
 		entity_config.curr_health = entity_config.get_max_health()

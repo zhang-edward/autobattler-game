@@ -4,15 +4,16 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-enum Stat { STRENGTH, SKILL, DEFENSE, VITALITY, GROWTH }
+## Resistance to each Ability.AttackType, in the same order.
+enum Stat { STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
-	Stat.STRENGTH: "Strength",
-	Stat.SKILL: "Skill",
-	Stat.DEFENSE: "Defense",
-	Stat.VITALITY: "Vitality",
-	Stat.GROWTH: "Growth",
+	Stat.STRIKE: "Strike Resist",
+	Stat.AERIAL: "Aerial Resist",
+	Stat.WALL_SLAM: "Wall Slam Resist",
+	Stat.GRAB: "Grab Resist",
+	Stat.PROJECTILE: "Projectile Resist",
 }
 
 const POWER_TYPE_NAMES := {
@@ -33,13 +34,9 @@ const SUPER_NAMES := {
 const MIN_POTENTIAL := 1
 const MAX_POTENTIAL := 5
 
-## The stats that count in a fight (and toward the overall rating). Growth
-## only speeds up EXP (ExpRules).
-const FIGHT_STATS: Array[Stat] = [Stat.STRENGTH, Stat.SKILL, Stat.DEFENSE, Stat.VITALITY]
-
-# TUNE: how much a stat rises when picked on a level-up: a random roll in
-# this range (inclusive), indexed by that stat's potential in stars (index
-# 0 unused). Higher potential rolls higher.
+# TUNE: how much each stat rises on a level-up: a random roll in this
+# range (inclusive), indexed by that stat's potential in stars (index 0
+# unused). Higher potential rolls higher.
 const GAIN_RANGE_BY_POTENTIAL: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 3), Vector2i(2, 3), Vector2i(2, 4)]
 
 # TUNE: XP needed to reach the next level is this times the current level.
@@ -64,7 +61,7 @@ var portrait_config: PortraitConfig
 var level := 1
 ## XP toward the next level.
 var xp := 0
-## Level-ups earned but not yet spent on a stat.
+## Level-ups earned but not yet confirmed (Level Up dialog).
 var pending_level_ups := 0
 ## Move picks earned (one every MoveRules.LEARN_EVERY_LEVELS levels) but not
 ## yet made. Each one learns a move or is skipped.
@@ -133,7 +130,7 @@ func get_potential(stat: Stat) -> int:
 	return potential[stat]
 
 
-## How much `stat` can rise if picked on a level-up (min, max).
+## How much `stat` can rise on a level-up (min, max).
 func stat_gain_range(stat: Stat) -> Vector2i:
 	return GAIN_RANGE_BY_POTENTIAL[potential[stat]]
 
@@ -150,8 +147,8 @@ func xp_to_next_level() -> int:
 
 ## Adds XP and levels up as many times as it covers, up to `max_level`
 ## (the league's cap, LeagueRules.LEVEL_CAP; 0 means no cap). XP earned at
-## the cap is lost. Each level-up adds a pending stat pick, and learn levels
-## (MoveRules) a pending move pick. Returns the number of levels gained.
+## the cap is lost. Each level-up waits to be confirmed (apply_level_up),
+## and learn levels (MoveRules) add a pending move pick. Returns the number of levels gained.
 func add_xp(amount: int, max_level := 0) -> int:
 	if is_max_level(max_level):
 		xp = 0
@@ -176,27 +173,32 @@ func is_max_level(max_level: int) -> bool:
 	return max_level > 0 and level >= max_level
 
 
-## Spends one pending level-up on `stat` (the rise is rolled with `rng`).
-## Returns how much the stat rose, or 0 if there was no pending level-up.
-func apply_level_up(stat: Stat, rng: RandomNumberGenerator) -> int:
+## Spends one pending level-up: every stat rises by a roll from its
+## potential. Returns each stat's rise, or nothing if there was no pending
+## level-up.
+func apply_level_up(rng: RandomNumberGenerator) -> Dictionary:
 	if pending_level_ups <= 0:
-		return 0
+		return {}
 	pending_level_ups -= 1
-	var gain := roll_stat_gain(stat, rng)
-	stats[stat] += gain
-	return gain
+	return _raise_stats(rng)
 
 
-## Levels up immediately and raises `stat`, without XP. Used when
-## generating heroes who start above level 1. On learn levels this adds a
-## pending move pick for the caller to make (MoveRules.ai_learn).
-func grant_level(stat: Stat, rng: RandomNumberGenerator) -> int:
+## Levels up immediately, without XP. Used when generating heroes who start
+## above level 1. On learn levels this adds a pending move pick for the
+## caller to make (MoveRules.ai_learn).
+func grant_level(rng: RandomNumberGenerator) -> void:
 	level += 1
-	var gain := roll_stat_gain(stat, rng)
-	stats[stat] += gain
+	_raise_stats(rng)
 	if MoveRules.learns_move_at(level):
 		pending_move_picks += 1
-	return gain
+
+
+func _raise_stats(rng: RandomNumberGenerator) -> Dictionary:
+	var gains := {}
+	for stat in Stat.values():
+		gains[stat] = roll_stat_gain(stat, rng)
+		stats[stat] += gains[stat]
+	return gains
 
 
 # ----- moves -----
@@ -219,7 +221,7 @@ func roll_over_contract(season: int) -> void:
 		next_contract = null
 
 
-## Whether the player has a stat or a move to pick (Level Up dialog).
+## Whether the player has a level-up to confirm or a move to pick (Level Up dialog).
 func has_pending_picks() -> bool:
 	return pending_level_ups > 0 or pending_move_picks > 0
 
@@ -271,15 +273,6 @@ func _finish_move_pick() -> void:
 	move_options.clear()
 
 
-## The stat an AI manager raises on a level-up: random, weighted toward
-## stats with higher potential.
-func pick_ai_level_up_stat(rng: RandomNumberGenerator) -> Stat:
-	var weights := PackedFloat32Array()
-	for stat in Stat.values():
-		weights.append(pow(potential[stat], 2))
-	return Stat.values()[rng.rand_weighted(weights)] as Stat
-
-
 ## How good the hero is likely to become: their average stat, plus
 ## OUTLOOK_PER_STAR per potential star for the levels they have left. AI
 ## teams re-sign, release, sign and trade by it.
@@ -303,12 +296,12 @@ func form() -> float:
 	return total / FORM_FIGHTS
 
 
-## Average of the fight stats (FIGHT_STATS: not Growth).
+## Average of the stats.
 func overall_rating() -> float:
 	var total := 0
-	for stat in FIGHT_STATS:
+	for stat in Stat.values():
 		total += stats[stat]
-	return float(total) / FIGHT_STATS.size()
+	return float(total) / Stat.size()
 
 
 ## Average potential, rounded to the nearest half star (the draft board
@@ -322,7 +315,7 @@ func overall_potential() -> float:
 
 ## The stat with the highest potential. Ties go to the higher current value.
 func best_stat() -> Stat:
-	var best: Stat = Stat.STRENGTH
+	var best: Stat = Stat.STRIKE
 	for stat in Stat.values():
 		if potential[stat] > potential[best] \
 				or (potential[stat] == potential[best] and stats[stat] > stats[best]):

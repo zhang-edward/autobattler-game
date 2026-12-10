@@ -11,10 +11,12 @@ var _collision_exceptions := {}
 var _source: SkirmishEntity
 var _hit: HitConfig
 var _hit_smear_ramp: GradientTexture1D
+## The move's Ability.AttackType, or -1 for none (supers).
+var _attack_type := -1
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 
-func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D):
+func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1):
 	position = pos
 	_collision_shape.shape = RectangleShape2D.new()
 	_collision_shape.shape.size = size
@@ -22,6 +24,7 @@ func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, 
 	_source = source
 	_hit = hit
 	_hit_smear_ramp = hit_smear_ramp
+	_attack_type = attack_type
 	area_entered.connect(_handle_area_entered)
 
 func _process(delta):
@@ -48,12 +51,13 @@ func _handle_area_entered(body: Area2D):
 		return
 
 	# The target owns the outcome, including whether it warrants hitstop or shake
-	if target.take_hit(_hit, _source):
+	if target.take_hit(_hit, _source, _attack_type):
 		var hurt_shape := (body as Hurtbox).collision_shape
 		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
 		var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
 		var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
-		spawn_effect(contact, target.global_position - _source.global_position, target)
+		if _hit.kind != HitConfig.Kind.GRAB:
+			spawn_effect(contact, target.global_position - _source.global_position, target)
 		hit_connected.emit()
 
 func spawn_effect(pos: Vector2, dir: Vector2, target: SkirmishEntity):

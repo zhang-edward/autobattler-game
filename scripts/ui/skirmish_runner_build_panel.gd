@@ -8,12 +8,9 @@ const ABILITIES_PATH := "res://abilities/"
 @export var entity_type: EntityConfig.EntityType
 
 @onready var _title_label: Label = %TitleLabel
-@onready var _strength: SpinBox = %Strength
-@onready var _skill: SpinBox = %Skill
-@onready var _defense: SpinBox = %Defense
-@onready var _strength_info: Label = %StrengthInfo
-@onready var _skill_info: Label = %SkillInfo
-@onready var _defense_info: Label = %DefenseInfo
+## One per Hero.Stat (resistance to each Ability.AttackType), in order.
+@onready var _resistances: Array[SpinBox] = [%Strike, %Aerial, %WallSlam, %Grab, %Projectile]
+@onready var _resistance_infos: Array[Label] = [%StrikeInfo, %AerialInfo, %WallSlamInfo, %GrabInfo, %ProjectileInfo]
 @onready var _points_label: Label = %PointsLabel
 @onready var _moves: GridContainer = %Moves
 @onready var _tag_in: OptionButton = %TagIn
@@ -43,9 +40,8 @@ func has_moves() -> bool:
 func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
-	config.strength = int(_strength.value)
-	config.skill = int(_skill.value)
-	config.defense = int(_defense.value)
+	for stat in _resistances.size():
+		config.resistances[stat] = int(_resistances[stat].value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
 	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
@@ -59,7 +55,7 @@ func _build_move_toggles() -> void:
 		if ability == null:
 			continue
 		var toggle := CheckBox.new()
-		toggle.text = "%s (%s)" % [ability.ability_name,
+		toggle.text = "%s (%s, %s)" % [ability.ability_name, UIStyle.STAT_SHORT_NAMES[ability.attack_type],
 				", ".join(ability.roles.map(func(r): return Ability.Role.keys()[r][0]))]
 		toggle.tooltip_text = ability.get_description()
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -75,7 +71,7 @@ func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
 	picker.item_selected.connect(_on_build_changed.unbind(1))
 
 func _stats() -> Array[SpinBox]:
-	return [_strength, _skill, _defense]
+	return _resistances
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -91,10 +87,8 @@ func _refresh_points_label() -> void:
 	_points_label.text = "Points: %d" % points()
 
 func _refresh_stat_info() -> void:
-	_strength_info.text = "Damage ×%.2f" % CombatStats.strength_multiplier(_strength.value)
-	_skill_info.text = "Meter ×%.2f" % CombatStats.skill_meter_multiplier(_skill.value)
-
-	_defense_info.text = "Block %d" % [SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * _defense.value]
+	for stat in _resistances.size():
+		_resistance_infos[stat].text = "Damage taken ×%.2f" % CombatStats.resistance_multiplier(_resistances[stat].value)
 
 func _on_build_changed() -> void:
 	_refresh_points_label()

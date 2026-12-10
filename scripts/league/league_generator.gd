@@ -175,11 +175,11 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 
 
 ## A hero at `level`, as if an AI manager had levelled them up from 1
-## (stat picks weighted toward their highest potential, moves learned).
+## (every stat rising by its potential each level, moves learned).
 static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}, grade := 0) -> Hero:
 	var hero := generate_hero(rng, used_names, grade)
 	for i in range(1, level):
-		hero.grant_level(hero.pick_ai_level_up_stat(rng), rng)
+		hero.grant_level(rng)
 		while hero.pending_move_picks > 0:
 			MoveRules.ai_learn(hero, rng)
 	return hero

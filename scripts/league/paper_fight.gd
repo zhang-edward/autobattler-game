@@ -8,8 +8,8 @@ extends RefCounted
 ## SkirmishEntity, the AI brain and the move resources):
 ##   - each hero's own moves: damage, startup, recovery, cooldowns, launches,
 ##     combo cancels, which targets they can hit, knockdown chances
-##   - each move's hitstun, Strength's damage, Skill's super meter gain,
-##     Vitality's health, Defense's block chance and block bar
+##   - each move's hitstun and attack type, against the defender's
+##     resistances (wall impacts count as Wall Slam)
 ##   - the shared team health, block bar (guard breaks, refill) and super
 ##     meter, supers by power type, the 90 second clock
 ##     and overtime
@@ -108,9 +108,8 @@ class Fighter:
 	var hero: Hero
 	var side: int
 	var order := 0
-	var strength := 0
-	var skill := 0
-	var defense := 0
+	## Resistance to each Ability.AttackType (Hero.Stat).
+	var resistances: Array[int] = [0, 0, 0, 0, 0]
 	var moves: Array[Ability] = []
 	var tag_in: Ability
 	var power_type: Hero.PowerType
@@ -212,9 +211,8 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		f.hero = hero
 		f.side = side
 		f.order = i
-		f.strength = League.fight_stat(hero, Hero.Stat.STRENGTH)
-		f.skill = League.fight_stat(hero, Hero.Stat.SKILL)
-		f.defense = League.fight_stat(hero, Hero.Stat.DEFENSE)
+		for stat in Hero.Stat.values():
+			f.resistances[stat] = League.fight_stat(hero, stat)
 		for m in hero.moves:
 			if m != null:
 				f.moves.append(m)
@@ -224,8 +222,8 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS
 		# Heroes who haven't played count as benched since the start, in order.
 		f.benched_at = -1000.0 + i
-		total_health += CombatStats.max_health(League.fight_stat(hero, Hero.Stat.VITALITY))
-		block_size += SkirmishEntity.BLOCK_METER_BASE + SkirmishEntity.BLOCK_METER_PER_DEFENSE * f.defense
+		total_health += CombatStats.HERO_HEALTH
+		block_size += SkirmishEntity.BLOCK_METER_SIZE
 		squad.fighters.append(f)
 	squad.health = TeamHealth.create(total_health)
 	squad.block = BlockBar.create(block_size, SkirmishEntity.BLOCK_REFILL_RATE * lineup.size())
@@ -405,7 +403,7 @@ func _pick_follow_up(att: Fighter, def: Fighter, current: Ability) -> Dictionary
 			continue
 		var lead := 0.0
 		if m is ProjectileAbility:
-			lead = (gap if gap > m.min_range else (m.min_range + m.ability_range) * 0.5) / (m as ProjectileAbility).speed
+			lead = (m as ProjectileAbility).flight_time(gap if gap > m.min_range else (m.min_range + m.ability_range) * 0.5)
 		elif gap < m.min_range or gap > m.ability_range:
 			var off := absf(gap - clampf(gap, m.min_range, m.ability_range))
 			if off > _max_travel(att):
@@ -425,16 +423,17 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	if hit == null:
 		return
 	var base := float(hit.damage)
-	var damage := roundi(base * _taken_scale(def) * _dealt_scale(att))
+	var damage := roundi(base * _taken_scale(def) * _dealt_scale(att)
+		* (CombatStats.resistance_multiplier(def.resistances[move.attack_type]) if move != null else 1.0))
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
 	var airborne := _t < def.air_until
 	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
 	var knocks_down := hit.knockdown_chance >= 1.0 or _rng.randf() < hit.knockdown_chance
 	var hitstun := hit.hitstun
 	var squad := _squads[def.side]
-	if not airborne and hit.kind != HitConfig.Kind.SUPER and _can_block(def) \
-			and _rng.randf() < CombatStats.block_chance(def.defense):
-		_add_meter(def.side, damage * SuperMeter.PER_BLOCK_DRAIN * CombatStats.skill_meter_multiplier(def.skill))
+	if not airborne and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and _can_block(def) \
+			and _rng.randf() < CombatStats.BLOCK_CHANCE:
+		_add_meter(def.side, damage * SuperMeter.PER_BLOCK_DRAIN)
 		_count(att.side, "blocked")
 		if squad.block.absorb(damage):
 			_count(att.side, "guard_breaks")
@@ -516,7 +515,7 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 	if flight.x > _wall:
 		var impact := flight.y
 		if impact >= MIN_WALL_BOUNCE_SPEED:
-			var wall_damage := roundi(impact * WALL_DAMAGE_PER_SPEED)
+			var wall_damage := roundi(impact * WALL_DAMAGE_PER_SPEED * CombatStats.resistance_multiplier(def.resistances[Ability.AttackType.WALL_SLAM]))
 			att.dealt += wall_damage
 			_count(att.side, "wall_damage", wall_damage)
 			_count(att.side, "wall_hits")
@@ -574,7 +573,7 @@ func _lose_health(f: Fighter, amount: int, source: Fighter) -> void:
 	f.taken += amount
 	_add_meter(f.side, amount * SuperMeter.PER_DAMAGE_TAKEN)
 	if source != null:
-		_add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT * CombatStats.skill_meter_multiplier(source.skill))
+		_add_meter(source.side, amount * SuperMeter.PER_DAMAGE_DEALT)
 	if _squads[f.side].health.take(amount) or _overtime:
 		_finish(1 - f.side)
 
@@ -597,8 +596,7 @@ func _taken_scale(f: Fighter) -> float:
 
 
 func _dealt_scale(f: Fighter) -> float:
-	var s := CombatStats.strength_multiplier(f.strength)
-	return s * (SuperState.POWER_UP_DAMAGE if _t < f.power_up_until else 1.0)
+	return SuperState.POWER_UP_DAMAGE if _t < f.power_up_until else 1.0
 
 
 # ----- tags and supers -----
@@ -698,13 +696,13 @@ func _recovery(f: Fighter, m: Ability, at: float) -> float:
 ## projectile, its flight.
 func _lead_time(_f: Fighter, m: Ability) -> float:
 	if m is ProjectileAbility:
-		return _rng.randf_range(PROJECTILE_DISTANCE.x, PROJECTILE_DISTANCE.y) / (m as ProjectileAbility).speed
+		return (m as ProjectileAbility).flight_time(_rng.randf_range(PROJECTILE_DISTANCE.x, PROJECTILE_DISTANCE.y))
 	return MagnetState.SECONDS
 
 
 func _lead_time_fixed(m: Ability) -> float:
 	if m is ProjectileAbility:
-		return (PROJECTILE_DISTANCE.x + PROJECTILE_DISTANCE.y) * 0.5 / (m as ProjectileAbility).speed
+		return (m as ProjectileAbility).flight_time((PROJECTILE_DISTANCE.x + PROJECTILE_DISTANCE.y) * 0.5)
 	return MagnetState.SECONDS
 
 

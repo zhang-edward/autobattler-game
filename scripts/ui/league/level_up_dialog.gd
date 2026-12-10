@@ -3,9 +3,9 @@ extends Control
 
 ## The Level Up pop-up (mockup 05). Steps through everything the hero has
 ## waiting, then emits `finished` and closes:
-##   Stat picks  one per pending level-up: raise one stat. Each stat shows the
-##               range it can rise by (higher potential rolls higher); the
-##               roll shows on the card before the next page.
+##   Level-ups   one per pending level-up: every stat rises. Each stat shows
+##               the range it can rise by (higher potential rolls higher);
+##               the rolls show on the cards before the next page.
 ##   Move picks  one per learn level (MoveRules): learn one of a few new
 ##               moves, with the hero's current moves shown below. When the
 ##               hero already has MoveRules.MAX_ATTACKS attacks they pick one
@@ -21,8 +21,6 @@ var _panel_holder: CenterContainer
 var _confirm: Button
 
 # Stat page
-var _picked := -1
-var _cards := {}
 var _gain_labels := {}
 var _rolling := false
 ## Seconds the rolled gain shows before the next page.
@@ -159,24 +157,23 @@ func _remaining_text() -> String:
 	return "" if parts.is_empty() else " and ".join(parts) + " to pick after this"
 
 
-# ----- stat picks -----
+# ----- level-ups -----
 
 func _stat_page() -> Control:
-	_picked = -1
 	_rolling = false
-	_cards.clear()
 	_gain_labels.clear()
 	var v := UIStyle.vbox(14)
 	var from_level := hero.level - hero.pending_level_ups
 	v.add_child(_title("LEVEL UP!", "Lv %d → %d · %s" % [from_level, from_level + 1, Hero.power_type_name(hero.power_type)]))
 	v.add_child(RosterScreen._gap(6))
-	v.add_child(_section("Choose a stat to raise", "Higher potential means a bigger boost"))
+	v.add_child(_section("Every stat rises", "Higher potential means a bigger boost"))
 	var cards := UIStyle.hbox(12)
 	for stat in Hero.Stat.values():
 		cards.add_child(_stat_card(stat))
 	v.add_child(cards)
 	v.add_child(RosterScreen._gap(4))
 	v.add_child(_bottom())
+	_confirm.disabled = false
 	_confirm.pressed.connect(_confirm_stat)
 	return v
 
@@ -199,33 +196,20 @@ func _stat_card(stat: Hero.Stat) -> Control:
 	card.custom_minimum_size.y = 104
 	card.add_child(v)
 	UIStyle.ignore_mouse(v)
-	_on_click(card, _pick_stat.bind(stat))
-	_cards[stat] = card
 	card.add_theme_stylebox_override("panel", _picked_style(false))
 	return card
 
 
-func _pick_stat(stat: int) -> void:
+func _confirm_stat() -> void:
 	if _rolling:
 		return
-	_picked = stat
-	for key in _cards:
-		(_cards[key] as Control).add_theme_stylebox_override("panel", _picked_style(key == stat))
-	_confirm.disabled = false
-
-
-func _confirm_stat() -> void:
-	if _picked < 0:
-		return
-	var stat := _picked as Hero.Stat
-	_picked = -1
 	_rolling = true
 	_confirm.disabled = true
-	var before := hero.get_stat(stat)
-	var gain := hero.apply_level_up(stat, League.rng)
-	var label: Label = _gain_labels[stat]
-	label.text = "→ %d  (+%d)" % [before + gain, gain]
-	label.add_theme_font_size_override("font_size", 22)
+	var gains := hero.apply_level_up(League.rng)
+	for stat in gains:
+		var label: Label = _gain_labels[stat]
+		label.text = "→ %d  (+%d)" % [hero.get_stat(stat), gains[stat]]
+		label.add_theme_font_size_override("font_size", 22)
 	await get_tree().create_timer(ROLL_SHOW_SECONDS).timeout
 	_next_page()
 

@@ -7,32 +7,19 @@ extends RefCounted
 ## come from the heroes' actual stats and moves.
 ##
 ## The ratings below are a rough guide only: they pick AI lineups and give
-## the season tester its odds. They don't decide matches. (The weights are
-## placeholders; every stat counts equally.)
-
-# TUNE: how much each stat counts toward a hero's rating. Equal for now.
-const STAT_WEIGHTS := {
-	Hero.Stat.STRENGTH: 1.0,
-	Hero.Stat.SKILL: 1.0,
-	Hero.Stat.DEFENSE: 1.0,
-	Hero.Stat.VITALITY: 1.0,
-	# Growth doesn't help in a fight.
-	Hero.Stat.GROWTH: 0.0,
-}
+## the season tester its odds. They don't decide matches.
 
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
 # round (it's the scale of a logistic curve). Smaller means more predictable.
 const ROUND_RATING_SCALE := 1.7
 
 
-## A hero's weighted average stat.
+## A hero's average stat.
 static func hero_rating(hero: Hero) -> float:
 	var total := 0.0
-	var weight_sum := 0.0
 	for stat in Hero.Stat.values():
-		total += League.fight_stat(hero, stat) * STAT_WEIGHTS[stat]
-		weight_sum += STAT_WEIGHTS[stat]
-	return total / weight_sum
+		total += League.fight_stat(hero, stat)
+	return total / Hero.Stat.size()
 
 
 ## The heroes a team fields: its highest-rated healthy heroes, as many as

@@ -3,10 +3,14 @@ extends Resource
 
 enum Role {OPENER, COMBO}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
+## What kind of attack a move is. Heroes resist each kind (one Hero.Stat
+## per type, in the same order).
+enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE}
 
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
+@export var attack_type: AttackType = AttackType.STRIKE
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
@@ -32,12 +36,13 @@ func get_hit_count() -> int:
 
 func get_description() -> String:
 	var hit := get_hit()
-	var keywords := roles.map(func(r): return Role.keys()[r].capitalize())
-	if user_state == UserState.AERIAL:
-		keywords.append("Aerial")
+	var keywords := [AttackType.keys()[attack_type].capitalize()]
+	keywords.append_array(roles.map(func(r): return Role.keys()[r].capitalize()))
+	if user_state == UserState.AERIAL and attack_type != AttackType.AERIAL:
+		keywords.append("Used in the air")
 	if super_armor:
 		keywords.append("Super Armor")
-	if hit.kind == HitConfig.Kind.PROJECTILE:
+	if hit.kind == HitConfig.Kind.PROJECTILE and attack_type != AttackType.PROJECTILE:
 		keywords.append("Ranged")
 	var lines: Array[String] = [". ".join(keywords) + "."]
 	if get_hit_count() > 1:

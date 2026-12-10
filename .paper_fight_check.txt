@@ -1,35 +1,35 @@
-M1  Mindbreaker L13 Phys + Frostjaw L15 Tran (13.8)  vs  Ironfall L5 Elem + Patchling L4 Psyc (7.5)
-    real  (10): A wins 100%    54s  on time   0%  dmg/round  275-144   best combo avg  8.9 max 14
-            hits 32.8/19.4  blocked 12.6/15.6  guard_breaks 0.1/0.0  supers 1.4/0.8  tags 3.3/3.4  wall_hits 0.3/0.3
-    paper (300): A wins 100%    47s  on time   0%  dmg/round  263-113   best combo avg  7.0 max 15
-            hits 26.6/15.3  blocked 11.9/19.1  guard_breaks 0.1/0.0  supers 1.3/0.6  tags 2.5/2.1  wall_hits 0.5/0.3
-M2  Velvet Ballast L11 Elem + Velvet Warden L12 Elem (13.1)  vs  Brickwing L9 Psyc + Quiet Warden L9 Tran (8.5)
-    real  (10): A wins  90%    56s  on time   0%  dmg/round  265-194   best combo avg  6.5 max 13
-            hits 28.0/20.0  blocked 15.8/18.5  guard_breaks 0.0/0.0  supers 1.5/1.1  tags 3.7/3.1  wall_hits 1.1/1.2
-    paper (300): A wins  90%    66s  on time   1%  dmg/round  256-229   best combo avg  6.5 max 13
-            hits 29.0/23.5  blocked 21.6/27.0  guard_breaks 0.0/0.0  supers 1.4/1.0  tags 3.6/3.4  wall_hits 0.9/1.5
-M3  Golden Echo L15 Phys + Bright Comet L11 Tran (11.1)  vs  Stormmer L12 Psyc + Golden Kane L11 Phys (9.4)
-    real  (10): A wins  20%    55s  on time   0%  dmg/round  224-309   best combo avg  8.4 max 12
-            hits 21.9/34.2  blocked 12.6/13.4  guard_breaks 0.0/0.2  supers 1.1/1.4  tags 3.4/3.4  wall_hits 0.5/1.5
-    paper (300): A wins  63%    66s  on time   2%  dmg/round  296-277   best combo avg  6.5 max 14
-            hits 29.6/24.5  blocked 24.6/12.5  guard_breaks 0.1/0.0  supers 1.3/1.7  tags 3.6/3.5  wall_hits 0.8/1.4
-M4  Irondevil L13 Elem + Hollow Specter L10 Tran (10.3)  vs  Starfall L9 Elem + Riphook L7 Phys (9.8)
-    real  (10): A wins 100%    64s  on time   0%  dmg/round  325-262   best combo avg  8.8 max 13
-            hits 32.6/26.4  blocked 17.5/10.0  guard_breaks 0.0/0.0  supers 1.3/1.5  tags 3.8/4.3  wall_hits 0.9/0.8
-    paper (300): A wins  91%    77s  on time  14%  dmg/round  316-362   best combo avg  6.6 max 14
-            hits 28.3/33.2  blocked 26.5/14.5  guard_breaks 0.0/0.0  supers 1.6/1.8  tags 4.3/4.0  wall_hits 1.1/1.8
-M5  Nightfall L7 Elem + Bright Specter L8 Tran (9.6)  vs  Patchdevil L8 Psyc + Ripspark L9 Psyc (9.1)
-    real  (10): A wins  50%    69s  on time  10%  dmg/round  312-301   best combo avg  6.4 max 10
-            hits 32.2/21.7  blocked 14.4/9.6  guard_breaks 0.0/0.0  supers 1.9/1.9  tags 4.3/4.6  wall_hits 1.8/1.0
-    paper (300): A wins   8%    67s  on time   1%  dmg/round  242-340   best combo avg  5.7 max 12
-            hits 30.3/23.4  blocked 15.6/13.6  guard_breaks 0.0/0.0  supers 1.4/1.9  tags 3.7/3.8  wall_hits 0.8/1.0
-M6  Copper Warden L8 Tran + Quiet Moth L7 Tran (8.3)  vs  Mindwell L7 Psyc + Voltfist L9 Tran (7.8)
-    real  (10): A wins   0%    55s  on time   0%  dmg/round  174-310   best combo avg  7.0 max 13
-            hits 33.9/30.6  blocked 17.0/8.2  guard_breaks 0.0/0.0  supers 1.1/1.0  tags 3.3/3.3  wall_hits 0.0/1.1
-    paper (300): A wins   2%    60s  on time   0%  dmg/round  198-304   best combo avg  6.9 max 14
-            hits 36.4/28.1  blocked 24.9/9.4  guard_breaks 0.0/0.1  supers 1.0/1.1  tags 3.2/3.3  wall_hits 0.0/1.1
-ALL real:  A wins  60%    59s  on time   2%  dmg/round  263-253   best combo avg  7.7 max 14
-           hits 30.2/25.4  blocked 15.0/12.6  guard_breaks 0.0/0.0  supers 1.4/1.3  tags 3.6/3.7  wall_hits 0.8/1.0
-ALL paper: A wins  59%    64s  on time   3%  dmg/round  262-271   best combo avg  6.5 max 15
-           hits 30.0/24.7  blocked 20.9/16.0  guard_breaks 0.0/0.0  supers 1.3/1.3  tags 3.5/3.3  wall_hits 0.7/1.2
-Mean |real - paper| A-win rate per matchup: 16 points
+M1  Hollow Torque L14 Elem + Brickline L13 Phys (41.5)  vs  Quiet Anvil L5 Tran + Silent Lantern L4 Tran (11.2)
+    real  (10): A wins 100%    55s  on time   0%  dmg/round  341-77    best combo avg  6.5 max 13
+            hits 27.4/11.8  blocked 14.8/7.1  guard_breaks 0.0/0.0  supers 1.0/1.0  tags 3.2/3.1  wall_hits 0.7/1.1
+    paper (300): A wins 100%    71s  on time   5%  dmg/round  338-127   best combo avg  4.5 max  9
+            hits 22.1/18.7  blocked 20.5/11.4  guard_breaks 0.0/0.0  supers 1.1/1.3  tags 3.9/3.8  wall_hits 1.1/3.3
+M2  Flintfist L13 Phys + Mindfist L15 Phys (34.3)  vs  Velvet Viper L8 Psyc + Atomic Torque L7 Phys (17.9)
+    real  (10): A wins  80%    72s  on time  30%  dmg/round  381-221   best combo avg  8.8 max 12
+            hits 30.5/19.1  blocked 16.3/7.9  guard_breaks 0.0/0.0  supers 1.8/1.7  tags 4.3/4.4  wall_hits 3.8/1.5
+    paper (300): A wins  98%    79s  on time  26%  dmg/round  366-178   best combo avg  5.2 max 11
+            hits 24.8/15.7  blocked 20.1/11.7  guard_breaks 0.0/0.0  supers 1.7/1.5  tags 4.5/4.3  wall_hits 3.0/1.9
+M3  Bright Comet L13 Elem + Ironmer L10 Tran (28.5)  vs  Wild Pike L10 Elem + Wild Comet L8 Psyc (19.6)
+    real  (10): A wins  30%    74s  on time  20%  dmg/round  301-320   best combo avg  8.6 max 11
+            hits 29.4/25.1  blocked 11.5/7.2  guard_breaks 0.0/0.0  supers 1.6/1.9  tags 4.3/4.3  wall_hits 3.0/3.2
+    paper (300): A wins   8%    80s  on time  20%  dmg/round  230-325   best combo avg  5.3 max 11
+            hits 23.1/26.1  blocked 16.9/6.6  guard_breaks 0.0/0.0  supers 1.2/1.9  tags 4.3/4.3  wall_hits 2.6/5.3
+M4  Stormjaw L10 Elem + Hollow Moth L13 Phys (23.4)  vs  Hullhook L9 Tran + Copper Specter L9 Elem (22.3)
+    real  (10): A wins  50%    74s  on time  10%  dmg/round  274-298   best combo avg  5.2 max  8
+            hits 17.3/22.6  blocked 11.2/9.3  guard_breaks 0.0/0.0  supers 1.8/1.7  tags 4.3/4.7  wall_hits 1.7/2.9
+    paper (300): A wins  38%    89s  on time  85%  dmg/round  227-254   best combo avg  3.5 max  7
+            hits 15.4/17.9  blocked 10.4/12.3  guard_breaks 0.0/0.0  supers 1.2/1.3  tags 5.0/4.9  wall_hits 2.0/3.1
+M5  Ironshot L9 Elem + Gritbreaker L8 Phys (21.5)  vs  Shadetide L10 Psyc + Emberguard L6 Psyc (17.9)
+    real  (10): A wins 100%    78s  on time  30%  dmg/round  376-193   best combo avg  6.4 max 11
+            hits 36.3/15.0  blocked 23.0/9.8  guard_breaks 0.0/0.0  supers 2.0/1.4  tags 4.8/5.0  wall_hits 2.4/0.7
+    paper (300): A wins  85%    86s  on time  55%  dmg/round  356-224   best combo avg  5.2 max 11
+            hits 26.8/16.7  blocked 16.6/14.9  guard_breaks 0.0/0.0  supers 2.0/1.3  tags 5.0/4.7  wall_hits 4.7/1.1
+M6  Ripspark L9 Psyc + Voltling L5 Phys (17.8)  vs  Gritmark L9 Tran + Golden Torque L7 Tran (14.3)
+    real  (10): A wins  10%    74s  on time  20%  dmg/round  238-378   best combo avg  7.0 max 12
+            hits 27.8/40.8  blocked 20.9/28.6  guard_breaks 0.0/0.1  supers 1.8/1.9  tags 4.6/4.5  wall_hits 1.1/2.3
+    paper (300): A wins   7%    83s  on time  38%  dmg/round  191-350   best combo avg  5.5 max 11
+            hits 18.0/33.6  blocked 14.9/27.2  guard_breaks 0.0/0.0  supers 1.5/1.6  tags 4.7/4.7  wall_hits 2.3/1.9
+ALL real:  A wins  62%    71s  on time  18%  dmg/round  319-248   best combo avg  7.1 max 13
+           hits 28.1/22.4  blocked 16.3/11.7  guard_breaks 0.0/0.0  supers 1.7/1.6  tags 4.2/4.3  wall_hits 2.1/1.9
+ALL paper: A wins  56%    81s  on time  38%  dmg/round  284-243   best combo avg  4.9 max 11
+           hits 21.7/21.4  blocked 16.6/14.0  guard_breaks 0.0/0.0  supers 1.4/1.5  tags 4.6/4.4  wall_hits 2.6/2.7
+Mean |real - paper| A-win rate per matchup: 12 points

@@ -17,7 +17,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BoldLabel"
 theme_override_font_sizes/font_size = 18
-text = "Strength"
+text = "Strike Resist"
 
 [node name="Description" type="Label" parent="VBox"]
 unique_name_in_owner = true

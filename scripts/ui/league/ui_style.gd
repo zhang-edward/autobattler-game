@@ -46,14 +46,14 @@ const POWER_COLORS := {
 	Hero.PowerType.TRANSFORMATION: WIN,
 }
 const STAT_SHORT_NAMES := {
-	Hero.Stat.STRENGTH: "STR",
-	Hero.Stat.SKILL: "SKL",
-	Hero.Stat.DEFENSE: "DEF",
-	Hero.Stat.VITALITY: "VIT",
-	Hero.Stat.GROWTH: "GRW",
+	Hero.Stat.STRIKE: "STK",
+	Hero.Stat.AERIAL: "AIR",
+	Hero.Stat.WALL_SLAM: "WAL",
+	Hero.Stat.GRAB: "GRB",
+	Hero.Stat.PROJECTILE: "PRJ",
 }
-## Stat bars are full at this value (CombatStats is tuned for about 2-30).
-const STAT_BAR_MAX := 30.0
+## Stat bars are full at this value (stats reach about 30-65 by level 20).
+const STAT_BAR_MAX := 60.0
 
 const RADIUS := 12
 

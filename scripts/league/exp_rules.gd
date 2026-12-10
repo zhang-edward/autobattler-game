@@ -4,8 +4,8 @@ extends RefCounted
 ## How heroes earn EXP from matches. Every hero in a match's box score gets
 ## EXP: more for a win, a bonus for the MVP, less if they never got into
 ## the fight. AI heroes left out of the lineup still get PRACTICE_XP, so AI
-## benches develop over a career; the player's bench gets nothing. AI teams spend their level-ups (and move picks) straight away;
-## the player's wait for them to pick (Hero.pending_level_ups,
+## benches develop over a career; the player's bench gets nothing. AI teams take their level-ups (and move picks) straight away;
+## the player's wait in the Level Up dialog (Hero.pending_level_ups,
 ## Hero.pending_move_picks).
 
 # TUNE: EXP per match. A level takes Hero.XP_PER_LEVEL x level, so early
@@ -18,15 +18,6 @@ const MVP_BONUS := 40
 const BENCH_SHARE := 0.5
 # TUNE: EXP for an AI hero who wasn't in the lineup.
 const PRACTICE_XP := 40
-# TUNE: Growth multiplies all the EXP a hero earns by
-# (scale + Growth) / (scale + baseline): 3 -> 0.87x, 8 -> 1x, 20 -> 1.32x.
-const GROWTH_SCALE := 30.0
-const GROWTH_BASELINE := 8.0
-
-
-## The EXP multiplier from `growth`.
-static func growth_multiplier(growth: float) -> float:
-	return (GROWTH_SCALE + growth) / (GROWTH_SCALE + GROWTH_BASELINE)
 
 
 ## One hero's EXP from a match, with their level and EXP before and after.
@@ -44,9 +35,8 @@ class Award:
 		return level_after - level_before
 
 
-## Every award is scaled by the hero's Growth (growth_multiplier).
 ## Gives EXP to every hero in the match's box score and stores the awards
-## on the match. AI heroes level up on their own (weighted by potential).
+## on the match. AI heroes level up on their own.
 ## Heroes at `max_level` (the league's level cap) get none.
 static func award_match(match_: LeagueMatch, rng: RandomNumberGenerator, max_level := 0) -> void:
 	match_.xp_awards.clear()
@@ -70,7 +60,7 @@ static func award_match(match_: LeagueMatch, rng: RandomNumberGenerator, max_lev
 static func _give(hero: Hero, team: Team, xp: int, max_level: int, rng: RandomNumberGenerator) -> Award:
 	var award := Award.new()
 	award.hero = hero
-	award.xp = 0 if hero.is_max_level(max_level) else roundi(xp * growth_multiplier(hero.get_stat(Hero.Stat.GROWTH)))
+	award.xp = 0 if hero.is_max_level(max_level) else xp
 	award.level_before = hero.level
 	award.xp_before = hero.xp
 	hero.add_xp(award.xp, max_level)
@@ -78,7 +68,7 @@ static func _give(hero: Hero, team: Team, xp: int, max_level: int, rng: RandomNu
 	award.xp_after = hero.xp
 	if not team.is_player:
 		while hero.pending_level_ups > 0:
-			hero.apply_level_up(hero.pick_ai_level_up_stat(rng), rng)
+			hero.apply_level_up(rng)
 		while hero.pending_move_picks > 0:
 			MoveRules.ai_learn(hero, rng)
 	return award

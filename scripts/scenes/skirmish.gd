@@ -218,6 +218,12 @@ func _process(delta: float) -> void:
 
 
 # Re-fits the four boundary walls to the current viewport so they stay on the screen edges
+func nearest_side_wall_x(x: float) -> float:
+	var left := _left_wall.global_position.x
+	var right := _right_wall.global_position.x
+	return left if absf(x - left) <= absf(x - right) else right
+
+
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
 	var scale_y := vp.y / WALL_BASE_SIZE.y
@@ -307,7 +313,7 @@ func absorb_block(entity: SkirmishEntity, amount: float) -> void:
 	var bar := block_bar_for(entity.side)
 	if bar == null:
 		return
-	_add_block_meter(entity.side, amount * CombatStats.skill_meter_multiplier(entity.entity_config.skill))
+	_add_block_meter(entity.side, amount)
 	if not bar.absorb(amount):
 		return
 	bar.break_for(entity.exhausted_seconds)

@@ -21,27 +21,29 @@ const MAX_ATTACKS := 5
 ## Moves offered per pick.
 const OPTION_COUNT := 3
 
-enum Style { STRIKE, PROJECTILE }
-
-# TUNE: how likely each power type is to be offered each style of move,
-# relative to the others.
-const STYLE_WEIGHTS := {
-	Hero.PowerType.ELEMENTAL: {Style.STRIKE: 1.0, Style.PROJECTILE: 4.0},
-	Hero.PowerType.PHYSICAL: {Style.STRIKE: 3.0, Style.PROJECTILE: 0.5},
-	Hero.PowerType.PSYCHIC: {Style.STRIKE: 1.0, Style.PROJECTILE: 2.0},
-	Hero.PowerType.TRANSFORMATION: {Style.STRIKE: 2.0, Style.PROJECTILE: 1.0},
+# TUNE: how likely each power type is to be offered each attack type,
+# relative to the others. Every melee type has the old strike weight.
+const TYPE_WEIGHTS := {
+	Hero.PowerType.ELEMENTAL: {
+		Ability.AttackType.STRIKE: 1.0, Ability.AttackType.AERIAL: 1.0, Ability.AttackType.WALL_SLAM: 1.0,
+		Ability.AttackType.GRAB: 1.0, Ability.AttackType.PROJECTILE: 4.0},
+	Hero.PowerType.PHYSICAL: {
+		Ability.AttackType.STRIKE: 3.0, Ability.AttackType.AERIAL: 3.0, Ability.AttackType.WALL_SLAM: 3.0,
+		Ability.AttackType.GRAB: 3.0, Ability.AttackType.PROJECTILE: 0.5},
+	Hero.PowerType.PSYCHIC: {
+		Ability.AttackType.STRIKE: 1.0, Ability.AttackType.AERIAL: 1.0, Ability.AttackType.WALL_SLAM: 1.0,
+		Ability.AttackType.GRAB: 1.0, Ability.AttackType.PROJECTILE: 2.0},
+	Hero.PowerType.TRANSFORMATION: {
+		Ability.AttackType.STRIKE: 2.0, Ability.AttackType.AERIAL: 2.0, Ability.AttackType.WALL_SLAM: 2.0,
+		Ability.AttackType.GRAB: 2.0, Ability.AttackType.PROJECTILE: 1.0},
 }
 # Starting attacks: an opener and a combo.
 const STARTING_ROLES: Array[Ability.Role] = [Ability.Role.OPENER, Ability.Role.COMBO]
 
 
-static func style_of(ability: Ability) -> Style:
-	return Style.PROJECTILE if ability is ProjectileAbility else Style.STRIKE
-
-
 ## How likely `power_type` is to be offered `ability`, relative to others.
 static func weight_for(power_type: Hero.PowerType, ability: Ability) -> float:
-	return STYLE_WEIGHTS[power_type][style_of(ability)]
+	return TYPE_WEIGHTS[power_type][ability.attack_type]
 
 
 ## Whether reaching `level` earns a move pick.
@@ -52,13 +54,13 @@ static func learns_move_at(level: int) -> bool:
 # ----- starting moves -----
 
 ## An opener and a combo, different moves, weighted by power type. The
-## opener is always a strike, so every hero has a reliable way in.
+## opener is never a projectile, so every hero has a reliable way in.
 static func starting_moves(power_type: Hero.PowerType, rng: RandomNumberGenerator) -> Array[Ability]:
 	var moves: Array[Ability] = []
 	for i in STARTING_ROLES.size():
 		var role := STARTING_ROLES[i]
 		var pool := LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool:
-			return a.roles.has(role) and not moves.has(a) and (i > 0 or style_of(a) == Style.STRIKE))
+			return a.roles.has(role) and not moves.has(a) and (i > 0 or a.attack_type != Ability.AttackType.PROJECTILE))
 		var pick := _pick_weighted(pool, power_type, rng)
 		if pick != null:
 			moves.append(pick)

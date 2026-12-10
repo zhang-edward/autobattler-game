@@ -38,7 +38,7 @@ size_flags_vertical = 4
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.8188, 0.8329, 0.8541, 1)
 theme_override_font_sizes/font_size = 19
-text = "Strength"
+text = "Strike Resist"
 horizontal_alignment = 1
 
 [node name="Theirs" type="Label" parent="VBox/HBox"]

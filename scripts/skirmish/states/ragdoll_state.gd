@@ -146,7 +146,7 @@ func _bounce_off_side_walls() -> void:
 
 		# Wall impact damage calculation
 		if not e.is_dead:
-			var damage := roundi(impact_speed * wall_damage_per_speed)
+			var damage := roundi(impact_speed * wall_damage_per_speed * CombatStats.resistance_multiplier(e.entity_config.resistances[Ability.AttackType.WALL_SLAM]))
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
 			e.lose_health(damage, launched_by if launched_by != null and is_instance_valid(launched_by) else null)

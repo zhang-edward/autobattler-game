@@ -87,7 +87,7 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 		info.description = "%s projectile." % role
 		info.power = _damage_text(hit, config)
 	else:
-		info.description = "%s strike." % role
+		info.description = "%s %s." % [role, type_noun(ability)]
 		if ability is MeleeAbility:
 			var push := (ability as MeleeAbility).velocity.x
 			if push >= LUNGE_SPEED:
@@ -100,6 +100,22 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	if ability.super_armor:
 		info.description += " Can't be interrupted."
 	return info
+
+
+## What the move is, by attack type: "strike", "wall slam", "grab"...
+## Aerial moves used from the ground read "aerial strike" (moves used in the
+## air already say "Aerial" in role_text).
+static func type_noun(ability: Ability) -> String:
+	match ability.attack_type:
+		Ability.AttackType.AERIAL:
+			return "strike" if ability.user_state == Ability.UserState.AERIAL else "aerial strike"
+		Ability.AttackType.WALL_SLAM:
+			return "wall slam"
+		Ability.AttackType.GRAB:
+			return "grab"
+		Ability.AttackType.PROJECTILE:
+			return "projectile"
+	return "strike"
 
 
 ## The tag for an attack: what it's for in a fight.
@@ -146,7 +162,7 @@ static func for_tag_in(ability: Ability, config: EntityConfig) -> MoveInfo:
 	var info := MoveInfo.new()
 	info.kind = Kind.TAG
 	info.move_name = ability.ability_name
-	info.description = "Tag-in. Leaps at the opponent with this %s as they come in." % ("projectile" if ability is ProjectileAbility else "strike")
+	info.description = "Tag-in. Leaps at the opponent with this %s as they come in." % type_noun(ability)
 	info.power = _damage_text(ability.get_hit(), config)
 	return info
 

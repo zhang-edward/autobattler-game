@@ -33,6 +33,7 @@ duration = 0.05
 [resource]
 min_range = 40.0
 script = ExtResource("2_j1e43")
+attack_type = 1
 hit_smear_ramp = ExtResource("fx_ramp")
 hit_smear_texture = ExtResource("fx_smear")
 hit_smear_flip = true

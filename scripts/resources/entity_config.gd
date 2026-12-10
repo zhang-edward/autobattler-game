@@ -33,11 +33,8 @@ var entity_power_type: EntityPowerType # TODO: Does nothing currently
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
 
-## Stats
-var strength: int = 0
-var skill: int = 0
-var defense: int = 0
-var vitality: int = 0
+## Resistance to each Ability.AttackType, indexed by it (Hero.Stat).
+var resistances: Array[int] = [0, 0, 0, 0, 0]
 
 var abilities: Array[Ability] = []
 var tag_in_ability: Ability
@@ -67,10 +64,8 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
 	# Injured heroes who have to play fight with nerfed stats.
-	config.strength = League.fight_stat(hero_, Hero.Stat.STRENGTH)
-	config.skill = League.fight_stat(hero_, Hero.Stat.SKILL)
-	config.defense = League.fight_stat(hero_, Hero.Stat.DEFENSE)
-	config.vitality = League.fight_stat(hero_, Hero.Stat.VITALITY)
+	for stat in Hero.Stat.values():
+		config.resistances[stat] = League.fight_stat(hero_, stat)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.tag_in_ability = hero_.tag_in_move
@@ -88,7 +83,7 @@ func reset_all_in_round_vars() -> void:
 
 func get_max_health() -> int:
 	if hero != null:
-		return CombatStats.max_health(vitality)
+		return CombatStats.HERO_HEALTH
 	return BASE_HEALTH
 
 
