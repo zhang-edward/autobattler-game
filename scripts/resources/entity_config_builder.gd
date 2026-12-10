@@ -59,6 +59,7 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.recovery = source.recovery
 	copy.vitality = source.vitality
 	copy.abilities = source.abilities.duplicate()
+	copy.passives = source.passives.duplicate()
 	copy.portrait_config = source.portrait_config
 	copy.curr_health = source.curr_health
 	copy.damage_dealt = source.damage_dealt

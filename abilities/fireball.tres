@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="ProjectileAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="hit"]
+[ext_resource type="Script" uid="uid://dd17pi42daok5" path="res://scripts/resources/projectile_ability.gd" id="ability"]
+[ext_resource type="PackedScene" uid="uid://c57k0qbtafe7g" path="res://abilities/energy_blast_state.tscn" id="state"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/arc_motion.gd" id="arc_motion"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/explode_behavior.gd" id="explode_behavior"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_behavior.gd" id="projectile_behavior"]
+[ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="fire"]
+[ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="ice"]
+[ext_resource type="Script" uid="uid://cwpboeqnxa7jb" path="res://scripts/resources/statuses/burn.gd" id="burn"]
+
+[sub_resource type="Resource" id="burn"]
+script = ExtResource("burn")
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("hit")
+kind = 1
+damage = 80
+status = SubResource("burn")
+status_stacks = 2
+
+[sub_resource type="Resource" id="blast_hit"]
+script = ExtResource("hit")
+kind = 1
+damage = 50
+status = SubResource("burn")
+status_stacks = 1
+
+[sub_resource type="Resource" id="motion"]
+script = ExtResource("arc_motion")
+speed = 350.0
+rise_speed = 450.0
+gravity = 1200.0
+
+[sub_resource type="Resource" id="explode"]
+script = ExtResource("explode_behavior")
+radius = 100.0
+hit = SubResource("blast_hit")
+
+[sub_resource type="Resource" id="projectile"]
+script = ExtResource("config")
+motion = SubResource("motion")
+behaviors = Array[ExtResource("projectile_behavior")]([SubResource("explode")])
+hit = SubResource("hit")
+lifespan = 3.0
+color = Color(1, 0.45, 0.1, 1)
+
+[sub_resource type="Resource" id="startup"]
+script = ExtResource("phase")
+duration = 0.3
+
+[sub_resource type="Resource" id="recovery"]
+script = ExtResource("phase")
+duration = 0.8
+
+[resource]
+script = ExtResource("ability")
+archetypes = Array[int]([2, 5])
+projectile = SubResource("projectile")
+active_duration = 0.3
+ability_name = "Fireball"
+state_scene = ExtResource("state")
+cooldown = 7.0
+min_range = 200.0
+ability_range = 400.0
+anim = "male-rig/frontarm_jab"
+startup = SubResource("startup")
+recovery = SubResource("recovery")
+hit_smear_ramp = ExtResource("fire")

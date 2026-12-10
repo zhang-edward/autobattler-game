@@ -30,6 +30,7 @@ duration = 0.2
 
 [resource]
 script = ExtResource("4_ability")
+archetypes = Array[int]([1])
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Grab"
 state_scene = ExtResource("5_state")

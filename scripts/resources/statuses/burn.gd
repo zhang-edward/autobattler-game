@@ -1,7 +1,7 @@
 class_name Burn
 extends Status
 
-const DAMAGE_PER_STACK := 5
+const DAMAGE_PER_STACK := 2
 
 func _init() -> void:
 	status_name = "Burn"

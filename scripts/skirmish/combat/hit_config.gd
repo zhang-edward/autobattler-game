@@ -25,6 +25,13 @@ enum Kind {
 # Status to apply / how many stacks
 @export var status: Status
 @export var status_stacks := 0
+## Blocked hits fill the target's pressure bar by damage times this
+@export var pressure_scale := 1.0
+## Extra damage while the target's team is in a Pressure Break
+@export var damage_vs_broken := 0
+## Uses up all of the target's stacks of this status. Each stack adds launch_per_consumed_stack to the launch.
+@export var consumes: Status
+@export var launch_per_consumed_stack := Vector2.ZERO
 
 static func create(
 	damage_: int,

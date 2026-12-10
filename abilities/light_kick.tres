@@ -34,6 +34,7 @@ duration = 0.2
 
 [resource]
 script = ExtResource("4_ability")
+archetypes = Array[int]([4])
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Counter Kick"
 roles = Array[int]([2])

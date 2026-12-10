@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_hit")
-damage = 175
+damage = 130
 launch = Vector2(600, -450)
 is_launcher = true
 hitstop = 0.2
@@ -32,6 +32,7 @@ duration = 0.25
 
 [resource]
 script = ExtResource("3_ability")
+archetypes = Array[int]([6])
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Heavy Kick"
 roles = Array[int]([1])

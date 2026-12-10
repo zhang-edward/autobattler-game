@@ -10,6 +10,8 @@ const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
 @export var roles: Array[Role] = [Role.OPENER]
+## The learn sets this move is in. Empty: a basic move any hero can learn.
+@export var archetypes: Array[EntityConfig.EntityPowerType] = []
 ## The move can only be used once the target has taken this many hits in the current combo.
 @export var min_combo_hits := 0
 ## Adds this many full segments to the user's team pressure bar when the move starts.
@@ -57,6 +59,12 @@ func get_description() -> String:
 		lines.append("Deal %d damage." % hit.damage)
 	if hit.damage_per_combo_hit > 0:
 		lines.append("+%d damage per combo hit." % hit.damage_per_combo_hit)
+	if hit.damage_vs_broken > 0:
+		lines.append("+%d damage during a Pressure Break." % hit.damage_vs_broken)
+	if hit.pressure_scale != 1.0:
+		lines.append("Blocked: fills %s× pressure." % String.num(hit.pressure_scale))
+	if hit.consumes != null:
+		lines.append("Use up all %s. Each stack adds launch." % hit.consumes.status_name)
 	if hits_aerial and not hits_grounded:
 		lines.append("Only hits airborne targets.")
 	elif hits_aerial:
@@ -68,6 +76,9 @@ func get_description() -> String:
 		lines.append("")
 		lines.append(hit.status.get_description())
 	return "\n".join(lines)
+
+func learnable_by(archetype: EntityConfig.EntityPowerType) -> bool:
+	return archetypes.is_empty() or archetypes.has(archetype)
 
 func get_range_band() -> Vector2:
 	return Vector2(min_range, ability_range)

@@ -56,6 +56,7 @@ hitbox = SubResource("Resource_kick_hitbox")
 
 [resource]
 script = ExtResource("4_ability")
+archetypes = Array[int]([6])
 steps = Array[ExtResource("6_step")]([SubResource("Resource_jab_step"), SubResource("Resource_kick_step")])
 ability_name = "Jab Kick"
 roles = Array[int]([0, 1])

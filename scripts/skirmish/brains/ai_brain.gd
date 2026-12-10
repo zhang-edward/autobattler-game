@@ -20,7 +20,10 @@ func draw_opener(target: SkirmishEntity) -> Ability:
 func draw_counter(target: SkirmishEntity) -> Ability:
 	var abilities: Array[Ability] = []
 	for ability in ready_abilities():
-		if ability.roles.has(Ability.Role.COUNTER) and MagnetState.can_reach(entity, target, ability):
+		if not ability.roles.has(Ability.Role.COUNTER):
+			continue
+		if MagnetState.can_reach(entity, target, ability) or (target.is_airborne() and entity.counters_aerial() \
+				and ability.meets_condition(entity, target) and absf(target.position.x - entity.position.x) <= ability.ability_range):
 			abilities.append(ability)
 	return null if abilities.is_empty() else abilities.pick_random()
 

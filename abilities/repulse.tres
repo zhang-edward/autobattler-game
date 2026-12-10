@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="ProjectileAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="hit"]
+[ext_resource type="Script" uid="uid://dd17pi42daok5" path="res://scripts/resources/projectile_ability.gd" id="ability"]
+[ext_resource type="PackedScene" uid="uid://c57k0qbtafe7g" path="res://abilities/energy_blast_state.tscn" id="state"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/straight_motion.gd" id="straight_motion"]
+[ext_resource type="Texture2D" uid="uid://ci8wue2kuqi1v" path="res://prefabs/fx_ramps/wind.tres" id="wind"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("hit")
+kind = 1
+damage = 30
+launch = Vector2(700, -250)
+is_launcher = true
+
+[sub_resource type="Resource" id="motion"]
+script = ExtResource("straight_motion")
+speed = 900.0
+
+[sub_resource type="Resource" id="projectile"]
+script = ExtResource("config")
+motion = SubResource("motion")
+hit = SubResource("hit")
+size = Vector2(90, 140)
+height = -100.0
+lifespan = 0.2
+color = Color(0.6, 0.8, 1, 1)
+
+[sub_resource type="Resource" id="startup"]
+script = ExtResource("phase")
+duration = 0.15
+
+[sub_resource type="Resource" id="recovery"]
+script = ExtResource("phase")
+duration = 0.35
+
+[resource]
+script = ExtResource("ability")
+archetypes = Array[int]([2])
+projectile = SubResource("projectile")
+ability_name = "Repulse"
+state_scene = ExtResource("state")
+cooldown = 6.0
+anim = "male-rig/frontarm_jab"
+startup = SubResource("startup")
+recovery = SubResource("recovery")
+hit_smear_ramp = ExtResource("wind")

@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="ProjectileAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="hit"]
+[ext_resource type="Script" uid="uid://dd17pi42daok5" path="res://scripts/resources/projectile_ability.gd" id="ability"]
+[ext_resource type="PackedScene" uid="uid://c57k0qbtafe7g" path="res://abilities/energy_blast_state.tscn" id="state"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/straight_motion.gd" id="straight_motion"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/pull_behavior.gd" id="pull_behavior"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_behavior.gd" id="projectile_behavior"]
+[ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="fire"]
+[ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="ice"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("hit")
+kind = 1
+damage = 20
+
+[sub_resource type="Resource" id="motion"]
+script = ExtResource("straight_motion")
+speed = 800.0
+
+[sub_resource type="Resource" id="pull"]
+script = ExtResource("pull_behavior")
+strength = 500.0
+
+[sub_resource type="Resource" id="projectile"]
+script = ExtResource("config")
+motion = SubResource("motion")
+behaviors = Array[ExtResource("projectile_behavior")]([SubResource("pull")])
+hit = SubResource("hit")
+size = Vector2(24, 24)
+lifespan = 0.8
+color = Color(0.95, 0.95, 0.95, 1)
+
+[sub_resource type="Resource" id="startup"]
+script = ExtResource("phase")
+duration = 0.2
+
+[sub_resource type="Resource" id="recovery"]
+script = ExtResource("phase")
+duration = 0.5
+
+[resource]
+script = ExtResource("ability")
+archetypes = Array[int]([2])
+projectile = SubResource("projectile")
+active_duration = 0.3
+ability_name = "Web Line"
+state_scene = ExtResource("state")
+cooldown = 6.0
+min_range = 150.0
+ability_range = 500.0
+anim = "male-rig/frontarm_jab"
+startup = SubResource("startup")
+recovery = SubResource("recovery")
+hit_smear_ramp = ExtResource("ice")

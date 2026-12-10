@@ -54,6 +54,7 @@ velocity = Vector2(0, -350)
 
 [resource]
 script = ExtResource("2_ability")
+archetypes = Array[int]([0])
 steps = Array[ExtResource("6_step")]([SubResource("Resource_jab_step"), SubResource("Resource_punch_step")])
 ability_name = "Air Jab"
 roles = Array[int]([1])

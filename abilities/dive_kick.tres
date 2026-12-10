@@ -29,6 +29,7 @@ duration = 0.1
 
 [resource]
 script = ExtResource("2_kickab")
+archetypes = Array[int]([0])
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(1000, 700)
 ability_name = "Dive Kick"

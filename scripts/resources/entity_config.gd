@@ -11,12 +11,16 @@ enum EntityType {
 	MOB
 }
 
+## The archetype whose learn set a hero's moves come from.
+## Not David's Hero.PowerType, which picks the super.
 enum EntityPowerType {
-	ELEMENTAL,
-	PHYSICAL,
-	TRANSFORMATION,
-	PSYCHIC,
-	GOD
+	AERIAL,
+	WALL_PINNER,
+	ZONER,
+	OVERLOADER,
+	PRESSURE_BURNER,
+	STATUS,
+	COMBO,
 }
 
 ## Also used by Hero and PortraitConfig.
@@ -28,7 +32,7 @@ enum Gender {
 var gender: Gender
 var entity_name: String = ""
 var entity_type: EntityType
-var entity_power_type: EntityPowerType # TODO: Does nothing currently
+var entity_power_type: EntityPowerType
 
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
@@ -42,6 +46,7 @@ var recovery: int = 0
 var vitality: int = 0
 
 var abilities: Array[Ability] = []
+var passives: Array[Passive] = []
 var tag_in_ability: Ability
 var tag_out_ability: Ability
 var portrait_config: PortraitConfig

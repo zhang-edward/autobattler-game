@@ -31,6 +31,7 @@ duration = 0.05
 
 [resource]
 script = ExtResource("2_j1e43")
+archetypes = Array[int]([4, 0])
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(100, -600)
 ability_name = "Rising Uppercut"

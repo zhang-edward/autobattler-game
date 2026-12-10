@@ -29,6 +29,7 @@ duration = 0.08
 
 [resource]
 script = ExtResource("4_dsp1l")
+archetypes = Array[int]([0])
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)
 ability_name = "Air Finisher"

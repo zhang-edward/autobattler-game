@@ -38,6 +38,7 @@ duration = 0.1
 [resource]
 min_range = 40.0
 script = ExtResource("2_jabab")
+archetypes = Array[int]([5])
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Flame Punch"
 state_scene = ExtResource("3_jstate")

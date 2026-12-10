@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="ProjectileAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="hit"]
+[ext_resource type="Script" uid="uid://dd17pi42daok5" path="res://scripts/resources/projectile_ability.gd" id="ability"]
+[ext_resource type="PackedScene" uid="uid://c57k0qbtafe7g" path="res://abilities/energy_blast_state.tscn" id="state"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/projectile_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/resources/projectiles/stationary_motion.gd" id="stationary_motion"]
+[ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="fire"]
+[ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="ice"]
+
+[sub_resource type="Resource" id="hit"]
+script = ExtResource("hit")
+kind = 1
+damage = 90
+launch = Vector2(50, -400)
+is_launcher = true
+
+[sub_resource type="Resource" id="motion"]
+script = ExtResource("stationary_motion")
+
+[sub_resource type="Resource" id="projectile"]
+script = ExtResource("config")
+motion = SubResource("motion")
+hit = SubResource("hit")
+size = Vector2(60, 220)
+lifespan = 0.6
+delay = 0.4
+color = Color(0.7, 0.85, 1, 1)
+
+[sub_resource type="Resource" id="startup"]
+script = ExtResource("phase")
+duration = 0.3
+
+[sub_resource type="Resource" id="recovery"]
+script = ExtResource("phase")
+duration = 0.6
+
+[resource]
+script = ExtResource("ability")
+archetypes = Array[int]([2])
+projectile = SubResource("projectile")
+spawn_point = 1
+active_duration = 0.3
+ability_name = "Lightning Strike"
+state_scene = ExtResource("state")
+cooldown = 8.0
+min_range = 0.0
+ability_range = 500.0
+anim = "male-rig/punch_big"
+startup = SubResource("startup")
+recovery = SubResource("recovery")
+hit_smear_ramp = ExtResource("ice")
