@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/balance_runner.gd" id="1_runner"]
+
+[node name="BalanceRunner" type="Node" unique_id=1740060101]
+script = ExtResource("1_runner")
