@@ -35,7 +35,11 @@ func try_counter(source: SkirmishEntity) -> bool:
 	intent.ability = counter
 	intent.target = source
 	intent.is_counter = true
-	if not _try_start_ability(intent):
+	if source.is_airborne() and e.counters_aerial():
+		# Strikes at the attacker in the air where it stands, without dashing to them
+		e.ability_cooldowns[counter] = counter.cooldown
+		state_machine.transition_to(e.ability_to_state[counter], {"target": source, "is_counter": true})
+	elif not _try_start_ability(intent):
 		return false
 	brain.state_machine.transition_to(brain.follow_up_state)
 	return true

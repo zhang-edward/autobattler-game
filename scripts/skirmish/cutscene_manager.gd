@@ -25,11 +25,11 @@ func darken_screen(focus: Vector2, pair: Array) -> void:
 	get_tree().paused = true
 	_overlay.visible = true
 	_dim_others(pair)
-	await get_tree().create_timer(0.2).timeout
+	await get_tree().create_timer(0.2, true, true).timeout
 
 ## Zooms the camera in on `focus` (release() zooms back out).
 func focus(point: Vector2, zoom := ZOOM) -> void:
-	var tween := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_camera, "zoom", Vector2.ONE * zoom, 0.2)
 	tween.tween_property(_camera, "position", point, 0.2)
 	await tween.finished
@@ -38,7 +38,7 @@ func speak(entity: SkirmishEntity, text: String) -> void:
 	if entity == null or not is_instance_valid(entity) or entity.is_dead or text == "":
 		return
 	var bubble := _init_speech(entity, text)
-	await get_tree().create_timer(BEAT).timeout
+	await get_tree().create_timer(BEAT, true, true).timeout
 	if is_instance_valid(bubble):
 		bubble.queue_free()
 
@@ -51,7 +51,7 @@ func character_moment(entity: SkirmishEntity) -> void:
 func release() -> void:
 	_overlay.visible = false
 	_undim_all()
-	var home := create_tween().set_parallel(true)
+	var home := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true)
 	home.tween_property(_camera, "zoom", Vector2.ONE, 0.25)
 	home.tween_property(_camera, "position", ARENA_CENTER, 0.25)
 	await home.finished

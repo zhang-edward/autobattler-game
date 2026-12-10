@@ -83,14 +83,18 @@ func _target() -> SkirmishEntity:
 func _nova_beam() -> void:
 	e.rig.play_animation("male-rig/punch_big")
 	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
+	var motion := StraightMotion.new()
+	motion.speed = NOVA_BEAM_SPEED
+	var config := ProjectileConfig.new()
+	config.motion = motion
+	config.hit = hit
+	config.size = NOVA_BEAM_SIZE
+	config.height = SPAWN_OFFSET.y
+	config.lifespan = NOVA_BEAM_LIFESPAN
+	config.color = SUPER_COLOR
 	var beam := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(beam)
-	beam.init(e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0.0), SPAWN_OFFSET.y, e.facing(),
-		NOVA_BEAM_SPEED, NOVA_BEAM_LIFESPAN, NOVA_BEAM_SIZE, e, hit, null)
-	var visual := beam.get_node("Polygon2D") as Polygon2D
-	# The projectile's diamond is 30px across
-	visual.scale = NOVA_BEAM_SIZE / 30.0
-	visual.color = SUPER_COLOR
+	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0.0), e.facing(), null)
 	ScreenShake.shake_horizontal(10, 0.2, 12)
 
 

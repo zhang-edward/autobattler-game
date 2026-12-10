@@ -12,6 +12,10 @@ var _source: SkirmishEntity
 var _hit: HitConfig
 var _hit_smear_ramp: GradientTexture1D
 
+# [hitbox, area] contacts from this tick. The physics engine reports them in an order
+# that changes from run to run, so a skirmish resolves them sorted by fighter name.
+static var _pending: Array = []
+
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 
 func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D):
@@ -24,7 +28,7 @@ func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, 
 	_hit_smear_ramp = hit_smear_ramp
 	area_entered.connect(_handle_area_entered)
 
-func _process(delta):
+func _physics_process(delta):
 	# A frozen source holds its hitboxes too, so hitstop doesn't eat their lifetime
 	if is_instance_valid(_source):
 		delta *= _source.hitstop_scale
@@ -36,7 +40,35 @@ func _handle_area_entered(body: Area2D):
 	if _collision_exceptions.has(body):
 		return
 	_collision_exceptions[body] = true
+	if is_instance_valid(_source) and _source.skirmish != null:
+		_pending.append([self, body])
+	else:
+		_resolve(body)
 
+## Called by the skirmish at the start of each physics tick, before any fighter moves
+static func resolve_pending() -> void:
+	var pending := _pending
+	_pending = []
+	var keyed: Array = []
+	for i in pending.size():
+		var hitbox: Hitbox = pending[i][0]
+		var area: Area2D = pending[i][1]
+		if not is_instance_valid(hitbox) or not is_instance_valid(area):
+			continue
+		var target := (area as Hurtbox).parent if area is Hurtbox else null
+		var source_name := str(hitbox._source.name) if is_instance_valid(hitbox._source) else ""
+		keyed.append([source_name, str(target.name) if target != null else "", i, hitbox, area])
+	keyed.sort_custom(func(a, b):
+		if a[0] != b[0]:
+			return a[0] < b[0]
+		if a[1] != b[1]:
+			return a[1] < b[1]
+		return a[2] < b[2])
+	for entry in keyed:
+		if is_instance_valid(entry[3]) and is_instance_valid(entry[4]):
+			entry[3]._resolve(entry[4])
+
+func _resolve(body: Area2D) -> void:
 	if body is not Hurtbox:
 		return
 	var target := (body as Hurtbox).parent as SkirmishEntity

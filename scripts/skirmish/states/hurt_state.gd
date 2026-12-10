@@ -23,7 +23,7 @@ func enter(msg := {}) -> void:
 func exit() -> void:
 	e.absolute_velocity = Vector2.ZERO
 
-func update(delta: float) -> void:
+func physics_update(delta: float) -> void:
 	e.absolute_velocity *= 0.9
 	hitstun_timer -= delta
 	if hitstun_timer <= 0:

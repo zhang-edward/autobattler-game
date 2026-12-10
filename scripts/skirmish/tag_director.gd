@@ -43,7 +43,7 @@ func request_manual_tag(side: Skirmish.Side, incoming_entity: SkirmishEntity) ->
 	_pending.append([side, incoming_entity])
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if skirmish == null:
 		return
 	_clock += delta

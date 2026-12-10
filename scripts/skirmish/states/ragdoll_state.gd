@@ -91,8 +91,6 @@ func physics_update(delta: float) -> void:
 			_bounce_off_side_walls()
 		_:
 			e.absolute_velocity = Vector2.ZERO
-
-func update(delta: float) -> void:
 	if phase == Phase.RECOVERING:
 		recovering_timer -= delta
 		if recovering_timer <= 0.0:
@@ -137,7 +135,7 @@ func _bounce_off_side_walls() -> void:
 		var hitstop := minf(MAX_WALL_SLAM_HITSTOP, impact_speed * wall_hitstop_per_speed) # More speed = more hitstop
 		Hitstop.freeze([e], hitstop)
 		# Resume wall slam animation (from "bounce_off" frame) right after hitstop
-		_wall_slam_animation_resume_tween = create_tween()
+		_wall_slam_animation_resume_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		_wall_slam_animation_resume_tween.tween_callback(
 			e.rig.anim_player.play_section_with_markers.bind(ANIM_WALL_SLAM, &"bounce_off")
 		).set_delay(hitstop)
@@ -151,6 +149,8 @@ func _bounce_off_side_walls() -> void:
 				damage_scale *= status.wall_slam_damage_scale()
 				status.on_wall_slam(e)
 			e.refresh_statuses()
+			for passive in e.passives:
+				passive.on_wall_slam(e)
 			var damage := roundi(impact_speed * wall_damage_per_speed * damage_scale)
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
@@ -161,6 +161,7 @@ func _bounce_off_side_walls() -> void:
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.best_combo = maxi(launched_by.entity_config.best_combo, e.combo_hits)
 			e.took_hit.emit(e.combo_hits, false)
+			e.wall_slammed.emit(damage, launched_by if launched_by != null and is_instance_valid(launched_by) else null)
 		return
 
 func _spawn_dust() -> void:

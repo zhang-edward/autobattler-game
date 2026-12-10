@@ -27,6 +27,7 @@ const VILLAIN_BENCH := Vector2(1400.0, 1200.0)
 const TAG_OUT_COOLDOWN := 10.0
 # Delay between the deciding hit and `finished`, so the body can land and fade first
 const OUTRO_SECONDS := 1.5
+const BASE_PHYSICS_TICKS := 60
 
 const SUPER_BAR_COLOR := Color(1.0, 0.8, 0.25)
 # The super announcement: camera zoom on the hero and a big banner
@@ -186,7 +187,18 @@ func _exit_tree() -> void:
 	get_tree().paused = false
 
 
-func _process(delta: float) -> void:
+## Runs the game faster or slower. A physics tick stays 1/60 of a game second at
+## every speed; faster speeds just run more ticks per drawn frame, so a fight plays
+## out the same at 4x as at 1x.
+static func set_game_speed(speed: float) -> void:
+	Engine.time_scale = speed
+	Engine.physics_ticks_per_second = roundi(BASE_PHYSICS_TICKS * speed)
+	Engine.max_physics_steps_per_frame = maxi(8, ceili(speed * 8.0))
+
+
+## Fight logic steps on physics ticks, so 2x and 4x speed play out the same as 1x
+func _physics_process(delta: float) -> void:
+	Hitbox.resolve_pending()
 	if not _finished and not _overtime:
 		_time_left = maxf(_time_left - delta, 0.0)
 		if _time_left == 0.0:
@@ -194,6 +206,7 @@ func _process(delta: float) -> void:
 	for entity in all_entities():
 		if is_instance_valid(entity):
 			entity.tick_statuses(delta)
+			entity.tick_passives(delta)
 	for side: Skirmish.Side in _team_pressure:
 		(_team_pressure[side] as PressureBar).tick(delta)
 	for hero in _tag_cooldowns:
@@ -210,6 +223,8 @@ func _process(delta: float) -> void:
 
 	_process_supers()
 
+
+func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for i in sorted.size():
@@ -537,7 +552,7 @@ func _play_super(side: Skirmish.Side) -> void:
 	_super_banner_title.text = hero.entity_config.super_name().to_upper() + "!"
 	_super_banner_hero.text = hero.entity_config.entity_name
 	_super_banner.show()
-	await get_tree().create_timer(SUPER_BANNER_SECONDS).timeout
+	await get_tree().create_timer(SUPER_BANNER_SECONDS, true, true).timeout
 	_super_banner.hide()
 	await director.cutscene.release()
 	director.is_playing = false
@@ -614,5 +629,5 @@ func _finish(winner: Skirmish.Side) -> void:
 		return
 	_finished = true
 	# Short delay before running finish logic
-	await get_tree().create_timer(OUTRO_SECONDS).timeout
+	await get_tree().create_timer(OUTRO_SECONDS, true, true).timeout
 	finished.emit(winner)

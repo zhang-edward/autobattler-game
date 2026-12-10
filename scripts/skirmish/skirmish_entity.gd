@@ -9,6 +9,11 @@ signal took_hit(combo_hits: int, is_punish: bool)
 signal combo_ended
 signal character_moment_rolled
 signal damage_taken(damage: int, status: Status)
+## Every hit that reached this fighter and how it ended. For fight stats.
+signal hit_resolved(source: SkirmishEntity, hit: HitConfig, outcome: HitOutcome, damage: int, consumed_stacks: int)
+signal wall_slammed(damage: int, launched_by: SkirmishEntity)
+
+enum HitOutcome {HIT, BLOCKED, COUNTERED}
 
 const GRAVITY := 1000.0
 
@@ -18,7 +23,7 @@ const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
 const LAUNCH_STAT_SCALE := 30.0
-const PRESSURE_BASE_SEGMENTS := 2
+const PRESSURE_BASE_SEGMENTS := 4
 const PRESSURE_DEFENSE_PER_SEGMENT := 10
 const BLOCK_NEGATION_PER_DEFENSE := 1.0
 # Share of a blocked hit's damage that still goes through as chip
@@ -101,6 +106,9 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
+## This fighter's own copies of their config's passives
+var passives: Array[Passive] = []
+var _passive_tick_left := Passive.TICK_SECONDS
 ## Segments this fighter adds to their team's shared pressure bar (see PressureBar).
 var pressure_segments := PRESSURE_BASE_SEGMENTS
 ## Set when the team's block bar broke on this fighter: they go exhausted
@@ -120,6 +128,8 @@ var hit_shake := HitShake.NONE
 var _shadow_base_scale: Vector2
 var _rig_base_position: Vector2
 var _hit_shake_side := 1.0
+# Shakes run every drawn frame, so they keep off the shared random numbers the fight logic uses
+var _shake_rng := RandomNumberGenerator.new()
 
 func facing() -> float:
 	var f := signf(rig_wrapper.scale.x)
@@ -167,6 +177,11 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	if entity_type == EntityConfig.EntityType.VILLAIN:
 		rig.modulate = VILLAIN_TINT
 	_build_move_map()
+	passives.clear()
+	for passive in ec.passives:
+		passives.append(passive.duplicate())
+	for passive in passives:
+		passive.on_fight_start(self)
 
 func begin_tag_in(destination: Vector2, entry_side := 0.0, target: SkirmishEntity = null) -> void:
 	set_active(true)
@@ -186,8 +201,15 @@ func set_active(value: bool) -> void:
 	if not value:
 		absolute_velocity = Vector2.ZERO
 		statuses.assign(statuses.filter(func(status: Status): return status.bench_rule != Status.BenchRule.CLEARED))
+	for passive in passives:
+		if value:
+			passive.on_tag_in(self)
+		else:
+			passive.on_tag_out(self)
 
 func _physics_process(delta: float) -> void:
+	# The hurtbox rides the rig wrapper, so altitude is applied every tick, not just every drawn frame
+	rig_wrapper.position.y = z
 	if not is_active or brain == null:
 		return
 	for ability in ability_cooldowns:
@@ -232,11 +254,11 @@ func _process(_delta: float) -> void:
 		_hit_shake_side = - _hit_shake_side
 		match hit_shake:
 			HitShake.HORIZONTAL:
-				shake_offset.x = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+				shake_offset.x = _hit_shake_side * _shake_rng.randf_range(0, HIT_SHAKE_PIXELS)
 			HitShake.VERTICAL:
-				shake_offset.y = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+				shake_offset.y = _hit_shake_side * _shake_rng.randf_range(0, HIT_SHAKE_PIXELS)
 			HitShake.ALL:
-				shake_offset = Vector2.from_angle(randf() * TAU) * randf_range(0, HIT_SHAKE_PIXELS)
+				shake_offset = Vector2.from_angle(_shake_rng.randf() * TAU) * _shake_rng.randf_range(0, HIT_SHAKE_PIXELS)
 	else:
 		hit_shake = HitShake.NONE
 	rig.position = _rig_base_position + shake_offset
@@ -304,17 +326,26 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		and state_machine.state != super_state and state_machine.state != ragdoll_state and not is_airborne()
 	# A counter negates the hit completely and answers with its own
 	if can_block_hit and block_state.try_counter(source):
+		for passive in passives:
+			passive.on_counter(self, source)
 		Hitstop.freeze(frozen, hit.hitstop + COUNTER_HITSTOP)
+		hit_resolved.emit(source, hit, HitOutcome.COUNTERED, 0, 0)
 		return false
 
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state or state_machine.state == block_state
 	var combo_bonus := hit.damage_per_combo_hit * combo_hits if in_combo else 0
-	var damage := roundi((hit.damage + combo_bonus) * _damage_taken_scale() * source.damage_dealt_scale())
+	var team_bar := skirmish.pressure_bar_for(side) if skirmish != null else null
+	var broken_bonus := hit.damage_vs_broken if team_bar != null and team_bar.is_broken else 0
+	var damage := roundi((hit.damage + combo_bonus + broken_bonus) * _damage_taken_scale() * source.damage_dealt_scale())
 	for status in source.statuses:
 		status.on_hit_landed(source)
 	for status in statuses:
 		status.on_hit_taken(self)
+	for passive in source.passives:
+		passive.on_hit_landed(source, self)
+	for passive in passives:
+		passive.on_hit_taken(self, source)
 	if hit.status != null:
 		apply_status(hit.status, hit.status_stacks, source)
 	source.refresh_statuses()
@@ -332,8 +363,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
 
 	if can_block_hit:
+		for passive in passives:
+			passive.on_block(self, source)
 		if skirmish != null:
-			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())
+			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier() * hit.pressure_scale)
 		var chip := maxi(roundi(damage * BLOCK_CHIP_SCALE - entity_config.defense * BLOCK_NEGATION_PER_DEFENSE), 0)
 		source.entity_config.damage_dealt += chip
 		combo_hits = combo_hits + 1 if in_combo else 1
@@ -349,9 +382,15 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 			state_machine.transition_to(block_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 		Hitstop.freeze(frozen, hit.hitstop)
 		took_hit.emit(combo_hits, is_punish)
+		hit_resolved.emit(source, hit, HitOutcome.BLOCKED, chip, 0)
 		return true
 
 	source.entity_config.damage_dealt += damage
+	var launch := hit.launch
+	var consumed := 0
+	if hit.consumes != null:
+		consumed = _consume_status(hit.consumes)
+		launch += hit.launch_per_consumed_stack * consumed
 	combo_hits = combo_hits + 1 if in_combo else 1
 	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
 	if damage > 0:
@@ -364,8 +403,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 		# The grabber's GrabState holds and throws from here
 		launch_entity(Vector2.ZERO, 0.0, source)
 	elif hit.is_launcher or is_knocked_down:
-		var launch_x := hit.launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
-		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
+		var launch_x := launch.x * (LAUNCH_STAT_SCALE + source.entity_config.launch) / LAUNCH_STAT_SCALE
+		launch_entity(dir * launch_x, launch.y if launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif not is_armored:
 		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 
@@ -373,6 +412,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity) -> bool:
 	if hit.is_launcher:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 	took_hit.emit(combo_hits, is_punish)
+	hit_resolved.emit(source, hit, HitOutcome.HIT, damage, consumed)
 	return true
 
 func apply_status(template: Status, stacks: int, source: SkirmishEntity) -> void:
@@ -387,8 +427,34 @@ func apply_status(template: Status, stacks: int, source: SkirmishEntity) -> void
 	status.source = source
 	refresh_statuses()
 
+## Removes every stack of the template's status and returns how many there were
+func _consume_status(template: Status) -> int:
+	var consumed := 0
+	for status in statuses:
+		if status.get_script() == template.get_script():
+			consumed += status.stacks
+			status.stacks = 0
+	refresh_statuses()
+	return consumed
+
 func refresh_statuses() -> void:
 	statuses.assign(statuses.filter(func(status: Status): return status.stacks > 0))
+
+## Whether a passive (Radar Sense) lets this fighter's counters answer attackers in the air
+func counters_aerial() -> bool:
+	return passives.any(func(passive: Passive): return passive.counters_aerial())
+
+## Passives tick once a second, on the bench only if they say so
+func tick_passives(delta: float) -> void:
+	if is_dead:
+		return
+	_passive_tick_left -= delta * hitstop_scale
+	if _passive_tick_left > 0.0:
+		return
+	_passive_tick_left += Passive.TICK_SECONDS
+	for passive in passives:
+		if is_active or passive.works_on_bench:
+			passive.on_tick(self)
 
 func tick_statuses(delta: float) -> void:
 	if is_dead:
@@ -443,12 +509,16 @@ func _damage_taken_scale() -> float:
 	var damage_scale := entity_config.damage_taken_multiplier()
 	for status in statuses:
 		damage_scale *= status.damage_taken_scale()
+	for passive in passives:
+		damage_scale *= passive.damage_taken_scale(self)
 	return damage_scale
 
 func damage_dealt_scale() -> float:
 	var damage_scale := 1.0
 	for status in statuses:
 		damage_scale += status.damage_dealt_bonus()
+	for passive in passives:
+		damage_scale += passive.damage_dealt_bonus(self)
 	# Boosts (Power Up) multiply on top
 	return damage_scale * entity_config.damage_multiplier()
 
@@ -472,7 +542,7 @@ func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity)
 		state_machine.transition_to(ragdoll_state, {"impulse": impulse, "launch": launch, "launched_by": launched_by})
 
 func despawn() -> void:
-	var tween := create_tween()
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(rig, "modulate:a", 0.0, 0.4)
 	tween.parallel().tween_property(shadow, "modulate:a", 0.0, 0.4)
 	tween.tween_callback(set_active.bind(false))
