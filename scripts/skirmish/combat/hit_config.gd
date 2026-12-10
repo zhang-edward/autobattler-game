@@ -6,6 +6,8 @@ enum Kind {
 	PROJECTILE,
 	## A super move's hit. Can't be blocked.
 	SUPER,
+	## Can't be blocked. Throws the target toward their nearest side wall.
+	GRAB,
 }
 
 @export var kind: Kind = Kind.STRIKE
