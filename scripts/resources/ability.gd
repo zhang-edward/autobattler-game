@@ -3,14 +3,25 @@ extends Resource
 
 enum Role {OPENER, COMBO}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
-## What kind of attack a move is. Heroes resist each kind (one Hero.Stat
-## per type, in the same order).
+## What kind of attack a move is.
 enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE}
+## A hero's learn set: the moves they can get (see MoveRules).
+enum Archetype {AERIAL, WALL_SLAMMER, GRAPPLER, ZONER, COMBO}
+
+const ARCHETYPE_NAMES := {
+	Archetype.AERIAL: "Aerialist",
+	Archetype.WALL_SLAMMER: "Wall Slammer",
+	Archetype.GRAPPLER: "Grappler",
+	Archetype.ZONER: "Zoner",
+	Archetype.COMBO: "Rushdown",
+}
 
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
 @export var attack_type: AttackType = AttackType.STRIKE
+## The learn sets this move is in. Empty: a basic move any hero can learn.
+@export var archetypes: Array[Archetype] = []
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
@@ -30,6 +41,12 @@ const GROUNDED_HEIGHT := 40.0
 
 func get_hit() -> HitConfig:
 	return null
+
+func learnable_by(archetype: Archetype) -> bool:
+	return archetypes.is_empty() or archetypes.has(archetype)
+
+static func archetype_name(archetype: Archetype) -> String:
+	return ARCHETYPE_NAMES[archetype]
 
 func get_hit_count() -> int:
 	return 1

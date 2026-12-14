@@ -32,6 +32,7 @@ duration = 0.1
 
 [resource]
 script = ExtResource("2_kickab")
+archetypes = Array[int]([1, 2])
 attack_type = 2
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Side Kick"
@@ -40,7 +41,6 @@ state_scene = ExtResource("3_state")
 cooldown = 6.0
 min_range = 40.0
 ability_range = 100.0
-hits_aerial = true
 anim = "male-rig/kick_light"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")

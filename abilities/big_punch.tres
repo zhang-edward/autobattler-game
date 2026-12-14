@@ -33,8 +33,9 @@ duration = 0.3
 velocity = Vector2(50, 0)
 
 [resource]
-min_range = 40.0
 script = ExtResource("2_punchab")
+archetypes = Array[int]([1, 2])
+min_range = 40.0
 attack_type = 2
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Big Punch"

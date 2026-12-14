@@ -80,8 +80,12 @@ const SALARY_ROUNDING := 1
 const CONTRACT_LENGTH_RANGE := Vector2i(1, 3)
 
 const ABILITIES_PATH := "res://abilities/"
+const REACTIONS_PATH := "res://reactions/"
+const ASSISTS_PATH := "res://assists/"
 
 static var _all_abilities: Array[Ability] = []
+static var _all_reactions: Array[ReactionAbility] = []
+static var _all_assists: Array[Ability] = []
 
 
 ## A new level-1 hero with random stats and potential, and no contract.
@@ -90,6 +94,7 @@ static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {
 	var hero := Hero.new()
 	hero.hero_name = generate_hero_name(rng, used_names)
 	hero.power_type = rng.randi_range(0, Hero.PowerType.size() - 1) as Hero.PowerType
+	hero.archetype = rng.randi_range(0, Ability.Archetype.size() - 1) as Ability.Archetype
 	hero.gender = EntityConfig.Gender.MALE if rng.randf() < 0.5 else EntityConfig.Gender.FEMALE
 	hero.portrait_config = PortraitConfig.generate_random_portrait_config(hero.gender)
 	_roll_potential(hero, rng, grade)
@@ -132,11 +137,14 @@ static func roll_grade(rng: RandomNumberGenerator) -> int:
 	return rng.rand_weighted(PackedFloat32Array(POTENTIAL_GRADE_WEIGHTS)) + 1
 
 
-## Gives a hero their starting attacks and tag-in move, weighted by their
-## power type (MoveRules). Call again if the power type changes.
+## Gives a hero their starting attacks from their archetype's learn set
+## (MoveRules), a random assist, and a random reaction. Call
+## again if the archetype changes.
 static func assign_starting_moves(hero: Hero, rng: RandomNumberGenerator) -> void:
-	hero.moves = MoveRules.starting_moves(hero.power_type, rng)
-	hero.tag_in_move = MoveRules.tag_in_move(hero.power_type, rng)
+	hero.moves = MoveRules.starting_moves(hero.archetype, rng)
+	hero.roll_assist_move(rng)
+	var reactions := all_reactions()
+	hero.reaction = reactions[rng.randi() % reactions.size()] if not reactions.is_empty() else null
 
 
 ## Every move in res://abilities/, sorted by file name so picks are
@@ -153,18 +161,44 @@ static func all_abilities() -> Array[Ability]:
 	return _all_abilities
 
 
+## Every reaction in res://reactions/, sorted by file name. Loaded once.
+static func all_reactions() -> Array[ReactionAbility]:
+	if _all_reactions.is_empty():
+		var file_names := Array(ResourceLoader.list_directory(REACTIONS_PATH))
+		file_names.sort()
+		for file_name: String in file_names:
+			if file_name.ends_with(".tres"):
+				var reaction := load(REACTIONS_PATH + file_name) as ReactionAbility
+				if reaction != null:
+					_all_reactions.append(reaction)
+	return _all_reactions
+
+
+## Every assist move in res://assists/, sorted by file name. Loaded once.
+static func all_assists() -> Array[Ability]:
+	if _all_assists.is_empty():
+		var file_names := Array(ResourceLoader.list_directory(ASSISTS_PATH))
+		file_names.sort()
+		for file_name: String in file_names:
+			if file_name.ends_with(".tres"):
+				var ability := load(ASSISTS_PATH + file_name) as Ability
+				if ability != null:
+					_all_assists.append(ability)
+	return _all_assists
+
+
 # TUNE: potential weights for the New Game's starting-hero choices: they're
 # meant to be stars to build around, so they skew high.
 const PROSPECT_POTENTIAL_WEIGHTS := [0.0, 0.08, 0.32, 0.4, 0.2]
 
 
 ## The New Game's starting-hero choices: one level-1, high-potential hero
-## of each power type.
+## of each archetype.
 static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_names: Dictionary = {}) -> Array[Hero]:
 	var choices: Array[Hero] = []
-	for power_type in Hero.PowerType.values():
+	for archetype in Ability.Archetype.values():
 		var hero := generate_hero(rng, used_names)
-		hero.power_type = power_type
+		hero.archetype = archetype
 		assign_starting_moves(hero, rng)
 		for stat in Hero.Stat.values():
 			var stars := rng.rand_weighted(PackedFloat32Array(PROSPECT_POTENTIAL_WEIGHTS)) + 1

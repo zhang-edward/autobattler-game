@@ -28,6 +28,7 @@ duration = 0.15
 
 [resource]
 script = ExtResource("1")
+archetypes = Array[int]([4])
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Rapid Jab"
 roles = Array[int]([1])

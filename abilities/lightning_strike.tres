@@ -39,6 +39,7 @@ duration = 0.6
 
 [resource]
 script = ExtResource("ability")
+archetypes = Array[int]([3])
 attack_type = 4
 projectile = SubResource("projectile")
 spawn_point = 1

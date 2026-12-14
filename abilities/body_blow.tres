@@ -34,6 +34,7 @@ velocity = Vector2(80, 0)
 
 [resource]
 script = ExtResource("2_blowab")
+archetypes = Array[int]([1])
 attack_type = 2
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Body Blow"

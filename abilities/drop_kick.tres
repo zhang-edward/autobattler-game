@@ -33,6 +33,7 @@ duration = 0.2
 
 [resource]
 script = ExtResource("2_kickab")
+archetypes = Array[int]([1])
 attack_type = 2
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(1300, 0)

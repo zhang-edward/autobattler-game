@@ -4,23 +4,13 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-## Resistance to each Ability.AttackType, in the same order.
-enum Stat { STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE }
+## One placeholder stat for now. It has no effect in fights; the league
+## still uses it for ratings, potential, scouting and injuries.
+enum Stat { RATING }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
-	Stat.STRIKE: "Strike Resist",
-	Stat.AERIAL: "Aerial Resist",
-	Stat.WALL_SLAM: "Wall Slam Resist",
-	Stat.GRAB: "Grab Resist",
-	Stat.PROJECTILE: "Projectile Resist",
-}
-
-const POWER_TYPE_NAMES := {
-	PowerType.ELEMENTAL: "Elemental",
-	PowerType.PHYSICAL: "Physical",
-	PowerType.PSYCHIC: "Psychic",
-	PowerType.TRANSFORMATION: "Transformation",
+	Stat.RATING: "Rating",
 }
 
 ## Each power type has one super move. What they do is in SuperState.
@@ -56,6 +46,8 @@ static var _next_id := 1
 var id: int
 var hero_name := ""
 var power_type: PowerType = PowerType.PHYSICAL
+## Which learn set the hero's moves come from (MoveRules).
+var archetype: Ability.Archetype = Ability.Archetype.AERIAL
 var gender: EntityConfig.Gender = EntityConfig.Gender.MALE
 var portrait_config: PortraitConfig
 var level := 1
@@ -71,12 +63,16 @@ var pending_move_picks := 0
 var move_options: Array[Ability] = []
 var stats: Dictionary[Stat, int] = {}
 var potential: Dictionary[Stat, int] = {}
-## Attacks: an opener and a combo to start, then more learned through
-## level-ups (at most MoveRules.MAX_ATTACKS), openers first. The super comes
+## Attacks: always MoveRules.ATTACK_COUNT, swapped through level-ups,
+## openers first. The super comes
 ## from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []
-## The attack the hero leaps in with when they tag in.
-var tag_in_move: Ability
+## What the hero does on their own for the teammate on the field while
+## benched: answers something done to them.
+var reaction: ReactionAbility
+## What they come in with when called for an assist from the bench. Its own
+## move (from res://assists/), not one of `moves`.
+var assist_move: Ability
 var contract: Contract
 ## An extension signed but not started yet: takes over when `contract` ends
 ## (League swaps it in at the season rollover). Null if not extended.
@@ -114,8 +110,8 @@ static func stat_name(stat: Stat) -> String:
 	return STAT_NAMES[stat]
 
 
-static func power_type_name(type: PowerType) -> String:
-	return POWER_TYPE_NAMES[type]
+func type_text() -> String:
+	return Ability.archetype_name(archetype)
 
 
 func super_name() -> String:
@@ -234,7 +230,7 @@ func knows_move(ability: Ability) -> bool:
 
 
 func has_room_for_move() -> bool:
-	return moves.size() < MoveRules.MAX_ATTACKS
+	return moves.size() < MoveRules.ATTACK_COUNT
 
 
 ## The options for the current move pick, rolled the first time this is
@@ -260,6 +256,12 @@ func learn_move(ability: Ability, forget: Ability = null) -> void:
 	moves.append(ability)
 	MoveRules.sort_moves(moves)
 	_finish_move_pick()
+
+
+## Picks a random assist. Any archetype can have any assist.
+func roll_assist_move(rng: RandomNumberGenerator) -> void:
+	var pool := LeagueGenerator.all_assists()
+	assist_move = pool[rng.randi() % pool.size()] if not pool.is_empty() else null
 
 
 ## Passes on the current move pick.
@@ -315,7 +317,7 @@ func overall_potential() -> float:
 
 ## The stat with the highest potential. Ties go to the higher current value.
 func best_stat() -> Stat:
-	var best: Stat = Stat.STRIKE
+	var best: Stat = Stat.RATING
 	for stat in Stat.values():
 		if potential[stat] > potential[best] \
 				or (potential[stat] == potential[best] and stats[stat] > stats[best]):

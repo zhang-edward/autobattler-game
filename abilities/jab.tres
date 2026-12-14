@@ -30,8 +30,8 @@ script = ExtResource("5_phase")
 duration = 0.1
 
 [resource]
-min_range = 40.0
 script = ExtResource("2_jabab")
+min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Jab"
 roles = Array[int]([0, 1])
