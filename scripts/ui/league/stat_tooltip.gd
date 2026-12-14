@@ -19,8 +19,8 @@ static func create(stat: Hero.Stat, value := -1, next_value := -1) -> StatToolti
 
 
 static func _fill_row(row: Control, stat: Hero.Stat, value: int) -> void:
-	row.visible = value >= 0
-	if value < 0:
+	row.visible = value >= 0 and CombatStats.stat_effect(stat, value) != ""
+	if not row.visible:
 		return
 	(row.get_node("Title") as Label).text = "At %d" % value
 	(row.get_node("Effect") as Label).text = CombatStats.stat_effect(stat, value)

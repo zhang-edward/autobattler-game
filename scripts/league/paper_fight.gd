@@ -8,12 +8,10 @@ extends RefCounted
 ## SkirmishEntity, the AI brain and the move resources):
 ##   - each hero's own moves: damage, startup, recovery, cooldowns, launches,
 ##     combo cancels, which targets they can hit, knockdown chances
-##   - each move's hitstun and attack type, against the defender's
-##     resistances (wall impacts count as Wall Slam)
+##   - each move's hitstun and attack type
 ##   - the shared team health, block bar (guard breaks, refill) and super
 ##     meter, supers by power type, the 90 second clock
 ##     and overtime
-##   - AI tags every 10-18 seconds, with tag-in and tag-out moves.
 ## What it leaves out is movement: spacing, walking in, whiffs, the AI's
 ## positioning. Those are folded into the knobs marked TUNE, set by
 ## comparing against real fights (PaperFightCheck).
@@ -98,7 +96,7 @@ class RoundResult:
 	## healing, best_combo, played).
 	var fighters: Array = []
 	## Per side, for checking the model: "hits", "blocked", "guard_breaks",
-	## "supers", "tags", "wall_damage", "counters".
+	## "supers", "wall_damage", "counters".
 	var counts: Array = [{}, {}]
 
 
@@ -108,10 +106,7 @@ class Fighter:
 	var hero: Hero
 	var side: int
 	var order := 0
-	## Resistance to each Ability.AttackType (Hero.Stat).
-	var resistances: Array[int] = [0, 0, 0, 0, 0]
 	var moves: Array[Ability] = []
-	var tag_in: Ability
 	var power_type: Hero.PowerType
 	var exhausted_seconds := 0.0
 	var downed_seconds := 0.0
@@ -136,8 +131,6 @@ class Fighter:
 
 	var is_active := false
 	var played := false
-	var rested_at := 0.0
-	var benched_at := 0.0
 
 	var dealt := 0
 	var taken := 0
@@ -154,7 +147,6 @@ class Squad:
 	var health: TeamHealth
 	var block: BlockBar
 	var meter: SuperMeter
-	var next_tag := 0.0
 
 
 var _rng: RandomNumberGenerator
@@ -211,24 +203,18 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		f.hero = hero
 		f.side = side
 		f.order = i
-		for stat in Hero.Stat.values():
-			f.resistances[stat] = League.fight_stat(hero, stat)
 		for m in hero.moves:
 			if m != null:
 				f.moves.append(m)
-		f.tag_in = hero.tag_in_move
 		f.power_type = hero.power_type
 		f.exhausted_seconds = SkirmishEntity.EXHAUSTED_SECONDS
 		f.downed_seconds = SkirmishEntity.EXHAUSTED_DOWNED_SECONDS
-		# Heroes who haven't played count as benched since the start, in order.
-		f.benched_at = -1000.0 + i
 		total_health += CombatStats.HERO_HEALTH
 		block_size += SkirmishEntity.BLOCK_METER_SIZE
 		squad.fighters.append(f)
 	squad.health = TeamHealth.create(total_health)
 	squad.block = BlockBar.create(block_size, SkirmishEntity.BLOCK_REFILL_RATE * lineup.size())
 	squad.meter = SuperMeter.new()
-	squad.next_tag = _rng.randf_range(TagDirector.AUTO_TAG_INTERVAL.x, TagDirector.AUTO_TAG_INTERVAL.y)
 	if not squad.fighters.is_empty():
 		squad.active = squad.fighters[0]
 		squad.active.is_active = true
@@ -247,9 +233,6 @@ func _foe_squad(side: int) -> Squad:
 # ----- the round -----
 
 func _step() -> void:
-	for squad in _squads:
-		if _try_tag(squad) or _finished:
-			return
 	for squad in _squads:
 		if _try_super(squad) or _finished:
 			return
@@ -423,8 +406,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	if hit == null:
 		return
 	var base := float(hit.damage)
-	var damage := roundi(base * _taken_scale(def) * _dealt_scale(att)
-		* (CombatStats.resistance_multiplier(def.resistances[move.attack_type]) if move != null else 1.0))
+	var damage := roundi(base * _taken_scale(def) * _dealt_scale(att))
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
 	var airborne := _t < def.air_until
 	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
@@ -515,7 +497,7 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 	if flight.x > _wall:
 		var impact := flight.y
 		if impact >= MIN_WALL_BOUNCE_SPEED:
-			var wall_damage := roundi(impact * WALL_DAMAGE_PER_SPEED * CombatStats.resistance_multiplier(def.resistances[Ability.AttackType.WALL_SLAM]))
+			var wall_damage := roundi(impact * WALL_DAMAGE_PER_SPEED)
 			att.dealt += wall_damage
 			_count(att.side, "wall_damage", wall_damage)
 			_count(att.side, "wall_hits")
@@ -599,44 +581,7 @@ func _dealt_scale(f: Fighter) -> float:
 	return SuperState.POWER_UP_DAMAGE if _t < f.power_up_until else 1.0
 
 
-# ----- tags and supers -----
-
-## TagDirector: every 10-18 seconds the longest-benched rested hero comes
-## in (not while the fighter on the field is down), leading with their
-## tag-in move.
-func _try_tag(squad: Squad) -> bool:
-	if _t < squad.next_tag or squad.fighters.size() < 2:
-		return false
-	var out := squad.active
-	if _t < out.air_until or _t < out.downed_until:
-		return false
-	var incoming: Fighter = null
-	for f in squad.fighters:
-		if f != out and _t >= f.rested_at and (incoming == null or f.benched_at < incoming.benched_at):
-			incoming = f
-	if incoming == null:
-		return false
-	squad.next_tag = _t + _rng.randf_range(TagDirector.AUTO_TAG_INTERVAL.x, TagDirector.AUTO_TAG_INTERVAL.y)
-	_count(squad.side, "tags")
-	out.is_active = false
-	out.rested_at = _t + Skirmish.TAG_OUT_COOLDOWN
-	out.benched_at = _t
-	out.combo = 0
-	incoming.is_active = true
-	incoming.played = true
-	incoming.busy_until = _t + TagInState.RUN_TIME
-	incoming.stun_until = 0.0
-	incoming.air_until = -1.0
-	squad.active = incoming
-	var foe := _foe_squad(squad.side).active
-	var move := incoming.tag_in
-	if move != null and foe != null:
-		var connect := incoming.busy_until + MagnetState.SECONDS + _startup(incoming, move, _t)
-		if _can_target(move, foe, connect):
-			incoming.ready_at[move] = 0.0
-			_run_chain(incoming, foe, move, connect, true)
-	return true
-
+# ----- supers -----
 
 ## AI sides fire their super as soon as the meter's full and their hero is
 ## free (Skirmish._process_supers): if they're busy (recovering, stunned),

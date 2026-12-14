@@ -56,8 +56,8 @@ func _start_fight() -> void:
 	_skirmish.bench_configs = heroes.slice(int(_hero_count.value))
 	_skirmish.villain_configs = _build_team(_villain_build, int(_villain_count.value))
 	_skirmish.time_limit = fight_time_limit
-	# Nobody's at the controls: both sides tag on their own.
-	_skirmish.auto_tag_side_a = true
+	# Nobody's at the controls: the AI fires both sides' supers.
+	_skirmish.ai_side_a = true
 	_skirmish.finished.connect(_on_fight_finished)
 	add_child(_skirmish)
 
@@ -105,14 +105,9 @@ func _results_text() -> String:
 	]
 
 func _refresh_fight_button() -> void:
-	var hero_points := _hero_build.points()
-	var villain_points := _villain_build.points()
 	if not _hero_build.has_moves() or not _villain_build.has_moves():
 		_fight_button.text = "Each side needs a move"
 		_fight_button.disabled = true
-	elif hero_points != villain_points:
-		_fight_button.text = "Fight (Point totals differ)" % [hero_points, villain_points]
-		_fight_button.disabled = false
 	else:
 		_fight_button.text = "Fight"
 		_fight_button.disabled = false
