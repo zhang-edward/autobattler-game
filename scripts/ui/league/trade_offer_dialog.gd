@@ -77,7 +77,7 @@ func _side(title: String, heroes: Array, picks: Array, owner: Team, mine: bool) 
 		League.trade_side_gems(typed_heroes, typed_picks), TradeScreen._any_projection(typed_picks)))
 	for hero: Hero in typed_heroes:
 		var contract := hero.contract_for_season(League.signing_start())
-		var sub := "Lv %d · %s · %s" % [hero.level, Hero.power_type_name(hero.power_type),
+		var sub := "Lv %d · %s · %s" % [hero.level, hero.type_text(),
 			UIStyle.money(contract.salary) if contract != null else "expiring"]
 		var row := TradeScreen._deal_row(UIStyle.portrait(hero, 34), hero.hero_name, sub, ValueGems.text(League.hero_gems(hero)), mine)
 		var info := UIStyle.secondary_button("ⓘ", 18)

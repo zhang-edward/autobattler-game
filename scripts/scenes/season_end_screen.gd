@@ -331,7 +331,7 @@ func _heroes_panel() -> Control:
 		who.add_child(UIStyle.portrait(hero, 34))
 		var names := UIStyle.vbox(0)
 		names.add_child(UIStyle.label(hero.hero_name, 17, UIStyle.TEXT, 700))
-		names.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 13, UIStyle.TEXT.darkened(0.15)))
+		names.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 13, UIStyle.TEXT.darkened(0.15)))
 		who.add_child(names)
 		row.add_child(who)
 		var none := s.fights == 0

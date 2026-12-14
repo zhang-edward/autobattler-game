@@ -100,7 +100,7 @@ func _hero_card(hero: Hero) -> Control:
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	left.add_child(name_row)
-	left.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
+	left.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
 	h.add_child(left)
 	var right := UIStyle.vbox(2)
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -132,7 +132,7 @@ func _header_panel(hero: Hero) -> Control:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := UIStyle.hbox(14)
 	name_row.add_child(UIStyle.label(hero.hero_name, 44, UIStyle.TEXT, 800))
-	name_row.add_child(UIStyle.power_pill(hero.power_type, 15))
+	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
 	if hero.refused_raise:

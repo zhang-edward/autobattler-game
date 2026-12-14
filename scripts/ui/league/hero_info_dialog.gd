@@ -65,7 +65,7 @@ func _content() -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := UIStyle.hbox(12)
 	name_row.add_child(UIStyle.label(hero.hero_name, 34, UIStyle.TEXT, 800))
-	var pill := UIStyle.power_pill(hero.power_type, 14)
+	var pill := UIStyle.archetype_pill(hero.archetype, 14)
 	name_row.add_child(pill)
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 13))

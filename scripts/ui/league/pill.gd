@@ -2,7 +2,7 @@
 class_name Pill
 extends PanelContainer
 
-## A small rounded tag, e.g. "YOU", a W/L result or a power type. Outlined
+## A small rounded tag, e.g. "YOU", a W/L result or an archetype. Outlined
 ## in `color`, or filled with it (dark text) when `filled`. The box itself
 ## comes from the theme's Pill type; only the colours change here.
 
@@ -44,9 +44,9 @@ static func create(text_: String, color_: Color, filled_ := false, font_size_ :=
 	return pill
 
 
-## A filled pill in the hero's power-type colour, e.g. "Physical".
-static func power(power_type: Hero.PowerType, font_size_ := 13) -> Pill:
-	return create(Hero.power_type_name(power_type), UIStyle.POWER_COLORS[power_type], true, font_size_)
+## A filled pill in the hero's archetype colour, e.g. "Zoner".
+static func archetype(archetype_: Ability.Archetype, font_size_ := 13) -> Pill:
+	return create(Ability.archetype_name(archetype_), UIStyle.ARCHETYPE_COLORS[archetype_], true, font_size_)
 
 
 func _ready() -> void:

@@ -123,7 +123,7 @@ func _hero_card(hero: Hero, is_lead: bool) -> Control:
 	var name_box := UIStyle.vbox(2)
 	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_box.add_child(UIStyle.label(hero.hero_name, 22, UIStyle.TEXT, 700))
-	name_box.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 15, UIStyle.MUTED))
+	name_box.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 15, UIStyle.MUTED))
 	top.add_child(name_box)
 	if League.is_injured(hero):
 		top.add_child(UIStyle.spacer())

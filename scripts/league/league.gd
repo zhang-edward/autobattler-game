@@ -1031,9 +1031,9 @@ func _make_draft_class() -> void:
 	_hype_batches = batches
 
 
-## "Nova Fist, a Physical prospect,"-style text: the name and power type.
+## "Nova Fist (Zoner)"-style text: the name and archetype.
 static func _prospect_text(hero: Hero) -> String:
-	return "%s (%s)" % [hero.hero_name, Hero.power_type_name(hero.power_type)]
+	return "%s (%s)" % [hero.hero_name, hero.type_text()]
 
 
 func _post_hype_batch() -> void:

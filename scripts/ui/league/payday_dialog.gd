@@ -101,7 +101,7 @@ func _release_list() -> Control:
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.add_child(UIStyle.label(hero.hero_name, 18, UIStyle.TEXT, 700))
-		who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
+		who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
 		h.add_child(who)
 		var salary := UIStyle.label(UIStyle.money(_salary(hero)), 18, UIStyle.TEXT, 700)
 		salary.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -163,7 +163,7 @@ func _hero_row(hero: Hero, chosen: Array[Hero], mine: bool) -> Control:
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 10))
 	who.add_child(name_row)
-	who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type)], 14, UIStyle.MUTED))
+	who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
 	h.add_child(who)
 	h.add_child(ValueGems.create(League.hero_gems(hero), 15))
 	var money := UIStyle.vbox(0)
@@ -557,7 +557,7 @@ func _moved_box(title: String, heroes: Array, picks: Array, owner: Team, from_me
 		who.add_child(UIStyle.label(hero.hero_name, 20, UIStyle.TEXT, 700))
 		if not from_me:
 			var contract := hero.contract_for_season(League.signing_start())
-			who.add_child(UIStyle.label("%s · %s%s" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type),
+			who.add_child(UIStyle.label("%s · %s%s" % ["Lv %d" % hero.level, hero.type_text(),
 				(" · " + UIStyle.money(contract.salary)) if contract != null else ""], 15, UIStyle.TEXT.darkened(0.15)))
 		h.add_child(who)
 		v.add_child(h)

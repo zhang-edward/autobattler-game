@@ -199,7 +199,7 @@ func _expiring_row(hero: Hero) -> Control:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(UIStyle.label(hero.hero_name, 21, UIStyle.TEXT, 700))
-	who.add_child(UIStyle.label("%s · %s · %s now" % ["Lv %d" % hero.level, Hero.power_type_name(hero.power_type), UIStyle.money(hero.contract.salary)], 15, UIStyle.MUTED))
+	who.add_child(UIStyle.label("%s · %s · %s now" % ["Lv %d" % hero.level, hero.type_text(), UIStyle.money(hero.contract.salary)], 15, UIStyle.MUTED))
 	h.add_child(who)
 	var status := UIStyle.vbox(2)
 	status.alignment = BoxContainer.ALIGNMENT_CENTER

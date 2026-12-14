@@ -283,7 +283,7 @@ func _row_content(hero: Hero) -> Control:
 	var buzz_icon := _buzz_icon(hero)
 	h.add_child(who)
 	h.add_child(_cell(str(hero.level), COLUMNS[0][1], 17, dim if taken else UIStyle.TEXT))
-	h.add_child(_cell(Hero.power_type_name(hero.power_type), COLUMNS[1][1], 16, dim if taken else UIStyle.TEXT.darkened(0.08)))
+	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[1][1], 16, dim if taken else UIStyle.TEXT.darkened(0.08)))
 	if draft.is_scouted(hero):
 		var stars := UIStyle.stars(roundi(hero.overall_potential()), 15)
 		stars.custom_minimum_size.x = COLUMNS[2][1]
@@ -351,7 +351,7 @@ func _build_detail() -> void:
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.add_child(UIStyle.label(hero.hero_name, 30, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(8)
-	sub.add_child(UIStyle.power_pill(hero.power_type, 14))
+	sub.add_child(UIStyle.archetype_pill(hero.archetype, 14))
 	sub.add_child(UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
 	if hero.generational:
 		sub.add_child(UIStyle.pill("GENERATIONAL", UIStyle.GOLD, true, 12))

@@ -302,7 +302,7 @@ func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 		top.add_child(mvp)
 	text.add_child(top)
 	var sub := UIStyle.hbox(8)
-	sub.add_child(UIStyle.label(Hero.power_type_name(line.hero.power_type), 14, UIStyle.MUTED))
+	sub.add_child(UIStyle.label(line.hero.type_text(), 14, UIStyle.MUTED))
 	if League.is_injured(line.hero):
 		sub.add_child(UIStyle.label("Injured · " + League.injury_text(line.hero).to_lower(), 14, UIStyle.LOSS, 700))
 	text.add_child(sub)
