@@ -82,6 +82,22 @@ func turn_around() -> void:
 	_hit_targets.clear()
 	motion.turn_around(self)
 
+## A Reflect assist: becomes `new_source`'s projectile and starts its own
+## motion over from where it is, aimed back at the side that threw it (a
+## lob lobs back, a stationary strike stays put).
+func reflect(new_source: SkirmishEntity) -> void:
+	if is_instance_valid(source) and source.position.x != position.x:
+		direction = signf(source.position.x - position.x)
+	else:
+		direction = -direction
+	source = new_source
+	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
+	motion.start(self)
+	_hit_targets.clear()
+	if motion is not StationaryMotion:
+		_life_left = config.lifespan
+	_delay_left = 0.0
+
 func has_hit(target: SkirmishEntity) -> bool:
 	return _hit_targets.has(target)
 
@@ -121,6 +137,8 @@ func _try_hit(area: Area2D) -> void:
 	if target == null or not is_instance_valid(source) or target.entity_type == source.entity_type or _hit_targets.has(target):
 		return
 	if absf(position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
+		return
+	if target.skirmish != null and target.skirmish.try_reaction(target, ReactionAbility.Trigger.PROJECTILE, source, self):
 		return
 	_hit_targets.append(target)
 	if not target.take_hit(config.hit, source, attack_type):

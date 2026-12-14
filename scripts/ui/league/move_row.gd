@@ -1,8 +1,9 @@
 class_name MoveRow
 extends PanelContainer
 
-## One move in a moveset list (prefabs/ui/league/move_row.tscn): a coloured
-## tag and the name, with an ⓘ. Hovering shows the move's description and
+## One move in a moveset list (prefabs/ui/league/move_row.tscn): the name
+## with a muted line under it (MoveInfo.subline) and an ⓘ. The super, the
+## reactions and the assist attack also get a coloured tag. Hovering shows the move's description and
 ## power (MoveTooltip). Supers get a gold row, and the match preview's big
 ## gold super box (super_move_card.tscn) uses this script too.
 
@@ -24,12 +25,17 @@ static func create(info_: MoveInfo, compact := false, show_power := false) -> Mo
 	# Needs some tooltip text for the custom tooltip to show.
 	row.tooltip_text = info_.move_name
 	var tag := row.get_node("%Tag") as Pill
-	tag.text = MoveInfo.tag(info_.kind)
-	tag.color = MoveInfo.color(info_.kind)
+	tag.text = info_.tag()
+	tag.color = info_.tag_color()
+	tag.visible = info_.tag() != ""
 	var name_label := row.get_node("%Name") as Label
 	name_label.text = info_.move_name
+	var subline := row.get_node("%Subline") as Label
+	subline.text = info_.subline
+	subline.visible = info_.subline != ""
 	if compact:
 		name_label.add_theme_font_size_override("font_size", 15)
+		subline.add_theme_font_size_override("font_size", 12)
 	var power := row.get_node("%Power") as Label
 	power.text = info_.short_power()
 	power.visible = show_power

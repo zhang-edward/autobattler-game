@@ -28,7 +28,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 theme_type_variation = &"MutedLabel"
-text = "Lv 1 · Physical"
+text = "Lv 1 · Zoner"
 
 [node name="Injured" parent="HBox" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
@@ -44,10 +44,19 @@ font_size = 12
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="TagMove" parent="HBox" instance=ExtResource("3_pill")]
+[node name="Assist" parent="HBox" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
 layout_mode = 2
+mouse_filter = 0
 text = "Jab"
+color = Color(0.4353, 0.8275, 0.7529, 1)
+font_size = 14
+
+[node name="Reaction" parent="HBox" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 0
+text = "Reflect"
 color = Color(0.4329, 0.4643, 0.5271, 1)
 font_size = 14
 text_color = Color(0.9098, 0.9255, 0.949, 1)
@@ -55,4 +64,4 @@ text_color = Color(0.9098, 0.9255, 0.949, 1)
 [node name="Swap" parent="HBox" instance=ExtResource("4_swap")]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Change tag-in"
+tooltip_text = "Change bench hero"

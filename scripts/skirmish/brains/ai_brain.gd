@@ -35,7 +35,8 @@ func opponents() -> Array[SkirmishEntity]:
 	var found: Array[SkirmishEntity] = []
 	for node in entity.get_parent().get_children():
 		var other := node as SkirmishEntity
-		if other == null or other == entity or other.is_dead or not other.is_active or other.entity_type == entity.entity_type:
+		if other == null or other == entity or other.is_dead or not other.is_active or other.entity_type == entity.entity_type \
+				or other.is_helping:
 			continue
 		found.append(other)
 	return found

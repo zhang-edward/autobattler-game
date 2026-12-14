@@ -8,31 +8,22 @@ const ABILITIES_PATH := "res://abilities/"
 @export var entity_type: EntityConfig.EntityType
 
 @onready var _title_label: Label = %TitleLabel
-## One per Hero.Stat (resistance to each Ability.AttackType), in order.
-@onready var _resistances: Array[SpinBox] = [%Strike, %Aerial, %WallSlam, %Grab, %Projectile]
-@onready var _resistance_infos: Array[Label] = [%StrikeInfo, %AerialInfo, %WallSlamInfo, %GrabInfo, %ProjectileInfo]
-@onready var _points_label: Label = %PointsLabel
 @onready var _moves: GridContainer = %Moves
-@onready var _tag_in: OptionButton = %TagIn
+@onready var _reaction: OptionButton = %Reaction
+@onready var _assist: OptionButton = %Assist
+@onready var _archetype: OptionButton = %Archetype
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
-var _tag_in_abilities: Array[Ability] = []
 
 func _ready() -> void:
 	_title_label.text = _build_name()
-	for stat in _stats():
-		stat.value_changed.connect(_on_build_changed.unbind(1))
 	_build_move_toggles()
-	_tag_in_abilities.assign(_move_toggles.keys())
-	_build_tag_picker(_tag_in, _tag_in_abilities)
-	_refresh_points_label()
-	_refresh_stat_info()
-
-func points() -> int:
-	var total := 0
-	for stat in _stats():
-		total += roundi(stat.value / stat.step)
-	return total
+	_build_reaction_picker()
+	_build_assist_picker()
+	_archetype.add_item("Any")
+	for archetype in Ability.Archetype.values():
+		_archetype.add_item(Ability.archetype_name(archetype))
+	_archetype.item_selected.connect(_on_archetype_selected.unbind(1))
 
 func has_moves() -> bool:
 	return not _selected_abilities().is_empty()
@@ -40,11 +31,10 @@ func has_moves() -> bool:
 func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
-	for stat in _resistances.size():
-		config.resistances[stat] = int(_resistances[stat].value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
-	config.tag_in_ability = _tag_in_abilities[_tag_in.selected - 1] if _tag_in.selected > 0 else null
+	config.reaction = _picked_reaction()
+	config.assist_move = LeagueGenerator.all_assists()[_assist.selected - 1] if _assist.selected > 0 else null
 	return config
 
 func _build_move_toggles() -> void:
@@ -55,7 +45,7 @@ func _build_move_toggles() -> void:
 		if ability == null:
 			continue
 		var toggle := CheckBox.new()
-		toggle.text = "%s (%s, %s)" % [ability.ability_name, UIStyle.STAT_SHORT_NAMES[ability.attack_type],
+		toggle.text = "%s (%s, %s)" % [ability.ability_name, Ability.AttackType.keys()[ability.attack_type].capitalize(),
 				", ".join(ability.roles.map(func(r): return Ability.Role.keys()[r][0]))]
 		toggle.tooltip_text = ability.get_description()
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -63,15 +53,31 @@ func _build_move_toggles() -> void:
 		_moves.add_child(toggle)
 		_move_toggles[ability] = toggle
 
-func _build_tag_picker(picker: OptionButton, abilities: Array[Ability]) -> void:
-	picker.add_item("None")
-	for ability in abilities:
-		picker.add_item(ability.ability_name)
-		picker.set_item_tooltip(picker.item_count - 1, ability.get_description())
-	picker.item_selected.connect(_on_build_changed.unbind(1))
+func _build_reaction_picker() -> void:
+	_reaction.add_item("None")
+	for reaction in LeagueGenerator.all_reactions():
+		_reaction.add_item(reaction.reaction_name)
+		_reaction.set_item_tooltip(_reaction.item_count - 1, reaction.get_description())
+	_reaction.item_selected.connect(_on_build_changed.unbind(1))
 
-func _stats() -> Array[SpinBox]:
-	return _resistances
+func _build_assist_picker() -> void:
+	_assist.add_item("None")
+	for assist in LeagueGenerator.all_assists():
+		_assist.add_item(assist.ability_name)
+		_assist.set_item_tooltip(_assist.item_count - 1, MoveInfo.for_assist(assist, null).description)
+	_assist.item_selected.connect(_on_build_changed.unbind(1))
+
+func _picked_reaction() -> ReactionAbility:
+	return LeagueGenerator.all_reactions()[_reaction.selected - 1] if _reaction.selected > 0 else null
+
+## Shows only the chosen archetype's learn set; moves outside it are unticked.
+func _on_archetype_selected() -> void:
+	for ability in _move_toggles:
+		var toggle := _move_toggles[ability]
+		toggle.visible = _archetype.selected == 0 or ability.learnable_by((_archetype.selected - 1) as Ability.Archetype)
+		if not toggle.visible:
+			toggle.button_pressed = false
+	_on_build_changed()
 
 func _selected_abilities() -> Array[Ability]:
 	var abilities: Array[Ability] = []
@@ -83,14 +89,5 @@ func _selected_abilities() -> Array[Ability]:
 func _build_name() -> String:
 	return EntityConfig.EntityType.keys()[entity_type].capitalize()
 
-func _refresh_points_label() -> void:
-	_points_label.text = "Points: %d" % points()
-
-func _refresh_stat_info() -> void:
-	for stat in _resistances.size():
-		_resistance_infos[stat].text = "Damage taken ×%.2f" % CombatStats.resistance_multiplier(_resistances[stat].value)
-
 func _on_build_changed() -> void:
-	_refresh_points_label()
-	_refresh_stat_info()
 	build_changed.emit()

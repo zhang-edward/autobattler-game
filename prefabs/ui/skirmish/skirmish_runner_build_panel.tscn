@@ -25,108 +25,6 @@ layout_mode = 2
 text = "Hero"
 horizontal_alignment = 1
 
-[node name="Stats" type="GridContainer" parent="MarginContainer/VBoxContainer" unique_id=1570031105]
-layout_mode = 2
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 8
-columns = 3
-
-[node name="StrikeLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031106]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Strike Resist"
-
-[node name="Strike" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031107]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 80.0
-allow_greater = true
-
-[node name="StrikeInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031124]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-
-[node name="AerialLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031110]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Aerial Resist"
-
-[node name="Aerial" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031111]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 80.0
-allow_greater = true
-
-[node name="AerialInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031128]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-
-[node name="WallSlamLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031122]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Wall Slam Resist"
-
-[node name="WallSlam" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031123]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 80.0
-allow_greater = true
-
-[node name="WallSlamInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031132]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-
-[node name="GrabLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031150]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Grab Resist"
-
-[node name="Grab" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031151]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 80.0
-allow_greater = true
-
-[node name="GrabInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031152]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-
-[node name="ProjectileLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031153]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Projectile Resist"
-
-[node name="Projectile" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031154]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 80.0
-allow_greater = true
-
-[node name="ProjectileInfo" type="Label" parent="MarginContainer/VBoxContainer/Stats" unique_id=1570031155]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.65)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-
-[node name="PointsLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1570031114]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Points: 0"
-horizontal_alignment = 1
-
 [node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer" unique_id=1570031115]
 layout_mode = 2
 
@@ -144,11 +42,29 @@ layout_mode = 2
 theme_override_constants/h_separation = 20
 columns = 4
 
-[node name="TagInLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031141]
+[node name="ReactionLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031143]
 layout_mode = 2
-text = "Tag-in"
+text = "Reaction"
 
-[node name="TagIn" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031142]
+[node name="Reaction" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031144]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AssistLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031147]
+layout_mode = 2
+text = "Assist"
+
+[node name="Assist" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031148]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ArchetypeLabel" type="Label" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031145]
+layout_mode = 2
+text = "Archetype"
+
+[node name="Archetype" type="OptionButton" parent="MarginContainer/VBoxContainer/TagMoves" unique_id=1570031146]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

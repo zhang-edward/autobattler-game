@@ -3,32 +3,33 @@ extends Control
 
 ## The fight HUD (mockups 02 and 03), built in code over a Skirmish:
 ##   Top     each team's hero on the field (portrait, name), team health,
-##           block bar, super meter and benched heroes; in the middle the
+##           fatigue of the hero on the field, super meter and benched heroes; in the middle the
 ##           rounds won, VS and the round number.
-##   Bottom  the player's Tag In cards (with each hero's tag-in move and
-##           their rest after tagging out) and the Super button.
-## It only reads the Skirmish and calls request_tag / request_super.
+##   Bottom  the player's Assist cards (each benched hero's assist button,
+##           with its cooldown and their reactions' cooldowns) and the Super
+##           button.
+## It only reads the Skirmish and calls request_assist / request_super.
 
 const MARGIN := 36.0
 const TOP := 26.0
 const PORTRAIT_SIZE := 100.0
 const SIDE_WIDTH := 740.0
 const BOTTOM_HEIGHT := 132.0
-const TAG_CARD_SIZE := Vector2(270, 76)
+const ASSIST_CARD_SIZE := Vector2(300, 76)
 const SUPER_CARD_SIZE := Vector2(420, 76)
-const BLOCK_COLOR := Color("5aa8f5")
-const BLOCK_BROKEN := Color("4a5263")
+const FATIGUE_COLOR := Color("5aa8f5")
+const FATIGUE_BROKEN := Color("4a5263")
 const SUPER_READY_PULSE := 0.35
 
 
 var skirmish: Skirmish
 
-## Per side: {portrait, hero, name, health_text, health, block, meter, team_row}
+## Per side: {portrait, hero, name, health_text, health, fatigue, fatigue_dividers, meter, team_row}
 var _views := {}
 var _dots := {}
 var _round_label: Label
 var _timer_label: Label
-var _tag_cards: Array[Dictionary] = []
+var _assist_cards: Array[Dictionary] = []
 var _super_name: Label
 var _super_status: Label
 var _super_fill: SuperFill
@@ -62,7 +63,7 @@ func _process(_delta: float) -> void:
 	_update_round()
 	_bottom.visible = not skirmish.is_finished()
 	if _bottom.visible:
-		_update_tag_cards()
+		_update_assist_cards()
 		_update_super()
 
 
@@ -128,8 +129,13 @@ func _side_view(side: Skirmish.Side) -> Control:
 	v.add_child(name_row)
 	var health := _bar(color, 28, not is_a)
 	v.add_child(health)
-	var block := _bar(BLOCK_COLOR, 7, not is_a)
-	v.add_child(_labelled_bar("BLOCK", BLOCK_COLOR, block, is_a))
+	var fatigue := _bar(FATIGUE_COLOR, 7, not is_a)
+	var dividers := Control.new()
+	dividers.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dividers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dividers.draw.connect(_draw_segment_dividers.bind(dividers, fatigue))
+	fatigue.add_child(dividers)
+	v.add_child(_labelled_bar("FATIGUE", FATIGUE_COLOR, fatigue, is_a))
 	var meter := _bar(UIStyle.GOLD, 7, not is_a)
 	v.add_child(_labelled_bar("SUPER", UIStyle.GOLD, meter, is_a))
 	var team_row := UIStyle.hbox(8)
@@ -144,15 +150,22 @@ func _side_view(side: Skirmish.Side) -> Control:
 		h.add_child(frame)
 	_views[side] = {
 		"frame": frame, "hero": null, "name": name, "health_text": health_text,
-		"health": health, "block": block, "meter": meter, "team_row": team_row,
+		"health": health, "fatigue": fatigue, "fatigue_dividers": dividers, "meter": meter, "team_row": team_row,
 	}
 	return h
+
+
+func _draw_segment_dividers(dividers: Control, bar: ProgressBar) -> void:
+	var segments := roundi(bar.max_value / FatigueBar.SEGMENT_SIZE)
+	for i in range(1, segments):
+		var x := dividers.size.x * i / segments
+		dividers.draw_line(Vector2(x, 0), Vector2(x, dividers.size.y), Color(UIStyle.BG, 0.9), 2.0)
 
 
 func _labelled_bar(title: String, color: Color, bar: ProgressBar, label_first: bool) -> Control:
 	var row := UIStyle.hbox(10)
 	var label := _outlined(UIStyle.label(title, 12, color, 700))
-	label.custom_minimum_size.x = 46
+	label.custom_minimum_size.x = 64
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if label_first else HORIZONTAL_ALIGNMENT_RIGHT
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -197,13 +210,15 @@ func _update_side(side: Skirmish.Side) -> void:
 		bar.max_value = health.max_value
 		bar.value = health.value
 		(view["health_text"] as Label).text = "%s / %s" % [UIStyle.thousands(roundi(health.value)), UIStyle.thousands(roundi(health.max_value))]
-	var block := skirmish.block_bar_for(side)
-	(view["block"] as Control).get_parent().visible = block != null
-	if block != null:
-		var bar: ProgressBar = view["block"]
-		bar.max_value = block.max_value
-		bar.value = block.value
-		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = BLOCK_BROKEN if block.is_broken else BLOCK_COLOR
+	var fatigue := active.fatigue if active != null else null
+	(view["fatigue"] as Control).get_parent().visible = fatigue != null
+	if fatigue != null:
+		var bar: ProgressBar = view["fatigue"]
+		if bar.max_value != fatigue.max_value:
+			(view["fatigue_dividers"] as Control).queue_redraw()
+		bar.max_value = fatigue.max_value
+		bar.value = fatigue.value
+		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = FATIGUE_BROKEN if fatigue.is_broken else FATIGUE_COLOR
 	var meter := skirmish.meter_for(side)
 	(view["meter"] as Control).get_parent().visible = meter != null
 	if meter != null:
@@ -213,8 +228,7 @@ func _update_side(side: Skirmish.Side) -> void:
 		bar.modulate = Color(1, 1, 1).lightened(_pulse()) if meter.is_full() else Color.WHITE
 
 
-## The fighter on the field changed (a tag): new portrait, name and bench
-## chips. Fighters from the Skirmish Runner have no league hero, so no
+## The fighter on the field changed: new portrait, name and bench chips. Fighters from the Skirmish Runner have no league hero, so no
 ## portrait.
 func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 	var hero: Hero = active.entity_config.hero if active != null else null
@@ -228,15 +242,14 @@ func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 	var team_row: HBoxContainer = view["team_row"]
 	for child in team_row.get_children():
 		child.queue_free()
-	var benched: Array[Control] = []
 	for entity in skirmish.team_for(side):
 		if entity != active:
-			benched.append(_bench_chip(entity.entity_config))
-	for chip in benched:
-		team_row.add_child(chip)
+			team_row.add_child(_bench_chip(entity))
 
 
-static func _bench_chip(config: EntityConfig) -> Control:
+## A benched hero: portrait and name.
+static func _bench_chip(entity: SkirmishEntity) -> Control:
+	var config := entity.entity_config
 	var h := UIStyle.hbox(8)
 	h.add_child(UIStyle.portrait(config.hero, 32))
 	var name := UIStyle.label(config.entity_name, 17, UIStyle.TEXT, 600)
@@ -325,13 +338,14 @@ func _build_bottom() -> void:
 
 	var row := UIStyle.hbox(20)
 	panel.add_child(row)
-	var tags := UIStyle.vbox(8)
-	tags.add_child(UIStyle.heading("Tag in", UIStyle.PLAYER))
+	var assists := UIStyle.vbox(8)
+	assists.add_child(UIStyle.heading("Assist", UIStyle.PLAYER))
 	var cards := UIStyle.hbox(12)
 	for entity in skirmish.team_for(Skirmish.Side.A):
-		cards.add_child(_tag_card(entity))
-	tags.add_child(cards)
-	row.add_child(tags)
+		if entity != skirmish.active_for(Skirmish.Side.A) and entity.entity_config.assist_move != null:
+			cards.add_child(_assist_card(entity))
+	assists.add_child(cards)
+	row.add_child(assists)
 	row.add_child(UIStyle.spacer())
 	var line := ColorRect.new()
 	line.color = UIStyle.BORDER
@@ -344,69 +358,84 @@ func _build_bottom() -> void:
 	_super_parts = [line, super_box]
 
 
-func _tag_card(entity: SkirmishEntity) -> Control:
-	var hero := entity.entity_config.hero
-	var fighter_name := entity.entity_config.entity_name
+## A benched hero: portrait, name and assist move. Clicking it calls the
+## assist. A ring shows the assist recharging, and a small one the reaction.
+func _assist_card(entity: SkirmishEntity) -> Control:
+	var config := entity.entity_config
 	var card := PanelContainer.new()
-	card.custom_minimum_size = TAG_CARD_SIZE
+	card.custom_minimum_size = ASSIST_CARD_SIZE
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var tag_in := entity.entity_config.tag_in_ability
-	var move_name := tag_in.ability_name if tag_in != null else ""
-	card.tooltip_text = "Tag in %s" % fighter_name
-	if tag_in != null:
-		var info := MoveInfo.for_tag_in(tag_in, entity.entity_config)
-		card.tooltip_text += "\nLeaps in with %s (%s)" % [info.move_name, info.power]
+	var tips: Array[String] = ["Assist: %s" % config.assist_move.ability_name]
+	if config.reaction != null:
+		tips.append("%s. %s" % [config.reaction.reaction_name, config.reaction.get_description()])
+	card.tooltip_text = "\n".join(tips)
 	var h := UIStyle.hbox(12)
-	h.add_child(UIStyle.portrait(hero, 52))
+	h.add_child(UIStyle.portrait(config.hero, 52))
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIStyle.label(fighter_name, 18, UIStyle.TEXT, 700))
-	var sub := UIStyle.label(move_name, 14, UIStyle.MUTED)
-	v.add_child(sub)
+	v.add_child(UIStyle.label(config.entity_name, 18, UIStyle.TEXT, 700))
+	v.add_child(UIStyle.label(config.assist_move.ability_name, 14, UIStyle.MUTED))
 	h.add_child(v)
-	var icon_holder := Control.new()
-	icon_holder.custom_minimum_size = Vector2(40, 40)
-	icon_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var icon := BoostIcon.new()
-	icon.boost_name = "strike_boost"
-	icon.position = Vector2(20, 20)
-	icon_holder.add_child(icon)
-	h.add_child(icon_holder)
+	var reactions := {}
+	if config.reaction != null:
+		var small := _ring_icon("guard_boost", 0.6, reactions, config.reaction)
+		small.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(small)
+	var assist_icons := {}
+	h.add_child(_ring_icon("strike_boost", 1.0, assist_icons, "assist"))
 	card.add_child(h)
 	UIStyle.ignore_mouse(h)
 	card.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			skirmish.request_tag(Skirmish.Side.A, entity))
-	_tag_cards.append({"entity": entity, "card": card, "icon": icon, "sub": sub, "move": move_name, "state": ""})
+			skirmish.request_assist(Skirmish.Side.A, entity))
+	_assist_cards.append({"entity": entity, "card": card, "icon": assist_icons["assist"], "reactions": reactions, "ready": null})
 	return card
 
 
-func _update_tag_cards() -> void:
-	for entry in _tag_cards:
+## A BoostIcon of `style` at `scale_`, in a holder sized to fit, stored in
+## `icons` under `key`.
+static func _ring_icon(style: String, scale_: float, icons: Dictionary, key: Variant) -> Control:
+	var size := (BoostIcon.RADIUS + BoostIcon.RING_WIDTH) * 2.0 * scale_ + 4.0
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(size, size)
+	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var icon := BoostIcon.new()
+	icon.boost_name = style
+	icon.scale = Vector2(scale_, scale_)
+	icon.position = Vector2(size, size) * 0.5
+	holder.add_child(icon)
+	icons[key] = icon
+	return holder
+
+
+func _update_assist_cards() -> void:
+	for entry in _assist_cards:
 		var entity: SkirmishEntity = entry["entity"]
 		var card: PanelContainer = entry["card"]
-		var valid := is_instance_valid(entity)
-		card.visible = valid and not skirmish.is_finished() and not entity.is_active and not entity.is_dead
+		card.visible = is_instance_valid(entity) and not entity.is_dead
 		if not card.visible:
 			continue
-		var can_tag := skirmish.can_request_tag(Skirmish.Side.A, entity) and not skirmish.director.is_busy()
-		var charge := skirmish.tag_charge(entity)
+		var charge := skirmish.assist_charge(entity)
 		var icon: BoostIcon = entry["icon"]
 		if not is_equal_approx(icon.fraction, charge):
 			icon.fraction = charge
-		icon.modulate.a = 1.0 if charge >= 1.0 else 0.4
-		var state := "%s-%s" % [can_tag, charge >= 1.0]
-		if state == entry["state"]:
+		var reactions: Dictionary = entry["reactions"]
+		for reaction: ReactionAbility in reactions:
+			var reaction_icon: BoostIcon = reactions[reaction]
+			var reaction_charge := skirmish.reaction_charge(entity, reaction)
+			if not is_equal_approx(reaction_icon.fraction, reaction_charge):
+				reaction_icon.fraction = reaction_charge
+			reaction_icon.modulate.a = 1.0 if reaction_charge >= 1.0 else 0.5
+		var ready := skirmish.can_assist(Skirmish.Side.A, entity)
+		if ready == entry["ready"]:
 			continue
-		entry["state"] = state
-		var s := UIStyle.box(UIStyle.PANEL_RAISED if can_tag else UIStyle.PANEL, 10,
-			UIStyle.PLAYER.darkened(0.25) if can_tag else UIStyle.BORDER, 1)
+		entry["ready"] = ready
+		var s := UIStyle.box(UIStyle.PANEL_RAISED if ready else UIStyle.PANEL, 10,
+			UIStyle.PLAYER.darkened(0.25) if ready else UIStyle.BORDER, 1)
 		s.set_content_margin_all(10)
 		card.add_theme_stylebox_override("panel", s)
-		card.modulate.a = 1.0 if can_tag else 0.55
-		var sub: Label = entry["sub"]
-		sub.text = entry["move"] if charge >= 1.0 else "Recharging"
+		icon.modulate.a = 1.0 if ready else 0.55
 
 
 func _build_super_card() -> Control:

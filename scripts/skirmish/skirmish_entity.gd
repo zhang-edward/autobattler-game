@@ -20,10 +20,14 @@ const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
 # TUNE: how far hits knock fighters (times each hit's own launch).
 const LAUNCH_SCALE := 1.25
-# TUNE: how much each hero adds to the team's block bar.
-const BLOCK_METER_SIZE := 61.0
+# Paper fights still model the old shared team block bar with these.
+const BLOCK_METER_SIZE := 25.0
 const BLOCK_REFILL_DELAY := 2.0
 const BLOCK_REFILL_RATE := 5.0
+# TUNE: each fighter's fatigue bar (see FatigueBar).
+const FATIGUE_SEGMENTS := 4
+const FATIGUE_DRAIN_DELAY := 2.0
+const FATIGUE_DRAIN_RATE := 5.0
 const AERIAL_CHIP_SCALE := 0.5
 # TUNE: a broken guard: knocked down for EXHAUSTED_DOWNED_SECONDS, then
 # slowed until EXHAUSTED_SECONDS. (About what a typical Recovery stat gave
@@ -68,8 +72,6 @@ enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 @export var move_state: MoveState
 @export var fall_state: FallState
 @export var ragdoll_state: RagdollState
-@export var tag_out_state: TagOutState
-@export var tag_in_state: TagInState
 @export var block_state: BlockState
 @export var exhausted_state: ExhaustedState
 @export var magnet_state: MagnetState
@@ -103,13 +105,20 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
-## What this fighter adds to their team's shared block bar (see BlockBar).
-var block_size := BLOCK_METER_SIZE
-## Set when the team's block bar broke on this fighter: they go exhausted
+## Filled by blocked hits (see FatigueBar).
+var fatigue: FatigueBar
+## Set when this fighter's fatigue bar broke: they go exhausted
 ## as soon as they're on their feet and free.
 var guard_broken := false
 ## The hero's super (see SuperState), added in code since every hero has one.
 var super_state: SuperState
+## Plays this hero's reactions from the bench (see ReactionState).
+var reaction_state: ReactionState
+## Plays this hero's assist from the bench (see AssistState).
+var assist_state: AssistState
+## A benched hero on the field for a reaction or an assist: can't be hit or
+## targeted, and comes straight back out.
+var is_helping := false
 var _boost_icons := {}
 var _boost_icon_root: Node2D
 var exhausted_time_left := 0.0
@@ -144,6 +153,14 @@ func _ready() -> void:
 	state_machine.add_child(super_state)
 	# StateMachine._ready already ran, so wire manually.
 	super_state.state_machine = state_machine
+	reaction_state = ReactionState.new()
+	reaction_state.name = "ReactionState"
+	state_machine.add_child(reaction_state)
+	reaction_state.state_machine = state_machine
+	assist_state = AssistState.new()
+	assist_state.name = "AssistState"
+	state_machine.add_child(assist_state)
+	assist_state.state_machine = state_machine
 	_boost_icon_root = Node2D.new()
 	_boost_icon_root.z_index = 40
 	add_child(_boost_icon_root)
@@ -165,7 +182,7 @@ func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attac
 func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
-	block_size = BLOCK_METER_SIZE
+	fatigue = FatigueBar.create(FATIGUE_SEGMENTS, FATIGUE_DRAIN_RATE)
 	exhausted_seconds = EXHAUSTED_SECONDS
 	exhausted_slowed_seconds = EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
@@ -173,13 +190,6 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	if entity_type == EntityConfig.EntityType.VILLAIN:
 		rig.modulate = VILLAIN_TINT
 	_build_move_map()
-
-func begin_tag_in(destination: Vector2, entry_side := 0.0, target: SkirmishEntity = null) -> void:
-	set_active(true)
-	state_machine.transition_to(tag_in_state, {"destination": destination, "entry_side": entry_side, "target": target})
-
-func begin_tag_out() -> void:
-	state_machine.transition_to(tag_out_state)
 
 func set_active(value: bool) -> void:
 	is_active = value
@@ -279,7 +289,7 @@ func _build_move_map() -> void:
 	ability_to_state.clear()
 	if entity_config == null:
 		return
-	for ability in entity_config.abilities + [entity_config.tag_in_ability]:
+	for ability in entity_config.abilities + [entity_config.assist_move]:
 		if ability == null or ability.state_scene == null or ability_to_state.has(ability):
 			continue
 		var instance := ability.state_scene.instantiate() as AbilityState
@@ -314,8 +324,7 @@ func _flinch() -> void:
 	rig.play_animation("male-rig/hurt")
 
 
-## `attack_type` is the move's Ability.AttackType (-1 for none), which this
-## fighter's resistance to it scales.
+## `attack_type` is the move's Ability.AttackType (-1 for none).
 func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool:
 	if is_dead or not is_active:
 		return false
@@ -327,7 +336,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
-	var damage := roundi(hit.damage * _damage_taken_scale(attack_type) * source.damage_dealt_scale())
+	var damage := roundi(hit.damage * entity_config.damage_taken_multiplier() * source.damage_dealt_scale())
 	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
 	var knocks_down := hit.rolls_knockdown()
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
@@ -347,12 +356,16 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	# Supers and grabs can't be blocked, and neither can a hero mid-super, knocked
-	# down or in the air. Otherwise a hit is blocked by chance, rolled from
-	# BLOCK_CHANCE (a hero in hitstun can still block, which ends the combo).
+	if hit.kind == HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen):
+		return false
+
+	# Supers, grabs and wall slams that knock down can't be blocked, and neither
+	# can a hero mid-super, knocked down or in the air. Every other hit is
+	# blocked until fatigue breaks (a hero in hitstun still blocks, which ends
+	# the combo).
+	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if can_block() and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and state_machine.state != super_state \
-		and state_machine.state != ragdoll_state and not is_airborne() \
-		and randf() < CombatStats.BLOCK_CHANCE:
+		and state_machine.state != ragdoll_state and not is_airborne() and not slams_through:
 		if skirmish != null:
 			skirmish.absorb_block(self, damage * entity_config.block_drain_multiplier())
 		var chip := 0
@@ -370,6 +383,16 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 		Hitstop.freeze(frozen, hit.hitstop)
 		took_hit.emit(combo_hits, is_punish)
 		return true
+
+	# A benched teammate's reaction can cancel the hit (supers, and
+	# reactions' own hits, never set one off).
+	if hit.kind != HitConfig.Kind.SUPER:
+		if attack_type == Ability.AttackType.AERIAL and _reacted(ReactionAbility.Trigger.AERIAL_HIT, source, hit, frozen):
+			return false
+		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.LAUNCH, source, hit, frozen):
+			return false
+		if in_combo and _reacted(ReactionAbility.Trigger.COMBO, source, hit, frozen, combo_hits + 1):
+			return false
 
 	source.entity_config.damage_dealt += damage
 	combo_hits = combo_hits + 1 if in_combo else 1
@@ -395,6 +418,14 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 	if knocks_down:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 	took_hit.emit(combo_hits, is_punish)
+	return true
+
+## Whether a benched teammate's reaction answers `trigger` from
+## `source`'s hit (see Skirmish.try_reaction), which cancels the hit.
+func _reacted(trigger: ReactionAbility.Trigger, source: SkirmishEntity, hit: HitConfig, frozen: Array, combo := 0) -> bool:
+	if skirmish == null or not skirmish.try_reaction(self, trigger, source, null, combo):
+		return false
+	Hitstop.freeze(frozen, hit.hitstop)
 	return true
 
 ## Takes `amount` off this fighter's team health (their own health outside
@@ -424,23 +455,16 @@ func lose_health(amount: int, source: SkirmishEntity = null) -> bool:
 func is_down() -> bool:
 	return state_machine.state == ragdoll_state or state_machine.state == exhausted_state
 
-func _damage_taken_scale(attack_type: int) -> float:
-	var multiplier := entity_config.damage_taken_multiplier()
-	if attack_type >= 0:
-		multiplier *= CombatStats.resistance_multiplier(entity_config.resistances[attack_type])
-	return multiplier
-
 func damage_dealt_scale() -> float:
 	# Boosts (Power Up)
 	return entity_config.damage_multiplier()
 
 ## Whether a grounded hit on this fighter would be blocked: not exhausted,
-## and their team's guard isn't broken.
+## and their fatigue bar isn't broken.
 func can_block() -> bool:
 	if exhausted_time_left > 0.0 or guard_broken:
 		return false
-	var bar := skirmish.block_bar_for(side) if skirmish != null else null
-	return bar == null or bar.can_block()
+	return fatigue == null or fatigue.can_block()
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
 	impulse.y += impulse.length() * randf_range(-LAUNCH_Y_SPREAD, LAUNCH_Y_SPREAD)

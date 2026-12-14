@@ -11,14 +11,6 @@ enum EntityType {
 	MOB
 }
 
-enum EntityPowerType {
-	ELEMENTAL,
-	PHYSICAL,
-	TRANSFORMATION,
-	PSYCHIC,
-	GOD
-}
-
 ## Also used by Hero and PortraitConfig.
 enum Gender {
 	MALE,
@@ -28,16 +20,16 @@ enum Gender {
 var gender: Gender
 var entity_name: String = ""
 var entity_type: EntityType
-var entity_power_type: EntityPowerType # TODO: Does nothing currently
 
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
 
-## Resistance to each Ability.AttackType, indexed by it (Hero.Stat).
-var resistances: Array[int] = [0, 0, 0, 0, 0]
 
 var abilities: Array[Ability] = []
-var tag_in_ability: Ability
+## Used from the bench (see ReactionAbility).
+var reaction: ReactionAbility
+## The move used for the assist (see AssistState). Not one of `abilities`.
+var assist_move: Ability
 var portrait_config: PortraitConfig
 var power_type: Hero.PowerType = Hero.PowerType.PHYSICAL
 
@@ -63,12 +55,10 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
-	# Injured heroes who have to play fight with nerfed stats.
-	for stat in Hero.Stat.values():
-		config.resistances[stat] = League.fight_stat(hero_, stat)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
-	config.tag_in_ability = hero_.tag_in_move
+	config.reaction = hero_.reaction
+	config.assist_move = hero_.assist_move
 	config.curr_health = config.get_max_health()
 	return config
 
