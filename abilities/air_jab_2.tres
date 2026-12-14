@@ -29,8 +29,9 @@ script = ExtResource("3_wnt1a")
 duration = 0.08
 
 [resource]
-min_range = 40.0
 script = ExtResource("4_q5ghm")
+archetypes = Array[int]([0])
+min_range = 40.0
 attack_type = 1
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)
