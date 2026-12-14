@@ -13,8 +13,6 @@
 [ext_resource type="Script" uid="uid://duxyumqotb4sq" path="res://scripts/skirmish/combat/hurtbox.gd" id="14_hurtbox"]
 [ext_resource type="Script" uid="uid://1remksd10of4" path="res://scripts/skirmish/brains/ai_brain.gd" id="17_brain"]
 [ext_resource type="Script" uid="uid://bhqwo0ypavxl5" path="res://scripts/skirmish/states/death_state.gd" id="19_pkptp"]
-[ext_resource type="Script" uid="uid://51rw8eli5wvp" path="res://scripts/skirmish/states/tag_out_state.gd" id="20_tagout"]
-[ext_resource type="Script" uid="uid://dkmr4uicm6gs2" path="res://scripts/skirmish/states/tag_in_state.gd" id="21_tagin"]
 [ext_resource type="Script" uid="uid://cwotdy4fyh72d" path="res://scripts/skirmish/brains/states/idle_brain_state.gd" id="22_idle"]
 [ext_resource type="Script" uid="uid://btba5ficqrjt5" path="res://scripts/skirmish/brains/states/attack_brain_state.gd" id="23_attack"]
 [ext_resource type="Script" uid="uid://b12knh3jtkumi" path="res://scripts/skirmish/brains/states/follow_up_brain_state.gd" id="24_follow_up"]
@@ -40,7 +38,7 @@ height = 116.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 8.0
 
-[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "fall_state", "ragdoll_state", "tag_out_state", "tag_in_state", "block_state", "exhausted_state", "magnet_state", "character_moment_state", "brain")]
+[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "fall_state", "ragdoll_state", "block_state", "exhausted_state", "magnet_state", "character_moment_state", "brain")]
 collision_layer = 0
 collision_mask = 3072
 script = ExtResource("1_entity")
@@ -54,8 +52,6 @@ death_state = NodePath("StateMachine/DeathState")
 move_state = NodePath("StateMachine/MoveState")
 fall_state = NodePath("StateMachine/FallState")
 ragdoll_state = NodePath("StateMachine/RagdollState")
-tag_out_state = NodePath("StateMachine/TagOutState")
-tag_in_state = NodePath("StateMachine/TagInState")
 block_state = NodePath("StateMachine/BlockState")
 exhausted_state = NodePath("StateMachine/ExhaustedState")
 magnet_state = NodePath("StateMachine/MagnetState")
@@ -144,13 +140,6 @@ move_state = NodePath("../MoveState")
 
 [node name="CharacterMomentState" type="Node" parent="StateMachine" unique_id=1609384712]
 script = ExtResource("31_character_moment")
-
-[node name="TagOutState" type="Node" parent="StateMachine" unique_id=1833548725]
-script = ExtResource("20_tagout")
-
-[node name="TagInState" type="Node" parent="StateMachine" unique_id=1254519896 node_paths=PackedStringArray("move_state")]
-script = ExtResource("21_tagin")
-move_state = NodePath("../MoveState")
 
 [node name="BlockState" type="Node" parent="StateMachine" unique_id=1847302915]
 script = ExtResource("25_block")

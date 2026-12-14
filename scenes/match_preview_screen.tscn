@@ -140,7 +140,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 theme_override_colors/font_color = Color(0.9608, 0.6275, 0.2902, 1)
-text = "TAG-INS"
+text = "BENCH"
 
 [node name="PlayerTagIns" type="VBoxContainer" parent="Body/PlayerSide/TagIns/VBox"]
 unique_name_in_owner = true
@@ -252,7 +252,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 theme_override_colors/font_color = Color(0.3529, 0.6588, 0.9608, 1)
-text = "TAG-INS"
+text = "BENCH"
 
 [node name="OpponentTagIns" type="VBoxContainer" parent="Body/OpponentSide/TagIns/VBox"]
 unique_name_in_owner = true

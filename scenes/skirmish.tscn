@@ -4,7 +4,6 @@
 [ext_resource type="PackedScene" uid="uid://diju08tqwia6c" path="res://prefabs/skirmish_entity.tscn" id="2_entity"]
 [ext_resource type="PackedScene" uid="uid://n6k4pg1qgx8" path="res://prefabs/ui/skirmish/tag_in_button.tscn" id="3_6blwl"]
 [ext_resource type="Script" uid="uid://rufam8hg02of" path="res://scripts/ui/screen_band_rect.gd" id="3_u42sw"]
-[ext_resource type="Script" uid="uid://d04ukv4j57sv3" path="res://scripts/skirmish/tag_director.gd" id="4_0dkc3"]
 [ext_resource type="Script" uid="uid://d1vbhgexbdvrx" path="res://scripts/skirmish/cutscene_manager.gd" id="4_543uf"]
 [ext_resource type="StyleBox" uid="uid://dya0yxdxg7s11" path="res://prefabs/styles/dark_panel.tres" id="4_pisl1"]
 [ext_resource type="Script" uid="uid://wb0ebrob2lgi" path="res://scripts/skirmish/fx/effect_manager.gd" id="5_effects"]
@@ -219,7 +218,3 @@ color = Color(0, 0, 0, 0.65)
 
 [node name="CutsceneManager" type="Node" parent="." unique_id=58608920]
 script = ExtResource("4_543uf")
-
-[node name="TagDirector" type="Node" parent="." unique_id=1114085817 node_paths=PackedStringArray("cutscene")]
-script = ExtResource("4_0dkc3")
-cutscene = NodePath("../CutsceneManager")

@@ -4,7 +4,7 @@ extends VBoxContainer
 ## The Next Match tab (mockups 01, 01b), laid out in
 ## scenes/match_preview_screen.tscn, with its parts in
 ## prefabs/ui/league/match_preview/: both teams, each lead's moves, a stat
-## comparison, and the tag-ins. The player picks their lead and tag-ins here
+## comparison, and the bench. The player picks their lead and bench here
 ## with the ⇅ buttons. Post-season matches get a "win or go home" header.
 
 signal play_pressed
@@ -46,7 +46,7 @@ func _ready() -> void:
 	_refresh()
 
 
-## Everything that changes when the lineup changes: leads, stats, tag-ins.
+## Everything that changes when the lineup changes: leads, stats, bench.
 func _refresh() -> void:
 	var player_lineup := League.lineup_for(_player)
 	var opponent_lineup := League.lineup_for(_opponent)
@@ -117,7 +117,7 @@ func _last_meeting() -> String:
 	return "Last met: %s %d–%d" % ["won" if won else "lost", last.rounds_won_by(_player), last.rounds_lost_by(_player)]
 
 
-# ----- stats and tag-ins -----
+# ----- stats and bench -----
 
 func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 	for child in %Stats.get_children():
@@ -155,8 +155,8 @@ func _open_swap_menu(button: Button, slot: int) -> void:
 		elif where == 0:
 			note = "  (lead, swaps)"
 		elif where > 0:
-			note = "  (tag-in, swaps)"
-		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, Hero.power_type_name(hero.power_type), note], _swap_choices.size())
+			note = "  (bench, swaps)"
+		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, hero.type_text(), note], _swap_choices.size())
 		_swap_menu.set_item_disabled(_swap_menu.item_count - 1, hurt)
 		_swap_choices.append(hero)
 	_swap_menu.reset_size()
