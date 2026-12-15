@@ -242,14 +242,41 @@ func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 	for child in frame.get_children():
 		child.queue_free()
 	if hero != null:
-		frame.add_child(UIStyle.portrait(hero, PORTRAIT_SIZE - 4))
+		var portrait := UIStyle.portrait(hero, PORTRAIT_SIZE - 4)
+		_make_inspectable(portrait, hero)
+		frame.add_child(portrait)
 	(view["name"] as Label).text = active.entity_config.entity_name if active != null else ""
 	var team_row: HBoxContainer = view["team_row"]
 	for child in team_row.get_children():
 		child.queue_free()
 	for entity in skirmish.team_for(side):
 		if entity != active:
-			team_row.add_child(_bench_chip(entity))
+			var chip := _bench_chip(entity)
+			if entity.entity_config.hero != null:
+				_make_inspectable(chip, entity.entity_config.hero)
+			team_row.add_child(chip)
+
+
+## Clicking `control` opens `hero`'s info, with the fight paused until it closes.
+func _make_inspectable(control: Control, hero: Hero) -> void:
+	UIStyle.ignore_mouse(control)
+	control.mouse_filter = Control.MOUSE_FILTER_STOP
+	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	control.process_mode = Node.PROCESS_MODE_ALWAYS
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_inspect(hero))
+
+
+func _inspect(hero: Hero) -> void:
+	var was_paused := skirmish.is_paused
+	skirmish.set_paused(true)
+	var dialog := HeroInfoDialog.open(get_tree(), hero, League.team_of(hero), get_parent())
+	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+	_speed_controls.set_process_unhandled_key_input(false)
+	dialog.tree_exiting.connect(func() -> void:
+		_speed_controls.set_process_unhandled_key_input(true)
+		skirmish.set_paused(was_paused))
 
 
 ## A benched hero: portrait and name.

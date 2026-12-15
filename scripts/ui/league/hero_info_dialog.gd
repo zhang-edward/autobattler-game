@@ -13,12 +13,12 @@ var hero: Hero
 var team: Team
 
 
-## Opens the dialog over the current scene.
-static func open(tree: SceneTree, hero_: Hero, team_: Team = null) -> HeroInfoDialog:
+## Opens the dialog in `parent`, or over the current scene.
+static func open(tree: SceneTree, hero_: Hero, team_: Team = null, parent: Node = null) -> HeroInfoDialog:
 	var dialog := HeroInfoDialog.new()
 	dialog.hero = hero_
 	dialog.team = team_
-	tree.current_scene.add_child(dialog)
+	(parent if parent != null else tree.current_scene).add_child(dialog)
 	return dialog
 
 
