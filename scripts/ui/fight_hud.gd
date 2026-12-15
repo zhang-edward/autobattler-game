@@ -20,6 +20,7 @@ const SUPER_CARD_SIZE := Vector2(420, 76)
 const FATIGUE_COLOR := Color("5aa8f5")
 const FATIGUE_BROKEN := Color("4a5263")
 const SUPER_READY_PULSE := 0.35
+const SPEED_CONTROLS_SCENE := preload("res://prefabs/ui/skirmish/speed_controls.tscn")
 
 
 var skirmish: Skirmish
@@ -29,6 +30,7 @@ var _views := {}
 var _dots := {}
 var _round_label: Label
 var _timer_label: Label
+var _speed_controls: SpeedControls
 var _assist_cards: Array[Dictionary] = []
 var _super_name: Label
 var _super_status: Label
@@ -97,6 +99,9 @@ func _build_top() -> void:
 	row.add_child(middle)
 	row.add_child(_side_view(Skirmish.Side.B))
 	UIStyle.ignore_mouse(row)
+	_speed_controls = SPEED_CONTROLS_SCENE.instantiate() as SpeedControls
+	_speed_controls.skirmish = skirmish
+	middle.add_child(_speed_controls)
 
 
 func _side_view(side: Skirmish.Side) -> Control:

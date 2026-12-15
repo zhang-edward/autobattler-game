@@ -82,9 +82,7 @@ func _ready() -> void:
 		var b: int = mini(PAIRS[i][1], teams.size() - 1)
 		pairs.append([teams[a], teams[b]])
 
-	Engine.physics_ticks_per_second = 60 * SPEED
-	Engine.max_physics_steps_per_frame = 8 * SPEED
-	Engine.time_scale = SPEED
+	Skirmish.game_speed = SPEED
 
 	var lines: Array[String] = []
 	var real_total := Tally.new()
@@ -117,9 +115,7 @@ func _ready() -> void:
 		print("\n".join(lines.slice(lines.size() - 5)))
 		_save_progress(lines)
 
-	Engine.time_scale = 1.0
-	Engine.physics_ticks_per_second = 60
-	Engine.max_physics_steps_per_frame = 8
+	Skirmish.game_speed = 1.0
 	lines.append("ALL real:  %s" % real_total.line())
 	lines.append("           %s" % _counts_line(real_total))
 	lines.append("ALL paper: %s" % paper_total.line())

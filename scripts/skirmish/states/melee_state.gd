@@ -14,7 +14,7 @@ func _active_entered() -> void:
 
 	# Squash on the lunge
 	e.scale = Vector2(1.2, 1)
-	var tween = e.create_tween()
+	var tween = e.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.set_ease(Tween.EASE_OUT)
 	tween.tween_property(e, "scale", Vector2(1, 1), 0.05)
 

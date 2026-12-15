@@ -79,6 +79,8 @@ func _on_fight_finished(winner: Skirmish.Side) -> void:
 	_end_fight()
 
 func _end_fight() -> void:
+	# Out of the tree now, or it would reset the engine speed after the next fight has set it
+	remove_child(_skirmish)
 	_skirmish.queue_free()
 	_skirmish = null
 	_fights_done += 1

@@ -91,8 +91,6 @@ func physics_update(delta: float) -> void:
 			_bounce_off_side_walls()
 		_:
 			e.absolute_velocity = Vector2.ZERO
-
-func update(delta: float) -> void:
 	if phase == Phase.RECOVERING:
 		recovering_timer -= delta
 		if recovering_timer <= 0.0:
@@ -137,7 +135,7 @@ func _bounce_off_side_walls() -> void:
 		var hitstop := minf(MAX_WALL_SLAM_HITSTOP, impact_speed * wall_hitstop_per_speed) # More speed = more hitstop
 		Hitstop.freeze([e], hitstop)
 		# Resume wall slam animation (from "bounce_off" frame) right after hitstop
-		_wall_slam_animation_resume_tween = create_tween()
+		_wall_slam_animation_resume_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		_wall_slam_animation_resume_tween.tween_callback(
 			e.rig.anim_player.play_section_with_markers.bind(ANIM_WALL_SLAM, &"bounce_off")
 		).set_delay(hitstop)

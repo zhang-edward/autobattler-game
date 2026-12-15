@@ -26,6 +26,8 @@ const HERO_BENCH := Vector2(400.0, 1200.0)
 const VILLAIN_BENCH := Vector2(1400.0, 1200.0)
 # Delay between the deciding hit and `finished`, so the body can land and fade first
 const OUTRO_SECONDS := 1.5
+const BASE_PHYSICS_TICKS := 60
+const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 
 const SUPER_BAR_COLOR := Color(1.0, 0.8, 0.25)
 # The super announcement: camera zoom on the hero and a big banner
@@ -74,6 +76,11 @@ var villain_bench_configs: Array[EntityConfig] = []
 var time_limit := 90.0
 ## Whether the AI plays side A's supers too (side B's always are).
 var ai_side_a := false
+## Kept from fight to fight. The rest of the game always runs at 1x.
+static var game_speed := 1.0
+## The player has handed side A's assists and supers to the AI. Kept from fight to fight.
+static var auto_play := false
+var is_paused := false
 ## {round, wins_a, wins_b, to_win} for the HUD, or empty outside a match.
 var round_info := {}
 
@@ -180,16 +187,48 @@ func _ready() -> void:
 		_team_health[side] = TeamHealth.create(_total_health(team_for(side)))
 		_meters[side] = SuperMeter.new()
 	_time_left = time_limit
-	if ai_side_a:
+	if ai_side_a or auto_play:
 		_ai_sides.append(Skirmish.Side.A)
+	_run_engine_at(game_speed)
 	_build_hud()
 
 
 func _exit_tree() -> void:
 	get_tree().paused = false
+	_run_engine_at(1.0)
 
 
-func _process(delta: float) -> void:
+## A physics tick stays 1/60 of a game second at every speed. Faster speeds run
+## more ticks per drawn frame, so a fight plays out the same at 4x as at 1x.
+static func _run_engine_at(speed: float) -> void:
+	Engine.time_scale = speed
+	Engine.physics_ticks_per_second = roundi(BASE_PHYSICS_TICKS * speed)
+	Engine.max_physics_steps_per_frame = maxi(8, ceili(speed * 8.0))
+
+
+func set_game_speed(speed: float) -> void:
+	game_speed = speed
+	set_paused(false)
+
+
+func set_auto_play(value: bool) -> void:
+	auto_play = value
+	_ai_sides.erase(Skirmish.Side.A)
+	if ai_side_a or auto_play:
+		_ai_sides.append(Skirmish.Side.A)
+
+
+func set_paused(paused: bool) -> void:
+	is_paused = paused
+	_run_engine_at(game_speed)
+	# Cutscenes run while the tree is paused, so a time scale of 0 is what holds them
+	if paused:
+		Engine.time_scale = 0.0
+	get_tree().paused = paused or cutscene.is_playing
+
+
+func _physics_process(delta: float) -> void:
+	Hitbox.resolve_pending()
 	if not _finished and not _overtime:
 		_time_left = maxf(_time_left - delta, 0.0)
 		if _time_left == 0.0:
@@ -207,6 +246,8 @@ func _process(delta: float) -> void:
 
 	_process_supers()
 
+
+func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for i in sorted.size():
@@ -586,7 +627,7 @@ func _play_super(side: Skirmish.Side) -> void:
 	_super_banner_title.text = hero.entity_config.super_name().to_upper() + "!"
 	_super_banner_hero.text = hero.entity_config.entity_name
 	_super_banner.show()
-	await get_tree().create_timer(SUPER_BANNER_SECONDS).timeout
+	await get_tree().create_timer(SUPER_BANNER_SECONDS, true, true).timeout
 	_super_banner.hide()
 	await cutscene.release()
 	_cutscene_playing = false
@@ -663,5 +704,5 @@ func _finish(winner: Skirmish.Side) -> void:
 		return
 	_finished = true
 	# Short delay before running finish logic
-	await get_tree().create_timer(OUTRO_SECONDS).timeout
+	await get_tree().create_timer(OUTRO_SECONDS, true, true).timeout
 	finished.emit(winner)

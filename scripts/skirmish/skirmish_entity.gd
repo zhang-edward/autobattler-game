@@ -138,6 +138,8 @@ var hit_shake := HitShake.NONE
 var _shadow_base_scale: Vector2
 var _rig_base_position: Vector2
 var _hit_shake_side := 1.0
+# Shakes run every drawn frame, so they keep off the shared random numbers the fight logic uses
+var _shake_rng := RandomNumberGenerator.new()
 
 func facing() -> float:
 	var f := signf(rig_wrapper.scale.x)
@@ -205,6 +207,8 @@ func set_active(value: bool) -> void:
 		absolute_velocity = Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
+	# The hurtbox rides the rig wrapper, so altitude is applied every tick, not just every drawn frame
+	rig_wrapper.position.y = z
 	if not is_active or brain == null:
 		return
 	for ability in ability_cooldowns:
@@ -251,11 +255,11 @@ func _process(_delta: float) -> void:
 		_hit_shake_side = - _hit_shake_side
 		match hit_shake:
 			HitShake.HORIZONTAL:
-				shake_offset.x = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+				shake_offset.x = _hit_shake_side * _shake_rng.randf_range(0, HIT_SHAKE_PIXELS)
 			HitShake.VERTICAL:
-				shake_offset.y = _hit_shake_side * randf_range(0, HIT_SHAKE_PIXELS)
+				shake_offset.y = _hit_shake_side * _shake_rng.randf_range(0, HIT_SHAKE_PIXELS)
 			HitShake.ALL:
-				shake_offset = Vector2.from_angle(randf() * TAU) * randf_range(0, HIT_SHAKE_PIXELS)
+				shake_offset = Vector2.from_angle(_shake_rng.randf() * TAU) * _shake_rng.randf_range(0, HIT_SHAKE_PIXELS)
 	else:
 		hit_shake = HitShake.NONE
 	rig.position = _rig_base_position + shake_offset
@@ -480,7 +484,7 @@ func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity)
 		state_machine.transition_to(ragdoll_state, {"impulse": impulse, "launch": launch, "launched_by": launched_by})
 
 func despawn() -> void:
-	var tween := create_tween()
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_property(rig, "modulate:a", 0.0, 0.4)
 	tween.parallel().tween_property(shadow, "modulate:a", 0.0, 0.4)
 	tween.tween_callback(set_active.bind(false))
