@@ -1,21 +1,11 @@
 class_name MoveInfo
 extends RefCounted
 
-## What the UI says about a hero's moves: a tag, the name, a one-line
-## description and the move's power with this hero's stats. Movesets list
-## attacks, then the super, then the tag-in and tag-out moves.
+## What the UI says about a hero's moves: the name, a muted line under it,
+## a description and the move's power with this hero's stats. Movesets list
+## attacks, then the super, the assist and the reaction, which get a tag.
 
-## Attacks are tagged by their role: OPENER starts an attack, COMBO only
-## follows up a hit, FLEX does either.
-enum Kind { OPENER, COMBO, FLEX, SUPER, TAG }
-
-const TAGS := {
-	Kind.OPENER: "OPENER",
-	Kind.COMBO: "COMBO",
-	Kind.FLEX: "OPEN/COMBO",
-	Kind.SUPER: "SUPER",
-	Kind.TAG: "TAG",
-}
+enum Kind { ATTACK, SUPER, ASSIST, REACTION }
 
 ## A strike that moves the hero at least this fast is described as a lunge
 ## (or a step back, if it moves them backwards).
@@ -25,11 +15,13 @@ const SUPER_DESCRIPTIONS := {
 	Hero.PowerType.ELEMENTAL: "A huge, fast energy beam that launches.",
 	Hero.PowerType.PHYSICAL: "A lunging rush that launches on contact.",
 	Hero.PowerType.PSYCHIC: "Heals the team and blasts the opponent from anywhere.",
-	Hero.PowerType.TRANSFORMATION: "Hits harder, attacks faster and takes less damage for a while.",
+	Hero.PowerType.TRANSFORMATION: "Hits harder, attacks faster, takes less damage and can't be staggered for a while.",
 }
 
 var kind: Kind
 var move_name := ""
+## Under the name: an attack's roles ("Opener · Combo"), a reaction's trigger.
+var subline := ""
 var description := ""
 ## e.g. "21 dmg", "6 × 5 dmg", "Heals 15".
 var power := ""
@@ -43,24 +35,28 @@ func short_power() -> String:
 	return power
 
 
-static func tag(kind_: Kind) -> String:
-	return TAGS[kind_]
+## The tag's text, or "" for an attack with no tag.
+func tag() -> String:
+	match kind:
+		Kind.SUPER:
+			return "SUPER"
+		Kind.ASSIST:
+			return "ASSIST"
+		Kind.REACTION:
+			return "REACTION"
+	return ""
 
 
-static func color(kind_: Kind) -> Color:
-	match kind_:
-		Kind.OPENER:
-			return UIStyle.LOSS
-		Kind.COMBO:
-			return UIStyle.PSYCHIC
-		Kind.FLEX:
-			return UIStyle.EXP
+func tag_color() -> Color:
+	match kind:
 		Kind.SUPER:
 			return UIStyle.GOLD
-	return UIStyle.OPPONENT
+		Kind.REACTION:
+			return UIStyle.PLAYER
+	return UIStyle.EXP
 
 
-## A hero's full moveset: attacks, then super, then tag moves.
+## A hero's full moveset: attacks, then super, assist and reaction.
 static func moveset(hero: Hero) -> Array[MoveInfo]:
 	var config := EntityConfig.from_hero(hero)
 	var result: Array[MoveInfo] = []
@@ -68,10 +64,10 @@ static func moveset(hero: Hero) -> Array[MoveInfo]:
 		if ability != null:
 			result.append(for_ability(ability, config))
 	result.append(for_super(hero, config))
-	if hero.tag_in_move != null:
-		result.append(for_tag_in(hero.tag_in_move, config))
-	if hero.tag_out_move != null:
-		result.append(for_tag_out(hero.tag_out_move))
+	if hero.assist_move != null:
+		result.append(for_assist(hero.assist_move, config))
+	if hero.reaction != null:
+		result.append(for_reaction(hero.reaction))
 	return result
 
 
@@ -80,7 +76,8 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	info.move_name = ability.ability_name
 	var role := role_text(ability)
 	var hit := ability.get_hit()
-	info.kind = role_kind(ability)
+	info.kind = Kind.ATTACK
+	info.subline = roles_text(ability)
 	if ability is RapidJabAbility:
 		info.description = "%s flurry of %d quick jabs. Once the first lands, the rest follow." % [role, ability.get_hit_count()]
 		if hit != null:
@@ -89,30 +86,45 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 		info.description = "%s projectile." % role
 		info.power = _damage_text(hit, config)
 	else:
-		info.description = "%s strike." % role
+		info.description = "%s %s." % [role, type_noun(ability)]
 		if ability is MeleeAbility:
 			var push := (ability as MeleeAbility).velocity.x
 			if push >= LUNGE_SPEED:
 				info.description += " Lunges forward to close the gap."
 			elif push <= -LUNGE_SPEED:
 				info.description += " Steps back while striking."
-		if hit != null and hit.is_launcher:
-			info.description += " Launches the opponent into the air."
+		if hit != null and hit.knockdown_chance > 0.0:
+			info.description += " %d%% chance to knock the opponent down." % roundi(hit.knockdown_chance * 100.0)
 		info.power = _damage_text(hit, config)
 	if ability.super_armor:
 		info.description += " Can't be interrupted."
-	if hit != null and hit.status != null:
-		info.description += " Applies %d %s." % [hit.status_stacks, hit.status.status_name]
 	return info
 
 
-## The tag for an attack: what it's for in a fight.
-static func role_kind(ability: Ability) -> Kind:
-	var opener := ability.roles.has(Ability.Role.OPENER)
-	var combo := ability.roles.has(Ability.Role.COMBO)
-	if opener and combo:
-		return Kind.FLEX
-	return Kind.COMBO if combo else Kind.OPENER
+## What the move is, by attack type: "strike", "wall slam", "grab"...
+## Aerial moves used from the ground read "aerial strike" (moves used in the
+## air already say "Aerial" in role_text).
+static func type_noun(ability: Ability) -> String:
+	match ability.attack_type:
+		Ability.AttackType.AERIAL:
+			return "strike" if ability.user_state == Ability.UserState.AERIAL else "aerial strike"
+		Ability.AttackType.WALL_SLAM:
+			return "wall slam"
+		Ability.AttackType.GRAB:
+			return "grab"
+		Ability.AttackType.PROJECTILE:
+			return "projectile"
+	return "strike"
+
+
+## "Opener", "Combo" or "Opener · Combo".
+static func roles_text(ability: Ability) -> String:
+	var roles: Array[String] = []
+	if ability.roles.has(Ability.Role.OPENER):
+		roles.append("Opener")
+	if ability.roles.has(Ability.Role.COMBO):
+		roles.append("Combo")
+	return " · ".join(roles)
 
 
 ## "Opener", "Combo" or "Opener or combo", with "Aerial" in front for moves
@@ -145,27 +157,23 @@ static func for_super(hero: Hero, config: EntityConfig) -> MoveInfo:
 	return info
 
 
-## The attack a hero leaps in with when they tag in.
-static func for_tag_in(ability: Ability, config: EntityConfig) -> MoveInfo:
-	var info := MoveInfo.new()
-	info.kind = Kind.TAG
-	info.move_name = ability.ability_name
-	info.description = "Tag-in. Leaps at the opponent with this %s as they come in." % ("projectile" if ability is ProjectileAbility else "strike")
-	info.power = _damage_text(ability.get_hit(), config)
+## Described like an attack, without the role.
+static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
+	var info := for_ability(ability, config)
+	info.kind = Kind.ASSIST
+	info.subline = ""
+	var description := info.description.trim_prefix(role_text(ability) + " ")
+	info.description = description[0].to_upper() + description.substr(1)
 	return info
 
 
-## What a hero gives the teammate replacing them when they tag out.
-static func for_tag_out(ability: Ability) -> MoveInfo:
+static func for_reaction(reaction: ReactionAbility) -> MoveInfo:
 	var info := MoveInfo.new()
-	info.kind = Kind.TAG
-	info.move_name = ability.ability_name
-	var buff := ability as BuffAbility
-	if buff != null and buff.status != null:
-		info.description = "Tag-out. The hero tagging in gets %d %s. %s" % [buff.status_stacks, buff.status.status_name, buff.status.get_description()]
-		info.power = "+%d %s" % [buff.status_stacks, buff.status.status_name]
-	else:
-		info.description = "Tag-out."
+	info.kind = Kind.REACTION
+	info.move_name = reaction.reaction_name
+	info.subline = reaction.trigger_text()
+	info.description = reaction.get_description()
+	info.power = _damage_text(reaction.hit, null)
 	return info
 
 
@@ -174,4 +182,4 @@ static func _damage_text(hit: HitConfig, _config: EntityConfig) -> String:
 
 
 static func _super_damage(base: int, config: EntityConfig) -> int:
-	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, true, 0.1, HitConfig.Kind.SUPER), config)
+	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, 1.0, 0.1, HitConfig.Kind.SUPER), config)

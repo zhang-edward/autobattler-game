@@ -136,7 +136,7 @@ func _row(hero: Hero) -> Control:
 		who.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	h.add_child(who)
 	h.add_child(_cell(str(hero.level), COLUMNS[0][1], 17, UIStyle.TEXT))
-	h.add_child(_cell(Hero.power_type_name(hero.power_type), COLUMNS[1][1], 16, UIStyle.TEXT.darkened(0.08)))
+	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[1][1], 16, UIStyle.TEXT.darkened(0.08)))
 	var stars := UIStyle.stars(roundi(hero.overall_potential()), 15)
 	stars.custom_minimum_size.x = COLUMNS[2][1]
 	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -184,7 +184,7 @@ func _build_detail() -> void:
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.add_child(UIStyle.label(hero.hero_name, 30, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(8)
-	sub.add_child(UIStyle.power_pill(hero.power_type, 14))
+	sub.add_child(UIStyle.archetype_pill(hero.archetype, 14))
 	sub.add_child(UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
 	if League.is_injured(hero):
 		sub.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 12))

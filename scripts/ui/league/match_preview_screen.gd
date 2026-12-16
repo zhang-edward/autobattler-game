@@ -4,7 +4,7 @@ extends VBoxContainer
 ## The Next Match tab (mockups 01, 01b), laid out in
 ## scenes/match_preview_screen.tscn, with its parts in
 ## prefabs/ui/league/match_preview/: both teams, each lead's moves, a stat
-## comparison, and the tag-ins. The player picks their lead and tag-ins here
+## comparison, and the bench. The player picks their lead and bench here
 ## with the ⇅ buttons. Post-season matches get a "win or go home" header.
 
 signal play_pressed
@@ -16,9 +16,6 @@ signal team_pressed(team: Team)
 
 ## Loaded on use: the scene uses this script, so a preload would be circular.
 const SCENE := "res://scenes/match_preview_screen.tscn"
-const LOCKED_ROW_SCENE := preload("res://prefabs/ui/league/match_preview/locked_tag_in_row.tscn")
-## Tag-in slots shown, locked ones included (4v4 is the most there is).
-const MAX_TAG_INS := 3
 
 var _player: Team
 var _opponent: Team
@@ -49,7 +46,7 @@ func _ready() -> void:
 	_refresh()
 
 
-## Everything that changes when the lineup changes: leads, stats, tag-ins.
+## Everything that changes when the lineup changes: leads, stats, bench.
 func _refresh() -> void:
 	var player_lineup := League.lineup_for(_player)
 	var opponent_lineup := League.lineup_for(_opponent)
@@ -120,7 +117,7 @@ func _last_meeting() -> String:
 	return "Last met: %s %d–%d" % ["won" if won else "lost", last.rounds_won_by(_player), last.rounds_lost_by(_player)]
 
 
-# ----- stats and tag-ins -----
+# ----- stats and bench -----
 
 func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 	for child in %Stats.get_children():
@@ -132,26 +129,10 @@ func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 func _show_tag_ins(rows: VBoxContainer, lineup: Array[Hero], is_player: bool) -> void:
 	for child in rows.get_children():
 		child.queue_free()
-	var open := LeagueTier.tag_in_count(League.tier)
-	for i in MAX_TAG_INS:
-		var slot := i + 1
-		if i < open and slot < lineup.size():
-			var row := TagInRow.create(lineup[slot], slot, is_player)
-			row.swap_pressed.connect(func(slot_: int, button: Button) -> void: _open_swap_menu(button, slot_))
-			rows.add_child(row)
-		elif i >= open:
-			rows.add_child(_locked_row(i + 2))
-
-
-## "🔒 3v3 unlocks in Pro League"
-static func _locked_row(fight_size: int) -> Control:
-	var tier_name := ""
-	for tier in LeagueTier.FIGHT_SIZE:
-		if LeagueTier.FIGHT_SIZE[tier] == fight_size:
-			tier_name = LeagueTier.display_name(tier)
-	var row := LOCKED_ROW_SCENE.instantiate() as Control
-	(row.get_node("%Text") as Label).text = "🔒  %dv%d unlocks in %s" % [fight_size, fight_size, tier_name]
-	return row
+	for slot in range(1, mini(lineup.size(), LeagueRules.FIGHT_SIZE)):
+		var row := TagInRow.create(lineup[slot], slot, is_player)
+		row.swap_pressed.connect(func(slot_: int, button: Button) -> void: _open_swap_menu(button, slot_))
+		rows.add_child(row)
 
 
 # ----- picking the lineup -----
@@ -174,8 +155,8 @@ func _open_swap_menu(button: Button, slot: int) -> void:
 		elif where == 0:
 			note = "  (lead, swaps)"
 		elif where > 0:
-			note = "  (tag-in, swaps)"
-		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, Hero.power_type_name(hero.power_type), note], _swap_choices.size())
+			note = "  (bench, swaps)"
+		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, hero.type_text(), note], _swap_choices.size())
 		_swap_menu.set_item_disabled(_swap_menu.item_count - 1, hurt)
 		_swap_choices.append(hero)
 	_swap_menu.reset_size()

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ReactionAbility" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_ability.gd" id="1_reaction"]
+
+[resource]
+script = ExtResource("1_reaction")
+reaction_name = "Reflect"
+trigger = 4
+answer = 2
+answer_text = "the projectile flies back at the thrower."
+cooldown = 5.0
+animation = "male-rig/block"

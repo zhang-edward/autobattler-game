@@ -4,6 +4,11 @@ extends SkirmishState
 @export var jump_state: JumpState
 
 func physics_update(delta: float) -> void:
+	# Flinching from a hit (SkirmishEntity._flinch): hold still while the
+	# hurt animation plays.
+	if e.flinch_time_left > 0.0:
+		e.absolute_velocity = Vector2.ZERO
+		return
 	var intent := e.brain.get_intent(delta)
 	if intent != null and intent.facing != 0.0:
 		e.rig_wrapper.scale.x = -1.0 if intent.facing < 0.0 else 1.0

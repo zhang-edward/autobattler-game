@@ -3,10 +3,25 @@ extends Resource
 
 enum Role {OPENER, COMBO}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
+## What kind of attack a move is.
+enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE}
+## A hero's learn set: the moves they can get (see MoveRules).
+enum Archetype {AERIAL, WALL_SLAMMER, GRAPPLER, ZONER, COMBO}
+
+const ARCHETYPE_NAMES := {
+	Archetype.AERIAL: "Aerialist",
+	Archetype.WALL_SLAMMER: "Wall Slammer",
+	Archetype.GRAPPLER: "Grappler",
+	Archetype.ZONER: "Zoner",
+	Archetype.COMBO: "Rushdown",
+}
 
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
+@export var attack_type: AttackType = AttackType.STRIKE
+## The learn sets this move is in. Empty: a basic move any hero can learn.
+@export var archetypes: Array[Archetype] = []
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
@@ -27,17 +42,24 @@ const GROUNDED_HEIGHT := 40.0
 func get_hit() -> HitConfig:
 	return null
 
+func learnable_by(archetype: Archetype) -> bool:
+	return archetypes.is_empty() or archetypes.has(archetype)
+
+static func archetype_name(archetype: Archetype) -> String:
+	return ARCHETYPE_NAMES[archetype]
+
 func get_hit_count() -> int:
 	return 1
 
 func get_description() -> String:
 	var hit := get_hit()
-	var keywords := roles.map(func(r): return Role.keys()[r].capitalize())
-	if user_state == UserState.AERIAL:
-		keywords.append("Aerial")
+	var keywords := [AttackType.keys()[attack_type].capitalize()]
+	keywords.append_array(roles.map(func(r): return Role.keys()[r].capitalize()))
+	if user_state == UserState.AERIAL and attack_type != AttackType.AERIAL:
+		keywords.append("Used in the air")
 	if super_armor:
 		keywords.append("Super Armor")
-	if hit.kind == HitConfig.Kind.PROJECTILE:
+	if hit.kind == HitConfig.Kind.PROJECTILE and attack_type != AttackType.PROJECTILE:
 		keywords.append("Ranged")
 	var lines: Array[String] = [". ".join(keywords) + "."]
 	if get_hit_count() > 1:
@@ -48,12 +70,8 @@ func get_description() -> String:
 		lines.append("Only hits airborne targets.")
 	elif hits_aerial:
 		lines.append("Also hits airborne targets.")
-	if hit.is_launcher:
-		lines.append("Launch.")
-	if hit.status != null:
-		lines.append("Apply %d %s." % [hit.status_stacks, hit.status.status_name])
-		lines.append("")
-		lines.append(hit.status.get_description())
+	if hit.knockdown_chance > 0.0:
+		lines.append("%d%% knockdown chance." % roundi(hit.knockdown_chance * 100.0))
 	return "\n".join(lines)
 
 func get_range_band() -> Vector2:

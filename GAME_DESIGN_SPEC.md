@@ -24,30 +24,23 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game with a team in the lowest league tier: name the team, pick its badge letters and colour, and choose one high-potential starting hero (one of four, one per power type). The rest of the starting roster is a single weak hero; the roster grows through the draft.
+1. Start a new game: name the team, pick its badge letters and colour, pick 2 heroes from one pool: five high-potential level-1 prospects (one per archetype) and five veterans. The first pick leads. The roster grows through the draft, free agency and trades.
 2. Play through the regular season: 15 matches, one per week.
-   1. Before each match, the player sees a match preview and picks their lead hero and tag-ins.
-   2. After each match, heroes gain XP. On a level-up, the player picks one stat to raise and may pick a new move.
+   1. Before each match, the player sees a match preview and picks their lead hero and bench.
+   2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.
 3. If the team finishes in the top 8, it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
-5. Repeat until the team wins the championship. Winning the championship promotes the team to the next tier.
+5. Repeat, building towards a championship.
 
 ## League structure
 
-### Tiers
+### The league
 
-| Tier | Fight size | Unlocks |
-|---|---|---|
-| Rookie League | 2v2 (lead + 1 tag-in) | Draft, free agency, trades, extend or waive contracts |
-| Pro League | 3v3 (lead + 2 tag-ins) | Contract negotiation |
-| Elite League | 4v4 (lead + 3 tag-ins) | |
-
-- The player starts in the lowest tier.
-- Winning the championship promotes the team to the next tier.
+- There's one league: 16 teams, 2v2 fights (a lead and one bench hero).
+- Draft, free agency, trades and contract extensions are all open from the start.
 
 ### Regular season
 
-- Each league tier has 16 teams.
 - The regular season is a single round robin: 15 matches, one against every other team.
 - Every team plays one match per week, so each week has 8 matches. The player's match is played out; the other 7 are simulated from team stats.
 - Standings rank teams by record (wins, losses, win %), then by round difference. Standings also show streak, last 5 results and games behind.
@@ -57,22 +50,21 @@ An example run:
 - The top 8 teams by record make the post-season.
 - The bracket has 8 seeds and no byes: 1v8, 4v5, 2v7, 3v6 in the first round, then semifinals and a final.
 - Each pairing is one best-of-5 match (first to 3 rounds).
-- The winner of the final is the champion and is promoted.
+- The winner of the final is the champion.
 - During the post-season the Standings tab becomes the Bracket. A team that's out (or missed it) can sim straight to the final.
 
 ### End of season
 
-- The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, and the player's draft pick.
+- The end-of-season screen shows how the player's season ended (champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick.
 - Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Best Defender (least damage taken per fight, at least 5 fights), Best Support (most healing), Damage Leader, and Manager of the Year (best regular-season record).
-- Until the offseason exists (contracts, draft), the next season starts straight away. A promoted player joins a newly generated league of the next tier. If the bigger fight size leaves them short of heroes, level-matched heroes join so they can field a full team.
 
 ## Matches
 
-Matches use tag-based fighting game mechanics, and play out as an autobattler.
+Matches use fighting game mechanics, and play out as an autobattler.
 
 - A regular-season match is best of 3 rounds; a post-season match is best of 5.
-- Each round is one fight. Fight size depends on the league tier (see Tiers).
-- One hero per team is on the field at a time. The rest wait on the bench to tag in.
+- Each round is one fight, 2v2.
+- Each team's lead fights the whole round. There is no tagging. The rest wait on the bench and only come on for their assist or a reaction (see Assists and Reactions).
 - Each team shares one health bar across all its heroes. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
 - Moves have no cooldowns.
 - Each team builds a super meter during the fight.
@@ -81,21 +73,60 @@ Matches use tag-based fighting game mechanics, and play out as an autobattler.
 
 Fights play out on their own. The player has two controls:
 
-- **Tag in** a hero from the bench. If the hero on the field is busy (being hit or blocking), the tag waits and happens as soon as they're free. A tag can cut an attack short.
-- **Trigger a super move** when the team's super meter is full. Like tags, it fires as soon as the hero on the field is free.
-- While the hero on the field is knocked down (launched or guard broken), the team can't call a tag or a super, and one that was waiting is cancelled.
+- **Call an assist** by tapping a benched hero's card in the bottom bar, once it has recharged (see Assists).
+- **Trigger a super move** when the team's super meter is full. It fires as soon as the hero on the field is free.
+- While the hero on the field is knocked down (launched or guard broken), the team can't call a super, and one that was waiting is cancelled.
 
-The opposing team tags and uses supers on its own.
+The opposing team uses assists (at a random time, 5–15 seconds after one is ready) and supers on its own. Each bench card shows the assist's cooldown, and a small ring for the hero's reaction.
 
 ### Blocking
 
-There are no dodges. Defense is blocking only.
+There are no dodges. Defense is blocking, plus the benched hero's reaction.
 
-- Heroes block automatically. Each incoming hit has a chance to be blocked, based on the defending hero's Agility.
-- Each team has a shared block bar. Its size scales with the team's Defense.
-- A blocked hit does no health damage. Instead it drains the block bar. Higher Defense means each blocked hit drains less.
-- When the block bar empties, the guard breaks: the hero on the field is knocked down for a moment and can be hit freely. The team can't block again until the bar has refilled completely.
-- The block bar refills slowly while the team isn't blocking.
+- Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once fatigue breaks.
+- Each hero has their own fatigue bar, in segments. A blocked hit does no health damage (Aerial moves still chip). Instead it fills the bar.
+- A blocked hit on a full bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has drained back to empty.
+- The bar drains a couple of seconds after the last blocked hit, but only to the bottom of its current segment. A benched hero's bar keeps draining.
+
+### Assists
+
+Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random from all assists when the hero is created (any archetype can have any assist), and never changes. Assists are built to set up other archetypes' game plans. The player calls it from the bench: the hero dashes in within reach of the opponent (on the lead's side), does that one move, and dashes back out. They can't be hit while assisting, and their hits set off no reactions. Assist hits can be blocked. It then recharges for 8 seconds.
+
+| Assist | What it does | Helps |
+|---|---|---|
+| Wall Toss | Grabs and throws toward the nearest wall | Wall Slammer |
+| Launch Throw | Grabs and throws straight up | Aerialist |
+| Web Pull | Projectile that drags the opponent toward the lead | Grappler, Rushdown |
+| Lockdown | Projectile with long hitstun (blocked or not) that holds the opponent in place | Rushdown |
+| Pushback | Big shove away from the lead, even when blocked | Zoner |
+
+### Reactions
+
+Each hero has one reaction, rolled at random. It only works while the hero is on the bench, and fires on its own when something is done to the hero on the field: the benched hero dashes in, answers, and dashes back out. They can't be hit while reacting. The answer cancels the hit that set it off. Each reaction has a cooldown (5 seconds for testing).
+
+| Reaction | Trigger | Answer |
+|---|---|---|
+| Anti-Air | Hit by an Aerial move | Uppercut: knocks the attacker up and away |
+| Aerial Burst | Knocked into the air (not by a grab) | Burst: knocks the attacker away |
+| Wall Return | Slammed into a wall (not cancelled) | Dash kick: sends the attacker into the far wall |
+| Grab Break | Grabbed | The grab fails and the grabber is stunned |
+| Reflect | A projectile reaches them, blocked or not | The projectile flies back at the thrower |
+| Combo Breaker | Takes 5 hits in a combo | Burst: knocks the attacker away |
+
+### Archetypes
+
+Each hero has one archetype for life. Their starting moves and every move pick come from their learn set: the archetype's moves plus the basic moves any hero can learn. Archetype moves are offered three times as often as basic ones.
+
+| Archetype | Moves |
+|---|---|
+| Basic (any hero) | Jab, Light Kick, Armored Jab, Dash Kick, Web Line |
+| Aerialist | Uppercut, Rising Uppercut, Dive Kick, Air Jab, Air Punch, Air Finisher |
+| Wall Slammer | Big Punch, Body Blow, Drop Kick, Side Kick, Grab |
+| Grappler | Grab, Overhead Throw, Big Punch, Side Kick |
+| Zoner | Energy Blast, Fireball, Hammer Throw, Lightning Strike, Repulse, Shield Toss, Triple Shot |
+| Rushdown | Jab Kick, Rapid Jab |
+
+The archetype is the hero's type in the UI (pills, "Lv 5 · Zoner"). AI teams learn a random option at each move pick, in place of a random attack.
 
 ### Hero moveset
 
@@ -103,14 +134,16 @@ Each hero has:
 
 | Slot | What it is |
 |---|---|
-| Attacks | Strikes and projectiles, one each of light, medium and heavy to start. More are learned through level-ups. |
-| Super | Set by the hero's power type (see below). Uses the super meter. |
-| Tag assist | Fires when the hero tags in: Heal, Strike Boost or Guard Boost. |
+| Attacks | Always 4: at least one opener and one combo to start. Level-ups swap one for a new move. |
+| Super | Set by the hero's hidden power type (see below). Uses the super meter. |
+| Assist | One, called from the bench (see Assists). |
+| Reaction | One, used from the bench (see Reactions). |
 
 Movement (dashing) and blocking are built in for every hero, so they aren't moves.
 
 - **Projectiles:** a hero can only have one projectile on screen, and a projectile's recovery can't be cancelled, so a missed projectile can be punished.
-- **Juggles:** a knocked-down hero can only be hit twice in the air (the launch and one follow-up), and can't be hit while getting up.
+- **Knockdowns:** each move has its own chance to knock the opponent down (0 for most light hits, about 10% for a jab, up to 50% for Big Punch and uppercuts), rolled on every hit that isn't blocked. Supers always knock down. There are no status effects.
+- **Juggles:** there's no juggle limit: a hero in the air can be hit any number of times.
 
 ### Super meter
 
@@ -118,34 +151,26 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 - When it's full, the player can trigger their hero's super. The meter empties.
 - The hero has super armor during a super: hits still deal damage but don't interrupt it.
 - Supers can be blocked, but they're clearly announced (the screen darkens, the camera zooms in and the super's name appears), and a blocked super shows "BLOCKED!".
-- Super damage scales with Skill.
 
-### Power types
+### Supers
+
+Each hero has a random hidden power type that only picks their super. It isn't shown in the UI.
+
 
 | Power type | Focus | Super |
 |---|---|---|
 | Elemental | Projectile-focused zoning | **Nova Beam:** a huge, fast energy beam that launches |
 | Physical | Strike-focused | **Rush Combo:** a lunging rush that launches on contact |
 | Psychic | Support-focused | **Mind Surge:** heals the team and blasts the opponent from anywhere |
-| Transformation | Meter-focused | **Power Up:** hits harder, attacks faster and takes less damage for a while |
+| Transformation | Meter-focused | **Power Up:** hits harder, attacks faster, takes less damage and has super armor (hits don't stagger) for a while |
 
-### Tag assists
-
-When a hero tags in, their assist fires, as long as it has recharged: a hero's assist needs them to rest on the bench for about 15 seconds first. Tagging a hero straight back in brings no assist, so assists can't be chained by tagging back and forth. The Tag In button shows the assist recharging (a dimmed icon whose ring fills back up). Heroes who haven't played yet in the round start charged.
-
-Boosts that last a while (Strike Boost, Guard Boost, Power Up) show an icon over the hero with a ring that empties as the boost runs out.
-
-| Assist | Effect |
-|---|---|
-| Heal | Restores 5% of the team's max health (shown as a green number) |
-| Strike Boost | The incoming hero hits harder for a few seconds |
-| Guard Boost | Refills the block bar, fixes a broken guard, and blocked hits drain less for a few seconds |
+Power Up shows an icon over the hero with a ring that empties as the boost runs out.
 
 ### After a match
 
 The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
 
-- Every hero who played in a match gets EXP: more for a win, a bonus for the MVP, and half if they were in the lineup but never tagged in.
+- Every hero who played in a match gets EXP: more for a win, a bonus for the MVP, and half if they were in the lineup but never tagged in. AI heroes left out of the lineup get a little practice EXP; the player's bench gets none.
 - AI teams' heroes gain EXP the same way and pick their own stats, weighted toward their highest potential.
 
 ## Team management
@@ -153,7 +178,7 @@ The results screen shows the winner, the round score, a box score for each hero 
 ### Roster and money
 
 - A roster holds up to 6 heroes.
-- There's no salary cap. The team earns money from every match: more for a win than a loss, more for a sweep. Each post-season win pays a bonus on top (bigger in later rounds). Amounts scale up in higher leagues.
+- There's no salary cap. The team earns money from every match: more for a win than a loss, more for a sweep. Each post-season win pays a bonus on top (bigger in later rounds).
 - Every hero's salary is paid at the end of the season (payday, before the offseason). If the team can't cover it, the player must release heroes until it can. If they're already down to a full fight's worth of heroes, the rest goes on the books and the team starts next season in the red.
 - AI teams don't track money.
 
@@ -161,44 +186,41 @@ The results screen shows the winner, the round score, a box score for each hero 
 
 - Each hero has a contract with a salary per season and a length in seasons.
 - Drafted prospects sign rookie contracts.
-- In the Rookie League, the player can extend a contract at a fixed price, or waive the hero.
-- Contract negotiation unlocks in the Pro League.
+- The player can extend a contract at a fixed price, or waive the hero.
 
 ### Draft
 
 - The draft is one round. Each team gets one pick.
 - Teams that missed the post-season pick first, worst record first.
 - Post-season teams pick next, in order of how far they went: teams knocked out in the first round, then the semifinals, then the runner-up.
-- A promoted team skips the draft.
-- Each prospect has a power type, current stats, a potential rating, and starting moves.
+- Every prospect has an archetype, current stats, a potential rating, and starting moves.
 - Scouting reveals prospect information that is hidden by default.
+- Generational prospects are rare (about one every few drafts): five-star potential in every stat. The news hypes them and the draft board marks them.
+- Some drafts (about 1 in 7) are generational classes: a few generational prospects and a deeper class overall. It's known 2 seasons ahead (the pick shows "Generational class"), and the news announces it when that season starts.
 
 ### Trades and free agency
 
-- Free agency is open from the Rookie League. Signing a free agent costs a one-time fee, steep for high potential (about 4–5× their salary for 5 stars), plus their market salary each season; the player signs them on the Free Agents tab during the season or in the offseason's free agency step. AI teams fill open roster spots from the free agents first.
-- Trades are open from the Rookie League, except during the post-season. They can include heroes and the current season's draft picks (picks can be traded until the draft starts). The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. AI teams also sometimes trade with each other.
+- Signing a free agent costs a one-time fee, steep for low-level heroes with high potential (about 4–5× their salary for a low-level 5-star; potential stops counting by level 15), plus their market salary each season; the player signs them on the Free Agents tab. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season.
+- Trades are open except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their stats, potential and levels left, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
 - 
 ## Progression
 
-Heroes level up after gaining enough XP.
+Heroes level up after gaining enough EXP, up to level 20.
 
 ### Stats
 
-| Stat | What it does |
-|---|---|
-| Strength | Physical attack damage |
-| Skill | Projectile and super damage |
-| Agility | Block chance, attack speed |
-| Vitality | Health |
-| Defense | Block bar size; less block drain per blocked hit |
+Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
 
-- Each stat has a potential, shown as 1 to 5 stars.
-- On a level-up, the player picks one stat to raise. The higher that stat's potential, the more it rises.
+For now there is one placeholder stat, Rating. It has no effect in fights: every hero has the same health (165) and takes a move's listed damage. The league still uses it for hero ratings, potential, scouting, trade value, AI decisions and the injury penalty.
 
-### New moves
+- Rating has a potential, shown as 1 to 5 stars.
+- On a level-up, Rating rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
+- Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
+- A hit only makes a hero flinch once enough stagger builds up (from damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 
-- Heroes learn new moves at set levels, based on their power type.
-- When a hero can learn a new move, the player chooses from randomly generated options.
+### Moves
+
+- Every 3 levels a hero can swap one of their 4 attacks for a new move: the player chooses from randomly generated options, or skips.
 
 ## Screens and navigation
 
@@ -208,7 +230,7 @@ Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the po
 
 | Screen | Purpose |
 |---|---|
-| Next Match | Match preview: both teams, lead heroes, moves, stat comparison, tag-ins |
+| Next Match | Match preview: both teams, lead heroes, moves, stat comparison, bench |
 | Roster | Hero list, stats with potential, moveset, season stats, contract |
 | Standings | League table, last week's results, league leaders |
 | Free Agents | Sign unsigned heroes |

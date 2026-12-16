@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ReactionAbility" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_ability.gd" id="1_reaction"]
+[ext_resource type="Script" path="res://scripts/skirmish/combat/hit_config.gd" id="2_hitcfg"]
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("2_hitcfg")
+damage = 6
+launch = Vector2(250, -650)
+knockdown_chance = 1.0
+hitstop = 0.15
+
+[resource]
+script = ExtResource("1_reaction")
+reaction_name = "Anti-Air"
+trigger = 0
+answer = 0
+answer_text = "an uppercut knocks the attacker up and away."
+cooldown = 5.0
+hit = SubResource("Resource_hit")
+animation = "male-rig/backarm_uppercut"

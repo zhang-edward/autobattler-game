@@ -26,10 +26,10 @@ theme_type_variation = &"BoldLabel"
 theme_override_font_sizes/font_size = 30
 text = "Hero Name"
 
-[node name="PowerPill" parent="VBox/Top" instance=ExtResource("3_pill")]
+[node name="ArchetypePill" parent="VBox/Top" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Physical"
+text = "Zoner"
 filled = true
 font_size = 14
 

@@ -25,6 +25,8 @@ const DEFAULT_DECAY := 6.0
 
 const DEFAULT_DURATION := 0.4
 
+# Kept off the shared random numbers the fight logic uses
+var _rng := RandomNumberGenerator.new()
 var _amplitude := Vector2.ZERO   # peak offset in pixels at the start of the shake
 var _decay := DEFAULT_DECAY
 var _duration := DEFAULT_DURATION
@@ -101,7 +103,7 @@ func _current_peak() -> float:
 	return _amplitude.length() * _falloff(_elapsed)
 
 func _random_offset() -> Vector2:
-	return Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _amplitude
+	return Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * _amplitude
 
 func _reset() -> void:
 	set_process(false)

@@ -24,14 +24,29 @@ text = "STRIKE"
 filled = true
 font_size = 11
 
-[node name="Name" type="Label" parent="HBox"]
-unique_name_in_owner = true
+[node name="Text" type="VBoxContainer" parent="HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Name" type="Label" parent="HBox/Text"]
+unique_name_in_owner = true
+layout_mode = 2
 mouse_filter = 2
 theme_type_variation = &"SemiboldLabel"
 theme_override_font_sizes/font_size = 17
 text = "Move"
+text_overrun_behavior = 3
+
+[node name="Subline" type="Label" parent="HBox/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 13
+text = "Opener"
 text_overrun_behavior = 3
 
 [node name="Power" type="Label" parent="HBox"]

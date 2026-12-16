@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="MeleeAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_hitcfg"]
+[ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="2_kickab"]
+[ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_state"]
+[ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
+[ext_resource type="Texture2D" uid="uid://ci8wue2kuqi1v" path="res://prefabs/fx_ramps/wind.tres" id="6_ramp"]
+
+[sub_resource type="Resource" id="Resource_dropkick"]
+script = ExtResource("1_hitcfg")
+damage = 16
+launch = Vector2(750, -200)
+hitstop = 0.15
+hitstun = 1.2
+knockdown_chance = 0.6
+
+[sub_resource type="Resource" id="Resource_hitbox"]
+script = ExtResource("4_hitbox")
+offset = Vector2(50, -90)
+size = Vector2(110, 100)
+lifetime = 0.12
+hit = SubResource("Resource_dropkick")
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("5_phase")
+duration = 1.1
+friction = 0.15
+
+[sub_resource type="Resource" id="Resource_startup"]
+script = ExtResource("5_phase")
+duration = 0.2
+
+[resource]
+script = ExtResource("2_kickab")
+archetypes = Array[int]([1])
+attack_type = 2
+hitbox = SubResource("Resource_hitbox")
+velocity = Vector2(1300, 0)
+friction = 0.05
+ability_name = "Drop Kick"
+state_scene = ExtResource("3_state")
+cooldown = 9.0
+min_range = 150.0
+ability_range = 280.0
+anim = "male-rig/dash_kick"
+startup = SubResource("Resource_startup")
+recovery = SubResource("Resource_recovery")
+hit_smear_ramp = ExtResource("6_ramp")

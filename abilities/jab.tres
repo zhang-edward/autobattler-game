@@ -11,7 +11,8 @@
 script = ExtResource("1_hitcfg")
 damage = 8
 launch = Vector2(100, -400)
-is_launcher = true
+hitstun = 0.35
+knockdown_chance = 0.1
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("4_hitbox")
@@ -29,8 +30,8 @@ script = ExtResource("5_phase")
 duration = 0.1
 
 [resource]
-min_range = 40.0
 script = ExtResource("2_jabab")
+min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Jab"
 roles = Array[int]([0, 1])

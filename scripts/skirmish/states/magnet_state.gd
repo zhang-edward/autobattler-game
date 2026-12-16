@@ -2,8 +2,8 @@ class_name MagnetState
 extends SkirmishState
 
 const SECONDS := 0.2
-const BASE_SPEED := 400.0
-const SPEED_PER_DASH := 50.0
+# TUNE: lunge speed (it lasts SECONDS).
+const BASE_SPEED := 800.0
 const LEAP_HEIGHT := 100.0
 const SPEED_LINE_MIN_DISTANCE := 150.0
 const SPEED_LINE_AIR_MIN_DISTANCE := 50.0
@@ -24,7 +24,7 @@ func _ready() -> void:
 		_speed_line_stretch.append(speed_lines.scale_curve_x.get_point_position(i).y)
 
 static func max_travel(user: SkirmishEntity) -> float:
-	return (BASE_SPEED + SPEED_PER_DASH * user.entity_config.dash) * SECONDS
+	return BASE_SPEED * SECONDS
 
 static func can_reach(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> bool:
 	if ability.can_use_from_state(user) and ability.in_reach(user, target):
@@ -107,9 +107,12 @@ func physics_update(delta: float) -> void:
 	_face_target()
 	var next_state: State = e.ability_to_state.get(_ability)
 	if next_state == null or not _ability.can_use_from_state(e):
-		state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
+		if e.is_helping:
+			state_machine.transition_to(e.assist_state, {"leave": true})
+		else:
+			state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 		return
-	state_machine.transition_to(next_state)
+	state_machine.transition_to(next_state, {"target": _target})
 
 func _face_target() -> void:
 	if not is_instance_valid(_target):

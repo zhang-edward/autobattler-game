@@ -2,13 +2,18 @@ class_name Draft
 extends RefCounted
 
 ## The one-round draft at the end of a season. Teams pick in DraftOrder,
-## one prospect each, from a pool of level-1-ish prospects. Drafted heroes
+## one prospect each, from a pool of prospects (mostly level 1, some
+## further along: PROSPECT_LEVEL_WEIGHTS). Drafted heroes
 ## sign rookie contracts that start next season. Prospects nobody takes
 ## become free agents ("Undrafted").
 ##
 ## Scouting: the player only sees some of an unscouted prospect's stats and
 ## none of their potential. Each scout point fully reveals one prospect.
 ## AI teams know everything.
+##
+## Generational prospects (rare) have five-star potential in every stat.
+## A generational draft (League.is_generational_draft) has more of them, and
+## its other prospects are better too.
 ##
 ## The board isn't ranked: the player goes by the draft hype in the news
 ## (League makes the class and the hype before the draft, see
@@ -20,19 +25,12 @@ const SCOUT_POINTS := 3
 ## Stats shown for a prospect that hasn't been scouted.
 const VISIBLE_STATS := 2
 const ROOKIE_CONTRACT_SEASONS := 3
-# TUNE: prospects' level by tier, so they can play in stronger leagues.
-const PROSPECT_LEVEL := {
-	LeagueTier.Tier.ROOKIE: 1,
-	LeagueTier.Tier.PRO: 3,
-	LeagueTier.Tier.ELITE: 6,
-}
 # TUNE: how much a prospect's potential counts against their current stats
 # when teams rank them.
 const POTENTIAL_WEIGHT := 1.5
 
 ## The season this draft follows; rookie deals start the season after.
 var season := 1
-var tier: LeagueTier.Tier = LeagueTier.Tier.ROOKIE
 ## Pick order: index 0 has the first pick. A team that traded for picks
 ## can be in it more than once.
 var order: Array[Team] = []
@@ -51,15 +49,14 @@ var _visible_stats := {}
 
 ## A draft for `order_`. `class_` is the draft class made before the draft
 ## (League.draft_class); it's topped up with new prospects if it's short.
-static func create(order_: Array[Team], tier_: LeagueTier.Tier, season_: int, rng: RandomNumberGenerator,
-		used_names: Dictionary = {}, class_: Array[Hero] = []) -> Draft:
+static func create(order_: Array[Team], season_: int, rng: RandomNumberGenerator,
+		used_names: Dictionary = {}, class_: Array[Hero] = [], generational_class := false) -> Draft:
 	var draft := Draft.new()
 	draft.order = order_.duplicate()
-	draft.tier = tier_
 	draft.season = season_
 	draft.prospects = class_.duplicate()
 	while draft.prospects.size() < class_size(order_.size()):
-		draft.prospects.append(generate_prospect(rng, tier_, used_names))
+		draft.prospects.append(generate_prospect(rng, used_names, generational_class))
 	for hero in draft.prospects:
 		var stats := Hero.Stat.values()
 		_shuffle(stats, rng)
@@ -73,8 +70,37 @@ static func class_size(team_count: int) -> int:
 	return team_count + EXTRA_PROSPECTS
 
 
-static func generate_prospect(rng: RandomNumberGenerator, tier_: LeagueTier.Tier, used_names: Dictionary = {}) -> Hero:
-	return LeagueGenerator.generate_hero_at_level(rng, PROSPECT_LEVEL[tier_], used_names)
+# TUNE: chance of a prospect starting at each level (index 0 is level 1):
+# about half start at level 1, a few come in at 4-6.
+const PROSPECT_LEVEL_WEIGHTS := [0.5, 0.2, 0.13, 0.09, 0.05, 0.03]
+
+
+# TUNE: the chance a prospect is a generational talent (five stars in every
+# stat): about one every few drafts, a few in a generational draft.
+const GENERATIONAL_CHANCE := 0.015
+const GENERATIONAL_CLASS_CHANCE := 0.1
+# TUNE: in a generational draft, each other prospect's star grade is the
+# best of this many rolls.
+const GENERATIONAL_CLASS_GRADE_ROLLS := 2
+
+
+## A prospect. `generational_class`: one for a generational draft.
+static func generate_prospect(rng: RandomNumberGenerator, used_names: Dictionary = {},
+		generational_class := false) -> Hero:
+	var level := rng.rand_weighted(PackedFloat32Array(PROSPECT_LEVEL_WEIGHTS)) + 1
+	var chance := GENERATIONAL_CLASS_CHANCE if generational_class else GENERATIONAL_CHANCE
+	if rng.randf() < chance:
+		var hero := LeagueGenerator.generate_hero(rng, used_names, Hero.MAX_POTENTIAL)
+		for stat in Hero.Stat.values():
+			hero.potential[stat] = Hero.MAX_POTENTIAL
+			hero.stats[stat] = Hero.MAX_POTENTIAL + rng.randi_range(LeagueGenerator.BASE_STAT_BONUS.x, LeagueGenerator.BASE_STAT_BONUS.y)
+		hero.generational = true
+		return hero
+	var grade := 0
+	if generational_class:
+		for i in GENERATIONAL_CLASS_GRADE_ROLLS:
+			grade = maxi(grade, LeagueGenerator.roll_grade(rng))
+	return LeagueGenerator.generate_hero_at_level(rng, level, used_names, grade)
 
 
 ## Fisher-Yates with `rng`, so a seed reproduces the board.
@@ -169,7 +195,7 @@ func scout(hero: Hero) -> bool:
 # ----- picking -----
 
 func rookie_salary(hero: Hero) -> int:
-	return LeagueGenerator.salary_for(hero, tier)
+	return LeagueGenerator.salary_for(hero)
 
 
 ## Why `team` can't draft `hero` now, or "" if they can.
@@ -200,10 +226,14 @@ func make_pick(hero: Hero) -> bool:
 	return true
 
 
-## An AI team's pick: the best prospect it can sign, or a pass.
+## An AI team's pick: the best prospect it can sign, or a pass when its
+## roster is already as big as AI teams keep (LeagueRules.AI_ROSTER_SIZE).
 func ai_pick() -> void:
 	var team := team_on_clock()
 	if team == null:
+		return
+	if not team.is_player and team.roster_count() >= LeagueRules.AI_ROSTER_SIZE.y:
+		make_pick(null)
 		return
 	var options := available()
 	options.sort_custom(func(a: Hero, b: Hero) -> bool: return value_of(a) > value_of(b))

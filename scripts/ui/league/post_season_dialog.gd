@@ -52,7 +52,7 @@ func _panel() -> Control:
 		var match_ := bracket.current_match_for(team)
 		var opponent := match_.team_b if match_.team_a == team else match_.team_a
 		v.add_child(_matchup(opponent, bracket.seed_of(opponent)))
-		v.add_child(_text("Win three best-of-5 matches in a row to take the %s title. Lose once and your season is over." % LeagueTier.display_name(League.tier)))
+		v.add_child(_text("Win three best-of-5 matches in a row to take the title. Lose once and your season is over."))
 	else:
 		v.add_child(_text("Only the top %d make the post-season. The upside: you'll pick earlier in the draft." % Bracket.SEED_COUNT))
 

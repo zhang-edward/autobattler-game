@@ -1,11 +1,12 @@
 class_name Skirmish
 extends Node2D
 
-## One round between two teams. Each team has its lead on the field and the
-## rest on the bench, ready to tag in. Side A is the player's (left, the
+## One round between two teams. Each team has its lead on the field for the
+## whole round and the rest on the bench, where they only come on for their
+## reactions (see try_reaction) and assist (see request_assist). Side A is the player's (left, the
 ## HERO entity type), side B the opponent's (right, VILLAIN). Each team
-## shares one health bar, one block bar (see BlockBar) and one super meter
-## (see SuperMeter); the round ends
+## shares one health bar and one super meter (see SuperMeter), and each
+## fighter has their own fatigue bar (see FatigueBar); the round ends
 ## when a team's health is empty, or
 ## when time runs out (the team with more health left wins, a tie goes to
 ## overtime and the next hit wins).
@@ -23,10 +24,10 @@ const VILLAIN_START := Vector2(1400.0, 700.0)
 # Benched heroes wait off-screen below the arena.
 const HERO_BENCH := Vector2(400.0, 1200.0)
 const VILLAIN_BENCH := Vector2(1400.0, 1200.0)
-# A hero who tags out can't tag back in until they've rested this long.
-const TAG_OUT_COOLDOWN := 10.0
 # Delay between the deciding hit and `finished`, so the body can land and fade first
 const OUTRO_SECONDS := 1.5
+const BASE_PHYSICS_TICKS := 60
+const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 
 const SUPER_BAR_COLOR := Color(1.0, 0.8, 0.25)
 # The super announcement: camera zoom on the hero and a big banner
@@ -50,6 +51,9 @@ const BOTTOM_WALL_HEIGHT := 136.375
 const TOP_WALL_CENTER_Y := 150.0
 const TOP_WALL_HEIGHT := 320.0
 const TOP_WALL_SIDE_INSET := 15.0
+# TUNE: how far from a wall a fighter's position is kept when it's placed
+# directly (reactions and assists), so their body doesn't poke past it.
+const ARENA_EDGE_MARGIN := 40.0
 
 @export var entity_scene: PackedScene
 
@@ -70,8 +74,13 @@ var bench_configs: Array[EntityConfig] = []
 var villain_configs: Array[EntityConfig] = []
 var villain_bench_configs: Array[EntityConfig] = []
 var time_limit := 90.0
-## Whether side A tags on its own too (side B always does).
-var auto_tag_side_a := false
+## Whether the AI plays side A's supers too (side B's always are).
+var ai_side_a := false
+## Kept from fight to fight. The rest of the game always runs at 1x.
+static var game_speed := 1.0
+## The player has handed side A's assists and supers to the AI. Kept from fight to fight.
+static var auto_play := false
+var is_paused := false
 ## {round, wins_a, wins_b, to_win} for the HUD, or empty outside a match.
 var round_info := {}
 
@@ -84,21 +93,29 @@ var active_villain: SkirmishEntity
 var _finished := false
 var _time_left := 0.0
 var _overtime := false
-var _tag_cooldowns: Dictionary[SkirmishEntity, float] = {}
-var _tagging_out: Dictionary[SkirmishEntity, SkirmishEntity] = {}
-## Each side's shared health and block bar.
+## Seconds until each hero's assist is ready again.
+var _assist_cooldowns: Dictionary[SkirmishEntity, float] = {}
+## Per hero: seconds until each of their reactions is ready again.
+var _reaction_cooldowns: Dictionary[SkirmishEntity, Dictionary] = {}
+## AI sides: seconds each ready benched hero waits before calling their assist.
+var _ai_assist_waits: Dictionary[SkirmishEntity, float] = {}
+## Each side's shared health.
 var _team_health := {}
-var _team_block := {}
 var _meters := {}
 ## Supers asked for (by the player's button) and waiting for the hero to be free.
 var _super_requested := {Skirmish.Side.A: false, Skirmish.Side.B: false}
 var _super_playing := false
+## Sides whose supers the AI fires.
+var _ai_sides: Array[Skirmish.Side] = [Skirmish.Side.B]
+## A cutscene (super or character moment) is playing: no reactions,
+## assists or supers.
+var _cutscene_playing := false
 var _super_banner: VBoxContainer
 var _super_banner_title: Label
 var _super_banner_hero: Label
 var _hud: FightHud
 
-@onready var director: TagDirector = $TagDirector
+@onready var cutscene: CutsceneManager = $CutsceneManager
 
 @onready var _left_wall: StaticBody2D = $VWall
 @onready var _right_wall: StaticBody2D = $VWall2
@@ -110,16 +127,16 @@ var _hud: FightHud
 
 
 ## Call before adding the scene to the tree to fight with league heroes.
-## Each lineup is lead first, then the tag-ins. Without it (and without
+## Each lineup is lead first, then the bench. Without it (and without
 ## hero_configs), the scene makes random debug teams.
-func configure(lineup_a: Array[Hero], lineup_b: Array[Hero], auto_tag_side_a_ := false) -> void:
+func configure(lineup_a: Array[Hero], lineup_b: Array[Hero], ai_side_a_ := false) -> void:
 	var a := _configs_for(lineup_a, EntityConfig.EntityType.HERO)
 	var b := _configs_for(lineup_b, EntityConfig.EntityType.VILLAIN)
 	hero_configs = a.slice(0, 1)
 	bench_configs = a.slice(1)
 	villain_configs = b.slice(0, 1)
 	villain_bench_configs = b.slice(1)
-	auto_tag_side_a = auto_tag_side_a_
+	ai_side_a = ai_side_a_
 
 
 ## Optional, for the HUD: which round of the match this is, how many rounds
@@ -156,10 +173,6 @@ static func bench_for(side: Skirmish.Side) -> Vector2:
 	return HERO_BENCH if side == Skirmish.Side.A else VILLAIN_BENCH
 
 
-## Which way a tag-in runs on from: each side enters from its own edge.
-static func entry_direction(side: Skirmish.Side) -> float:
-	return -1.0 if side == Skirmish.Side.A else 1.0
-
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -172,47 +185,69 @@ func _ready() -> void:
 	setup(hero_configs, bench_configs, villain_configs, villain_bench_configs)
 	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
 		_team_health[side] = TeamHealth.create(_total_health(team_for(side)))
-		_team_block[side] = _create_block_bar(team_for(side))
 		_meters[side] = SuperMeter.new()
 	_time_left = time_limit
-	var auto_tag: Array[Skirmish.Side] = [Skirmish.Side.B]
-	if auto_tag_side_a:
-		auto_tag.append(Skirmish.Side.A)
-	director.set_auto_tag_sides(auto_tag)
+	if ai_side_a or auto_play:
+		_ai_sides.append(Skirmish.Side.A)
+	_run_engine_at(game_speed)
 	_build_hud()
 
 
 func _exit_tree() -> void:
 	get_tree().paused = false
+	_run_engine_at(1.0)
 
 
-func _process(delta: float) -> void:
+## A physics tick stays 1/60 of a game second at every speed. Faster speeds run
+## more ticks per drawn frame, so a fight plays out the same at 4x as at 1x.
+static func _run_engine_at(speed: float) -> void:
+	Engine.time_scale = speed
+	Engine.physics_ticks_per_second = roundi(BASE_PHYSICS_TICKS * speed)
+	Engine.max_physics_steps_per_frame = maxi(8, ceili(speed * 8.0))
+
+
+func set_game_speed(speed: float) -> void:
+	game_speed = speed
+	set_paused(false)
+
+
+func set_auto_play(value: bool) -> void:
+	auto_play = value
+	_ai_sides.erase(Skirmish.Side.A)
+	if ai_side_a or auto_play:
+		_ai_sides.append(Skirmish.Side.A)
+
+
+func set_paused(paused: bool) -> void:
+	is_paused = paused
+	_run_engine_at(game_speed)
+	# Cutscenes run while the tree is paused, so a time scale of 0 is what holds them
+	if paused:
+		Engine.time_scale = 0.0
+	get_tree().paused = paused or cutscene.is_playing
+
+
+func _physics_process(delta: float) -> void:
+	Hitbox.resolve_pending()
 	if not _finished and not _overtime:
 		_time_left = maxf(_time_left - delta, 0.0)
 		if _time_left == 0.0:
 			_on_time_up()
-	for entity in all_entities():
-		if is_instance_valid(entity):
-			entity.tick_statuses(delta)
-	for side: Skirmish.Side in _team_block:
-		var bar: BlockBar = _team_block[side]
-		var active := active_for(side)
-		bar.set_bonus(active.block_bonus() if is_instance_valid(active) else 0.0)
-		bar.tick(delta)
-	for hero in _tag_cooldowns:
-		_tag_cooldowns[hero] = maxf(_tag_cooldowns[hero] - delta, 0.0)
-	for outgoing in _tagging_out.keys():
-		var active := active_for(outgoing.side) if is_instance_valid(outgoing) else null
-		if not is_instance_valid(outgoing) or outgoing.is_dead or not outgoing.is_active:
-			_tagging_out.erase(outgoing)
-		elif not is_instance_valid(active) or active.is_dead:
-			_tagging_out.erase(outgoing)
-			swap_refs(outgoing.side, outgoing)
-		elif outgoing.state_machine.state == outgoing.move_state:
-			_start_tag_out(outgoing)
+	for e in all_entities():
+		if is_instance_valid(e) and e.fatigue != null:
+			e.fatigue.tick(delta)
+	for hero in _assist_cooldowns:
+		_assist_cooldowns[hero] = maxf(_assist_cooldowns[hero] - delta, 0.0)
+	for hero in _reaction_cooldowns:
+		var cooldowns: Dictionary = _reaction_cooldowns[hero]
+		for reaction in cooldowns:
+			cooldowns[reaction] = maxf(cooldowns[reaction] - delta, 0.0)
+	_process_ai_assists(delta)
 
 	_process_supers()
 
+
+func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for i in sorted.size():
@@ -220,6 +255,12 @@ func _process(delta: float) -> void:
 
 
 # Re-fits the four boundary walls to the current viewport so they stay on the screen edges
+func nearest_side_wall_x(x: float) -> float:
+	var left := _left_wall.global_position.x
+	var right := _right_wall.global_position.x
+	return left if absf(x - left) <= absf(x - right) else right
+
+
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
 	var scale_y := vp.y / WALL_BASE_SIZE.y
@@ -227,6 +268,25 @@ func _update_walls() -> void:
 	_place_wall(_right_wall, Vector2(vp.x, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
 	_place_wall(_bottom_wall, Vector2(vp.x * 0.5, BOTTOM_WALL_CENTER_Y * scale_y), Vector2(vp.x, BOTTOM_WALL_HEIGHT * scale_y))
 	_place_wall(_top_wall, Vector2(vp.x * 0.5, TOP_WALL_CENTER_Y * scale_y), Vector2(vp.x - TOP_WALL_SIDE_INSET * 2.0, TOP_WALL_HEIGHT * scale_y))
+
+## The area inside the four walls that fighters can stand in, less
+## ARENA_EDGE_MARGIN.
+func arena_rect() -> Rect2:
+	var vp := get_viewport_rect().size
+	var scale_y := vp.y / WALL_BASE_SIZE.y
+	var left := SIDE_WALL_THICKNESS * 0.5 + ARENA_EDGE_MARGIN
+	var right := vp.x - SIDE_WALL_THICKNESS * 0.5 - ARENA_EDGE_MARGIN
+	var top := (TOP_WALL_CENTER_Y + TOP_WALL_HEIGHT * 0.5) * scale_y + ARENA_EDGE_MARGIN
+	var bottom := (BOTTOM_WALL_CENTER_Y - BOTTOM_WALL_HEIGHT * 0.5) * scale_y - ARENA_EDGE_MARGIN
+	return Rect2(left, top, maxf(right - left, 0.0), maxf(bottom - top, 0.0))
+
+
+## `pos` moved inside arena_rect(). Assists place fighters directly rather
+## than moving them, so the walls don't stop them.
+func clamp_to_arena(pos: Vector2) -> Vector2:
+	var r := arena_rect()
+	return Vector2(clampf(pos.x, r.position.x, r.end.x), clampf(pos.y, r.position.y, r.end.y))
+
 
 # Centres the wall's body on `center` and sizes its rectangle collider to `size`
 func _place_wall(wall: StaticBody2D, center: Vector2, size: Vector2) -> void:
@@ -279,21 +339,16 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 	return _team_health.get(side)
 
 
-func block_bar_for(side: Skirmish.Side) -> BlockBar:
-	return _team_block.get(side)
-
-
-## A blocked hit on `entity` drains their team's block bar. If that empties
-## it, the guard breaks: `entity` is exhausted, and the team can't block
-## until the bar refills over their guard break time.
+## A blocked hit on `entity` fills their fatigue bar. If the bar was
+## already full, it breaks: `entity` is exhausted and can't block until it
+## has drained over their exhausted time.
 func absorb_block(entity: SkirmishEntity, amount: float) -> void:
-	var bar := block_bar_for(entity.side)
-	if bar == null:
+	if entity.fatigue == null:
 		return
 	_add_block_meter(entity.side, amount)
-	if not bar.absorb(amount):
+	if not entity.fatigue.absorb(amount):
 		return
-	bar.break_for(entity.exhausted_seconds)
+	entity.fatigue.break_for(entity.exhausted_seconds)
 	entity.guard_broken = true
 
 
@@ -341,16 +396,6 @@ func heal_team(hero: SkirmishEntity, amount: int) -> void:
 		EffectManager.spawn_popup(hero.global_position + Vector2(0.0, hero.z) + HEAL_POPUP_OFFSET, "+%d" % healed, HEAL_COLOR)
 
 
-## Each fighter adds their block size (from Defense) to the bar, and
-## refills at the rate one fighter's own meter used to, so a bigger team
-## refills a bigger bar in the same time.
-func _create_block_bar(team: Array[SkirmishEntity]) -> BlockBar:
-	var size := 0.0
-	for e in team:
-		size += e.block_size
-	return BlockBar.create(size, SkirmishEntity.BLOCK_REFILL_RATE * team.size())
-
-
 func _total_health(team: Array[SkirmishEntity]) -> int:
 	var total := 0
 	for e in team:
@@ -358,65 +403,113 @@ func _total_health(team: Array[SkirmishEntity]) -> int:
 	return total
 
 
-# ----- tags -----
+# ----- reactions and assists -----
 
-## How rested a benched hero is: 0 just after tagging out, 1 once
-## TAG_OUT_COOLDOWN has passed. Heroes who haven't played yet are ready.
-func tag_charge(entity: SkirmishEntity) -> float:
-	return 1.0 - clampf(_tag_cooldowns.get(entity, 0.0) / TAG_OUT_COOLDOWN, 0.0, 1.0)
-
-
-## Whether a tag to `incoming` can be asked for: they're on `side`'s bench,
-## have rested TAG_OUT_COOLDOWN, the fighter on the field isn't knocked
-## down, and the round isn't over.
-func can_request_tag(side: Skirmish.Side, incoming: SkirmishEntity) -> bool:
-	return not _finished and incoming != null and is_instance_valid(incoming) \
-		and not incoming.is_dead and not incoming.is_active and team_for(side).has(incoming) \
-		and tag_charge(incoming) >= 1.0 and not is_side_down(side)
+# TUNE: seconds before a hero's assist can be called again.
+const ASSIST_COOLDOWN := 8.0
+# TUNE: the AI calls a ready assist after a random wait in this range.
+const AI_ASSIST_WAIT := Vector2(5.0, 15.0)
 
 
-## Whether `side`'s fighter on the field is knocked down. No tags until
+## How ready `entity`'s `reaction` is: 0 just after it fired, 1 once its
+## cooldown has passed.
+func reaction_charge(entity: SkirmishEntity, reaction: ReactionAbility) -> float:
+	if reaction == null or reaction.cooldown <= 0.0:
+		return 1.0
+	var left: float = _reaction_cooldowns.get(entity, {}).get(reaction, 0.0)
+	return 1.0 - clampf(left / reaction.cooldown, 0.0, 1.0)
+
+
+## Called when `trigger` happens to `ally`, the fighter on the field.
+## `target` is the attacker, who a reaction would hit. If a benched teammate
+## has a ready reaction to it, they dash in (ReactionState) and this returns
+## true. The caller then cancels the hit (except a wall slam, which has already happened). A
+## projectile is reflected here. `combo` is the hit's place in the combo.
+func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target: SkirmishEntity,
+		projectile: Projectile = null, combo := 0) -> bool:
+	if _finished or _cutscene_playing or ally != active_for(ally.side):
+		return false
+	# Hits from a benched hero (a reaction or an assist) set nothing off.
+	if is_instance_valid(target) and target.is_helping:
+		return false
+	for e in team_for(ally.side):
+		if not is_instance_valid(e) or e == ally or e.is_dead or e.is_active:
+			continue
+		var reaction := _ready_reaction(e, trigger)
+		if reaction == null:
+			continue
+		if trigger == ReactionAbility.Trigger.COMBO and combo < reaction.combo_hits:
+			continue
+		if not _reaction_cooldowns.has(e):
+			_reaction_cooldowns[e] = {}
+		_reaction_cooldowns[e][reaction] = reaction.cooldown
+		var threat_x := ally.position.x + ally.facing()
+		if projectile != null:
+			threat_x = projectile.position.x
+		elif is_instance_valid(target):
+			threat_x = target.position.x
+		if projectile != null:
+			projectile.reflect(ally)
+		e.set_active(true)
+		e.state_machine.transition_to(e.reaction_state, {
+			"reaction": reaction, "ally": ally, "target": target, "toward": signf(threat_x - ally.position.x)})
+		return true
+	return false
+
+
+## `entity`'s reaction to `trigger`, if it has one that's ready.
+func _ready_reaction(entity: SkirmishEntity, trigger: ReactionAbility.Trigger) -> ReactionAbility:
+	var reaction := entity.entity_config.reaction
+	if reaction != null and reaction.trigger == trigger and reaction_charge(entity, reaction) >= 1.0:
+		return reaction
+	return null
+
+
+## How ready `entity`'s assist is: 0 just after it was called, 1 once its
+## cooldown has passed.
+func assist_charge(entity: SkirmishEntity) -> float:
+	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / ASSIST_COOLDOWN, 0.0, 1.0)
+
+
+## Whether `entity` can be called in for their assist: they're on `side`'s
+## bench with an assist move and it's ready, and the opponent is on the field.
+func can_assist(side: Skirmish.Side, entity: SkirmishEntity) -> bool:
+	if _finished or _cutscene_playing or not is_instance_valid(entity) or entity.is_dead or entity.is_active:
+		return false
+	if not team_for(side).has(entity) or entity.entity_config.assist_move == null or assist_charge(entity) < 1.0:
+		return false
+	var foe := active_for(other_side(side))
+	return foe != null and is_instance_valid(foe) and not foe.is_dead and foe.is_active
+
+
+## The player (or the AI) calls `entity` in from the bench for their assist.
+func request_assist(side: Skirmish.Side, entity: SkirmishEntity) -> void:
+	if not can_assist(side, entity):
+		return
+	_assist_cooldowns[entity] = ASSIST_COOLDOWN
+	entity.set_active(true)
+	entity.state_machine.transition_to(entity.assist_state, {"target": active_for(other_side(side))})
+
+
+## AI sides call each benched hero's assist a random while after it's ready.
+func _process_ai_assists(delta: float) -> void:
+	for side: Skirmish.Side in _ai_sides:
+		for e in team_for(side):
+			if e == active_for(side) or not can_assist(side, e):
+				continue
+			if not _ai_assist_waits.has(e):
+				_ai_assist_waits[e] = randf_range(AI_ASSIST_WAIT.x, AI_ASSIST_WAIT.y)
+			_ai_assist_waits[e] -= delta
+			if _ai_assist_waits[e] <= 0.0:
+				_ai_assist_waits.erase(e)
+				request_assist(side, e)
+
+
+## Whether `side`'s fighter on the field is knocked down. No supers until
 ## they're up.
 func is_side_down(side: Skirmish.Side) -> bool:
 	var hero := active_for(side)
 	return hero != null and is_instance_valid(hero) and hero.state_machine != null and hero.is_down()
-
-
-## Whether `incoming` can tag in for `side` right now.
-func can_tag(side: Skirmish.Side, incoming: SkirmishEntity) -> bool:
-	return can_request_tag(side, incoming)
-
-
-## The player (or the AI) asks to tag `entity` in.
-func request_tag(side: Skirmish.Side, entity: SkirmishEntity) -> void:
-	if director.is_busy() or not can_request_tag(side, entity):
-		return
-	director.request_manual_tag(side, entity)
-
-
-func tag_out(outgoing: SkirmishEntity, incoming: SkirmishEntity) -> void:
-	_tagging_out[outgoing] = incoming
-
-
-func _start_tag_out(outgoing: SkirmishEntity) -> void:
-	var buff := outgoing.entity_config.tag_out_ability
-	var ally := _tagging_out[outgoing]
-	_tagging_out[outgoing] = null
-	if buff != null and is_instance_valid(ally) and not ally.is_dead and ally.is_active:
-		outgoing.state_machine.transition_to(outgoing.ability_to_state[buff], {"target": ally})
-	else:
-		outgoing.begin_tag_out()
-
-
-## Records who's on the field after a tag.
-func swap_refs(side: Skirmish.Side, incoming: SkirmishEntity) -> void:
-	var outgoing := active_for(side)
-	if outgoing != null and is_instance_valid(outgoing) and not outgoing.is_dead and outgoing != incoming:
-		_tag_cooldowns[outgoing] = TAG_OUT_COOLDOWN
-	if side == Skirmish.Side.A:
-		active_hero = incoming
-	else:
-		active_villain = incoming
 
 
 func _spawn_side(configs: Array[EntityConfig], start: Vector2, bench: Vector2) -> Array[SkirmishEntity]:
@@ -469,7 +562,7 @@ func add_meter(side: Skirmish.Side, amount: float) -> void:
 ## Whether `side` can fire its super right now: the meter is full, nothing
 ## else is playing, and the hero on the field is free.
 func can_super(side: Skirmish.Side) -> bool:
-	if _finished or _super_playing or director.is_busy() or not meter_for(side).is_full():
+	if _finished or _super_playing or _cutscene_playing or not meter_for(side).is_full():
 		return false
 	var hero := active_for(side)
 	return hero != null and is_instance_valid(hero) and hero.can_start_super()
@@ -495,7 +588,7 @@ func _process_supers() -> void:
 		if is_side_down(side):
 			_super_requested[side] = false
 		var wants: bool = _super_requested[side] \
-			or (director.auto_tag_sides.has(side) and _ai_wants_super(side))
+			or (_ai_sides.has(side) and _ai_wants_super(side))
 		if wants and can_super(side):
 			_super_requested[side] = false
 			_play_super(side)
@@ -528,17 +621,16 @@ func _play_super(side: Skirmish.Side) -> void:
 	var hero := active_for(side)
 	_super_playing = true
 	meter_for(side).spend()
-	# Holds tags off while the cutscene plays
-	director.is_playing = true
-	await director.cutscene.darken_screen(hero.position + Vector2(0.0, -130.0), [hero])
-	director.cutscene.focus(hero.position + Vector2(0.0, -120.0), SUPER_CAMERA_ZOOM)
+	_cutscene_playing = true
+	await cutscene.darken_screen(hero.position + Vector2(0.0, -130.0), [hero])
+	cutscene.focus(hero.position + Vector2(0.0, -120.0), SUPER_CAMERA_ZOOM)
 	_super_banner_title.text = hero.entity_config.super_name().to_upper() + "!"
 	_super_banner_hero.text = hero.entity_config.entity_name
 	_super_banner.show()
-	await get_tree().create_timer(SUPER_BANNER_SECONDS).timeout
+	await get_tree().create_timer(SUPER_BANNER_SECONDS, true, true).timeout
 	_super_banner.hide()
-	await director.cutscene.release()
-	director.is_playing = false
+	await cutscene.release()
+	_cutscene_playing = false
 	_super_playing = false
 	if not _finished and is_instance_valid(hero) and hero.is_active and not hero.is_dead:
 		hero.state_machine.transition_to(hero.super_state)
@@ -598,13 +690,13 @@ func _on_time_up() -> void:
 
 
 func _play_character_moment(entity: SkirmishEntity) -> void:
-	if _finished or director.is_playing:
+	if _finished or _cutscene_playing:
 		return
-	await director.cutscene.darken_screen(entity.position, [entity])
-	director.cutscene.speak(entity, "I won't give up!")
+	await cutscene.darken_screen(entity.position, [entity])
+	cutscene.speak(entity, "I won't give up!")
 	ScreenShake.shake_horizontal(8.0, 1)
-	await director.cutscene.character_moment(entity)
-	await director.cutscene.release()
+	await cutscene.character_moment(entity)
+	await cutscene.release()
 
 
 func _finish(winner: Skirmish.Side) -> void:
@@ -612,5 +704,5 @@ func _finish(winner: Skirmish.Side) -> void:
 		return
 	_finished = true
 	# Short delay before running finish logic
-	await get_tree().create_timer(OUTRO_SECONDS).timeout
+	await get_tree().create_timer(OUTRO_SECONDS, true, true).timeout
 	finished.emit(winner)

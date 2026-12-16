@@ -27,9 +27,9 @@ func setup(hero: Hero, is_player: bool) -> void:
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
 		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% of their stats" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_STAT_MULTIPLIER * 100)]
-	var power := %PowerPill as Pill
-	power.text = Hero.power_type_name(hero.power_type)
-	power.color = UIStyle.POWER_COLORS[hero.power_type]
+	var archetype := %ArchetypePill as Pill
+	archetype.text = hero.type_text()
+	archetype.color = UIStyle.ARCHETYPE_COLORS[hero.archetype]
 	(%Level as Label).text = str(hero.level)
 	(%Swap as Control).visible = is_player
 	var moves := %Moves as VBoxContainer
@@ -39,6 +39,8 @@ func setup(hero: Hero, is_player: bool) -> void:
 	for info in moveset:
 		if info.kind == MoveInfo.Kind.SUPER:
 			moves.add_child(MoveRow.create_super_card(info))
+	# The lead never comes off the bench, so their assist and reactions
+	# aren't listed.
 	for info in moveset:
-		if info.kind != MoveInfo.Kind.SUPER:
+		if info.kind == MoveInfo.Kind.ATTACK:
 			moves.add_child(MoveRow.create(info, false, true))

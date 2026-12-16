@@ -23,7 +23,7 @@ const COLUMN_X: Array[float] = [0.0, 480.0, 960.0]
 const TOP := 74.0
 const QUARTER_SPACING := 200.0
 const LINE_COLOR := Color("34405a")
-const ROUND_SUBTITLES := ["Best of 5 · top 8 seeds", "Best of 5", "Best of 5 · winner is promoted"]
+const ROUND_SUBTITLES := ["Best of 5 · top 8 seeds", "Best of 5", "Best of 5 · for the title"]
 
 var _player: Team
 
@@ -49,10 +49,7 @@ func _bracket_view() -> Control:
 		var head := UIStyle.vbox(2)
 		head.position = Vector2(COLUMN_X[column], 0)
 		head.add_child(UIStyle.label(titles[column].to_upper(), 20, UIStyle.TEXT, 700))
-		var sub: String = ROUND_SUBTITLES[column]
-		if column == 2 and LeagueTier.is_top_tier(League.tier):
-			sub = "Best of 5 · for the title"
-		head.add_child(UIStyle.label(sub, 15, UIStyle.MUTED))
+		head.add_child(UIStyle.label(ROUND_SUBTITLES[column], 15, UIStyle.MUTED))
 		view.add_child(head)
 	var centers: Array[Array] = [[], [], []]
 	for i in 4:
@@ -228,7 +225,7 @@ func _champion_box() -> Control:
 	var trophy := Trophy.create(UIStyle.GOLD if champion != null else UIStyle.MUTED, 34)
 	trophy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(trophy)
-	var kicker := UIStyle.heading("%s champion" % LeagueTier.display_name(League.tier), UIStyle.TEXT.darkened(0.15))
+	var kicker := UIStyle.heading("Champion", UIStyle.TEXT.darkened(0.15))
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kicker)
 	var name := UIStyle.label(champion.team_name if champion != null else "To be decided", 22,
@@ -353,9 +350,7 @@ func _your_match_panel() -> PanelContainer:
 
 static func _stakes_text(round_index: int) -> String:
 	if round_index >= Bracket.ROUND_NAMES.size() - 1:
-		if LeagueTier.is_top_tier(League.tier):
-			return "Win the final to be crowned %s champions." % LeagueTier.display_name(League.tier)
-		return "Win the final to be promoted to the %s." % LeagueTier.display_name(LeagueTier.next_tier(League.tier))
+		return "Win the final to be crowned champions."
 	return "Win to reach the %s." % Bracket.round_name(round_index + 1).to_lower()
 
 
@@ -450,7 +445,7 @@ func _champions_panel() -> PanelContainer:
 	var trophy := Trophy.create(UIStyle.GOLD, 64)
 	trophy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(trophy)
-	var title := UIStyle.label("CHAMPIONS!" if won else "%s champions" % LeagueTier.display_name(League.tier), 46 if won else 22,
+	var title := UIStyle.label("CHAMPIONS!" if won else "Champions", 46 if won else 22,
 		UIStyle.GOLD, 700, won)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -471,8 +466,7 @@ func _champions_panel() -> PanelContainer:
 	if won:
 		var rounds := League.post_season_rounds(_player)
 		facts.append(["Post-season rounds", "%d–%d" % [rounds.x, rounds.y], UIStyle.TEXT])
-		var promoted := League.promoted_team() == _player
-		facts.append(["Next season", "Promoted to %s" % LeagueTier.display_name(LeagueTier.next_tier(League.tier)) if promoted else "Defend the title", UIStyle.GOLD])
+		facts.append(["Next season", "Defend the title", UIStyle.GOLD])
 	else:
 		var yours := "Missed the post-season"
 		var lost := League.elimination_match(_player)

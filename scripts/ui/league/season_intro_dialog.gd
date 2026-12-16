@@ -25,7 +25,6 @@ func _ready() -> void:
 
 func _panel() -> Control:
 	var team := League.player_team()
-	var league_name := LeagueTier.display_name(League.tier)
 	var v := UIStyle.vbox(16)
 	v.custom_minimum_size.x = PANEL_WIDTH - 72
 
@@ -35,17 +34,17 @@ func _panel() -> Control:
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(UIStyle.label("SEASON %d" % League.season, 14, UIStyle.PLAYER, 700))
-	# Only shown when the player starts in a new league (League.intro_pending).
-	title.add_child(UIStyle.label("Welcome to the %s" % league_name, 34, UIStyle.TEXT, 700))
+	# Only shown when a new game starts (League.intro_pending).
+	title.add_child(UIStyle.label("Welcome to the league", 34, UIStyle.TEXT, 700))
 	top.add_child(title)
 	v.add_child(top)
 
-	var size := LeagueTier.fight_size(League.tier)
+	var size := LeagueRules.FIGHT_SIZE
 	v.add_child(UIStyle.tile_grid([
 		["Teams", str(League.teams.size())],
 		["Season", "%d matches, one against each team" % (League.teams.size() - 1)],
 		["Fights", "%dv%d tag, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
-		["Match pay", "%s a win · %s a loss" % [UIStyle.money(Finances.match_pay(2, 1, League.tier)), UIStyle.money(Finances.match_pay(1, 2, League.tier))]],
+		["Match pay", "%s a win · %s a loss" % [UIStyle.money(Finances.match_pay(2, 1)), UIStyle.money(Finances.match_pay(1, 2))]],
 	], 2, 19))
 
 	var bottom := UIStyle.hbox(0)

@@ -38,23 +38,19 @@ const DARK_TEXT := Color("1a1407")
 const PSYCHIC := Color("b49cf5")
 const EXP := Color("6fd3c0")
 
-## Each power type's colour (pills, accents).
-const POWER_COLORS := {
-	Hero.PowerType.ELEMENTAL: Color("6ec6f5"),
-	Hero.PowerType.PHYSICAL: GOLD,
-	Hero.PowerType.PSYCHIC: PSYCHIC,
-	Hero.PowerType.TRANSFORMATION: WIN,
+## Each archetype's colour (pills, accents).
+const ARCHETYPE_COLORS := {
+	Ability.Archetype.AERIAL: Color("6ec6f5"),
+	Ability.Archetype.WALL_SLAMMER: GOLD,
+	Ability.Archetype.GRAPPLER: Color("f07fb0"),
+	Ability.Archetype.ZONER: PSYCHIC,
+	Ability.Archetype.COMBO: WIN,
 }
 const STAT_SHORT_NAMES := {
-	Hero.Stat.LAUNCH: "LCH",
-	Hero.Stat.HITSTUN: "HST",
-	Hero.Stat.DASH: "DSH",
-	Hero.Stat.DEFENSE: "DEF",
-	Hero.Stat.RECOVERY: "REC",
-	Hero.Stat.VITALITY: "VIT",
+	Hero.Stat.RATING: "RTG",
 }
-## Stat bars are full at this value (CombatStats is tuned for about 2-25).
-const STAT_BAR_MAX := 25.0
+## Stat bars are full at this value (stats reach about 30-65 by level 20).
+const STAT_BAR_MAX := 60.0
 
 const RADIUS := 12
 
@@ -157,9 +153,9 @@ static func pill(text: String, color: Color, filled := false, size := 12, min_wi
 	return Pill.create(text, color, filled, size, min_width)
 
 
-## A filled pill in the hero's power-type colour, e.g. "Physical".
-static func power_pill(power_type: Hero.PowerType, size := 13) -> Pill:
-	return Pill.power(power_type, size)
+## A filled pill in the hero's archetype colour, e.g. "Zoner".
+static func archetype_pill(archetype: Ability.Archetype, size := 13) -> Pill:
+	return Pill.archetype(archetype, size)
 
 
 ## A small box with a muted title over a bold value, e.g. "Fights / 9".

@@ -2,8 +2,8 @@ class_name BoostIcon
 extends Node2D
 
 ## A round badge with a ring that empties as something runs out: a star
-## over a hero's head during Power Up, a sword on the Tag In cards (the ring
-## is the hero's rest after tagging out).
+## over a hero's head during Power Up, a sword on the Assist cards (the ring
+## is the assist recharging).
 
 const RADIUS := 16.0
 const RING_WIDTH := 3.0

@@ -119,12 +119,12 @@ func _open_how_to_play() -> void:
 ## A short rules summary.
 class HowToPlayDialog extends Control:
 	const SECTIONS := [
-		["The season", "16 teams, 15 matches, one against each team. The top 8 make the post-season. Win the final to be promoted to the next league."],
-		["Matches", "Best of 3 rounds (best of 5 in the post-season). One hero per team is on the field; the rest wait on the bench. Each team shares one health bar."],
-		["Tag in", "Tap a benched hero to tag them in. They leap in with their tag-in move, and the hero leaving uses their tag-out move to fire them up. A hero who tags out needs a short rest on the bench before they can tag back in."],
+		["The season", "16 teams, 15 matches, one against each team. The top 8 make the post-season. Win the final to take the title."],
+		["Matches", "Best of 3 rounds (best of 5 in the post-season). Your lead fights the whole round; the rest wait on the bench. Each team shares one health bar."],
+		["Bench", "Tap a benched hero to call their assist: they dash in, use their assist move, and dash out. Each benched hero also has a reaction that fires on its own when something happens to your lead. Both recharge after use."],
 		["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
-		["Blocking", "Heroes block on their own. Blocked hits drain the team's block bar; when it empties, the guard breaks and the hero is open to hits."],
-		["Your heroes", "Pick your lead and tag-ins on the match preview. Heroes earn EXP from matches; on a level-up, pick a stat to raise. Higher potential means a bigger boost. Every 3 levels a hero can learn a new move (up to 5 attacks)."],
+		["Blocking", "Heroes block on their own. Blocked hits fill the hero's fatigue bar; when it's full, the guard breaks and the hero is open to hits."],
+		["Your heroes", "Pick your lead and bench on the match preview. Heroes earn EXP from matches; on a level-up, every stat rises. Higher potential means a bigger boost. Every hero has 4 attacks. Every 3 levels a hero can swap one for a new move."],
 	]
 
 	func _ready() -> void:

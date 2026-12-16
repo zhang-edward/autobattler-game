@@ -29,7 +29,7 @@ var _live: Skirmish
 var _live_counts: Array = [{}, {}]
 var _live_state := {}
 
-const COUNT_KEYS: Array[String] = ["hits", "blocked", "guard_breaks", "supers", "tags", "counters", "status_damage", "wall_hits", "wall_damage"]
+const COUNT_KEYS: Array[String] = ["hits", "blocked", "guard_breaks", "supers", "counters", "wall_hits", "wall_damage"]
 
 
 class Tally:
@@ -73,7 +73,7 @@ func _ready() -> void:
 	League.new_game(league_seed)
 	var teams: Array[Team] = League.teams.duplicate()
 	teams.sort_custom(func(x: Team, y: Team) -> bool:
-		return QuickSim.team_rating(x, League.tier) > QuickSim.team_rating(y, League.tier))
+		return QuickSim.team_rating(x) > QuickSim.team_rating(y))
 	# Pairings by rank, from lopsided to even.
 	const PAIRS := [[0, 15], [1, 10], [3, 8], [5, 6], [7, 9], [11, 13], [2, 4], [12, 14]]
 	var pairs: Array = []
@@ -82,9 +82,7 @@ func _ready() -> void:
 		var b: int = mini(PAIRS[i][1], teams.size() - 1)
 		pairs.append([teams[a], teams[b]])
 
-	Engine.physics_ticks_per_second = 60 * SPEED
-	Engine.max_physics_steps_per_frame = 8 * SPEED
-	Engine.time_scale = SPEED
+	Skirmish.game_speed = SPEED
 
 	var lines: Array[String] = []
 	var real_total := Tally.new()
@@ -93,8 +91,8 @@ func _ready() -> void:
 	for i in pairs.size():
 		var team_a: Team = pairs[i][0]
 		var team_b: Team = pairs[i][1]
-		var lineup_a := QuickSim.pick_lineup(team_a, League.tier)
-		var lineup_b := QuickSim.pick_lineup(team_b, League.tier)
+		var lineup_a := QuickSim.pick_lineup(team_a)
+		var lineup_b := QuickSim.pick_lineup(team_b)
 		var paper := Tally.new()
 		for r in paper_rounds:
 			var result := PaperFight.play_round(lineup_a, lineup_b, _rng)
@@ -117,9 +115,7 @@ func _ready() -> void:
 		print("\n".join(lines.slice(lines.size() - 5)))
 		_save_progress(lines)
 
-	Engine.time_scale = 1.0
-	Engine.physics_ticks_per_second = 60
-	Engine.max_physics_steps_per_frame = 8
+	Skirmish.game_speed = 1.0
 	lines.append("ALL real:  %s" % real_total.line())
 	lines.append("           %s" % _counts_line(real_total))
 	lines.append("ALL paper: %s" % paper_total.line())
@@ -134,7 +130,7 @@ func _ready() -> void:
 func _names(lineup: Array[Hero]) -> String:
 	var parts: Array[String] = []
 	for h in lineup:
-		parts.append("%s L%d %s" % [h.hero_name, h.level, Hero.power_type_name(h.power_type).substr(0, 4)])
+		parts.append("%s L%d %s" % [h.hero_name, h.level, h.type_text().substr(0, 4)])
 	return " + ".join(parts)
 
 
@@ -213,9 +209,8 @@ func _details(lineup_a: Array[Hero], lineup_b: Array[Hero], paper: Tally) -> Arr
 			var moves: Array[String] = []
 			for m in h.moves:
 				moves.append(m.ability_name)
-			out.append("        %s L%d %s [%s] moves: %s | in: %s | out: %s | dealt/round %d" % [
-				h.hero_name, h.level, Hero.power_type_name(h.power_type), " ".join(stats), ", ".join(moves),
-				h.tag_in_move.ability_name if h.tag_in_move else "-", h.tag_out_move.ability_name if h.tag_out_move else "-",
+			out.append("        %s L%d %s [%s] moves: %s | dealt/round %d" % [
+				h.hero_name, h.level, h.type_text(), " ".join(stats), ", ".join(moves),
 				roundi(paper.hero_dealt.get(h, 0) / n)])
 	return out
 
@@ -225,8 +220,8 @@ func _live_count(side: int, key: String, amount := 1) -> void:
 
 
 ## Watches the real fight for what has no signal: wall slams (the ragdoll's
-## wall slam animation starting), guard breaks, supers (a full meter
-## emptying) and tags (a new fighter on the field).
+## wall slam animation starting), guard breaks and supers (a full meter
+## emptying).
 func _process(_delta: float) -> void:
 	if _live == null or not is_instance_valid(_live):
 		return
@@ -250,17 +245,12 @@ func _process(_delta: float) -> void:
 			if _live_state.get(key_meter, 0.0) >= SuperMeter.MAX_VALUE and meter.value < SuperMeter.MAX_VALUE:
 				_live_count(side, "supers")
 			_live_state[key_meter] = meter.value
-		var active := _live.active_for(side as Skirmish.Side)
-		var key_active := "active_%d" % side
-		if _live_state.has(key_active) and _live_state[key_active] != active:
-			_live_count(side, "tags")
-		_live_state[key_active] = active
 
 
 ## Per-round averages of the counts, side A / side B.
 func _counts_line(tally: Tally) -> String:
 	var n := float(maxi(tally.rounds, 1))
 	var parts: Array[String] = []
-	for key: String in ["hits", "blocked", "guard_breaks", "supers", "tags", "wall_hits"]:
+	for key: String in ["hits", "blocked", "guard_breaks", "supers", "wall_hits"]:
 		parts.append("%s %.1f/%.1f" % [key, tally.counts[0].get(key, 0) / n, tally.counts[1].get(key, 0) / n])
 	return "  ".join(parts)

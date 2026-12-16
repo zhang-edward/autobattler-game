@@ -1,7 +1,7 @@
 class_name HeroInfoDialog
 extends Control
 
-## A quick look at a hero over the current screen: name, level, type and
+## A quick look at a hero over the current screen: name, Overall, type and
 ## contract, their stats with growth potential, and their moveset. Opened
 ## from the Trade screen's ⓘ buttons. Closes with Close, Esc, or a click
 ## outside.
@@ -13,12 +13,12 @@ var hero: Hero
 var team: Team
 
 
-## Opens the dialog over the current scene.
-static func open(tree: SceneTree, hero_: Hero, team_: Team = null) -> HeroInfoDialog:
+## Opens the dialog in `parent`, or over the current scene.
+static func open(tree: SceneTree, hero_: Hero, team_: Team = null, parent: Node = null) -> HeroInfoDialog:
 	var dialog := HeroInfoDialog.new()
 	dialog.hero = hero_
 	dialog.team = team_
-	tree.current_scene.add_child(dialog)
+	(parent if parent != null else tree.current_scene).add_child(dialog)
 	return dialog
 
 
@@ -65,7 +65,7 @@ func _content() -> Control:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := UIStyle.hbox(12)
 	name_row.add_child(UIStyle.label(hero.hero_name, 34, UIStyle.TEXT, 800))
-	var pill := UIStyle.power_pill(hero.power_type, 14)
+	var pill := UIStyle.archetype_pill(hero.archetype, 14)
 	name_row.add_child(pill)
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 13))
@@ -90,7 +90,7 @@ func _content() -> Control:
 	return v
 
 
-## "Lv 5 · Rustwater Rams · $340K a season, 2 seasons left"
+## "Lv 5 · Rustwater Rams · $34 a season, 2 seasons left"
 func _subtitle() -> String:
 	var parts: Array[String] = ["Lv %d" % hero.level]
 	var where := League.team_of(hero)

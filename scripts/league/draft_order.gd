@@ -7,14 +7,11 @@ extends RefCounted
 ## 2. Post-season teams, in order of how far they went: quarterfinal losers,
 ##    then semifinal losers, then the runner-up. Teams knocked out in the same
 ##    round pick worst regular-season rank first.
-## 3. The champion picks last, unless they were promoted. A promoted team
-##    skips the draft (in the top tier the champion isn't promoted, so they
-##    pick last).
+## 3. The champion picks last.
 
 
-## The teams in pick order: index 0 has the first pick. `promoted` is the
-## team leaving for the next tier, or null if nobody is promoted.
-static func compute(standings: Standings, bracket: Bracket, promoted: Team = null) -> Array[Team]:
+## The teams in pick order: index 0 has the first pick.
+static func compute(standings: Standings, bracket: Bracket) -> Array[Team]:
 	var order: Array[Team] = []
 
 	# 1. Missed the post-season, worst first.
@@ -31,8 +28,6 @@ static func compute(standings: Standings, bracket: Bracket, promoted: Team = nul
 		if round_a != round_b:
 			return round_a < round_b
 		return standings.rank_of(a) > standings.rank_of(b))
-	for team in post_season:
-		if team != promoted:
-			order.append(team)
+	order.append_array(post_season)
 
 	return order

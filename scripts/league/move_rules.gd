@@ -1,15 +1,15 @@
 class_name MoveRules
 extends RefCounted
 
-## How heroes get their attacks: the starting three, and new ones learned
-## every few levels. Moves come from every move in res://abilities/
-## (LeagueGenerator.all_abilities), weighted by the hero's power type, so
-## Elemental heroes lean toward projectiles and Physical heroes toward
-## strikes, but off-type moves can still turn up.
+## How heroes get their attacks: ATTACK_COUNT to start, and new ones
+## swapped in every few levels. Moves come from the hero's learn set: the moves of their
+## archetype (Ability.archetypes) plus the basic moves any hero can learn,
+## with their archetype's moves more likely.
 ##
-## A hero holds at most MAX_ATTACKS attacks. Learning a move when full means
-## forgetting one (or skipping the pick). The super and the tag moves (the
-## tag-in attack and the tag-out buff) aren't attacks and never change.
+## Every hero has exactly ATTACK_COUNT attacks, so no hero is stronger just
+## for knowing more moves. Learning a move means forgetting one (or skipping
+## the pick). The super and the assist aren't
+## attacks and never change.
 ##
 ## Every move is an opener (starts an attack from neutral), a combo (only
 ## follows up a hit) or both (Ability.roles). A hero always keeps at least
@@ -17,31 +17,23 @@ extends RefCounted
 
 ## A hero earns a move pick at every level divisible by this (3, 6, 9...).
 const LEARN_EVERY_LEVELS := 3
-const MAX_ATTACKS := 5
+const ATTACK_COUNT := 4
 ## Moves offered per pick.
 const OPTION_COUNT := 3
 
-enum Style { STRIKE, PROJECTILE }
-
-# TUNE: how likely each power type is to be offered each style of move,
-# relative to the others.
-const STYLE_WEIGHTS := {
-	Hero.PowerType.ELEMENTAL: {Style.STRIKE: 1.0, Style.PROJECTILE: 4.0},
-	Hero.PowerType.PHYSICAL: {Style.STRIKE: 3.0, Style.PROJECTILE: 0.5},
-	Hero.PowerType.PSYCHIC: {Style.STRIKE: 1.0, Style.PROJECTILE: 2.0},
-	Hero.PowerType.TRANSFORMATION: {Style.STRIKE: 2.0, Style.PROJECTILE: 1.0},
-}
-# Starting attacks: an opener and a combo.
+# TUNE: how much likelier a hero is to be offered one of their archetype's
+# moves than a basic move.
+const ARCHETYPE_MOVE_WEIGHT := 3.0
+# Starting attacks: an opener and a combo, then any roles.
 const STARTING_ROLES: Array[Ability.Role] = [Ability.Role.OPENER, Ability.Role.COMBO]
 
 
-static func style_of(ability: Ability) -> Style:
-	return Style.PROJECTILE if ability is ProjectileAbility else Style.STRIKE
-
-
-## How likely `power_type` is to be offered `ability`, relative to others.
-static func weight_for(power_type: Hero.PowerType, ability: Ability) -> float:
-	return STYLE_WEIGHTS[power_type][style_of(ability)]
+## How likely a hero of `archetype` is to be offered `ability`, relative to
+## others. 0 if it isn't in their learn set.
+static func weight_for(archetype: Ability.Archetype, ability: Ability) -> float:
+	if not ability.learnable_by(archetype):
+		return 0.0
+	return ARCHETYPE_MOVE_WEIGHT if ability.archetypes.has(archetype) else 1.0
 
 
 ## Whether reaching `level` earns a move pick.
@@ -51,26 +43,25 @@ static func learns_move_at(level: int) -> bool:
 
 # ----- starting moves -----
 
-## An opener and a combo, different moves, weighted by power type. The
-## opener is always a strike, so every hero has a reliable way in.
-static func starting_moves(power_type: Hero.PowerType, rng: RandomNumberGenerator) -> Array[Ability]:
+## ATTACK_COUNT different moves from the archetype's learn set: an opener,
+## a combo (if one is left), then any. The opener is never a projectile, so
+## every hero has a reliable way in.
+static func starting_moves(archetype: Ability.Archetype, rng: RandomNumberGenerator) -> Array[Ability]:
 	var moves: Array[Ability] = []
-	for i in STARTING_ROLES.size():
-		var role := STARTING_ROLES[i]
+	for i in ATTACK_COUNT:
 		var pool := LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool:
-			return a.roles.has(role) and not moves.has(a) and (i > 0 or style_of(a) == Style.STRIKE))
-		var pick := _pick_weighted(pool, power_type, rng)
+			if moves.has(a):
+				return false
+			if i == 0:
+				return a.roles.has(Ability.Role.OPENER) and a.attack_type != Ability.AttackType.PROJECTILE
+			return i >= STARTING_ROLES.size() or a.roles.has(STARTING_ROLES[i]))
+		var pick := _pick_weighted(pool, archetype, rng)
+		if pick == null:
+			pick = _pick_weighted(LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool: return not moves.has(a)), archetype, rng)
 		if pick != null:
 			moves.append(pick)
 	sort_moves(moves)
 	return moves
-
-
-## The attack a hero leaps in with when tagging in: an opener, weighted by
-## power type.
-static func tag_in_move(power_type: Hero.PowerType, rng: RandomNumberGenerator) -> Ability:
-	var pool := LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool: return is_opener(a))
-	return _pick_weighted(pool, power_type, rng)
 
 
 ## Orders a moveset for display: openers first, then combo-only moves.
@@ -85,16 +76,16 @@ static func is_opener(ability: Ability) -> bool:
 
 # ----- learning -----
 
-## OPTION_COUNT different moves the hero doesn't know yet, weighted by power
-## type. Fewer if there aren't enough left.
+## OPTION_COUNT different moves from the hero's learn set that they don't
+## know yet. Fewer if there aren't enough left.
 static func roll_options(hero: Hero, rng: RandomNumberGenerator) -> Array[Ability]:
 	var pool: Array[Ability] = []
 	for ability in LeagueGenerator.all_abilities():
-		if not hero.knows_move(ability):
+		if not hero.knows_move(ability) and ability.learnable_by(hero.archetype):
 			pool.append(ability)
 	var options: Array[Ability] = []
 	while options.size() < OPTION_COUNT and not pool.is_empty():
-		var pick := _pick_weighted(pool, hero.power_type, rng)
+		var pick := _pick_weighted(pool, hero.archetype, rng)
 		options.append(pick)
 		pool.erase(pick)
 	return options
@@ -112,46 +103,29 @@ static func forgettable_moves(hero: Hero, incoming: Ability) -> Array[Ability]:
 	return result
 
 
-## An AI manager's move pick: takes the hardest-hitting option that fits
-## the power type best. When full, swaps out their weakest move (least
-## damage, least on-type), but only for a stronger one; otherwise skips.
+## An AI manager's move pick: learns one of the options at random in place
+## of a random attack it can forget.
 static func ai_learn(hero: Hero, rng: RandomNumberGenerator) -> void:
-	var options: Array[Ability] = hero.roll_move_options(rng).duplicate()
+	var options := hero.roll_move_options(rng)
 	if options.is_empty():
 		hero.skip_move_pick()
 		return
-	options.sort_custom(func(a: Ability, b: Ability) -> bool:
-		return _ai_value(hero, a) > _ai_value(hero, b))
-	var best: Ability = options[0]
-	if hero.moves.size() < MAX_ATTACKS:
-		hero.learn_move(best)
-		return
-	var candidates := forgettable_moves(hero, best)
-	candidates.sort_custom(func(a: Ability, b: Ability) -> bool:
-		return _ai_value(hero, a) < _ai_value(hero, b))
-	if not candidates.is_empty() and power(candidates[0]) < power(best):
-		hero.learn_move(best, candidates[0])
-	else:
-		hero.skip_move_pick()
-
-
-static func _ai_value(hero: Hero, ability: Ability) -> float:
-	return power(ability) + weight_for(hero.power_type, ability)
-
-
-## A move's total damage per use (every hit of a flurry counts).
-static func power(ability: Ability) -> float:
-	var hit := ability.get_hit()
-	return hit.damage * ability.get_hit_count() if hit != null else 0.0
+	var pick: Ability = options[rng.randi_range(0, options.size() - 1)]
+	var forget: Ability = null
+	if not hero.has_room_for_move():
+		var candidates := forgettable_moves(hero, pick)
+		forget = candidates[rng.randi_range(0, candidates.size() - 1)]
+	hero.learn_move(pick, forget)
 
 
 # ----- helpers -----
 
-static func _pick_weighted(pool: Array, power_type: Hero.PowerType, rng: RandomNumberGenerator) -> Ability:
+static func _pick_weighted(pool: Array, archetype: Ability.Archetype, rng: RandomNumberGenerator) -> Ability:
+	pool = pool.filter(func(a: Ability) -> bool: return a.learnable_by(archetype))
 	if pool.is_empty():
 		return null
 	var weights := PackedFloat32Array()
 	for ability: Ability in pool:
-		weights.append(weight_for(power_type, ability))
+		weights.append(weight_for(archetype, ability))
 	return pool[rng.rand_weighted(weights)]
 

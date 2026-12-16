@@ -48,7 +48,7 @@ func _ready() -> void:
 	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_box.add_child(UIStyle.label(team.team_name, 19, UIStyle.TEXT, 700))
 	var row_data := standings.row_for(team)
-	name_box.add_child(UIStyle.label("%d–%d · %s" % [row_data.wins, row_data.losses, LeagueTier.display_name(League.tier)], 14, UIStyle.MUTED))
+	name_box.add_child(UIStyle.label("%d–%d · %s" % [row_data.wins, row_data.losses, UIStyle.ordinal(standings.rank_of(team))], 14, UIStyle.MUTED))
 	team_box.add_child(name_box)
 	team_box.custom_minimum_size.x = 240
 	row.add_child(team_box)
@@ -110,21 +110,16 @@ func select(tab: Tab) -> void:
 
 
 func _make_tab(tab: Tab) -> Button:
-	var locked := _is_locked(tab)
 	var b := Button.new()
-	b.text = ("🔒 " if locked else "") + tab_title(tab)
-	b.disabled = locked
+	b.text = tab_title(tab)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", UIStyle.font(700))
 	b.add_theme_font_size_override("font_size", 17)
 	b.custom_minimum_size = Vector2(0, HEIGHT)
-	b.add_theme_color_override("font_disabled_color", UIStyle.DIM)
 	b.add_theme_color_override("font_color", UIStyle.MUTED)
 	b.add_theme_color_override("font_hover_color", UIStyle.TEXT)
 	for state in ["hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(state, _tab_box(false))
-	if locked:
-		b.tooltip_text = "Unlocks in the Pro League"
 	b.pressed.connect(func() -> void:
 		select(tab)
 		tab_selected.emit(tab))
@@ -160,11 +155,3 @@ static func tab_title(tab: Tab) -> String:
 		return "BRACKET"
 	return TAB_NAMES[tab]
 
-
-static func _is_locked(tab: Tab) -> bool:
-	match tab:
-		Tab.FREE_AGENTS:
-			return not LeagueTier.free_agency_unlocked(League.tier)
-		Tab.TRADE:
-			return not LeagueTier.trades_unlocked(League.tier)
-	return false

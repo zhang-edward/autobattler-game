@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="MeleeAbility" format=3]
+
+[ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="1_hitcfg"]
+[ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="2_blowab"]
+[ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_state"]
+[ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
+[ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
+[ext_resource type="Texture2D" uid="uid://dbunmeh6ifu00" path="res://prefabs/fx_ramps/blood.tres" id="6_ramp"]
+
+[sub_resource type="Resource" id="Resource_bodyblow"]
+script = ExtResource("1_hitcfg")
+damage = 14
+launch = Vector2(600, -150)
+hitstop = 0.2
+hitstun = 0.8
+knockdown_chance = 0.9
+
+[sub_resource type="Resource" id="Resource_hitbox"]
+script = ExtResource("4_hitbox")
+offset = Vector2(55, -100)
+size = Vector2(90, 90)
+lifetime = 0.1
+hit = SubResource("Resource_bodyblow")
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("5_phase")
+duration = 0.7
+friction = 0.1
+
+[sub_resource type="Resource" id="Resource_startup"]
+script = ExtResource("5_phase")
+duration = 0.25
+velocity = Vector2(80, 0)
+
+[resource]
+script = ExtResource("2_blowab")
+archetypes = Array[int]([1])
+attack_type = 2
+hitbox = SubResource("Resource_hitbox")
+ability_name = "Body Blow"
+state_scene = ExtResource("3_state")
+cooldown = 7.0
+min_range = 40.0
+ability_range = 70.0
+anim = "male-rig/backarm_jab"
+startup = SubResource("Resource_startup")
+recovery = SubResource("Resource_recovery")
+hit_smear_ramp = ExtResource("6_ramp")

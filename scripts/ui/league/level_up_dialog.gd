@@ -3,12 +3,11 @@ extends Control
 
 ## The Level Up pop-up (mockup 05). Steps through everything the hero has
 ## waiting, then emits `finished` and closes:
-##   Stat picks  one per pending level-up: raise one stat. Each stat shows how
-##               much it would rise, which depends on its potential.
+##   Level-ups   one per pending level-up: every stat rises. Each stat shows
+##               the range it can rise by (higher potential rolls higher);
+##               the rolls show on the cards before the next page.
 ##   Move picks  one per learn level (MoveRules): learn one of a few new
-##               moves, with the hero's current moves shown below. When the
-##               hero already has MoveRules.MAX_ATTACKS attacks they pick one
-##               to forget, or skip.
+##               moves in place of one of the hero's attacks, or skip.
 
 signal finished
 
@@ -20,8 +19,10 @@ var _panel_holder: CenterContainer
 var _confirm: Button
 
 # Stat page
-var _picked := -1
-var _cards := {}
+var _gain_labels := {}
+var _rolling := false
+## Seconds the rolled gain shows before the next page.
+const ROLL_SHOW_SECONDS := 0.7
 
 # Move page
 var _move_options: Array[Ability] = []
@@ -154,22 +155,23 @@ func _remaining_text() -> String:
 	return "" if parts.is_empty() else " and ".join(parts) + " to pick after this"
 
 
-# ----- stat picks -----
+# ----- level-ups -----
 
 func _stat_page() -> Control:
-	_picked = -1
-	_cards.clear()
+	_rolling = false
+	_gain_labels.clear()
 	var v := UIStyle.vbox(14)
 	var from_level := hero.level - hero.pending_level_ups
-	v.add_child(_title("LEVEL UP!", "Lv %d → %d · %s" % [from_level, from_level + 1, Hero.power_type_name(hero.power_type)]))
+	v.add_child(_title("LEVEL UP!", "Lv %d → %d · %s" % [from_level, from_level + 1, hero.type_text()]))
 	v.add_child(RosterScreen._gap(6))
-	v.add_child(_section("Choose a stat to raise", "Higher potential means a bigger boost"))
+	v.add_child(_section("Every stat rises", "Higher potential means a bigger boost"))
 	var cards := UIStyle.hbox(12)
 	for stat in Hero.Stat.values():
 		cards.add_child(_stat_card(stat))
 	v.add_child(cards)
 	v.add_child(RosterScreen._gap(4))
 	v.add_child(_bottom())
+	_confirm.disabled = false
 	_confirm.pressed.connect(_confirm_stat)
 	return v
 
@@ -179,34 +181,34 @@ func _stat_card(stat: Hero.Stat) -> Control:
 	v.add_child(UIStyle.label(Hero.stat_name(stat), 16, UIStyle.TEXT.darkened(0.05)))
 	var value_row := UIStyle.hbox(8)
 	value_row.add_child(UIStyle.label(str(hero.get_stat(stat)), 28, UIStyle.TEXT, 700))
-	var gain := UIStyle.label("+%d" % hero.stat_gain(stat), 18, UIStyle.WIN, 700)
+	var range_ := hero.stat_gain_range(stat)
+	var gain := UIStyle.label("+%d" % range_.x if range_.x == range_.y else "+%d–%d" % [range_.x, range_.y], 18, UIStyle.WIN, 700)
+	_gain_labels[stat] = gain
 	gain.size_flags_vertical = Control.SIZE_SHRINK_END
 	value_row.add_child(gain)
 	v.add_child(value_row)
 	v.add_child(UIStyle.stars(hero.get_potential(stat), 15))
 	var card := StatTip.new()
-	card.setup(stat, hero.get_stat(stat), hero.get_stat(stat) + hero.stat_gain(stat))
+	card.setup(stat, hero.get_stat(stat))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.custom_minimum_size.y = 104
 	card.add_child(v)
 	UIStyle.ignore_mouse(v)
-	_on_click(card, _pick_stat.bind(stat))
-	_cards[stat] = card
 	card.add_theme_stylebox_override("panel", _picked_style(false))
 	return card
 
 
-func _pick_stat(stat: int) -> void:
-	_picked = stat
-	for key in _cards:
-		(_cards[key] as Control).add_theme_stylebox_override("panel", _picked_style(key == stat))
-	_confirm.disabled = false
-
-
 func _confirm_stat() -> void:
-	if _picked < 0:
+	if _rolling:
 		return
-	hero.apply_level_up(_picked as Hero.Stat)
+	_rolling = true
+	_confirm.disabled = true
+	var gains := hero.apply_level_up(League.rng)
+	for stat in gains:
+		var label: Label = _gain_labels[stat]
+		label.text = "→ %d  (+%d)" % [hero.get_stat(stat), gains[stat]]
+		label.add_theme_font_size_override("font_size", 22)
+	await get_tree().create_timer(ROLL_SHOW_SECONDS).timeout
 	_next_page()
 
 
@@ -219,9 +221,9 @@ func _move_page() -> Control:
 	_move_cards.clear()
 	_forget_rows.clear()
 	var v := UIStyle.vbox(14)
-	v.add_child(_title("NEW MOVE!", "Lv %d · %s" % [hero.level, Hero.power_type_name(hero.power_type)]))
+	v.add_child(_title("NEW MOVE!", "Lv %d · %s" % [hero.level, hero.type_text()]))
 	v.add_child(RosterScreen._gap(6))
-	v.add_child(_section("Choose a move to learn", "%d / %d attacks" % [hero.moves.size(), MoveRules.MAX_ATTACKS]))
+	v.add_child(_section("Choose a move to learn"))
 	var cards := UIStyle.hbox(12)
 	var config := EntityConfig.from_hero(hero)
 	for ability in _move_options:
@@ -229,7 +231,7 @@ func _move_page() -> Control:
 	v.add_child(cards)
 
 	# Room to spare: show what the hero already knows (hover for details).
-	# Full: pick an attack to forget.
+	# Full: pick an attack to forget. The super and reactions stay listed.
 	_forget_box = null
 	if hero.has_room_for_move():
 		v.add_child(RosterScreen._gap(4))
@@ -238,13 +240,18 @@ func _move_page() -> Control:
 	else:
 		_forget_box = UIStyle.vbox(8)
 		_forget_box.add_child(RosterScreen._gap(4))
-		_forget_box.add_child(_section("Forget a move to make room", "%d attacks at most" % MoveRules.MAX_ATTACKS))
+		_forget_box.add_child(_section("Choose a move to replace"))
 		var rows := GridContainer.new()
 		rows.columns = 3
 		rows.add_theme_constant_override("h_separation", 12)
 		rows.add_theme_constant_override("v_separation", 8)
 		for move in hero.moves:
 			rows.add_child(_forget_row(move, config))
+		for info in MoveInfo.moveset(hero):
+			if info.kind != MoveInfo.Kind.ATTACK:
+				var row := MoveRow.create(info, true, true)
+				row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				rows.add_child(row)
 		_forget_box.add_child(rows)
 		v.add_child(_forget_box)
 
@@ -262,15 +269,14 @@ func _move_page() -> Control:
 	return v
 
 
-## A move option: kind and role, name, what it does and its power.
+## A move option: name and roles, what it does and its power.
 func _move_card(ability: Ability, config: EntityConfig) -> Control:
 	var info := MoveInfo.for_ability(ability, config)
 	var v := UIStyle.vbox(6)
-	var tags := UIStyle.hbox(8)
-	tags.add_child(UIStyle.pill(MoveInfo.tag(info.kind), MoveInfo.color(info.kind), true, 11, 58))
-	tags.add_child(UIStyle.label(MoveInfo.role_text(ability), 14, UIStyle.MUTED, 600))
-	v.add_child(tags)
-	v.add_child(UIStyle.label(info.move_name, 22, UIStyle.TEXT, 700))
+	var title := UIStyle.vbox(0)
+	title.add_child(UIStyle.label(info.move_name, 22, UIStyle.TEXT, 700))
+	title.add_child(UIStyle.label(info.subline, 14, UIStyle.MUTED, 600))
+	v.add_child(title)
 	var description := UIStyle.label(info.description, 15, UIStyle.TEXT.darkened(0.1))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -295,7 +301,7 @@ func _move_card(ability: Ability, config: EntityConfig) -> Control:
 	return card
 
 
-## The hero's moveset (attacks, super, tag moves) as compact move rows.
+## The hero's moveset (attacks, super, reactions) as compact move rows.
 func _current_moves() -> Control:
 	var rows := GridContainer.new()
 	rows.columns = 3
@@ -312,11 +318,13 @@ func _current_moves() -> Control:
 func _forget_row(move: Ability, config: EntityConfig) -> Control:
 	var info := MoveInfo.for_ability(move, config)
 	var h := UIStyle.hbox(10)
-	h.add_child(UIStyle.pill(MoveInfo.tag(info.kind), MoveInfo.color(info.kind), true, 11, 58))
+	var text := UIStyle.vbox(0)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name := UIStyle.label(info.move_name, 17, UIStyle.TEXT, 600)
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	h.add_child(name)
+	text.add_child(name)
+	text.add_child(UIStyle.label(info.subline, 13, UIStyle.MUTED))
+	h.add_child(text)
 	h.add_child(UIStyle.label(info.short_power(), 14, UIStyle.MUTED))
 	var row := PanelContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
