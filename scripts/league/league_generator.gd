@@ -119,8 +119,8 @@ static func _roll_potential(hero: Hero, rng: RandomNumberGenerator, grade := 0) 
 		hero.potential[stat] = stars
 		total += stars
 	# The shown stars are the average snapped to a half star, then rounded:
-	# that's `grade` when the total is from 5 x grade - 3 to 5 x grade + 1.
-	var low := stats.size() * grade - 3
+	# that's `grade` when the total is from 6 x grade - 4 to 6 x grade + 1.
+	var low := stats.size() * grade - 4
 	var high := stats.size() * grade + 1
 	while total > high or total < low:
 		var stat: Hero.Stat = stats[rng.randi() % stats.size()]
@@ -219,7 +219,7 @@ static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_
 	return hero
 
 
-# TUNE: the New Game's second hero is a veteran at this level, to give a
+# TUNE: the New Game's veterans are at this level, to give a
 # level-1 star a fighting chance in season 1.
 const VETERAN_LEVEL_RANGE := Vector2i(4, 7)
 

@@ -8,7 +8,8 @@ extends RefCounted
 ## after the last blocked hit, but only down to the bottom of its current
 ## segment: a full segment stays full.
 
-const SEGMENT_SIZE := 15.0
+# TUNE
+const SEGMENTS := 3
 
 var max_value := 0.0
 var value := 0.0
@@ -21,9 +22,9 @@ var _break_left := 0.0
 var _break_total := 0.0
 
 
-static func create(segments: int, drain_per_second_: float) -> FatigueBar:
+static func create(max_value_: float, drain_per_second_: float) -> FatigueBar:
 	var bar := FatigueBar.new()
-	bar.max_value = segments * SEGMENT_SIZE
+	bar.max_value = max_value_
 	bar.drain_per_second = drain_per_second_
 	return bar
 
@@ -65,7 +66,8 @@ func tick(delta: float) -> void:
 		return
 	_since_last_block += delta
 	# Small nudge so float error doesn't drop a full segment's floor by one
-	var segment_floor := floorf(value / SEGMENT_SIZE + 0.001) * SEGMENT_SIZE
+	var segment_size := max_value / SEGMENTS
+	var segment_floor := floorf(value / segment_size + 0.001) * segment_size
 	if _since_last_block < SkirmishEntity.FATIGUE_DRAIN_DELAY or value <= segment_floor:
 		return
 	value = maxf(value - drain_per_second * delta, segment_floor)

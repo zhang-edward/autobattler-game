@@ -84,7 +84,7 @@ The opposing team uses assists (at a random time, 5–15 seconds after one is re
 There are no dodges. Defense is blocking, plus Support 1's reaction.
 
 - Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once fatigue breaks.
-- Each hero has their own fatigue bar, in segments. A blocked hit does no health damage (Aerial moves still chip). Instead it fills the bar.
+- Each hero has their own fatigue bar, in 3 segments. Its size comes from Defense. A blocked hit does no health damage (Aerial moves still chip). Instead it fills the bar.
 - A blocked hit on a full bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has drained back to empty.
 - The bar drains a couple of seconds after the last blocked hit, but only to the bottom of its current segment. A benched hero's bar keeps draining.
 
@@ -147,7 +147,7 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 
 ### Super meter
 
-- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking.
+- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking. It goes by the share of the health or fatigue bar, so supers charge as fast at every level.
 - When it's full, the player can trigger their hero's super. The meter empties.
 - The hero has super armor during a super: hits still deal damage but don't interrupt it.
 - Supers can be blocked, but they're clearly announced (the screen darkens, the camera zooms in and the super's name appears), and a blocked super shows "BLOCKED!".
@@ -211,12 +211,21 @@ Heroes level up after gaining enough EXP, up to level 20.
 
 Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
 
-For now there is one placeholder stat, Rating. It has no effect in fights: every hero has the same health (165) and takes a move's listed damage. The league still uses it for hero ratings, potential, scouting, trade value, AI decisions and the injury penalty.
+Each hero has six stats. At 20, about the league average, moves do what they list.
 
-- Rating has a potential, shown as 1 to 5 stars.
-- On a level-up, Rating rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
+| Stat | What it does | 5 | 20 | 40 | 60 | Counts for |
+|---|---|---|---|---|---|---|
+| Vitality | Health added to the team | 80 | 110 | 150 | 190 | Everyone |
+| Defense | Size of the fatigue bar | 34 | 45 | 60 | 75 | Lead |
+| Strength | Damage to health | 0.75x | 1x | 1.33x | 1.67x | Everyone |
+| Pressure | Damage to fatigue | 0.75x | 1x | 1.33x | 1.67x | Everyone (blocked assists from the bench) |
+| Launch | How far hits knock the opponent | 0.7x | 1x | 1.4x | 1.8x | Everyone |
+| Dash | How far a hero can lunge into a move | 0.72x | 1x | 1.38x | 1.75x | Lead |
+
+- Each stat has its own potential, shown as 1 to 5 stars.
+- On a level-up, every stat rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
 - Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
-- A hit only makes a hero flinch once enough stagger builds up (from damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
+- A hit only makes a hero flinch once enough stagger builds up (from damage before Strength, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 
 ### Moves
 

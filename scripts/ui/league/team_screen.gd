@@ -137,7 +137,10 @@ func _hero_card(hero: Hero, is_lead: bool) -> Control:
 		contract_row.add_child(UIStyle.pill("USUAL LEAD", UIStyle.OPPONENT, false, 11))
 	v.add_child(contract_row)
 
-	var chips := UIStyle.hbox(6)
+	var chips := GridContainer.new()
+	chips.columns = 3
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 6)
 	for stat in Hero.Stat.values():
 		chips.add_child(_stat_chip(stat, hero.get_stat(stat)))
 	v.add_child(chips)

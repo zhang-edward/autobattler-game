@@ -23,7 +23,7 @@ const ORDER_WIDTH := 330.0
 const DETAIL_WIDTH := 480.0
 const ROW_HEIGHT := 58.0
 const AI_PICK_SECONDS := 0.35
-const STAT_WIDTH := 52.0
+const STAT_WIDTH := 44.0
 ## Prospects table columns after the name: header and width.
 const COLUMNS := [["Lv", 32.0], ["Type", 112.0], ["Potential", 88.0]]
 const STATUS_WIDTH := 150.0

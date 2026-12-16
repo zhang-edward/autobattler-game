@@ -4,13 +4,17 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-## One placeholder stat for now. It has no effect in fights; the league
-## still uses it for ratings, potential, scouting and injuries.
-enum Stat { RATING }
+## What each stat does in a fight is in CombatStats.
+enum Stat { VITALITY, DEFENSE, STRENGTH, PRESSURE, LAUNCH, DASH }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
-	Stat.RATING: "Rating",
+	Stat.VITALITY: "Vitality",
+	Stat.DEFENSE: "Defense",
+	Stat.STRENGTH: "Strength",
+	Stat.PRESSURE: "Pressure",
+	Stat.LAUNCH: "Launch",
+	Stat.DASH: "Dash",
 }
 
 ## Each power type has one super move. What they do is in SuperState.
@@ -317,7 +321,7 @@ func overall_potential() -> float:
 
 ## The stat with the highest potential. Ties go to the higher current value.
 func best_stat() -> Stat:
-	var best: Stat = Stat.RATING
+	var best: Stat = Stat.VITALITY
 	for stat in Stat.values():
 		if potential[stat] > potential[best] \
 				or (potential[stat] == potential[best] and stats[stat] > stats[best]):

@@ -348,17 +348,11 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 func absorb_block(entity: SkirmishEntity, amount: float) -> void:
 	if entity.fatigue == null:
 		return
-	_add_block_meter(entity.side, amount)
+	add_meter(entity.side, amount / entity.fatigue.max_value * SuperMeter.PER_FATIGUE_BAR_BLOCKED)
 	if not entity.fatigue.absorb(amount):
 		return
 	entity.fatigue.break_for(entity.exhausted_seconds)
 	entity.guard_broken = true
-
-
-## Fills `side`'s super meter from blocked damage.
-func _add_block_meter(side: Skirmish.Side, amount: float) -> void:
-	add_meter(side, amount * SuperMeter.PER_BLOCK_DRAIN)
-
 
 
 ## Seconds left on the clock (0 in overtime).

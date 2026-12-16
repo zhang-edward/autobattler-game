@@ -923,7 +923,7 @@ func _roll_injuries(box: BoxScore) -> void:
 		var hero := line.hero
 		if is_injured(hero):
 			continue
-		var health := float(CombatStats.HERO_HEALTH)
+		var health := float(CombatStats.max_health(fight_stat(hero, Hero.Stat.VITALITY)))
 		var chance := minf(INJURY_BASE_CHANCE + INJURY_CHANCE_PER_HEALTH * line.damage_taken / health, INJURY_MAX_CHANCE)
 		if rng.randf() >= chance:
 			continue

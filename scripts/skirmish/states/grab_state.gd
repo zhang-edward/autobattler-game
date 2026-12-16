@@ -78,7 +78,7 @@ func _release() -> void:
 	if _held == null:
 		return
 	var hit := melee_ability.hitbox.hit
-	var launch_x := hit.launch.x * SkirmishEntity.LAUNCH_SCALE
+	var launch_x := hit.launch.x * e.launch_scale()
 	_held.launch_entity(Vector2(_throw_dir * launch_x, 0.0), hit.launch.y, e)
 	_held = null
 	_enter_phase(Phase.RECOVERY)

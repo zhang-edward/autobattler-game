@@ -161,9 +161,8 @@ func _side_view(side: Skirmish.Side) -> Control:
 
 
 func _draw_segment_dividers(dividers: Control, bar: ProgressBar) -> void:
-	var segments := roundi(bar.max_value / FatigueBar.SEGMENT_SIZE)
-	for i in range(1, segments):
-		var x := dividers.size.x * i / segments
+	for i in range(1, FatigueBar.SEGMENTS):
+		var x := dividers.size.x * i / FatigueBar.SEGMENTS
 		dividers.draw_line(Vector2(x, 0), Vector2(x, dividers.size.y), Color(UIStyle.BG, 0.9), 2.0)
 
 

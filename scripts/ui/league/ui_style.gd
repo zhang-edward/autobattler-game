@@ -47,7 +47,12 @@ const ARCHETYPE_COLORS := {
 	Ability.Archetype.COMBO: WIN,
 }
 const STAT_SHORT_NAMES := {
-	Hero.Stat.RATING: "RTG",
+	Hero.Stat.VITALITY: "VIT",
+	Hero.Stat.DEFENSE: "DEF",
+	Hero.Stat.STRENGTH: "STR",
+	Hero.Stat.PRESSURE: "PRS",
+	Hero.Stat.LAUNCH: "LCH",
+	Hero.Stat.DASH: "DSH",
 }
 ## Stat bars are full at this value (stats reach about 30-65 by level 20).
 const STAT_BAR_MAX := 60.0
