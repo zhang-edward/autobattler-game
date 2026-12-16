@@ -2,7 +2,7 @@ class_name NewGameScreen
 extends Control
 
 ## The New Game screen (mockup 11): name the team, pick its badge letters
-## and colour, then pick 2 heroes from one pool: high-potential prospects
+## and colour, then pick 3 heroes from one pool: high-potential prospects
 ## (one per archetype) and as many veterans. The first pick leads. Start
 ## Season builds the league and goes to the season hub, which opens with
 ## the season intro.
@@ -18,7 +18,7 @@ const COLORS: Array[Color] = [
 	Color("a98cf0"), Color("ef86b8"), Color("4fc6d0"),
 ]
 
-const PICK_COUNT := 2
+const PICK_COUNT := 3
 
 var _choices: Array[Hero] = []
 ## The picked heroes, in the order picked.

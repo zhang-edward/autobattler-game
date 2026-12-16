@@ -391,15 +391,17 @@ func _build_bottom() -> void:
 
 
 ## A benched hero: portrait, name and assist move. Clicking it calls the
-## assist. A ring shows the assist recharging, and a small one the reaction.
+## assist. A ring shows the assist recharging, and a small one Support 1's
+## reaction.
 func _assist_card(entity: SkirmishEntity) -> Control:
 	var config := entity.entity_config
+	var reaction := config.reaction if skirmish.team_for(entity.side).find(entity) == Skirmish.REACTION_SLOT else null
 	var card := PanelContainer.new()
 	card.custom_minimum_size = ASSIST_CARD_SIZE
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var tips: Array[String] = ["Assist: %s" % config.assist_move.ability_name]
-	if config.reaction != null:
-		tips.append("%s. %s" % [config.reaction.reaction_name, config.reaction.get_description()])
+	if reaction != null:
+		tips.append("%s. %s" % [reaction.reaction_name, reaction.get_description()])
 	card.tooltip_text = "\n".join(tips)
 	var h := UIStyle.hbox(12)
 	h.add_child(UIStyle.portrait(config.hero, 52))
@@ -410,8 +412,8 @@ func _assist_card(entity: SkirmishEntity) -> Control:
 	v.add_child(UIStyle.label(config.assist_move.ability_name, 14, UIStyle.MUTED))
 	h.add_child(v)
 	var reactions := {}
-	if config.reaction != null:
-		var small := _ring_icon("guard_boost", 0.6, reactions, config.reaction)
+	if reaction != null:
+		var small := _ring_icon("guard_boost", 0.6, reactions, reaction)
 		small.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(small)
 	var assist_icons := {}

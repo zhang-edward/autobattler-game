@@ -43,7 +43,7 @@ func _panel() -> Control:
 	v.add_child(UIStyle.tile_grid([
 		["Teams", str(League.teams.size())],
 		["Season", "%d matches, one against each team" % (League.teams.size() - 1)],
-		["Fights", "%dv%d tag, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
+		["Fights", "%dv%d, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
 		["Match pay", "%s a win · %s a loss" % [UIStyle.money(Finances.match_pay(2, 1)), UIStyle.money(Finances.match_pay(1, 2))]],
 	], 2, 19))
 

@@ -1,11 +1,11 @@
 class_name LeagueRules
 extends RefCounted
 
-## Rules for the league. There's one league: 16 teams, 2v2 tag fights.
+## Rules for the league. There's one league: 16 teams, 3v3 fights.
 ## Values marked TUNE are placeholders until balancing.
 
-## Heroes per side in a fight: the lead plus one tag-in.
-const FIGHT_SIZE := 2
+## Heroes per side in a fight: the lead plus two supports.
+const FIGHT_SIZE := 3
 const TAG_IN_COUNT := FIGHT_SIZE - 1
 
 ## The highest level a hero can reach.

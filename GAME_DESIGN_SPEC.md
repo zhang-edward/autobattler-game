@@ -24,9 +24,9 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game: name the team, pick its badge letters and colour, pick 2 heroes from one pool: five high-potential level-1 prospects (one per archetype) and five veterans. The first pick leads. The roster grows through the draft, free agency and trades.
+1. Start a new game: name the team, pick its badge letters and colour, pick 3 heroes from one pool: five high-potential level-1 prospects (one per archetype) and five veterans. The first pick leads. The roster grows through the draft, free agency and trades.
 2. Play through the regular season: 15 matches, one per week.
-   1. Before each match, the player sees a match preview and picks their lead hero and bench.
+   1. Before each match, the player sees a match preview and picks their lead hero and two supports.
    2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.
 3. If the team finishes in the top 8, it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
@@ -36,7 +36,7 @@ An example run:
 
 ### The league
 
-- There's one league: 16 teams, 2v2 fights (a lead and one bench hero).
+- There's one league: 16 teams, 3v3 fights (a lead and two supports).
 - Draft, free agency, trades and contract extensions are all open from the start.
 
 ### Regular season
@@ -63,9 +63,9 @@ An example run:
 Matches use fighting game mechanics, and play out as an autobattler.
 
 - A regular-season match is best of 3 rounds; a post-season match is best of 5.
-- Each round is one fight, 2v2.
-- Each team's lead fights the whole round. There is no tagging. The rest wait on the bench and only come on for their assist or a reaction (see Assists and Reactions).
-- Each team shares one health bar across all its heroes. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
+- Each round is one fight, 3v3: a lead and two supports per team.
+- Each team's lead fights the whole round. There is no tagging. The supports wait on the bench. Support 1 gives an assist and a reaction, Support 2 only an assist (see Assists and Reactions).
+- Each team shares one health bar, the sum of all three heroes' health. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
 - Moves have no cooldowns.
 - Each team builds a super meter during the fight.
 
@@ -77,11 +77,11 @@ Fights play out on their own. The player has two controls:
 - **Trigger a super move** when the team's super meter is full. It fires as soon as the hero on the field is free.
 - While the hero on the field is knocked down (launched or guard broken), the team can't call a super, and one that was waiting is cancelled.
 
-The opposing team uses assists (at a random time, 5–15 seconds after one is ready) and supers on its own. Each bench card shows the assist's cooldown, and a small ring for the hero's reaction.
+The opposing team uses assists (at a random time, 5–15 seconds after one is ready) and supers on its own. Each bench card shows the assist's cooldown, and Support 1's a small ring for their reaction.
 
 ### Blocking
 
-There are no dodges. Defense is blocking, plus the benched hero's reaction.
+There are no dodges. Defense is blocking, plus Support 1's reaction.
 
 - Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once fatigue breaks.
 - Each hero has their own fatigue bar, in segments. A blocked hit does no health damage (Aerial moves still chip). Instead it fills the bar.
@@ -102,7 +102,7 @@ Each hero's assist is its own move, separate from their 4 attacks. It's rolled a
 
 ### Reactions
 
-Each hero has one reaction, rolled at random. It only works while the hero is on the bench, and fires on its own when something is done to the hero on the field: the benched hero dashes in, answers, and dashes back out. They can't be hit while reacting. The answer cancels the hit that set it off. Each reaction has a cooldown (5 seconds for testing).
+Each hero has one reaction, rolled at random. It only works while the hero is Support 1, and fires on its own when something is done to the hero on the field: the benched hero dashes in, answers, and dashes back out. They can't be hit while reacting. The answer cancels the hit that set it off. Each reaction has a cooldown (5 seconds for testing).
 
 | Reaction | Trigger | Answer |
 |---|---|---|

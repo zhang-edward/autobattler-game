@@ -71,7 +71,7 @@ enum NewsKind { INJURY, SIGNING, RELEASE, DRAFT, HYPE, AWARD, RAISE, TRADE }
 ## story is about, hero included)}.
 var news: Array[Dictionary] = []
 
-## The player's picks for their next match: lead first, then tag-ins. Kept
+## The player's picks for their next match: lead first, then supports. Kept
 ## between matches. Read it through player_lineup(), which fixes it up if
 ## the roster or fight size changed.
 var _player_lineup: Array[Hero] = []
@@ -88,7 +88,7 @@ var post_season_announcement_pending := false
 
 # TUNE: the New Game's starting roster: the chosen star plus this many
 # veterans (LeagueGenerator.generate_veteran). The rest of the roster comes from the draft (M5).
-const STARTING_EXTRA_HEROES := 1
+const STARTING_EXTRA_HEROES := 2
 ## The player's badge colour unless they pick another on the New Game screen.
 const DEFAULT_PLAYER_COLOR := Color("f5a04a")
 const STARTING_HERO_CONTRACT_SEASONS := 3
@@ -250,7 +250,7 @@ func lineup_for(team: Team) -> Array[Hero]:
 
 
 # TUNE: in a regular-season match, the chance an AI team starts one of its
-# rookies (drafted heroes on rookie deals) over its weakest tag-in, to bring
+# rookies (drafted heroes on rookie deals) over its weakest support, to bring
 # them along; and the chance it rotates in some other bench hero instead.
 # The lead never changes, and in the post-season teams field their best.
 const AI_ROOKIE_START_CHANCE := 0.35
@@ -258,7 +258,7 @@ const AI_ROTATION_CHANCE := 0.15
 
 
 ## An AI team's lineup for this week: usually its best heroes, sometimes
-## with a rookie or another bench hero in for the weakest tag-in.
+## with a rookie or another bench hero in for the weakest support.
 func _pick_ai_lineup(team: Team) -> Array[Hero]:
 	var lineup := QuickSim.pick_lineup(team)
 	if phase != Phase.REGULAR_SEASON or lineup.size() < 2:
@@ -277,12 +277,12 @@ func _pick_ai_lineup(team: Team) -> Array[Hero]:
 	elif not bench.is_empty() and rng.randf() < AI_ROTATION_CHANCE:
 		swap_in = bench[rng.randi() % bench.size()]
 	if swap_in != null:
-		# pick_lineup is best first, so the last slot is the weakest tag-in.
+		# pick_lineup's supports are best first, so the last slot is the weakest.
 		lineup[lineup.size() - 1] = swap_in
 	return lineup
 
 
-## The player's lead and tag-ins. Drops anyone no longer on the roster or
+## The player's lead and supports. Drops anyone no longer on the roster or
 ## injured, trims to the fight size, and fills empty slots with the best
 ## healthy heroes left (injured ones only if there's nobody else).
 func player_lineup() -> Array[Hero]:

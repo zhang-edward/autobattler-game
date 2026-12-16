@@ -155,7 +155,7 @@ func _open_swap_menu(button: Button, slot: int) -> void:
 		elif where == 0:
 			note = "  (lead, swaps)"
 		elif where > 0:
-			note = "  (bench, swaps)"
+			note = "  (support %d, swaps)" % where
 		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, hero.type_text(), note], _swap_choices.size())
 		_swap_menu.set_item_disabled(_swap_menu.item_count - 1, hurt)
 		_swap_choices.append(hero)

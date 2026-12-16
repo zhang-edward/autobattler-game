@@ -5,7 +5,7 @@ extends Node
 ## the post-season), each one a Skirmish. Records the result and box score in League, then Continue
 ## finishes the week (or post-season round) and returns to the season hub.
 ##
-## The player fields the lead and tag-ins picked on the match preview; the
+## The player fields the lead and supports picked on the match preview; the
 ## opponent fields its best heroes (League.lineup_for). Placeholder results
 ## UI until the results screen (M3 chunk 4).
 
