@@ -24,7 +24,7 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game: name the team, pick its badge letters and colour, pick 3 heroes from one pool: five high-potential level-1 prospects (one per archetype) and five veterans. The first pick leads. The roster grows through the draft, free agency and trades.
+1. Start a new game: name the team, pick its badge letters and colour, pick 3 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. The roster grows through the draft, free agency and trades.
 2. Play through the regular season: 15 matches, one per week.
    1. Before each match, the player sees a match preview and picks their lead hero and two supports.
    2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.

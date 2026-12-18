@@ -3,7 +3,7 @@ extends Control
 
 ## The New Game screen (mockup 11): name the team, pick its badge letters
 ## and colour, then pick 3 heroes from one pool: high-potential prospects
-## (one per archetype) and as many veterans. The first pick leads. Start
+## (each a different archetype) and veterans. The first pick leads. Start
 ## Season builds the league and goes to the season hub, which opens with
 ## the season intro.
 
@@ -19,6 +19,9 @@ const COLORS: Array[Color] = [
 ]
 
 const PICK_COUNT := 3
+## The heroes on offer. Each group fills one row of the grid.
+const PROSPECT_COUNT := 4
+const VETERAN_COUNT := 4
 
 var _choices: Array[Hero] = []
 ## The picked heroes, in the order picked.
@@ -41,11 +44,13 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	_choices = LeagueGenerator.generate_starting_hero_choices(rng)
+	# One comes per archetype: drop random ones down to the number on offer.
+	while _choices.size() > PROSPECT_COUNT:
+		_choices.remove_at(rng.randi_range(0, _choices.size() - 1))
 	var used_names := {}
 	for hero in _choices:
 		used_names[hero.hero_name] = true
-	# As many veterans as prospects.
-	for i in Ability.Archetype.size():
+	for i in VETERAN_COUNT:
 		_choices.append(LeagueGenerator.generate_veteran(rng, used_names))
 	_preview_team.is_player = true
 	_preview_team.color = _color
@@ -145,7 +150,7 @@ func _heroes_column() -> Control:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var grid := GridContainer.new()
-	grid.columns = Ability.Archetype.size()
+	grid.columns = PROSPECT_COUNT
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
