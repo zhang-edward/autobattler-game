@@ -7,7 +7,7 @@ extends Node2D
 ## try_reaction). Side A is the player's (left, the
 ## HERO entity type), side B the opponent's (right, VILLAIN). Each team
 ## shares one health bar and one super meter (see SuperMeter), and each
-## fighter has their own fatigue bar (see FatigueBar); the round ends
+## fighter has their own poise bar (see PoiseBar); the round ends
 ## when a team's health is empty, or
 ## when time runs out (the team with more health left wins, a tie goes to
 ## overtime and the next hit wins).
@@ -237,8 +237,8 @@ func _physics_process(delta: float) -> void:
 		if _time_left == 0.0:
 			_on_time_up()
 	for e in all_entities():
-		if is_instance_valid(e) and e.fatigue != null:
-			e.fatigue.tick(delta)
+		if is_instance_valid(e) and e.poise != null:
+			e.poise.tick(delta)
 	for hero in _assist_cooldowns:
 		_assist_cooldowns[hero] = maxf(_assist_cooldowns[hero] - delta, 0.0)
 	for hero in _reaction_cooldowns:
@@ -342,16 +342,16 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 	return _team_health.get(side)
 
 
-## A blocked hit on `entity` fills their fatigue bar. If the bar was
-## already full, it breaks: `entity` is exhausted and can't block until it
-## has drained over their exhausted time.
+## A blocked hit on `entity` drains their poise bar. If the bar was
+## already empty, it breaks: `entity` is exhausted and can't block until it
+## has refilled over their exhausted time.
 func absorb_block(entity: SkirmishEntity, amount: float) -> void:
-	if entity.fatigue == null:
+	if entity.poise == null:
 		return
-	add_meter(entity.side, amount / entity.fatigue.max_value * SuperMeter.PER_FATIGUE_BAR_BLOCKED)
-	if not entity.fatigue.absorb(amount):
+	add_meter(entity.side, amount / entity.poise.max_value * SuperMeter.PER_POISE_BAR_BLOCKED)
+	if not entity.poise.absorb(amount):
 		return
-	entity.fatigue.break_for(entity.exhausted_seconds)
+	entity.poise.break_for(entity.exhausted_seconds)
 	entity.guard_broken = true
 
 

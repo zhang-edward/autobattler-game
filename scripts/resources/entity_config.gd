@@ -131,7 +131,7 @@ func damage_multiplier() -> float:
 	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.STRENGTH])
 
 
-## For fatigue damage (blocked hits).
+## For poise damage (blocked hits).
 func pressure_multiplier() -> float:
 	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.PRESSURE])
 

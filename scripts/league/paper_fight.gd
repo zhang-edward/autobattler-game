@@ -9,7 +9,7 @@ extends RefCounted
 ##   - each hero's own moves: damage, startup, recovery, cooldowns, launches,
 ##     combo cancels, which targets they can hit, knockdown chances
 ##   - each move's hitstun and attack type
-##   - the shared team health and super meter, the lead's fatigue bar,
+##   - the shared team health and super meter, the lead's poise bar,
 ##     supers by power type, the 90 second clock and overtime
 ##   - hero stats (CombatStats)
 ##   - the supports' assists, and the first support's reaction
@@ -25,7 +25,7 @@ extends RefCounted
 ## ready combo move if one can still reach and hit the defender in their
 ## current state; if the defender gets free long enough before the next hit
 ## lands, they counter instead. Time moves on by the moves' real durations,
-## so cooldowns, the clock and fatigue all play out.
+## so cooldowns, the clock and poise all play out.
 
 enum Side { A, B }
 
@@ -126,7 +126,7 @@ class Fighter:
 	## Guard broken: lying down until, and can't block until.
 	var downed_until := -1.0
 	var exhausted_until := -1.0
-	var fatigue: FatigueBar
+	var poise: PoiseBar
 	var combo := 0
 	## Stagger built up (CombatStats), as of stagger_at.
 	var stagger := 0.0
@@ -207,7 +207,7 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		var f := Fighter.new()
 		f.hero = hero
 		f.config = EntityConfig.from_hero(hero)
-		f.fatigue = FatigueBar.create(CombatStats.max_fatigue(f.config.stats[Hero.Stat.DEFENSE]), SkirmishEntity.FATIGUE_DRAIN_RATE)
+		f.poise = PoiseBar.create(CombatStats.max_poise(f.config.stats[Hero.Stat.DEFENSE]), SkirmishEntity.POISE_RECOVERY_RATE)
 		f.assist_at = _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
 		f.side = side
 		f.order = i
@@ -434,12 +434,12 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 		return false
 	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and not slams_through and _can_block(def):
-		var fatigue_damage := base * att.config.pressure_multiplier()
-		_add_meter(def.side, fatigue_damage / def.fatigue.max_value * SuperMeter.PER_FATIGUE_BAR_BLOCKED)
+		var poise_damage := base * att.config.pressure_multiplier()
+		_add_meter(def.side, poise_damage / def.poise.max_value * SuperMeter.PER_POISE_BAR_BLOCKED)
 		_count(att.side, "blocked")
-		if def.fatigue.absorb(fatigue_damage):
+		if def.poise.absorb(poise_damage):
 			_count(att.side, "guard_breaks")
-			def.fatigue.break_for(def.exhausted_seconds)
+			def.poise.break_for(def.exhausted_seconds)
 			def.exhausted_until = _t + def.exhausted_seconds
 			def.downed_until = _t + def.downed_seconds
 		if move != null and move.user_state == Ability.UserState.AERIAL:
@@ -632,7 +632,7 @@ func _add_meter(side: int, amount: float) -> void:
 
 
 func _can_block(f: Fighter) -> bool:
-	return _t >= f.exhausted_until and f.fatigue.can_block()
+	return _t >= f.exhausted_until and f.poise.can_block()
 
 
 func _can_target(m: Ability, def: Fighter, at: float) -> bool:
@@ -773,14 +773,14 @@ func _gap_set(gap: float) -> void:
 	_gap_t1 = _t
 
 
-## Moves the clock on: fatigue drains and time can run out.
+## Moves the clock on: poise recovers and time can run out.
 func _wait(seconds: float) -> void:
 	var end := _t + maxf(seconds, 0.0)
 	while _t < end and not _finished:
 		var step := minf(TICK, end - _t)
 		_t += step
 		for squad in _squads:
-			squad.active.fatigue.tick(step)
+			squad.active.poise.tick(step)
 		if not _overtime and _t >= ROUND_SECONDS:
 			_time_up(false)
 

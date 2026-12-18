@@ -6,11 +6,11 @@ extends RefCounted
 ## When it's full, the team's hero on the field can use their super.
 
 const MAX_VALUE := 100.0
-# TUNE: meter for a whole health bar dealt or taken, or a whole fatigue bar
+# TUNE: meter for a whole health bar dealt or taken, or a whole poise bar
 # blocked; a hit gives its share. So supers charge as fast at every level.
 const PER_HEALTH_BAR_DEALT := 150.0
 const PER_HEALTH_BAR_TAKEN := 100.0
-const PER_FATIGUE_BAR_BLOCKED := 11.0
+const PER_POISE_BAR_BLOCKED := 11.0
 
 var value := 0.0
 

@@ -21,9 +21,9 @@ const DEATH_KNOCKBACK_MIN := 260.0
 # TUNE: how far hits knock fighters (times each hit's own launch and the
 # attacker's Launch stat).
 const LAUNCH_SCALE := 1.25
-# TUNE: each fighter's fatigue bar (see FatigueBar).
-const FATIGUE_DRAIN_DELAY := 2.0
-const FATIGUE_DRAIN_RATE := 5.0
+# TUNE: each fighter's poise bar (see PoiseBar).
+const POISE_RECOVERY_DELAY := 2.0
+const POISE_RECOVERY_RATE := 5.0
 const AERIAL_CHIP_SCALE := 0.5
 # TUNE: a broken guard: knocked down for EXHAUSTED_DOWNED_SECONDS, then
 # slowed until EXHAUSTED_SECONDS. (About what a typical Recovery stat gave
@@ -103,9 +103,9 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
-## Filled by blocked hits (see FatigueBar).
-var fatigue: FatigueBar
-## Set when this fighter's fatigue bar broke: they go exhausted
+## Drained by blocked hits (see PoiseBar).
+var poise: PoiseBar
+## Set when this fighter's poise bar broke: they go exhausted
 ## as soon as they're on their feet and free.
 var guard_broken := false
 ## The hero's super (see SuperState), added in code since every hero has one.
@@ -182,7 +182,7 @@ func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attac
 func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
-	fatigue = FatigueBar.create(CombatStats.max_fatigue(ec.stats[Hero.Stat.DEFENSE]), FATIGUE_DRAIN_RATE)
+	poise = PoiseBar.create(CombatStats.max_poise(ec.stats[Hero.Stat.DEFENSE]), POISE_RECOVERY_RATE)
 	exhausted_seconds = EXHAUSTED_SECONDS
 	exhausted_slowed_seconds = EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
@@ -364,20 +364,20 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 
 	# Supers, grabs and wall slams that knock down can't be blocked, and neither
 	# can a hero mid-super, knocked down or in the air. Every other hit is
-	# blocked until fatigue breaks (a hero in hitstun still blocks, which ends
+	# blocked until poise breaks (a hero in hitstun still blocks, which ends
 	# the combo).
 	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if can_block() and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and state_machine.state != super_state \
 		and state_machine.state != ragdoll_state and not is_airborne() and not slams_through:
-		var fatigue_damage := base_damage * source.entity_config.pressure_multiplier() * entity_config.block_drain_multiplier()
+		var poise_damage := base_damage * source.entity_config.pressure_multiplier() * entity_config.block_drain_multiplier()
 		if skirmish != null:
-			skirmish.absorb_block(self, fatigue_damage)
+			skirmish.absorb_block(self, poise_damage)
 		var chip := 0
 		if is_aerial_hit:
 			chip = roundi(damage * AERIAL_CHIP_SCALE)
 			source.entity_config.damage_dealt += chip
 			lose_health(chip, source)
-		hit_defended.emit(roundi(fatigue_damage), chip)
+		hit_defended.emit(roundi(poise_damage), chip)
 		if is_dead:
 			state_machine.transition_to(death_state)
 		elif not is_armored:
@@ -463,11 +463,11 @@ func launch_scale() -> float:
 	return LAUNCH_SCALE * CombatStats.launch_scale(entity_config.stats[Hero.Stat.LAUNCH])
 
 ## Whether a grounded hit on this fighter would be blocked: not exhausted,
-## and their fatigue bar isn't broken.
+## and their poise bar isn't broken.
 func can_block() -> bool:
 	if exhausted_time_left > 0.0 or guard_broken:
 		return false
-	return fatigue == null or fatigue.can_block()
+	return poise == null or poise.can_block()
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
 	impulse.y += impulse.length() * randf_range(-LAUNCH_Y_SPREAD, LAUNCH_Y_SPREAD)

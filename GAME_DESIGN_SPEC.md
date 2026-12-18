@@ -83,10 +83,10 @@ The opposing team uses assists (at a random time, 5–15 seconds after one is re
 
 There are no dodges. Defense is blocking, plus Support 1's reaction.
 
-- Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once fatigue breaks.
-- Each hero has their own fatigue bar, in 3 segments. Its size comes from Defense. A blocked hit does no health damage (Aerial moves still chip). Instead it fills the bar.
-- A blocked hit on a full bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has drained back to empty.
-- The bar drains a couple of seconds after the last blocked hit, but only to the bottom of its current segment. A benched hero's bar keeps draining.
+- Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once poise breaks.
+- Each hero has their own poise bar, in 3 segments. Its size comes from Defense. A blocked hit does no health damage (Aerial moves still chip). Instead it drains the bar.
+- A blocked hit on an empty bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has refilled completely.
+- The bar recovers a couple of seconds after the last blocked hit, but only to the top of its current segment (an empty bar recovers its first segment). A benched hero's bar keeps recovering.
 
 ### Assists
 
@@ -147,7 +147,7 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 
 ### Super meter
 
-- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking. It goes by the share of the health or fatigue bar, so supers charge as fast at every level.
+- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking. It goes by the share of the health or poise bar, so supers charge as fast at every level.
 - When it's full, the player can trigger their hero's super. The meter empties.
 - The hero has super armor during a super: hits still deal damage but don't interrupt it.
 - Supers can be blocked, but they're clearly announced (the screen darkens, the camera zooms in and the super's name appears), and a blocked super shows "BLOCKED!".
@@ -216,9 +216,9 @@ Each hero has six stats. At 20, about the league average, moves do what they lis
 | Stat | What it does | 5 | 20 | 40 | 60 | Counts for |
 |---|---|---|---|---|---|---|
 | Vitality | Health added to the team | 80 | 110 | 150 | 190 | Everyone |
-| Defense | Size of the fatigue bar | 34 | 45 | 60 | 75 | Lead |
+| Defense | Size of the poise bar | 34 | 45 | 60 | 75 | Lead |
 | Strength | Damage to health | 0.75x | 1x | 1.33x | 1.67x | Everyone |
-| Pressure | Damage to fatigue | 0.75x | 1x | 1.33x | 1.67x | Everyone (blocked assists from the bench) |
+| Pressure | Damage to poise | 0.75x | 1x | 1.33x | 1.67x | Everyone (blocked assists from the bench) |
 | Launch | How far hits knock the opponent | 0.7x | 1x | 1.4x | 1.8x | Everyone |
 | Dash | How far a hero can lunge into a move | 0.72x | 1x | 1.38x | 1.75x | Lead |
 

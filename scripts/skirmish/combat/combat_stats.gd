@@ -8,10 +8,10 @@ const AVERAGE_STAT := 20
 # TUNE: the health a hero adds to their team: 5 -> 80, 20 -> 110, 60 -> 190.
 const BASE_HEALTH := 70.0
 const HEALTH_PER_VITALITY := 2.0
-# TUNE: the size of a lead's fatigue bar: 5 -> 34, 20 -> 45, 60 -> 75.
-const BASE_FATIGUE := 30.0
-const FATIGUE_PER_DEFENSE := 0.75
-# TUNE: Strength scales health damage and Pressure fatigue damage by
+# TUNE: the size of a lead's poise bar: 5 -> 34, 20 -> 45, 60 -> 75.
+const BASE_POISE := 30.0
+const POISE_PER_DEFENSE := 0.75
+# TUNE: Strength scales health damage and Pressure poise damage by
 # (scale + stat) / (scale + AVERAGE_STAT): 5 -> 0.75x, 20 -> 1x, 60 -> 1.67x.
 const DAMAGE_STAT_SCALE := 40.0
 # TUNE: how far hits knock fighters sideways: 5 -> 0.7x, 20 -> 1x, 60 -> 1.8x.
@@ -37,11 +37,11 @@ static func max_health(vitality: int) -> int:
 	return roundi(BASE_HEALTH + HEALTH_PER_VITALITY * vitality)
 
 
-static func max_fatigue(defense: int) -> float:
-	return BASE_FATIGUE + FATIGUE_PER_DEFENSE * defense
+static func max_poise(defense: int) -> float:
+	return BASE_POISE + POISE_PER_DEFENSE * defense
 
 
-## The damage multiplier from Strength, or the fatigue one from Pressure.
+## The damage multiplier from Strength, or the poise one from Pressure.
 static func damage_scale(stat_value: int) -> float:
 	return (DAMAGE_STAT_SCALE + stat_value) / (DAMAGE_STAT_SCALE + AVERAGE_STAT)
 
@@ -72,11 +72,11 @@ static func stat_description(stat: Hero.Stat) -> String:
 		Hero.Stat.VITALITY:
 			return "Health added to the team's health bar, from the bench too."
 		Hero.Stat.DEFENSE:
-			return "The size of their fatigue bar. Only counts as the lead."
+			return "The size of their poise bar. Only counts as the lead."
 		Hero.Stat.STRENGTH:
 			return "Damage to health."
 		Hero.Stat.PRESSURE:
-			return "Damage to fatigue when a hit is blocked."
+			return "Damage to poise when a hit is blocked."
 		Hero.Stat.LAUNCH:
 			return "How far hits knock the opponent."
 		Hero.Stat.DASH:
@@ -90,11 +90,11 @@ static func stat_effect(stat: Hero.Stat, value: int) -> String:
 		Hero.Stat.VITALITY:
 			return "%d health" % max_health(value)
 		Hero.Stat.DEFENSE:
-			return "%d fatigue bar" % roundi(max_fatigue(value))
+			return "%d poise bar" % roundi(max_poise(value))
 		Hero.Stat.STRENGTH:
 			return "%.2fx damage" % damage_scale(value)
 		Hero.Stat.PRESSURE:
-			return "%.2fx fatigue damage" % damage_scale(value)
+			return "%.2fx poise damage" % damage_scale(value)
 		Hero.Stat.LAUNCH:
 			return "%.2fx knockback" % launch_scale(value)
 		Hero.Stat.DASH:

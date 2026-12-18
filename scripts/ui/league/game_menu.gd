@@ -123,7 +123,7 @@ class HowToPlayDialog extends Control:
 		["Matches", "Best of 3 rounds (best of 5 in the post-season). Your lead fights the whole round; two supports wait on the bench. Each team shares one health bar."],
 		["Bench", "Tap a support to call their assist: they dash in, use their assist move, and dash out. Support 1 also has a reaction that fires on its own when something happens to your lead. Both recharge after use."],
 		["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
-		["Blocking", "Heroes block on their own. Blocked hits fill the hero's fatigue bar; when it's full, the guard breaks and the hero is open to hits."],
+		["Blocking", "Heroes block on their own. Blocked hits drain the hero's poise bar; when it's empty, the guard breaks and the hero is open to hits."],
 		["Your heroes", "Pick your lead and supports on the match preview. Heroes earn EXP from matches; on a level-up, every stat rises. Higher potential means a bigger boost. Every hero has 4 attacks. Every 3 levels a hero can swap one for a new move."],
 	]
 
