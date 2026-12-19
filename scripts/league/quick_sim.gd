@@ -39,7 +39,7 @@ static func pick_lineup(team: Team) -> Array[Hero]:
 	if heroes.is_empty():
 		return heroes
 	var lineup: Array[Hero] = [heroes[0]]
-	lineup.append_array(_best_first(heroes.slice(1), support_rating).slice(0, LeagueRules.FIGHT_SIZE - 1))
+	lineup.append_array(_best_first(heroes.slice(1), support_rating).slice(0, League.fight_size() - 1))
 	return lineup
 
 
@@ -95,9 +95,11 @@ static func team_a_win_chance(match_: LeagueMatch) -> float:
 
 ## Plays the match out round by round with PaperFight, and records the
 ## result with the box score from those rounds. Each team fields the lineup
-## given (lead first), or its best heroes if none is given.
+## given (lead first), or its best heroes if none is given. With
+## `forced_winner` (debug), that team wins the match: the other side never
+## gets the round that would decide it.
 static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
-		lineup_a: Array[Hero] = [], lineup_b: Array[Hero] = []) -> void:
+		lineup_a: Array[Hero] = [], lineup_b: Array[Hero] = [], forced_winner: Team = null) -> void:
 	if lineup_a.is_empty():
 		lineup_a = pick_lineup(match_.team_a)
 	if lineup_b.is_empty():
@@ -107,7 +109,11 @@ static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 	var rounds_b := 0
 	while not match_.is_decided(rounds_a, rounds_b):
 		var result := PaperFight.play_round(lineup_a, lineup_b, rng)
-		if result.winner == PaperFight.Side.A:
+		var a_won := result.winner == PaperFight.Side.A
+		if forced_winner != null and a_won != (forced_winner == match_.team_a) \
+				and (rounds_a if a_won else rounds_b) + 1 >= match_.rounds_to_win:
+			a_won = not a_won
+		if a_won:
 			rounds_a += 1
 		else:
 			rounds_b += 1

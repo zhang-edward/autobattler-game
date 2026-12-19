@@ -1,11 +1,12 @@
 extends Node
 
-## The current game: the player's league, its teams, the schedule and the
-## post-season. Autoloaded as `League`. Screens read from it and call it; it
+## The current game: the league the player is in (tier), its teams, the
+## schedule and the post-season. Winning the title moves the player up to a
+## new league of the next tier (_join_next_league). Autoloaded as `League`. Screens read from it and call it; it
 ## has no UI of its own.
 ##
-## A season runs: REGULAR_SEASON (15 weeks) -> POST_SEASON (3 rounds) ->
-## SEASON_OVER. Each step plays every unplayed match with the quick-sim, so
+## A season runs: REGULAR_SEASON (a week per opponent) -> POST_SEASON (2 or
+## 3 rounds) -> SEASON_OVER. Each step plays every unplayed match with the quick-sim, so
 ## record the player's result first when they played their match.
 ## Once the season is over, the offseason runs its steps (offseason_steps:
 ## contracts, then the draft), then start_next_season().
@@ -23,6 +24,8 @@ var rng := RandomNumberGenerator.new()
 ## The seed the current game was started with.
 var seed_value := 0
 var season := 1
+## Which league the player is in. LeagueRules has what changes with it.
+var tier: LeagueRules.Tier = LeagueRules.Tier.ROOKIE
 var phase: Phase = Phase.REGULAR_SEASON
 var teams: Array[Team] = []
 var schedule: Schedule
@@ -79,16 +82,17 @@ var _player_lineup: Array[Hero] = []
 ## picked the first time it's needed so the match preview and the match
 ## agree. Cleared when the week moves on. Team -> Array[Hero].
 var _ai_lineups := {}
-## Set when a new game starts; the hub shows the season intro, then
-## clears it.
+## Set when the player starts in a new league (a new game or a promotion);
+## the hub shows the season intro, then clears it.
 var intro_pending := false
 ## Set when the regular season ends; the hub announces whether the player
 ## made the post-season (PostSeasonDialog), then clears it.
 var post_season_announcement_pending := false
 
 # TUNE: the New Game's starting roster: the chosen star plus this many
-# veterans (LeagueGenerator.generate_veteran). The rest of the roster comes from the draft (M5).
-const STARTING_EXTRA_HEROES := 2
+# more heroes, a full Rookie League fight's worth. The rest of the roster
+# comes from the draft, free agency and trades.
+const STARTING_EXTRA_HEROES := 1
 ## The player's badge colour unless they pick another on the New Game screen.
 const DEFAULT_PLAYER_COLOR := Color("f5a04a")
 const STARTING_HERO_CONTRACT_SEASONS := 3
@@ -96,11 +100,13 @@ const EXTRA_HERO_CONTRACT_SEASONS := 2
 
 
 ## Starts a new game. Pass a seed to reproduce a
-## league; -1 picks a random one.
-func new_game(seed_: int = -1, player_index: int = 0) -> void:
+## league; -1 picks a random one. `tier_` starts it in another league, for
+## testing.
+func new_game(seed_: int = -1, player_index: int = 0, tier_ := LeagueRules.Tier.ROOKIE) -> void:
 	seed_value = seed_ if seed_ >= 0 else randi()
 	rng.seed = seed_value
 	season = 1
+	tier = tier_
 	free_agents.clear()
 	_reset_feeds()
 	teams = LeagueGenerator.generate_league_teams(rng, player_index, season)
@@ -119,6 +125,7 @@ func new_game_custom(team_name: String, abbreviation: String, color: Color, star
 	seed_value = seed_ if seed_ >= 0 else randi()
 	rng.seed = seed_value
 	season = 1
+	tier = LeagueRules.Tier.ROOKIE
 	free_agents.clear()
 	_reset_feeds()
 	teams = LeagueGenerator.generate_league_teams(rng, 0, season)
@@ -189,6 +196,38 @@ func _start_season() -> void:
 		is_generational_draft(season + ahead)
 
 
+# ----- the league's rules -----
+
+## Heroes per side in a fight.
+func fight_size() -> int:
+	return LeagueRules.fight_size(tier)
+
+
+## The highest level heroes can reach in this league.
+func level_cap() -> int:
+	return LeagueRules.level_cap(tier)
+
+
+## How many teams make the post-season.
+func playoff_teams() -> int:
+	return LeagueRules.playoff_teams(tier)
+
+
+func league_name() -> String:
+	return LeagueRules.display_name(tier)
+
+
+## Whether the player has won the title and moves up a league next season.
+## (AI champions stay where they are.)
+func player_promoted() -> bool:
+	return phase == Phase.SEASON_OVER and not LeagueRules.is_top_tier(tier) and bracket.champion() == player_team()
+
+
+## The league the player plays in next season.
+func next_season_tier() -> LeagueRules.Tier:
+	return LeagueRules.next_tier(tier) if player_promoted() else tier
+
+
 # ----- reading the state -----
 
 func player_team() -> Team:
@@ -238,7 +277,7 @@ func draft_order() -> Array[Team]:
 func lineup_for(team: Team) -> Array[Hero]:
 	if team.is_player:
 		return player_lineup()
-	var size := mini(LeagueRules.FIGHT_SIZE, team.roster_count())
+	var size := mini(fight_size(), team.roster_count())
 	var cached: Array = _ai_lineups.get(team, [])
 	if cached.size() == size and cached.all(func(h: Hero) -> bool: return team.roster.has(h)):
 		var lineup: Array[Hero] = []
@@ -287,7 +326,7 @@ func _pick_ai_lineup(team: Team) -> Array[Hero]:
 ## healthy heroes left (injured ones only if there's nobody else).
 func player_lineup() -> Array[Hero]:
 	var team := player_team()
-	var size := LeagueRules.FIGHT_SIZE
+	var size := fight_size()
 	var lineup: Array[Hero] = []
 	for hero in _player_lineup:
 		if team.roster.has(hero) and not is_injured(hero) and not lineup.has(hero) and lineup.size() < size:
@@ -389,7 +428,7 @@ func quick_sim_player_match() -> bool:
 
 
 ## Finishes the current regular-season week: quick-sims every unplayed match,
-## then moves to the next week. After week 15 the post-season starts.
+## then moves to the next week. After the last week the post-season starts.
 func sim_week() -> void:
 	if phase != Phase.REGULAR_SEASON:
 		return
@@ -406,7 +445,7 @@ func sim_week() -> void:
 	week_completed.emit(week)
 	if current_week > schedule.week_count():
 		_make_draft_class()
-		bracket = Bracket.create(standings().top_teams(Bracket.SEED_COUNT), schedule.week_count() + 1)
+		bracket = Bracket.create(standings().top_teams(playoff_teams()), schedule.week_count() + 1)
 		phase = Phase.POST_SEASON
 		post_season_announcement_pending = true
 		regular_season_completed.emit()
@@ -449,6 +488,56 @@ func sim_post_season() -> void:
 		sim_post_season_round()
 
 
+## How far debug_sim_season sends the player in the post-season.
+enum DebugFinish { ANY, MISSED, QUARTERFINALS, SEMIFINALS, FINAL, TITLE }
+
+
+## Debug: sims the rest of the season with the player's results forced.
+## `wins` is their regular-season win total (-1 leaves it to the sim), and
+## `finish` the round they go out in. If the record wouldn't get them that
+## far, they take the last seed anyway; for MISSED, they give theirs up.
+func debug_sim_season(wins := -1, finish := DebugFinish.ANY) -> void:
+	if phase == Phase.REGULAR_SEASON:
+		while phase == Phase.REGULAR_SEASON:
+			if wins >= 0:
+				var needed := wins - standings().row_for(player_team()).wins
+				var left := schedule.week_count() - current_week + 1
+				# Spreads the wins over the weeks left.
+				_sim_forced(player_match(), rng.randi_range(1, left) <= needed)
+			sim_week()
+		if finish != DebugFinish.ANY:
+			_debug_seed_player(finish != DebugFinish.MISSED)
+	while phase == Phase.POST_SEASON:
+		if finish >= DebugFinish.QUARTERFINALS:
+			var rounds_left := bracket.round_count() - bracket.current_round_index()
+			_sim_forced(player_match(), DebugFinish.TITLE - finish < rounds_left)
+		sim_post_season_round()
+
+
+## Puts the player in the post-season as the last seed, or takes them out
+## for the next team in the standings, if the standings said otherwise.
+func _debug_seed_player(in_it: bool) -> void:
+	var player := player_team()
+	if bracket.has_team(player) == in_it:
+		return
+	var seeds := bracket.seeds.duplicate()
+	if in_it:
+		seeds[-1] = player
+	else:
+		seeds.erase(player)
+		seeds.append(standings().rows[seeds.size() + 1].team)
+	bracket = Bracket.create(seeds, bracket.first_week)
+
+
+func _sim_forced(match_: LeagueMatch, player_wins: bool) -> void:
+	if match_ == null or match_.is_played:
+		return
+	var player := player_team()
+	QuickSim.simulate(match_, rng, lineup_for(match_.team_a), lineup_for(match_.team_b),
+		player if player_wins else match_.opponent_of(player))
+	_apply_box_score(match_)
+
+
 func _sim_unplayed(matches: Array[LeagueMatch]) -> void:
 	for match_ in matches:
 		if not match_.is_played:
@@ -470,7 +559,7 @@ func _apply_box_score(match_: LeagueMatch) -> void:
 	for line in box.lines:
 		line.hero.season_stats.record(line, line.team == winner, line.hero == box.mvp)
 		line.hero.record_form(_form_score(line, line.team == winner, line.hero == box.mvp, average_impact))
-	ExpRules.award_match(match_, rng, LeagueRules.LEVEL_CAP)
+	ExpRules.award_match(match_, rng, level_cap())
 	_roll_injuries(box)
 	_pay_player_for(match_)
 
@@ -495,8 +584,11 @@ static func _form_score(line: BoxScore.Line, won: bool, was_mvp: bool, average_i
 
 # ----- offseason -----
 
-## This offseason's steps, in order: contracts, then the draft.
+## This offseason's steps, in order: contracts, then the draft. A player
+## who was promoted skips the draft: it's their old league's.
 func offseason_steps() -> Array[OffseasonStep]:
+	if player_promoted():
+		return [OffseasonStep.CONTRACTS]
 	return [OffseasonStep.CONTRACTS, OffseasonStep.DRAFT]
 
 
@@ -601,7 +693,7 @@ const AI_RELEASE_CHANCE := 0.4
 ## An AI team's offseason cut: its weakest hero by outlook (not a rookie) goes to free
 ## agency, always if the roster is full, otherwise sometimes.
 func _ai_release(team: Team) -> void:
-	if team.roster_count() <= LeagueRules.FIGHT_SIZE:
+	if team.roster_count() <= fight_size():
 		return
 	var weakest: Hero = null
 	for hero in team.roster:
@@ -621,10 +713,12 @@ func _ai_release(team: Team) -> void:
 # ----- end of season -----
 
 ## Starts the next season once this one is over: contracts roll over,
-## rosters are topped up, and the schedule starts again.
+## rosters are topped up, and the schedule starts again. A promoted player
+## starts it in a new league.
 func start_next_season() -> void:
 	if phase != Phase.SEASON_OVER:
 		return
+	var promoted := player_promoted()
 	draft = null
 	draft_class.clear()
 	draft_hype.clear()
@@ -633,16 +727,62 @@ func start_next_season() -> void:
 	for team in teams:
 		for hero in team.roster:
 			hero.roll_over_contract(season)
+	if promoted:
+		_join_next_league()
 	_fill_player_roster_to_fight_size()
-	_fill_ai_rosters()
-	_ai_upgrade_from_free_agents()
-	_refresh_free_agents()
+	if not promoted:
+		_fill_ai_rosters()
+		_ai_upgrade_from_free_agents()
+		_refresh_free_agents()
 	_start_season()
-	intro_pending = false
+	intro_pending = promoted
+
+
+## Moves the player up a league: their team, with its heroes, contracts and
+## money, joins a newly made league of the next tier. The old league's
+## teams and free agents stay behind.
+func _join_next_league() -> void:
+	var player := player_team()
+	var met := {}
+	for team in teams:
+		met[team.team_name] = true
+	var used_names := {}
+	for hero in player.roster:
+		used_names[hero.hero_name] = true
+	# Future picks the player traded carry over (see below).
+	var sent: Array[int] = []
+	var received: Array[int] = []
+	for season_ in range(season, season + FUTURE_PICK_SEASONS):
+		for original in teams:
+			var owner_ := pick_owner(draft_pick(season_, original))
+			if original == player and owner_ != player:
+				sent.append(season_)
+			elif original != player and owner_ == player:
+				received.append(season_)
+
+	tier = LeagueRules.next_tier(tier)
+	teams = LeagueGenerator.generate_league_teams(rng, 0, season, used_names, met)
+	teams[0] = player
+	free_agents.clear()
+	_seed_free_agents()
+	draft_pick_owner.clear()
+	_draft_picks.clear()
+	_pick_value_curves.clear()
+	_trade_scale_key = ""
+	_declined_offers.clear()
+
+	# A pick the player traded away belongs to one of the new teams, and one
+	# they traded for becomes one of the new teams' picks.
+	var others := teams.slice(1)
+	Draft._shuffle(others, rng)
+	for season_ in sent:
+		draft_pick_owner[draft_pick(season_, player)] = others[0]
+	for i in mini(received.size(), others.size()):
+		draft_pick_owner[draft_pick(received[i], others[i])] = player
 
 
 # Heroes who leave in the offseason can leave AI teams short. Each AI team
-# rolls how many heroes it wants this season (LeagueRules.AI_ROSTER_SIZE)
+# rolls how many heroes it wants this season (LeagueRules.ai_roster_size)
 # and tops up to that: the best free agent it can afford who's about as
 # good as its heroes, or else a newly generated hero.
 func _fill_ai_rosters() -> void:
@@ -650,13 +790,14 @@ func _fill_ai_rosters() -> void:
 	for other in teams:
 		for hero in other.roster:
 			used_names[hero.hero_name] = true
-	var sizes := LeagueRules.AI_ROSTER_SIZE
-	var cap := LeagueRules.AI_PAYROLL_BUDGET
+	var sizes := LeagueRules.ai_roster_size(tier)
+	var levels_range := LeagueRules.team_level_range(tier)
+	var cap := LeagueRules.ai_payroll_budget(tier)
 	for team in teams:
 		if team.is_player:
 			continue
 		var target := rng.randi_range(sizes.x, sizes.y)
-		var center_level := rng.randi_range(LeagueGenerator.TEAM_LEVEL_RANGE.x, LeagueGenerator.TEAM_LEVEL_RANGE.y)
+		var center_level := rng.randi_range(levels_range.x, levels_range.y)
 		var min_rating := 0.0
 		if not team.roster.is_empty():
 			min_rating = team.overall_rating() - AI_FREE_AGENT_RATING_GAP
@@ -713,7 +854,7 @@ func _ai_upgrade_from_free_agents() -> void:
 			continue
 		var salary := LeagueGenerator.salary_for(best)
 		var weakest_salary := weakest.contract.salary if weakest.contract != null else 0
-		if team.payroll() - weakest_salary + salary > LeagueRules.AI_PAYROLL_BUDGET:
+		if team.payroll() - weakest_salary + salary > LeagueRules.ai_payroll_budget(tier):
 			continue
 		team.remove_hero(weakest)
 		make_free_agent(weakest)
@@ -726,21 +867,17 @@ func _ai_upgrade_from_free_agents() -> void:
 			_seasons_text(best.contract.length), UIStyle.money(salary)], team, best, "Preseason")
 
 
-# TUNE: the level of a hero who joins the player's team when it's short of
-# a full fight.
-const FILL_IN_LEVEL_RANGE := Vector2i(4, 8)
-
-
-# Letting contracts run out can leave the player short of
-# heroes: sign new ones so they can field a full team.
+# Letting contracts run out, or a promotion's bigger fights, can leave the
+# player short of heroes: sign new ones so they can field a full team.
 func _fill_player_roster_to_fight_size() -> void:
 	var team := player_team()
 	var used_names := {}
 	for other in teams:
 		for hero in other.roster:
 			used_names[hero.hero_name] = true
-	while team.roster_count() < LeagueRules.FIGHT_SIZE and team.has_roster_space():
-		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(FILL_IN_LEVEL_RANGE.x, FILL_IN_LEVEL_RANGE.y), used_names)
+	var levels := LeagueRules.fill_in_level_range(tier)
+	while team.roster_count() < fight_size() and team.has_roster_space():
+		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(levels.x, levels.y), used_names)
 		hero.contract = Contract.create(Contract.Kind.STANDARD, LeagueGenerator.salary_for(hero), 2, season)
 		team.add_hero(hero)
 		post_news(NewsKind.SIGNING, "The %s signed %s to fill out the team: 2 seasons at %s a season." % [team.team_name,
@@ -829,9 +966,11 @@ func player_draft_pick() -> int:
 
 
 ## Every pick the player owns in the coming draft (1-based), in order.
-## Empty until the season is over.
+## Empty until the season is over, and after a promotion (no draft).
 func player_draft_picks() -> Array[int]:
 	var result: Array[int] = []
+	if player_promoted():
+		return result
 	var order := draft_order()
 	for i in order.size():
 		if pick_owner(draft_pick(season, order[i])) == player_team():
@@ -878,7 +1017,7 @@ func last_results() -> Dictionary:
 		if finished > 0:
 			var round_matches: Array[LeagueMatch] = []
 			round_matches.assign(bracket.rounds[finished - 1])
-			return {"label": Bracket.round_name(finished - 1), "matches": round_matches}
+			return {"label": bracket.round_name(finished - 1), "matches": round_matches}
 		return {"label": "Week %d" % schedule.week_count(), "matches": schedule.matches_in_week(schedule.week_count())}
 	if current_week > 1:
 		return {"label": "Week %d" % (current_week - 1), "matches": schedule.matches_in_week(current_week - 1)}
@@ -946,7 +1085,7 @@ func post_news(kind: NewsKind, text: String, team: Team = null, hero: Hero = nul
 			Phase.REGULAR_SEASON:
 				when = "Week %d" % current_week
 			Phase.POST_SEASON:
-				when = Bracket.round_name(bracket.current_round_index())
+				when = bracket.round_name(bracket.current_round_index())
 			_:
 				when = "Offseason"
 	var heroes: Array[Hero] = []
@@ -1023,11 +1162,13 @@ func _make_draft_class() -> void:
 	if risers.has(faller):
 		risers.erase(faller)
 	# [hero, story, good news?]
-	var batches: Array = [[], [], []]
+	var batches: Array = []
+	for i in Bracket.rounds_for(playoff_teams()):
+		batches.append([])
 	for i in risers.size():
 		batches[i % batches.size()].append([risers[i], "%s has been rising up draft boards." % _prospect_text(risers[i])])
 	batches[1].append([sleeper, "One scout calls %s the sleeper of the draft." % _prospect_text(sleeper)])
-	batches[2].append([faller, "Scouts are cooling on %s: questions about their ceiling." % _prospect_text(faller), false])
+	batches[-1].append([faller, "Scouts are cooling on %s: questions about their ceiling." % _prospect_text(faller), false])
 	_hype_batches = batches
 
 
@@ -1068,7 +1209,7 @@ const AI_RAISE_ACCEPT_CHANCE := 0.7
 
 func _end_of_season() -> void:
 	var champion := bracket.champion()
-	post_news(NewsKind.AWARD, "The %s won the title!" % champion.team_name, champion)
+	post_news(NewsKind.AWARD, "The %s won the %s title!" % [champion.team_name, league_name()], champion)
 	var awards := season_awards()
 	var won := {}
 	for key in AWARD_NAMES:
@@ -1087,7 +1228,10 @@ func _end_of_season() -> void:
 		_roll_raise(hero, won[hero])
 
 
+## Nobody asks for a raise in the Rookie League.
 func _roll_raise(hero: Hero, awards_won: Array) -> void:
+	if tier == LeagueRules.Tier.ROOKIE:
+		return
 	var team := team_of(hero)
 	if team == null or hero.contract == null or hero.refused_raise:
 		return
@@ -1129,7 +1273,7 @@ func raise_blocked_reason(hero: Hero) -> String:
 	if team.is_player:
 		return ""
 	# AI teams keep to their budget.
-	var budget := LeagueRules.AI_PAYROLL_BUDGET
+	var budget := LeagueRules.ai_payroll_budget(tier)
 	if ContractRules.payroll_in_season(team, season + 1) - current.salary + hero.raise_demand > budget:
 		return "Over budget"
 	return ""
@@ -1164,10 +1308,9 @@ func refuse_raise(hero: Hero) -> void:
 # ----- free agency -----
 
 # TUNE: a new league starts with this many unsigned heroes (levels in
-# FREE_AGENT_LEVEL_RANGE), so the Free Agents list isn't empty in season 1.
+# LeagueRules.free_agent_level_range), so the Free Agents list isn't empty.
 # Each new season tops the pool back up to this many if AI teams emptied it.
 const FREE_AGENT_SEED_COUNT := 10
-const FREE_AGENT_LEVEL_RANGE := Vector2i(2, 12)
 # TUNE: the pool keeps its best this many heroes between seasons; the rest
 # leave the league.
 const FREE_AGENT_POOL_MAX := 30
@@ -1264,8 +1407,9 @@ func _seed_free_agents(count := FREE_AGENT_SEED_COUNT) -> void:
 			used_names[hero.hero_name] = true
 	for hero in free_agents:
 		used_names[hero.hero_name] = true
+	var levels := LeagueRules.free_agent_level_range(tier)
 	for i in count:
-		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(FREE_AGENT_LEVEL_RANGE.x, FREE_AGENT_LEVEL_RANGE.y), used_names)
+		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(levels.x, levels.y), used_names)
 		make_free_agent(hero)
 
 
@@ -1392,10 +1536,11 @@ func is_generational_draft(season_: int) -> bool:
 
 
 ## The drafts whose picks can be traded now: the coming one until it
-## starts, and the next FUTURE_PICK_SEASONS. None during the post-season.
+## starts, and the next FUTURE_PICK_SEASONS. None during the post-season, or
+## once the player's been promoted out of this league.
 func tradable_pick_seasons() -> Array[int]:
 	var result: Array[int] = []
-	if not trades_open():
+	if not trades_open() or player_promoted():
 		return result
 	if phase == Phase.REGULAR_SEASON or (draft == null and offseason_step == OffseasonStep.CONTRACTS):
 		result.append(season)
@@ -1625,7 +1770,7 @@ func _side_blocked_reason(team: Team, out: Array[Hero], in_: Array[Hero], is_pla
 	var size := team.roster_count() - out.size() + in_.size()
 	if size > Team.MAX_ROSTER:
 		return "%s would have too many heroes (%d / %d)" % [who, size, Team.MAX_ROSTER]
-	var minimum := LeagueRules.FIGHT_SIZE
+	var minimum := fight_size()
 	if size < minimum:
 		return "%s need at least %d heroes" % [who, minimum] if is_player else "%s needs at least %d heroes" % [who, minimum]
 	return ""
@@ -1877,7 +2022,7 @@ func _pay_player_for(match_: LeagueMatch) -> void:
 	var pay := Finances.match_pay(match_.rounds_won_by(player), match_.rounds_lost_by(player))
 	var bonus := 0
 	if phase == Phase.POST_SEASON and match_.winner() == player:
-		bonus = Finances.post_season_bonus(bracket.current_round_index())
+		bonus = Finances.post_season_bonus(bracket.current_round_index(), bracket.round_count())
 	_earnings[match_] = {"pay": pay, "bonus": bonus}
 	money += pay + bonus
 	season_earnings += pay + bonus
@@ -1906,7 +2051,7 @@ func next_salaries() -> int:
 func payday_needs_release() -> bool:
 	if salaries_paid or money >= salaries_due():
 		return false
-	return player_team().roster_count() > LeagueRules.FIGHT_SIZE
+	return player_team().roster_count() > fight_size()
 
 
 ## Payday: pays this season's salaries. If the player is still short with

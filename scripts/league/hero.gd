@@ -145,7 +145,7 @@ func xp_to_next_level() -> int:
 
 
 ## Adds XP and levels up as many times as it covers, up to `max_level`
-## (the league's cap, LeagueRules.LEVEL_CAP; 0 means no cap). XP earned at
+## (the league's cap, League.level_cap; 0 means no cap). XP earned at
 ## the cap is lost. Each level-up waits to be confirmed (apply_level_up),
 ## and learn levels (MoveRules) add a pending move pick. Returns the number of levels gained.
 func add_xp(amount: int, max_level := 0) -> int:
@@ -282,7 +282,7 @@ func _finish_move_pick() -> void:
 ## OUTLOOK_PER_STAR per potential star for the levels they have left. AI
 ## teams re-sign, release, sign and trade by it.
 func outlook() -> float:
-	var left := 1.0 - float(level - 1) / (LeagueRules.LEVEL_CAP - 1)
+	var left := 1.0 - float(level - 1) / (LeagueRules.MAX_LEVEL - 1)
 	return overall_rating() + OUTLOOK_PER_STAR * overall_potential() * clampf(left, 0.0, 1.0)
 
 

@@ -54,7 +54,7 @@ func _ready() -> void:
 		var announcement := PostSeasonDialog.new()
 		announcement.finished.connect(func() -> void:
 			League.post_season_announcement_pending = false
-			# Made it: open the quarterfinal preview. Missed it: the bracket.
+			# Made it: open the first match's preview. Missed it: the bracket.
 			show_tab(NavBar.Tab.NEXT_MATCH))
 		add_child(announcement)
 
@@ -139,7 +139,7 @@ func _set_screen(screen: Control) -> void:
 ## "Week 8", or the post-season round name.
 static func match_label(match_: LeagueMatch) -> String:
 	if League.phase == League.Phase.POST_SEASON:
-		return Bracket.round_name(League.bracket.current_round_index())
+		return League.bracket.round_name(League.bracket.current_round_index())
 	return "Week %d" % match_.week
 
 
@@ -171,12 +171,14 @@ func _quick_sim_player_match() -> void:
 
 ## Debug builds only: sims the rest of the season, the player's matches and
 ## the post-season included, and goes to the end of the season. For testing
-## the offseason (contracts, draft, free agency).
+## the offseason and promotion. SimSeasonDialog can force the results.
 func _sim_season() -> void:
-	League.sim_regular_season()
-	League.sim_post_season()
-	League.post_season_announcement_pending = false
-	get_tree().change_scene_to_file(SEASON_END_SCENE)
+	var dialog := SimSeasonDialog.new()
+	dialog.confirmed.connect(func(wins: int, finish: League.DebugFinish) -> void:
+		League.debug_sim_season(wins, finish)
+		League.post_season_announcement_pending = false
+		get_tree().change_scene_to_file(SEASON_END_SCENE))
+	add_child(dialog)
 
 
 ## Same as leaving a played match's results: finish the week (or post-season

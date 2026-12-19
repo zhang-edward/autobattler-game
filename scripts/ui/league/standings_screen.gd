@@ -42,7 +42,7 @@ func _table(standings: Standings) -> Control:
 	for i in standings.rows.size():
 		var row := standings.rows[i]
 		rows.add_child(_team_row(i + 1, row, leader, row.team == next_opponent))
-		if i + 1 == Bracket.SEED_COUNT:
+		if i + 1 == League.playoff_teams():
 			rows.add_child(_cut_line())
 		elif i < standings.rows.size() - 1:
 			rows.add_child(_rule(UIStyle.BORDER))
@@ -73,7 +73,7 @@ func _team_row(rank: int, row: Standings.Row, leader: Standings.Row, is_next: bo
 	var h := UIStyle.hbox(0)
 	h.custom_minimum_size.y = ROW_HEIGHT
 
-	var rank_color := UIStyle.WIN if rank <= Bracket.SEED_COUNT else UIStyle.MUTED
+	var rank_color := UIStyle.WIN if rank <= League.playoff_teams() else UIStyle.MUTED
 	h.add_child(_cell(UIStyle.label(str(rank), 18, rank_color, 600), RANK_WIDTH, HORIZONTAL_ALIGNMENT_LEFT))
 	var badge_box := CenterContainer.new()
 	badge_box.custom_minimum_size.x = BADGE_WIDTH
@@ -164,7 +164,7 @@ static func _padding(width: float) -> Control:
 static func _cut_line() -> Control:
 	var line := DashedLine.new()
 	line.custom_minimum_size.y = 3
-	line.tooltip_text = "Top %d make the post-season" % Bracket.SEED_COUNT
+	line.tooltip_text = "Top %d make the post-season" % League.playoff_teams()
 	line.mouse_filter = Control.MOUSE_FILTER_PASS
 	return line
 

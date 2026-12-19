@@ -24,38 +24,47 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game: name the team, pick its badge letters and colour, pick 3 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. The roster grows through the draft, free agency and trades.
-2. Play through the regular season: 15 matches, one per week.
-   1. Before each match, the player sees a match preview and picks their lead hero and two supports.
+1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. The roster grows through the draft, free agency and trades.
+2. Play through the regular season: one match per week, one against every other team.
+   1. Before each match, the player sees a match preview and picks their lead hero and supports.
    2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.
-3. If the team finishes in the top 8, it plays in the post-season.
+3. If the team finishes high enough (top 4 or top 8, by league), it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
-5. Repeat, building towards a championship.
+5. Repeat, building towards a championship. Winning it moves the team up to the next league.
 
 ## League structure
 
-### The league
+### Leagues
 
-- There's one league: 16 teams, 3v3 fights (a lead and two supports).
+| League | Fights | Teams | Regular season | Post-season | Level limit |
+|---|---|---|---|---|---|
+| Rookie League | 2v2 (lead + 1 support) | 8 | 7 matches | Top 4, 2 rounds | 10 |
+| Intermediate League | 3v3 (lead + 2 supports) | 12 | 11 matches | Top 8, 3 rounds | 15 |
+| Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | 20 |
+
+- The player starts in the Rookie League. Winning a league's title moves them up to the next one; there's no relegation.
+- A promoted team keeps its heroes, contracts and money, and joins a newly made league with stronger teams and new free agents. It skips its old league's draft. Future picks it traded carry over: ones it gave away belong to one of the new teams, and ones it got become one of the new teams' picks. If it's short of the new fight size, new heroes join to fill out the team.
+- AI champions stay in their league.
+- Stronger leagues pay more per match, and their draft prospects and free agents are higher level.
 - Draft, free agency, trades and contract extensions are all open from the start.
 
 ### Regular season
 
-- The regular season is a single round robin: 15 matches, one against every other team.
-- Every team plays one match per week, so each week has 8 matches. The player's match is played out; the other 7 are simulated from team stats.
+- The regular season is a single round robin: one match against every other team.
+- Every team plays one match per week. The player's match is played out; the others are simulated from team stats.
 - Standings rank teams by record (wins, losses, win %), then by round difference. Standings also show streak, last 5 results and games behind.
 
 ### Post-season
 
-- The top 8 teams by record make the post-season.
-- The bracket has 8 seeds and no byes: 1v8, 4v5, 2v7, 3v6 in the first round, then semifinals and a final.
+- The top teams by record make the post-season: 4 in the Rookie League, 8 in the others.
+- There are no byes. With 8 seeds the first round is 1v8, 4v5, 2v7, 3v6, then semifinals and a final. With 4 seeds it starts at the semifinals: 1v4, 2v3.
 - Each pairing is one best-of-5 match (first to 3 rounds).
-- The winner of the final is the champion.
+- The winner of the final is the champion. If that's the player, they move up a league.
 - During the post-season the Standings tab becomes the Bracket. A team that's out (or missed it) can sim straight to the final.
 
 ### End of season
 
-- The end-of-season screen shows how the player's season ended (champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick.
+- The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick (or the league they're moving up to).
 - Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Best Defender (least damage taken per fight, at least 5 fights), Best Support (most healing), Damage Leader, and Manager of the Year (best regular-season record).
 
 ## Matches
@@ -63,9 +72,9 @@ An example run:
 Matches use fighting game mechanics, and play out as an autobattler.
 
 - A regular-season match is best of 3 rounds; a post-season match is best of 5.
-- Each round is one fight, 3v3: a lead and two supports per team.
-- Each team's lead fights the whole round. There is no tagging. The supports wait on the bench. Support 1 gives an assist and a reaction, Support 2 only an assist (see Assists and Reactions).
-- Each team shares one health bar, the sum of all three heroes' health. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
+- Each round is one fight: a lead and one to three supports per team, by league.
+- Each team's lead fights the whole round. There is no tagging. The supports wait on the bench. Support 1 gives an assist and a reaction, the others only an assist (see Assists and Reactions).
+- Each team shares one health bar, the sum of all its heroes' health. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
 - Moves have no cooldowns.
 - Each team builds a super meter during the fight.
 
@@ -190,9 +199,9 @@ The results screen shows the winner, the round score, a box score for each hero 
 
 ### Draft
 
-- The draft is one round. Each team gets one pick.
+- The draft is one round. Each team gets one pick. A team that was just promoted skips it.
 - Teams that missed the post-season pick first, worst record first.
-- Post-season teams pick next, in order of how far they went: teams knocked out in the first round, then the semifinals, then the runner-up.
+- Post-season teams pick next, in order of how far they went: teams knocked out in the first round up to the runner-up, then the champion.
 - Every prospect has an archetype, current stats, a potential rating, and starting moves.
 - Scouting reveals prospect information that is hidden by default.
 - Generational prospects are rare (about one every few drafts): five-star potential in every stat. The news hypes them and the draft board marks them.
@@ -205,7 +214,7 @@ The results screen shows the winner, the round score, a box score for each hero 
 - 
 ## Progression
 
-Heroes level up after gaining enough EXP, up to level 20.
+Heroes level up after gaining enough EXP, up to their league's level limit (10, 15 or 20).
 
 ### Stats
 

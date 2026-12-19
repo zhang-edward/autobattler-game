@@ -52,13 +52,13 @@ func _panel() -> Control:
 		var match_ := bracket.current_match_for(team)
 		var opponent := match_.team_b if match_.team_a == team else match_.team_a
 		v.add_child(_matchup(opponent, bracket.seed_of(opponent)))
-		v.add_child(_text("Win three best-of-5 matches in a row to take the title. Lose once and your season is over."))
+		v.add_child(_text("Win %s best-of-5 matches in a row to take the title. Lose once and your season is over." % ("two" if bracket.round_count() == 2 else "three")))
 	else:
-		v.add_child(_text("Only the top %d make the post-season. The upside: you'll pick earlier in the draft." % Bracket.SEED_COUNT))
+		v.add_child(_text("Only the top %d make the post-season. The upside: you'll pick earlier in the draft." % League.playoff_teams()))
 
 	var bottom := UIStyle.hbox(0)
 	bottom.add_child(UIStyle.spacer())
-	var go := UIStyle.primary_button("TO THE QUARTERFINALS" if made_it else "SEE THE BRACKET", 21)
+	var go := UIStyle.primary_button("TO THE %s" % bracket.round_name(0).to_upper() if made_it else "SEE THE BRACKET", 21)
 	go.custom_minimum_size = Vector2(300, 60)
 	go.pressed.connect(func() -> void:
 		finished.emit()
@@ -77,7 +77,7 @@ func _panel() -> Control:
 ## "QUARTERFINALS  vs [badge] Opponent  #5 seed"
 func _matchup(opponent: Team, seed: int) -> Control:
 	var h := UIStyle.hbox(14)
-	var round_label := UIStyle.label(Bracket.round_name(0).to_upper(), 14, UIStyle.MUTED, 700)
+	var round_label := UIStyle.label(League.bracket.round_name(0).to_upper(), 14, UIStyle.MUTED, 700)
 	round_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(round_label)
 	h.add_child(UIStyle.spacer())

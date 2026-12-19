@@ -134,7 +134,7 @@ func _show_season_over() -> void:
 
 func _match_label() -> String:
 	if League.phase == League.Phase.POST_SEASON:
-		return Bracket.round_name(League.bracket.current_round_index())
+		return League.bracket.round_name(League.bracket.current_round_index())
 	return "Week %d" % League.current_week
 
 

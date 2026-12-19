@@ -10,7 +10,7 @@ extends VBoxContainer
 signal play_pressed
 ## Debug builds only: sim the match instead of playing it.
 signal quick_sim_pressed
-## Debug builds only: sim the whole rest of the season.
+## Debug builds only: sim the whole rest of the season (SimSeasonDialog).
 signal sim_season_pressed
 signal team_pressed(team: Team)
 
@@ -129,7 +129,7 @@ func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 func _show_tag_ins(rows: VBoxContainer, lineup: Array[Hero], is_player: bool) -> void:
 	for child in rows.get_children():
 		child.queue_free()
-	for slot in range(1, mini(lineup.size(), LeagueRules.FIGHT_SIZE)):
+	for slot in range(1, mini(lineup.size(), League.fight_size())):
 		var row := TagInRow.create(lineup[slot], slot, is_player)
 		row.swap_pressed.connect(func(slot_: int, button: Button) -> void: _open_swap_menu(button, slot_))
 		rows.add_child(row)

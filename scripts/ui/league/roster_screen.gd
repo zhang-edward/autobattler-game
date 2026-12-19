@@ -152,7 +152,7 @@ func _header_panel(hero: Hero) -> Control:
 	level.add_child(lv)
 	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
 	level_row.add_child(level)
-	var maxed := hero.is_max_level(LeagueRules.LEVEL_CAP)
+	var maxed := hero.is_max_level(League.level_cap())
 	var bar := UIStyle.thin_bar(1.0 if maxed else float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER

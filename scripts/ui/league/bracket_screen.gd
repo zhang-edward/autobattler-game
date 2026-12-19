@@ -1,8 +1,8 @@
 class_name BracketScreen
 extends HBoxContainer
 
-## The post-season bracket (mockups 10, 10b): quarterfinals, semifinals and
-## final as cards joined by lines, the champion box, and a side panel about
+## The post-season bracket (mockups 10, 10b): each round's matches as cards
+## joined by lines (quarterfinals to final, or just semifinals and final), the champion box, and a side panel about
 ## the player's post-season: their next match, how they went out, or the
 ## champions once the final is played.
 ##
@@ -19,11 +19,12 @@ signal team_pressed(team: Team)
 
 const SIDE_WIDTH := 420.0
 const CARD_SIZE := Vector2(360, 160)
-const COLUMN_X: Array[float] = [0.0, 480.0, 960.0]
+const COLUMN_SPACING := 480.0
+## The most rounds there can be; the view is laid out to fit them.
+const MAX_ROUNDS := 3
 const TOP := 74.0
-const QUARTER_SPACING := 200.0
+const CARD_SPACING := 200.0
 const LINE_COLOR := Color("34405a")
-const ROUND_SUBTITLES := ["Best of 5 · top 8 seeds", "Best of 5", "Best of 5 · for the title"]
 
 var _player: Team
 
@@ -44,32 +45,37 @@ func _bracket_view() -> Control:
 	view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var bracket := League.bracket
-	var titles := ["Quarterfinals", "Semifinals", "Final"]
-	for column in 3:
+	var rounds := bracket.round_count()
+	# A shorter bracket is the last columns of the full one, centred.
+	var skipped := MAX_ROUNDS - rounds
+	var column_x: Array[float] = []
+	var centers: Array[Array] = []
+	for column in rounds:
+		column_x.append((column + skipped * 0.5) * COLUMN_SPACING)
 		var head := UIStyle.vbox(2)
-		head.position = Vector2(COLUMN_X[column], 0)
-		head.add_child(UIStyle.label(titles[column].to_upper(), 20, UIStyle.TEXT, 700))
-		head.add_child(UIStyle.label(ROUND_SUBTITLES[column], 15, UIStyle.MUTED))
+		head.position = Vector2(column_x[column], 0)
+		head.add_child(UIStyle.label(bracket.round_name(column).to_upper(), 20, UIStyle.TEXT, 700))
+		head.add_child(UIStyle.label(_round_subtitle(column), 15, UIStyle.MUTED))
 		view.add_child(head)
-	var centers: Array[Array] = [[], [], []]
-	for i in 4:
-		centers[0].append(TOP + i * QUARTER_SPACING + CARD_SIZE.y * 0.5)
-	for i in 2:
-		centers[1].append((centers[0][i * 2] + centers[0][i * 2 + 1]) * 0.5)
-	centers[2].append((centers[1][0] + centers[1][1]) * 0.5)
-	for column in 3:
+		# Each card is level with the middle of the two that feed it.
+		var group := 1 << (column + skipped)
+		centers.append([])
+		for i in 1 << (rounds - 1 - column):
+			centers[column].append(TOP + CARD_SIZE.y * 0.5 + CARD_SPACING * ((i + 0.5) * group - 0.5))
+	for column in rounds:
 		for i in centers[column].size():
 			var match_: LeagueMatch = null
 			if bracket.rounds.size() > column:
 				match_ = bracket.rounds[column][i]
 			var card := _match_card(column, match_)
-			card.position = Vector2(COLUMN_X[column], centers[column][i] - CARD_SIZE.y * 0.5)
+			card.position = Vector2(column_x[column], centers[column][i] - CARD_SIZE.y * 0.5)
 			view.add_child(card)
 	view.centers = centers
+	view.column_x = column_x
 	view.player_path = _player_path()
 
 	var champion_box := _champion_box()
-	champion_box.position = Vector2(COLUMN_X[2], centers[2][0] + CARD_SIZE.y * 0.5 + 60)
+	champion_box.position = Vector2(column_x[-1], centers[-1][0] + CARD_SIZE.y * 0.5 + 60)
 	view.add_child(champion_box)
 
 	var link := UIStyle.secondary_button("Regular season standings", 16)
@@ -78,6 +84,14 @@ func _bracket_view() -> Control:
 	link.pressed.connect(standings_pressed.emit)
 	view.add_child(link)
 	return view
+
+
+static func _round_subtitle(column: int) -> String:
+	if column == 0:
+		return "Best of 5 · top %d seeds" % League.playoff_teams()
+	if column < League.bracket.round_count() - 1:
+		return "Best of 5"
+	return "Best of 5 · for the title"
 
 
 ## Each (column, index) match the player's team won, so the lines they
@@ -96,13 +110,13 @@ func _player_path() -> Dictionary:
 func _match_card(column: int, match_: LeagueMatch) -> Control:
 	var bracket := League.bracket
 	var is_player := match_ != null and match_.involves(_player)
-	var is_final := column == 2
+	var is_final := column == bracket.round_count() - 1
 	var champions := is_final and match_ != null and match_.is_played
 	var v := UIStyle.vbox(0)
 
 	var header := UIStyle.hbox(6)
 	header.custom_minimum_size.y = 28
-	header.add_child(UIStyle.heading(Bracket.round_name(column), UIStyle.MUTED if not champions else UIStyle.DARK_TEXT))
+	header.add_child(UIStyle.heading(bracket.round_name(column), UIStyle.MUTED if not champions else UIStyle.DARK_TEXT))
 	header.add_child(UIStyle.spacer())
 	if champions:
 		header.add_child(UIStyle.heading("Champions", UIStyle.DARK_TEXT))
@@ -123,7 +137,7 @@ func _match_card(column: int, match_: LeagueMatch) -> Control:
 		v.add_child(_tbd_row())
 		v.add_child(_rule())
 		v.add_child(_tbd_row())
-		v.add_child(_footer("Waiting for the %s" % Bracket.round_name(column - 1).to_lower(), UIStyle.MUTED))
+		v.add_child(_footer("Waiting for the %s" % bracket.round_name(column - 1).to_lower(), UIStyle.MUTED))
 	else:
 		v.add_child(_team_row(match_, match_.team_a))
 		v.add_child(_rule())
@@ -225,7 +239,7 @@ func _champion_box() -> Control:
 	var trophy := Trophy.create(UIStyle.GOLD if champion != null else UIStyle.MUTED, 34)
 	trophy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(trophy)
-	var kicker := UIStyle.heading("Champion", UIStyle.TEXT.darkened(0.15))
+	var kicker := UIStyle.heading("%s champion" % League.league_name(), UIStyle.TEXT.darkened(0.15))
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kicker)
 	var name := UIStyle.label(champion.team_name if champion != null else "To be decided", 22,
@@ -248,14 +262,13 @@ func _champion_box() -> Control:
 ## Draws the lines joining each round's cards to the next round's.
 class BracketLines extends Control:
 	var centers: Array[Array] = []
+	var column_x: Array[float] = []
 	var player_path := {}
 
 	func _draw() -> void:
-		if centers.size() < 3:
-			return
-		for column in 2:
-			var x0: float = COLUMN_X[column] + CARD_SIZE.x
-			var x2: float = COLUMN_X[column + 1]
+		for column in centers.size() - 1:
+			var x0: float = column_x[column] + CARD_SIZE.x
+			var x2: float = column_x[column + 1]
 			var xm := (x0 + x2) * 0.5
 			for i in centers[column + 1].size():
 				var top: float = centers[column][i * 2]
@@ -326,7 +339,7 @@ func _your_match_panel() -> PanelContainer:
 	var opponent := match_.opponent_of(_player)
 	var round_index := League.bracket.current_round_index()
 	var v := UIStyle.vbox(16)
-	v.add_child(UIStyle.heading("Your match · %s" % Bracket.round_name(round_index), UIStyle.PLAYER))
+	v.add_child(UIStyle.heading("Your match · %s" % League.bracket.round_name(round_index), UIStyle.PLAYER))
 	var teams := UIStyle.hbox(10)
 	teams.add_child(_side_team(_player))
 	var vs := UIStyle.label("vs", 26, UIStyle.MUTED, 700, true)
@@ -349,9 +362,11 @@ func _your_match_panel() -> PanelContainer:
 
 
 static func _stakes_text(round_index: int) -> String:
-	if round_index >= Bracket.ROUND_NAMES.size() - 1:
-		return "Win the final to be crowned champions."
-	return "Win to reach the %s." % Bracket.round_name(round_index + 1).to_lower()
+	if round_index >= League.bracket.round_count() - 1:
+		if LeagueRules.is_top_tier(League.tier):
+			return "Win the final to be crowned champions."
+		return "Win the final to move up to the %s." % LeagueRules.display_name(LeagueRules.next_tier(League.tier))
+	return "Win to reach the %s." % League.bracket.round_name(round_index + 1).to_lower()
 
 
 func _side_team(team: Team) -> Control:
@@ -383,7 +398,7 @@ func _player_results() -> Array[Control]:
 			var won := m.winner() == _player
 			var h := UIStyle.hbox(12)
 			h.custom_minimum_size.y = 40
-			var round_label := UIStyle.label(Bracket.round_name(column), 15, UIStyle.MUTED)
+			var round_label := UIStyle.label(bracket.round_name(column), 15, UIStyle.MUTED)
 			round_label.custom_minimum_size.x = 110
 			h.add_child(round_label)
 			h.add_child(UIStyle.pill("W" if won else "L", UIStyle.WIN if won else UIStyle.LOSS, true, 12, 24))
@@ -406,7 +421,7 @@ func _out_panel() -> PanelContainer:
 		if lost != null:
 			var round_index := League.bracket.rounds.find(_round_of(lost))
 			var line := UIStyle.label("Lost %d–%d to the %s in the %s." % [lost.rounds_won_by(_player), lost.rounds_lost_by(_player),
-				lost.winner().team_name, Bracket.round_name(round_index).to_lower()], 17, UIStyle.TEXT.darkened(0.05))
+				lost.winner().team_name, League.bracket.round_name(round_index).to_lower()], 17, UIStyle.TEXT.darkened(0.05))
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(line)
 		v.add_child(_rule())
@@ -416,7 +431,7 @@ func _out_panel() -> PanelContainer:
 		var table := League.standings()
 		v.add_child(UIStyle.label("Missed the post-season", 34, UIStyle.TEXT, 700, true))
 		var line := UIStyle.label("Finished %s of %d. The top %d make the post-season." % [UIStyle.ordinal(table.rank_of(_player)),
-			League.teams.size(), Bracket.SEED_COUNT], 17, UIStyle.TEXT.darkened(0.05))
+			League.teams.size(), League.playoff_teams()], 17, UIStyle.TEXT.darkened(0.05))
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(line)
 	v.add_child(_filler())
@@ -445,7 +460,7 @@ func _champions_panel() -> PanelContainer:
 	var trophy := Trophy.create(UIStyle.GOLD, 64)
 	trophy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(trophy)
-	var title := UIStyle.label("CHAMPIONS!" if won else "Champions", 46 if won else 22,
+	var title := UIStyle.label("CHAMPIONS!" if won else "%s champions" % League.league_name(), 46 if won else 22,
 		UIStyle.GOLD, 700, won)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -466,12 +481,12 @@ func _champions_panel() -> PanelContainer:
 	if won:
 		var rounds := League.post_season_rounds(_player)
 		facts.append(["Post-season rounds", "%d–%d" % [rounds.x, rounds.y], UIStyle.TEXT])
-		facts.append(["Next season", "Defend the title", UIStyle.GOLD])
+		facts.append(["Next season", LeagueRules.display_name(League.next_season_tier()) if League.player_promoted() else "Defend the title", UIStyle.GOLD])
 	else:
 		var yours := "Missed the post-season"
 		var lost := League.elimination_match(_player)
 		if lost != null:
-			yours = "Out in the %s" % Bracket.round_name(League.bracket.rounds.find(_round_of(lost))).to_lower()
+			yours = "Out in the %s" % bracket.round_name(League.bracket.rounds.find(_round_of(lost))).to_lower()
 		facts.append(["Your season", yours, UIStyle.TEXT])
 	for i in facts.size():
 		if i > 0:

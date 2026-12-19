@@ -2,7 +2,7 @@ class_name Skirmish
 extends Node2D
 
 ## One round between two teams. Each team has its lead on the field for the
-## whole round and two supports on the bench. Both can be called in for their
+## whole round and up to three supports on the bench. All can be called in for their
 ## assist (see request_assist); only the first also reacts on their own (see
 ## try_reaction). Side A is the player's (left, the
 ## HERO entity type), side B the opponent's (right, VILLAIN). Each team

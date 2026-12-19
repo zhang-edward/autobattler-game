@@ -2,8 +2,9 @@ class_name Draft
 extends RefCounted
 
 ## The one-round draft at the end of a season. Teams pick in DraftOrder,
-## one prospect each, from a pool of prospects (mostly level 1, some
-## further along: PROSPECT_LEVEL_WEIGHTS). Drafted heroes
+## one prospect each, from a pool of prospects (in the Rookie League mostly
+## level 1, some further along: PROSPECT_LEVEL_WEIGHTS; stronger leagues'
+## prospects start higher: LeagueRules.PROSPECT_LEVEL_BONUS). Drafted heroes
 ## sign rookie contracts that start next season. Prospects nobody takes
 ## become free agents ("Undrafted").
 ##
@@ -87,7 +88,8 @@ const GENERATIONAL_CLASS_GRADE_ROLLS := 2
 ## A prospect. `generational_class`: one for a generational draft.
 static func generate_prospect(rng: RandomNumberGenerator, used_names: Dictionary = {},
 		generational_class := false) -> Hero:
-	var level := rng.rand_weighted(PackedFloat32Array(PROSPECT_LEVEL_WEIGHTS)) + 1
+	var bonus := LeagueRules.prospect_level_bonus(League.tier)
+	var level := rng.rand_weighted(PackedFloat32Array(PROSPECT_LEVEL_WEIGHTS)) + 1 + bonus
 	var chance := GENERATIONAL_CLASS_CHANCE if generational_class else GENERATIONAL_CHANCE
 	if rng.randf() < chance:
 		var hero := LeagueGenerator.generate_hero(rng, used_names, Hero.MAX_POTENTIAL)
@@ -95,6 +97,7 @@ static func generate_prospect(rng: RandomNumberGenerator, used_names: Dictionary
 			hero.potential[stat] = Hero.MAX_POTENTIAL
 			hero.stats[stat] = Hero.MAX_POTENTIAL + rng.randi_range(LeagueGenerator.BASE_STAT_BONUS.x, LeagueGenerator.BASE_STAT_BONUS.y)
 		hero.generational = true
+		LeagueGenerator.raise_to_level(hero, 1 + bonus, rng)
 		return hero
 	var grade := 0
 	if generational_class:
@@ -227,12 +230,12 @@ func make_pick(hero: Hero) -> bool:
 
 
 ## An AI team's pick: the best prospect it can sign, or a pass when its
-## roster is already as big as AI teams keep (LeagueRules.AI_ROSTER_SIZE).
+## roster is already as big as AI teams keep (LeagueRules.ai_roster_size).
 func ai_pick() -> void:
 	var team := team_on_clock()
 	if team == null:
 		return
-	if not team.is_player and team.roster_count() >= LeagueRules.AI_ROSTER_SIZE.y:
+	if not team.is_player and team.roster_count() >= LeagueRules.ai_roster_size(League.tier).y:
 		make_pick(null)
 		return
 	var options := available()

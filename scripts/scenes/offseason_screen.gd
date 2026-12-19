@@ -9,6 +9,7 @@ extends Control
 ##                 agency when the step ends. AI teams make their own
 ##                 decisions then.
 ##   Draft         DraftScreen: pick a prospect (or pass) when on the clock.
+##                 Skipped when the player's been promoted.
 ## After the last step the next season starts.
 
 const HUB_SCENE := "res://scenes/season_hub.tscn"
@@ -319,7 +320,7 @@ func _next_season_panel() -> Control:
 		salary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(salary)
 		v.add_child(row)
-	var short := LeagueRules.FIGHT_SIZE - staying.size()
+	var short := LeagueRules.fight_size(League.next_season_tier()) - staying.size()
 	if short > 0:
 		var note := UIStyle.label("%d hero%s short of a full team. Level-matched heroes join so you can field one." % [short, "" if short == 1 else "es"], 15, UIStyle.PLAYER)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
