@@ -112,7 +112,7 @@ func _team_title(team: Team, left: bool) -> Control:
 	var h := UIStyle.hbox(18)
 	h.custom_minimum_size.x = 520
 	h.alignment = BoxContainer.ALIGNMENT_BEGIN if left else BoxContainer.ALIGNMENT_END
-	var badge := TeamBadge.create(team, 88, UIStyle.PLAYER if left else UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 88)
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var name := UIStyle.label(team.team_name, 32, UIStyle.TEXT, 700)

@@ -175,7 +175,7 @@ func _team_row(match_: LeagueMatch, team: Team) -> Control:
 	seed_label.custom_minimum_size.x = 16
 	seed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(seed_label)
-	var badge := TeamBadge.create(team, 32, UIStyle.OPPONENT if not team.is_player else Color(0, 0, 0, 0))
+	var badge := TeamBadge.create(team, 32)
 	h.add_child(badge)
 	var name_color := UIStyle.PLAYER if team.is_player else UIStyle.TEXT
 	if lost:
@@ -373,7 +373,7 @@ func _side_team(team: Team) -> Control:
 	var v := UIStyle.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var badge := TeamBadge.create(team, 76, UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 76)
 	badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(badge)
 	var name := UIStyle.label(team.team_name, 18, UIStyle.TEXT, 700)

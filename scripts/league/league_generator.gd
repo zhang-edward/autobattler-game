@@ -5,25 +5,27 @@ extends RefCounted
 ## RandomNumberGenerator, so a seed reproduces the same league.
 ## (Portraits use the global RNG and aren't reproduced. They're cosmetic.)
 
-## The 16 teams from the standings mockup: name and badge abbreviation.
+## The 16 teams from the standings mockup: name, badge abbreviation and badge
+## colour. The colours are picked to look different from each other and from
+## the ones on offer for the player's team (NewGameScreen.COLORS).
 ## Smaller leagues use some of them.
 const TEAM_IDENTITIES: Array[Array] = [
-	["Bayside Bolts", "BB"],
-	["Gale Riders", "GR"],
-	["Iron Harbor Titans", "IH"],
-	["Skyline Strikers", "SS"],
-	["Ember City Wardens", "EC"],
-	["Crimson Comets", "CC"],
-	["Northgate Owls", "NO"],
-	["Redwood Rangers", "RW"],
-	["Steel Valley Sentinels", "SV"],
-	["Cobalt Coast Kings", "CK"],
-	["Dustbowl Drifters", "DD"],
-	["Frostpeak Yetis", "FY"],
-	["Granite Peak Golems", "GP"],
-	["Neon Harbor Hex", "NH"],
-	["Thunder Bay Ravens", "TB"],
-	["Rustwater Rams", "RR"],
+	["Bayside Bolts", "BB", Color("f5a04a")],
+	["Gale Riders", "GR", Color("1fa99a")],
+	["Iron Harbor Titans", "IH", Color("7389a8")],
+	["Skyline Strikers", "SS", Color("5cb4ff")],
+	["Ember City Wardens", "EC", Color("ff5310")],
+	["Crimson Comets", "CC", Color("e0335f")],
+	["Northgate Owls", "NO", Color("8d5cf6")],
+	["Redwood Rangers", "RW", Color("3f9447")],
+	["Steel Valley Sentinels", "SV", Color("c3cad6")],
+	["Cobalt Coast Kings", "CK", Color("4a78ff")],
+	["Dustbowl Drifters", "DD", Color("e3c98c")],
+	["Frostpeak Yetis", "FY", Color("b9f1fa")],
+	["Granite Peak Golems", "GP", Color("9c7b5e")],
+	["Neon Harbor Hex", "NH", Color("f23fc4")],
+	["Thunder Bay Ravens", "TB", Color("ffe03a")],
+	["Rustwater Rams", "RR", Color("b5562f")],
 ]
 
 # TUNE: the player's starting roster size (the roster mockups show 4 of 6
@@ -264,7 +266,7 @@ static func salary_for(hero: Hero) -> int:
 static func generate_team(rng: RandomNumberGenerator, identity_index: int,
 		season: int = 1, used_names: Dictionary = {}, roster_size: int = STARTING_ROSTER_SIZE) -> Team:
 	var identity: Array = TEAM_IDENTITIES[identity_index]
-	var team := Team.create(identity[0], identity[1], _team_color(identity_index))
+	var team := Team.create(identity[0], identity[1], identity[2])
 	var levels := LeagueRules.team_level_range(League.tier)
 	var center := rng.randi_range(levels.x, levels.y)
 	for i in roster_size:
@@ -315,11 +317,6 @@ static func _fit_payroll_to_cap(team: Team, cap: int) -> void:
 	var scale := float(cap) / payroll
 	for hero in team.roster:
 		hero.contract.salary = int(floor(hero.contract.salary * scale / SALARY_ROUNDING)) * SALARY_ROUNDING
-
-
-## Spreads the 16 team colors evenly around the color wheel.
-static func _team_color(identity_index: int) -> Color:
-	return Color.from_hsv(float(identity_index) / TEAM_IDENTITIES.size(), 0.6, 0.9)
 
 
 static func _pick(rng: RandomNumberGenerator, options: Array[String]) -> String:

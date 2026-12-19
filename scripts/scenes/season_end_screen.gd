@@ -232,7 +232,7 @@ func _manager_row(team: Team) -> Control:
 	var row := League.standings().row_for(team)
 	var h := UIStyle.hbox(14)
 	h.add_child(_award_label("Manager of the year", team.is_player))
-	var badge := TeamBadge.create(team, 52, UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 52)
 	h.add_child(badge)
 	h.add_child(_name_block("You" if team.is_player else team.team_name,
 		team.team_name if team.is_player else "", team.is_player))
@@ -362,7 +362,7 @@ func _heroes_panel() -> Control:
 func _champions_card() -> Control:
 	var final_match: LeagueMatch = League.bracket.current_round()[0]
 	var h := UIStyle.hbox(18)
-	h.add_child(TeamBadge.create(_champion, 70, UIStyle.OPPONENT))
+	h.add_child(TeamBadge.create(_champion, 70))
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(UIStyle.heading("%s champions" % League.league_name(), UIStyle.GOLD))

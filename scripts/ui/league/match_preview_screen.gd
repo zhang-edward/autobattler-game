@@ -60,10 +60,10 @@ func _refresh() -> void:
 # ----- header -----
 
 func _show_header() -> void:
-	(%Badge as TeamBadge).setup(_player, UIStyle.PLAYER)
+	(%Badge as TeamBadge).setup(_player)
 	(%PlayerName as Label).text = _player.team_name
 	(%PlayerSub as Label).text = _team_subtitle(_player)
-	(%OpponentBadge as TeamBadge).setup(_opponent, UIStyle.OPPONENT)
+	(%OpponentBadge as TeamBadge).setup(_opponent)
 	(%OpponentName as Label).text = _opponent.team_name
 	(%OpponentSub as Label).text = _team_subtitle(_opponent)
 	(%OpponentTitle as Control).tooltip_text = "View %s" % _opponent.team_name

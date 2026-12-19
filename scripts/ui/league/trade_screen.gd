@@ -92,7 +92,7 @@ func _build_side(panel: PanelContainer, team: Team, mine: bool) -> void:
 	panel.add_child(v)
 
 	var top := UIStyle.hbox(14)
-	top.add_child(TeamBadge.create(team, 58, color))
+	top.add_child(TeamBadge.create(team, 58))
 	var title := UIStyle.vbox(0)
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.add_child(UIStyle.label("YOUR TEAM" if mine else "TRADE PARTNER", 13, color, 800))
@@ -586,7 +586,7 @@ func _declined_dialog(quote: String, offered: float, asked: float) -> Control:
 	v.add_child(_centered_label("The %s turned down your offer." % _partner.team_name, 21, UIStyle.TEXT))
 
 	var q := UIStyle.hbox(16)
-	q.add_child(TeamBadge.create(_partner, 52, UIStyle.OPPONENT))
+	q.add_child(TeamBadge.create(_partner, 52))
 	var said := UIStyle.vbox(2)
 	said.alignment = BoxContainer.ALIGNMENT_CENTER
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL

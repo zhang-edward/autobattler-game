@@ -88,7 +88,7 @@ func _header() -> Control:
 	var standings := League.standings()
 	var row_data := standings.row_for(team)
 	var h := UIStyle.hbox(24)
-	var badge := TeamBadge.create(team, 64, UIStyle.PLAYER if team.is_player else UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 64)
 	h.add_child(badge)
 	var title := UIStyle.vbox(0)
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
