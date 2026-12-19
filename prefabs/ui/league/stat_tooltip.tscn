@@ -5,7 +5,7 @@
 
 [node name="StatTooltip" type="PanelContainer"]
 theme = ExtResource("2_theme")
-theme_type_variation = &"TooltipPanel"
+theme_type_variation = &"Clear"
 script = ExtResource("1_tip")
 
 [node name="VBox" type="VBoxContainer" parent="."]

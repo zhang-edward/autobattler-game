@@ -99,6 +99,7 @@ func _add_round_to_box_score() -> void:
 		line.damage_taken += config.damage_taken
 		line.healing += config.healing
 		line.best_combo = maxi(line.best_combo, config.best_combo)
+		line.assisted = line.assisted or config.assisted
 
 
 func _finish_match() -> void:

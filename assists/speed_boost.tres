@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BoostAssist" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boost_assist.gd" id="ability"]
+
+[resource]
+script = ExtResource("ability")
+boost_name = "speed_boost"
+seconds = 6.0
+speed = 1.5
+description = "Your lead runs faster, attacks faster and dashes in from further away while it lasts."
+ability_name = "Speed Boost"
+cooldown = 9.0
+anim = "male-rig/frontarm_jab"

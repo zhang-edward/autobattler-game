@@ -6,7 +6,7 @@
 
 [node name="MoveTooltip" type="PanelContainer"]
 theme = ExtResource("2_theme")
-theme_type_variation = &"TooltipPanel"
+theme_type_variation = &"Clear"
 script = ExtResource("1_tip")
 
 [node name="VBox" type="VBoxContainer" parent="."]
@@ -57,3 +57,21 @@ layout_mode = 2
 theme_type_variation = &"BoldLabel"
 theme_override_font_sizes/font_size = 14
 text = "10 dmg"
+
+[node name="CooldownRow" type="HBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CooldownTitle" type="Label" parent="VBox/CooldownRow"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 14
+text = "Cooldown"
+
+[node name="Cooldown" type="Label" parent="VBox/CooldownRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 14
+text = "8s"

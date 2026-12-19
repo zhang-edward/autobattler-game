@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BoostAssist" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boost_assist.gd" id="ability"]
+
+[resource]
+script = ExtResource("ability")
+boost_name = "damage_boost"
+seconds = 6.0
+damage = 2.0
+description = "Your lead hits twice as hard while it lasts, to health, and to poise when the opponent blocks."
+ability_name = "Damage Boost"
+cooldown = 12.0
+anim = "male-rig/frontarm_jab"

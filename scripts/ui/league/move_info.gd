@@ -25,6 +25,8 @@ var subline := ""
 var description := ""
 ## e.g. "21 dmg", "6 × 5 dmg", "Heals 15".
 var power := ""
+## Seconds before an assist or reaction is ready again. 0 for other moves.
+var cooldown := 0.0
 
 
 ## A shorter power for tight spaces (match preview rows): just the headline
@@ -157,13 +159,13 @@ static func for_super(hero: Hero, config: EntityConfig) -> MoveInfo:
 	return info
 
 
-## Described like an attack, without the role.
 static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
-	var info := for_ability(ability, config)
+	var info := MoveInfo.new()
 	info.kind = Kind.ASSIST
-	info.subline = ""
-	var description := info.description.trim_prefix(role_text(ability) + " ")
-	info.description = description[0].to_upper() + description.substr(1)
+	info.move_name = ability.ability_name
+	info.description = ability.description
+	info.power = (ability as BoostAssist).power_text() if ability is BoostAssist else _damage_text(ability.get_hit(), config)
+	info.cooldown = ability.cooldown
 	return info
 
 
@@ -174,6 +176,7 @@ static func for_reaction(reaction: ReactionAbility, config: EntityConfig) -> Mov
 	info.subline = reaction.trigger_text()
 	info.description = reaction.get_description()
 	info.power = _damage_text(reaction.hit, config)
+	info.cooldown = reaction.cooldown
 	return info
 
 

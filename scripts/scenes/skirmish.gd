@@ -402,8 +402,6 @@ func _total_health(team: Array[SkirmishEntity]) -> int:
 
 # ----- reactions and assists -----
 
-# TUNE: seconds before a hero's assist can be called again.
-const ASSIST_COOLDOWN := 8.0
 # TUNE: the AI calls a ready assist after a random wait in this range.
 const AI_ASSIST_WAIT := Vector2(5.0, 15.0)
 
@@ -465,9 +463,12 @@ func _ready_reaction(entity: SkirmishEntity, trigger: ReactionAbility.Trigger) -
 
 
 ## How ready `entity`'s assist is: 0 just after it was called, 1 once its
-## cooldown has passed.
+## cooldown (Ability.cooldown) has passed.
 func assist_charge(entity: SkirmishEntity) -> float:
-	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / ASSIST_COOLDOWN, 0.0, 1.0)
+	var assist := entity.entity_config.assist_move
+	if assist == null or assist.cooldown <= 0.0:
+		return 1.0
+	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / assist.cooldown, 0.0, 1.0)
 
 
 ## Whether `entity` can be called in for their assist: they're on `side`'s
@@ -485,12 +486,14 @@ func can_assist(side: Skirmish.Side, entity: SkirmishEntity) -> bool:
 func request_assist(side: Skirmish.Side, entity: SkirmishEntity) -> void:
 	if not can_assist(side, entity):
 		return
-	_assist_cooldowns[entity] = ASSIST_COOLDOWN
+	_assist_cooldowns[entity] = entity.entity_config.assist_move.cooldown
+	entity.entity_config.assisted = true
 	entity.set_active(true)
 	entity.state_machine.transition_to(entity.assist_state, {"target": active_for(other_side(side))})
 
 
 ## AI sides call each benched hero's assist a random while after it's ready.
+## A heal waits until the team is hurt enough (BoostAssist.is_useful).
 func _process_ai_assists(delta: float) -> void:
 	for side: Skirmish.Side in _ai_sides:
 		for e in team_for(side):
@@ -499,7 +502,8 @@ func _process_ai_assists(delta: float) -> void:
 			if not _ai_assist_waits.has(e):
 				_ai_assist_waits[e] = randf_range(AI_ASSIST_WAIT.x, AI_ASSIST_WAIT.y)
 			_ai_assist_waits[e] -= delta
-			if _ai_assist_waits[e] <= 0.0:
+			var boost := e.entity_config.assist_move as BoostAssist
+			if _ai_assist_waits[e] <= 0.0 and (boost == null or boost.is_useful(health_for(side))):
 				_ai_assist_waits.erase(e)
 				request_assist(side, e)
 

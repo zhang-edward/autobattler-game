@@ -22,7 +22,7 @@ func _ready() -> void:
 		_speed_line_stretch.append(speed_lines.scale_curve_x.get_point_position(i).y)
 
 static func max_travel(user: SkirmishEntity) -> float:
-	return CombatStats.lunge_speed(user.entity_config.stats[Hero.Stat.SPEED]) * SECONDS
+	return CombatStats.lunge_speed(user.entity_config.stats[Hero.Stat.SPEED]) * user.entity_config.move_speed_multiplier() * SECONDS
 
 static func can_reach(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> bool:
 	if ability.can_use_from_state(user) and ability.in_reach(user, target):

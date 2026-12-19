@@ -19,7 +19,7 @@ func physics_update(delta: float) -> void:
 		return
 
 	var direction := intent.direction if intent != null else Vector2.ZERO
-	var speed := e.move_speed
+	var speed := e.move_speed * e.entity_config.move_speed_multiplier()
 	if e.exhausted_time_left > 0.0:
 		direction = direction.limit_length(IdleBrainState.SPEED)
 		speed *= SkirmishEntity.EXHAUSTED_SPEED_SCALE

@@ -17,6 +17,8 @@ class Line:
 	var healing := 0
 	## Most hits in one combo.
 	var best_combo := 0
+	## Whether they came in for an assist (a boost leaves no other numbers).
+	var assisted := false
 
 	## What the MVP is judged on.
 	func impact() -> int:

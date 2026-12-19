@@ -337,6 +337,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
+	if entity_config.negates_hits():
+		hit_defended.emit(0, 0)
+		return false
+
 	var base_damage := hit.damage * entity_config.damage_taken_multiplier()
 	var damage := roundi(base_damage * source.entity_config.damage_multiplier())
 	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).

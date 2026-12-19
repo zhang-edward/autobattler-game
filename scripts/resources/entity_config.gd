@@ -41,10 +41,12 @@ var damage_taken := 0
 var healing := 0
 ## Most hits this fighter landed in one combo.
 var best_combo := 0
+## Whether this fighter came in for an assist.
+var assisted := false
 
-## Timed boosts from supers (Power Up): name -> {left, total, damage,
-## speed, taken, drain} (seconds, then multipliers) and armor (hits don't
-## stagger).
+## Timed boosts from supers (Power Up) and assists (BoostAssist): name ->
+## {left, total, damage, speed, taken, drain, move} (seconds, then
+## multipliers) and armor (hits don't stagger).
 var _boosts := {}
 
 
@@ -75,6 +77,7 @@ func reset_all_in_round_vars() -> void:
 	damage_taken = 0
 	healing = 0
 	best_combo = 0
+	assisted = false
 	_boosts.clear()
 
 
@@ -90,10 +93,12 @@ func super_name() -> String:
 
 ## Adds (or refreshes) a timed boost. `block_drain` scales how much of the
 ## block bar a blocked hit drains; `armor` gives super armor while it lasts.
-func add_boost(boost_name: String, seconds: float, damage := 1.0, speed := 1.0, damage_taken_ := 1.0, block_drain := 1.0, armor := false) -> void:
+## `speed` is for attacks, `move_speed` for walking, running and how far
+## they can dash into a move.
+func add_boost(boost_name: String, seconds: float, damage := 1.0, speed := 1.0, damage_taken_ := 1.0, block_drain := 1.0, armor := false, move_speed := 1.0) -> void:
 	_boosts[boost_name] = {
 		"left": seconds, "total": seconds,
-		"damage": damage, "speed": speed, "taken": damage_taken_, "drain": block_drain, "armor": armor,
+		"damage": damage, "speed": speed, "taken": damage_taken_, "drain": block_drain, "armor": armor, "move": move_speed,
 	}
 
 
@@ -144,8 +149,18 @@ func speed_multiplier() -> float:
 	return _product("speed")
 
 
+func move_speed_multiplier() -> float:
+	return _product("move")
+
+
 func damage_taken_multiplier() -> float:
 	return _product("taken")
+
+
+## Whether a boost blocks all damage (Invulnerability): hits do nothing at
+## all, to health or poise, and don't knock back.
+func negates_hits() -> bool:
+	return damage_taken_multiplier() <= 0.0
 
 
 func block_drain_multiplier() -> float:

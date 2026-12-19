@@ -86,7 +86,7 @@ Fights play out on their own. The player has two controls:
 - **Trigger a super move** when the team's super meter is full. It fires as soon as the hero on the field is free.
 - While the hero on the field is knocked down (launched or guard broken), the team can't call a super, and one that was waiting is cancelled.
 
-The opposing team uses assists (at a random time, 5–15 seconds after one is ready) and supers on its own. Each bench card shows the assist's cooldown, and Support 1's a small ring for their reaction.
+The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal also waits until it's needed) and supers on its own. Each bench card shows the assist's cooldown, and Support 1's a small ring for their reaction.
 
 ### Blocking
 
@@ -99,15 +99,25 @@ There are no dodges. Defense is blocking, plus Support 1's reaction.
 
 ### Assists
 
-Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random from all assists when the hero is created (any archetype can have any assist), and never changes. Assists are built to set up other archetypes' game plans. The player calls it from the bench: the hero dashes in within reach of the opponent (on the lead's side), does that one move, and dashes back out. They can't be hit while assisting, and their hits set off no reactions. Assist hits can be blocked. It then recharges for 8 seconds.
+Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random when the hero is created (any archetype can have any assist), and never changes. The player calls it from the bench: the hero dashes in, does that one move, and dashes back out. They can't be hit while assisting. Each assist has its own cooldown, which starts when it's called.
 
-| Assist | What it does | Helps |
+Boost assists help the lead. The hero dashes in behind them. Different boosts stack; the same one again restarts its timer. The AI saves Heal until the team has lost at least as much health as it heals.
+
+| Assist | What it does | Cooldown |
 |---|---|---|
-| Wall Toss | Grabs and throws toward the nearest wall | Wall Slammer |
-| Launch Throw | Grabs and throws straight up | Aerialist |
-| Web Pull | Projectile that drags the opponent toward the lead | Grappler, Rushdown |
-| Lockdown | Projectile with long hitstun (blocked or not) that holds the opponent in place | Rushdown |
-| Pushback | Big shove away from the lead, even when blocked | Zoner |
+| Heal | Heals 6% of the team's max health | 20s |
+| Damage Boost | +100% damage (health and poise) for 6s | 12s |
+| Speed Boost | +50% move speed, attack speed and dash distance for 6s | 9s |
+| Invulnerability | Hits do nothing to the lead for 3s: no damage, poise damage or knockback, even from grabs and supers | 20s |
+
+Attack assists are rarer: each is a third as likely as a boost, so about 1 hero in 4 has one. They're built to set up other archetypes' game plans. The hero dashes in within reach of the opponent, on the lead's side. Their hits can be blocked, and set off no reactions. They hit hard, so they recharge slower than the damage and speed boosts.
+
+| Assist | What it does | Helps | Cooldown |
+|---|---|---|---|
+| Wall Toss | Grabs and throws toward the nearest wall | Wall Slammer | 16s |
+| Launch Throw | Grabs and throws straight up | Aerialist | 18s |
+| Web Pull | Projectile that drags the opponent toward the lead | Grappler, Rushdown | 12s |
+| Pushback | Big shove away from the lead, even when blocked | Zoner | 14s |
 
 ### Reactions
 

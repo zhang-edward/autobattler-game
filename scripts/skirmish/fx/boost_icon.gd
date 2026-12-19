@@ -1,9 +1,9 @@
 class_name BoostIcon
 extends Node2D
 
-## A round badge with a ring that empties as something runs out: a star
-## over a hero's head during Power Up, a sword on the Assist cards (the ring
-## is the assist recharging).
+## A round badge with a ring that empties as something runs out: over a
+## hero's head for each boost (a star for Power Up), and on the Assist cards
+## (a sword for one that attacks; the ring is the assist recharging).
 
 const RADIUS := 16.0
 const RING_WIDTH := 3.0
@@ -12,6 +12,9 @@ const STYLES := {
 	"guard_boost": {"color": Color(0.25, 0.55, 1.0), "icon": "shield"},
 	"power_up": {"color": Color(0.85, 0.6, 0.1), "icon": "star"},
 	"heal": {"color": Color(0.25, 0.75, 0.35), "icon": "cross"},
+	"damage_boost": {"color": Color(0.85, 0.2, 0.25), "icon": "sword"},
+	"speed_boost": {"color": Color(0.85, 0.65, 0.1), "icon": "chevrons"},
+	"invulnerability": {"color": Color(0.55, 0.35, 0.85), "icon": "shield"},
 }
 
 var boost_name := ""
@@ -34,6 +37,8 @@ func _draw() -> void:
 			_draw_shield()
 		"cross":
 			_draw_cross()
+		"chevrons":
+			_draw_chevrons()
 		_:
 			_draw_star()
 
@@ -52,6 +57,11 @@ func _draw_shield() -> void:
 func _draw_cross() -> void:
 	draw_rect(Rect2(-2.5, -9, 5, 18), Color.WHITE)
 	draw_rect(Rect2(-9, -2.5, 18, 5), Color.WHITE)
+
+
+func _draw_chevrons() -> void:
+	for x in [-7.0, 1.0]:
+		draw_polyline(PackedVector2Array([Vector2(x, -8), Vector2(x + 7, 0), Vector2(x, 8)]), Color.WHITE, 3.5, true)
 
 
 func _draw_star() -> void:

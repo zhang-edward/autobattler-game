@@ -75,6 +75,6 @@ static func xp_for(line: BoxScore.Line, won: bool, was_mvp: bool) -> int:
 	var xp := float(WIN_XP if won else LOSS_XP)
 	if was_mvp:
 		xp += MVP_BONUS
-	if line.damage_dealt == 0 and line.damage_taken == 0 and line.healing == 0:
+	if line.damage_dealt == 0 and line.damage_taken == 0 and line.healing == 0 and not line.assisted:
 		xp *= BENCH_SHARE
 	return roundi(xp)

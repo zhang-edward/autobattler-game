@@ -1,7 +1,7 @@
 class_name TagInRow
 extends PanelContainer
 
-## One support on the match preview: name, slot, level and archetype, their
+## One support on the match preview: name, level and archetype, their
 ## assist move, and for Support 1 their reaction. The player's rows have a ⇅ button to change who it is.
 
 signal swap_pressed(slot: int, button: Button)
@@ -30,15 +30,16 @@ func setup(hero: Hero, slot_: int, is_player: bool) -> void:
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
 		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% of their stats" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_STAT_MULTIPLIER * 100)]
-	(%Info as Label).text = "Support %d · Lv %d · %s" % [slot, hero.level, hero.type_text()]
+	(%Info as Label).text = "Lv %d · %s" % [hero.level, hero.type_text()]
+	var config := EntityConfig.from_hero(hero)
 	var assist := %Assist as Pill
 	assist.visible = hero.assist_move != null
 	if hero.assist_move != null:
 		assist.text = hero.assist_move.ability_name
-		assist.tooltip_text = "Assist"
+		assist.move = MoveInfo.for_assist(hero.assist_move, config)
 	var reaction := %Reaction as Pill
 	reaction.visible = hero.reaction != null and slot == Skirmish.REACTION_SLOT
 	if reaction.visible:
 		reaction.text = hero.reaction.reaction_name
-		reaction.tooltip_text = hero.reaction.get_description()
+		reaction.move = MoveInfo.for_reaction(hero.reaction, config)
 	(%Swap as Control).visible = is_player

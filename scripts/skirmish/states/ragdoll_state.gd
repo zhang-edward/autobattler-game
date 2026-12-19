@@ -143,7 +143,7 @@ func _bounce_off_side_walls() -> void:
 		_spawn_dust()
 
 		# Wall impact damage calculation
-		if not e.is_dead:
+		if not e.is_dead and not e.entity_config.negates_hits():
 			var damage := roundi(impact_speed * wall_damage_per_speed)
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage

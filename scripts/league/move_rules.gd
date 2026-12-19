@@ -18,6 +18,9 @@ const ATTACK_COUNT := 4
 # TUNE: how much likelier a hero is to get one of their archetype's moves
 # than a basic move.
 const ARCHETYPE_MOVE_WEIGHT := 3.0
+# TUNE: how likely a hero is to get an assist that attacks (a throw, Web
+# Pull, Pushback), against 1 for one that helps the lead (BoostAssist).
+const ATTACK_ASSIST_WEIGHT := 0.33
 # The attacks: an opener and a combo, then any roles.
 const FIRST_ROLES: Array[Ability.Role] = [Ability.Role.OPENER, Ability.Role.COMBO]
 
@@ -51,6 +54,17 @@ static func roll_attacks(archetype: Ability.Archetype, rng: RandomNumberGenerato
 	moves.sort_custom(func(a: Ability, b: Ability) -> bool:
 		return a.roles.has(Ability.Role.OPENER) and not b.roles.has(Ability.Role.OPENER))
 	return moves
+
+
+## A random assist. Any archetype can have any assist.
+static func roll_assist(rng: RandomNumberGenerator) -> Ability:
+	var pool := LeagueGenerator.all_assists()
+	if pool.is_empty():
+		return null
+	var weights := PackedFloat32Array()
+	for assist in pool:
+		weights.append(1.0 if assist is BoostAssist else ATTACK_ASSIST_WEIGHT)
+	return pool[rng.rand_weighted(weights)]
 
 
 static func _pick_weighted(pool: Array, archetype: Ability.Archetype, rng: RandomNumberGenerator) -> Ability:

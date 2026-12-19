@@ -215,6 +215,8 @@ func _hero_card(index: int) -> Control:
 	v.add_child(RosterScreen._gap(4))
 	v.add_child(UIStyle.heading("Moves"))
 	for info in MoveInfo.moveset(hero):
+		# The tooltips cover roles and what sets off a reaction.
+		info.subline = ""
 		v.add_child(MoveRow.create(info, true))
 
 	var card := PanelContainer.new()

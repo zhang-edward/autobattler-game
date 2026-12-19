@@ -416,10 +416,12 @@ func _pick_follow_up(att: Fighter, def: Fighter, current: Ability) -> Dictionary
 # ----- hits -----
 
 ## Returns whether the hit landed (blocked or not). False if a reaction
-## cancelled it.
+## cancelled it or a boost negated it.
 func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> bool:
 	if hit == null:
 		return true
+	if def.config.negates_hits():
+		return false
 	var base := hit.damage * _taken_scale(def) * _dealt_scale(att)
 	var damage := roundi(base * att.config.damage_multiplier())
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
@@ -434,7 +436,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 		return false
 	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and not slams_through and _can_block(def):
-		var poise_damage := base * att.config.pressure_multiplier()
+		var poise_damage := base * att.config.pressure_multiplier() * def.config.block_drain_multiplier()
 		_add_meter(def.side, poise_damage / def.poise.max_value * SuperMeter.PER_POISE_BAR_BLOCKED)
 		_count(att.side, "blocked")
 		if def.poise.absorb(poise_damage):
@@ -471,7 +473,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	elif _t < def.power_up_until:
 		# Power Up's super armor: the hit hurts but doesn't stagger or push.
 		pass
-	elif not in_combo and not _staggers(def, roundi(base)):
+	elif not in_combo and not _staggers(def, roundi(base * att.config.boost_damage_multiplier())):
 		# Not enough stagger built up: the hit lands but doesn't interrupt.
 		pass
 	else:
@@ -503,8 +505,7 @@ func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, hit:
 	elif reaction.hit != null:
 		var answer := reaction.hit.duplicate() as HitConfig
 		answer.kind = HitConfig.Kind.SUPER
-		_resolve_hit(support, att, answer, null)
-		if reaction.answer == ReactionAbility.Answer.STUN and _t >= att.air_until:
+		if _resolve_hit(support, att, answer, null) and reaction.answer == ReactionAbility.Answer.STUN and _t >= att.air_until:
 			att.stun_until = maxf(att.stun_until, _t + answer.hitstun)
 			att.busy_until = maxf(att.busy_until, att.stun_until)
 	return true
@@ -639,8 +640,10 @@ func _can_target(m: Ability, def: Fighter, at: float) -> bool:
 	return m.hits_aerial if at < def.air_until else m.hits_grounded
 
 
+## Power Up's multipliers come from power_up_until, assists' boosts from the
+## fighter's config.
 func _taken_scale(f: Fighter) -> float:
-	return SuperState.POWER_UP_DAMAGE_TAKEN if _t < f.power_up_until else 1.0
+	return f.config.damage_taken_multiplier() * (SuperState.POWER_UP_DAMAGE_TAKEN if _t < f.power_up_until else 1.0)
 
 
 func _dealt_scale(f: Fighter) -> float:
@@ -696,9 +699,19 @@ func _try_assist(squad: Squad) -> bool:
 		var move := f.config.assist_move
 		if f.is_active or move == null or _t < f.assist_at:
 			continue
-		f.assist_at = _t + Skirmish.ASSIST_COOLDOWN + _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
+		var boost := move as BoostAssist
+		if boost != null and not boost.is_useful(squad.health):
+			continue
+		f.assist_at = _t + move.cooldown + _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
 		f.played = true
+		f.config.assisted = true
 		_count(squad.side, "assists")
+		if boost != null:
+			var before := squad.health.value
+			squad.health.heal(roundi(squad.health.max_value * boost.heal))
+			f.healing += squad.health.value - before
+			boost.boost(squad.active.config)
+			return true
 		var foe := _foe_squad(squad.side).active
 		if not _can_target(move, foe, _t):
 			return true
@@ -710,7 +723,7 @@ func _try_assist(squad: Squad) -> bool:
 # ----- timing -----
 
 func _speed(f: Fighter, at: float) -> float:
-	return SuperState.POWER_UP_SPEED if at < f.power_up_until else 1.0
+	return f.config.speed_multiplier() * (SuperState.POWER_UP_SPEED if at < f.power_up_until else 1.0)
 
 
 ## AbilityState: startup and recovery scale with speed boosts.
@@ -738,7 +751,7 @@ func _lead_time_fixed(m: Ability) -> float:
 
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
-	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * MagnetState.SECONDS
+	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * f.config.move_speed_multiplier() * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:
@@ -773,7 +786,7 @@ func _gap_set(gap: float) -> void:
 	_gap_t1 = _t
 
 
-## Moves the clock on: poise recovers and time can run out.
+## Moves the clock on: poise recovers, boosts and time can run out.
 func _wait(seconds: float) -> void:
 	var end := _t + maxf(seconds, 0.0)
 	while _t < end and not _finished:
@@ -781,6 +794,7 @@ func _wait(seconds: float) -> void:
 		_t += step
 		for squad in _squads:
 			squad.active.poise.tick(step)
+			squad.active.config.tick_boosts(step)
 		if not _overtime and _t >= ROUND_SECONDS:
 			_time_up(false)
 

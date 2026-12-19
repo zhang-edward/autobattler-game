@@ -211,10 +211,9 @@ func roll_over_contract(season: int) -> void:
 		next_contract = null
 
 
-## Picks a random assist. Any archetype can have any assist.
+## Picks a random assist (MoveRules.roll_assist).
 func roll_assist_move(rng: RandomNumberGenerator) -> void:
-	var pool := LeagueGenerator.all_assists()
-	assist_move = pool[rng.randi() % pool.size()] if not pool.is_empty() else null
+	assist_move = MoveRules.roll_assist(rng)
 
 
 ## How good the hero is likely to become: their average stat, plus

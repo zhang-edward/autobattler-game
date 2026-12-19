@@ -19,6 +19,9 @@ const ARCHETYPE_NAMES := {
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
+## What an assist's tooltip says it does. Attacks are described from their
+## numbers instead (MoveInfo.for_ability).
+@export_multiline var description := ""
 @export var attack_type: AttackType = AttackType.STRIKE
 ## The archetypes that can have this move. Empty: a basic move any hero can
 ## have.

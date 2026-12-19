@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BoostAssist" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/boost_assist.gd" id="ability"]
+
+[resource]
+script = ExtResource("ability")
+boost_name = "heal"
+heal = 0.06
+description = "Restores some of the team's shared health right away. Does nothing at full health."
+ability_name = "Heal"
+cooldown = 20.0
+anim = "male-rig/frontarm_jab"
