@@ -512,22 +512,13 @@ func _update_super() -> void:
 	var fraction := meter.value / SuperMeter.MAX_VALUE
 	_super_fill.fraction = fraction
 	_super_card.visible = not skirmish.is_finished()
-	if skirmish.is_super_requested(Skirmish.Side.A):
-		_super_status.text = "Ready next"
-		_super_status.add_theme_color_override("font_color", UIStyle.GOLD)
-	elif meter.is_full():
+	if meter.is_full():
 		_super_status.text = "READY!"
 		_super_status.add_theme_color_override("font_color", UIStyle.GOLD.lightened(_pulse()))
 	else:
 		_super_status.text = "%d%%" % floori(fraction * 100.0)
 		_super_status.add_theme_color_override("font_color", UIStyle.TEXT.darkened(0.1))
-	# Dimmed while the hero is knocked down: no supers until they're up.
-	if skirmish.is_side_down(Skirmish.Side.A):
-		_super_card.modulate = Color(1, 1, 1, 0.55)
-	elif meter.is_full():
-		_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5)
-	else:
-		_super_card.modulate = Color.WHITE
+	_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5) if meter.is_full() else Color.WHITE
 
 
 ## The super card's charge: a gold wash filling from the left and a bright

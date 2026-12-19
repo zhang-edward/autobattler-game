@@ -280,11 +280,21 @@ func _update_boost_icons() -> void:
 		_boost_icons[names[i]].position.x = (i - (names.size() - 1) * 0.5) * BOOST_ICON_SPACING
 	_boost_icon_root.position.y = BOOST_ICON_HEIGHT + z
 
-## Whether this hero can start their super right now: on the field, on
-## their feet and free (not attacking, hit, blocking or exhausted).
-func can_start_super() -> bool:
-	return is_active and not is_dead and state_machine.state == move_state \
-		and exhausted_time_left <= 0.0 and not guard_broken
+## Drops whatever they're doing (an attack, hitstun, a knockdown) and puts
+## them on their feet, to start their super. A broken guard still has to
+## refill before they can block.
+func stand_ready() -> void:
+	state_machine.transition_to(move_state)
+	guard_broken = false
+	flinch_time_left = 0.0
+	stagger = 0.0
+	absolute_velocity = Vector2.ZERO
+	z = 0.0
+	z_velocity = 0.0
+	# The super's cutscene pauses the fight, so show it now.
+	rig_wrapper.position.y = 0.0
+	rig.play_animation("male-rig/idle")
+	rig.anim_player.advance(0.0)
 
 func _build_move_map() -> void:
 	ability_to_state.clear()
@@ -456,11 +466,6 @@ func lose_health(amount: int, source: SkirmishEntity = null) -> bool:
 		is_dead = true
 		died.emit()
 	return knocked_out
-
-## Whether this fighter is down: knocked down (ragdolling), or downed by a
-## guard break. No tags until they're up.
-func is_down() -> bool:
-	return state_machine.state == ragdoll_state or state_machine.state == exhausted_state
 
 ## Whether a grounded hit on this fighter would be blocked: not exhausted,
 ## and their poise bar isn't broken.

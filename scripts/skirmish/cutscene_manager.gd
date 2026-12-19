@@ -29,8 +29,11 @@ func darken_screen(focus: Vector2, pair: Array) -> void:
 	_dim_others(pair)
 	await get_tree().create_timer(0.2, true, true).timeout
 
-## Zooms the camera in on `focus` (release() zooms back out).
+## Zooms the camera in on `point` (release() zooms back out), without
+## showing anything past the arena's edges.
 func focus(point: Vector2, zoom := ZOOM) -> void:
+	var margin := ARENA_CENTER / zoom
+	point = point.clamp(margin, ARENA_CENTER * 2.0 - margin)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_camera, "zoom", Vector2.ONE * zoom, 0.2)
 	tween.tween_property(_camera, "position", point, 0.2)

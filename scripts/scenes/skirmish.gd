@@ -105,7 +105,7 @@ var _ai_assist_waits: Dictionary[SkirmishEntity, float] = {}
 ## Each side's shared health.
 var _team_health := {}
 var _meters := {}
-## Supers asked for (by the player's button) and waiting for the hero to be free.
+## Supers asked for (by the player's button), fired on the next physics tick.
 var _super_requested := {Skirmish.Side.A: false, Skirmish.Side.B: false}
 var _super_playing := false
 ## Sides whose supers the AI fires.
@@ -508,13 +508,6 @@ func _process_ai_assists(delta: float) -> void:
 				request_assist(side, e)
 
 
-## Whether `side`'s fighter on the field is knocked down. No supers until
-## they're up.
-func is_side_down(side: Skirmish.Side) -> bool:
-	var hero := active_for(side)
-	return hero != null and is_instance_valid(hero) and hero.state_machine != null and hero.is_down()
-
-
 func _spawn_side(configs: Array[EntityConfig], start: Vector2, bench: Vector2) -> Array[SkirmishEntity]:
 	# setup() runs before this scene is added to the tree, so @onready isn't resolved yet
 	var battlefield := $Battlefield as Node2D
@@ -562,38 +555,31 @@ func add_meter(side: Skirmish.Side, amount: float) -> void:
 		meter_for(side).add(amount)
 
 
-## Whether `side` can fire its super right now: the meter is full, nothing
-## else is playing, and the hero on the field is free.
+## Whether `side` can fire its super right now: the meter is full and
+## nothing else is playing. It doesn't matter what the hero on the field is
+## doing: the super interrupts it, even being hit or knocked down.
 func can_super(side: Skirmish.Side) -> bool:
 	if _finished or _super_playing or _cutscene_playing or not meter_for(side).is_full():
 		return false
 	var hero := active_for(side)
-	return hero != null and is_instance_valid(hero) and hero.can_start_super()
+	return hero != null and is_instance_valid(hero) and hero.is_active and not hero.is_dead \
+		and hero.state_machine.state != hero.super_state
 
 
-## The player asks for a super. It fires as soon as the hero is free.
-## Ignored while the hero is down.
+## The player asks for a super. It fires on the next physics tick.
 func request_super(side: Skirmish.Side) -> void:
-	if meter_for(side).is_full() and not is_side_down(side):
+	if can_super(side):
 		_super_requested[side] = true
-
-
-## Whether `side` has asked for a super that's waiting to fire.
-func is_super_requested(side: Skirmish.Side) -> bool:
-	return _super_requested[side]
 
 
 func _process_supers() -> void:
 	if _meters.is_empty():
 		return
 	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
-		# Going down cancels a super that was waiting to fire.
-		if is_side_down(side):
-			_super_requested[side] = false
 		var wants: bool = _super_requested[side] \
 			or (_ai_sides.has(side) and _ai_wants_super(side))
+		_super_requested[side] = false
 		if wants and can_super(side):
-			_super_requested[side] = false
 			_play_super(side)
 			return
 
@@ -625,6 +611,7 @@ func _play_super(side: Skirmish.Side) -> void:
 	_super_playing = true
 	meter_for(side).spend()
 	_cutscene_playing = true
+	hero.stand_ready()
 	await cutscene.darken_screen(hero.position + Vector2(0.0, -130.0), [hero])
 	cutscene.focus(hero.position + Vector2(0.0, -120.0), SUPER_CAMERA_ZOOM)
 	_super_banner_title.text = hero.entity_config.super_name().to_upper() + "!"

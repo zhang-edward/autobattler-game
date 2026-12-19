@@ -361,6 +361,12 @@ func _run_chain(att: Fighter, def: Fighter, opener: Ability, first_connect: floa
 				# A reaction answered the hit.
 				att.busy_until = maxf(att.busy_until, _t + _recovery(att, move, _t))
 				return
+			if _squads[def.side].meter.is_full() or _squads[att.side].meter.is_full():
+				# The hit filled a meter: the super cuts the combo short.
+				att.busy_until = _t + _recovery(att, move, _t)
+				if not _try_super(_squads[def.side]):
+					_try_super(_squads[att.side])
+				return
 		_wait(_active_after_hits(move))
 		if _finished:
 			return
@@ -652,24 +658,22 @@ func _dealt_scale(f: Fighter) -> float:
 
 # ----- supers -----
 
-## AI sides fire their super as soon as the meter's full and their hero is
-## free (Skirmish._process_supers): if they're busy (recovering, stunned),
-## the super goes off the moment they're done, before either side's next
-## move. The cutscene pauses the clock.
+## AI sides fire their super as soon as the meter's full, whatever their
+## hero is doing (Skirmish._process_supers): it puts them on their feet
+## (SkirmishEntity.stand_ready). The cutscene pauses the clock.
 func _try_super(squad: Squad) -> bool:
 	if not squad.meter.is_full():
 		return false
 	var hero := squad.active
 	var foe := _foe_squad(squad.side).active
-	if _t < hero.air_until or _t < hero.downed_until:
-		return false
-	if _t < hero.busy_until:
-		# Only worth waiting for if the foe isn't about to act first.
-		if foe != null and foe.busy_until < hero.busy_until:
-			return false
-		_wait(hero.busy_until - _t)
-		if _finished:
-			return true
+	if _t < hero.air_until:
+		# They stop where they are instead of flying on.
+		_gap_set(_gap_at(_t))
+	hero.air_until = -1.0
+	hero.downed_until = -1.0
+	hero.stun_until = _t
+	hero.busy_until = _t
+	hero.stagger = 0.0
 	squad.meter.spend()
 	_count(squad.side, "supers")
 	var hit: HitConfig = null
@@ -751,7 +755,8 @@ func _lead_time_fixed(m: Ability) -> float:
 
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
-	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * f.config.move_speed_multiplier() * MagnetState.SECONDS
+	var boost := f.config.move_speed_multiplier() * (SuperState.POWER_UP_SPEED if _t < f.power_up_until else 1.0)
+	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * boost * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:

@@ -83,8 +83,7 @@ Matches use fighting game mechanics, and play out as an autobattler.
 Fights play out on their own. The player has two controls:
 
 - **Call an assist** by tapping a benched hero's card in the bottom bar, once it has recharged (see Assists).
-- **Trigger a super move** when the team's super meter is full. It fires as soon as the hero on the field is free.
-- While the hero on the field is knocked down (launched or guard broken), the team can't call a super, and one that was waiting is cancelled.
+- **Trigger a super move** when the team's super meter is full. It fires right away, whatever the hero on the field is doing: it cuts off their attack, or gets them out of a combo or a knockdown. After a guard break they still can't block until the bar has refilled.
 
 The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal also waits until it's needed) and supers on its own. Each bench card shows the assist's cooldown, and Support 1's a small ring for their reaction.
 
@@ -181,7 +180,7 @@ Each hero has a random hidden power type that only picks their super. It isn't s
 | Elemental | Projectile-focused zoning | **Nova Beam:** a huge, fast energy beam that launches |
 | Physical | Strike-focused | **Rush Combo:** a lunging rush that launches on contact |
 | Psychic | Support-focused | **Mind Surge:** heals the team and blasts the opponent from anywhere |
-| Transformation | Meter-focused | **Power Up:** hits harder, attacks faster, takes less damage and has super armor (hits don't stagger) for a while |
+| Transformation | Meter-focused | **Power Up:** for 8 seconds, Damage Boost and Speed Boost combined (+100% damage, +50% move speed, attack speed and dash distance), plus −30% damage taken and super armor (hits don't stagger) |
 
 Power Up shows an icon over the hero with a ring that empties as the boost runs out.
 

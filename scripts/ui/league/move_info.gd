@@ -15,7 +15,7 @@ const SUPER_DESCRIPTIONS := {
 	Hero.PowerType.ELEMENTAL: "A huge, fast energy beam that launches.",
 	Hero.PowerType.PHYSICAL: "A lunging rush that launches on contact.",
 	Hero.PowerType.PSYCHIC: "Heals the team and blasts the opponent from anywhere.",
-	Hero.PowerType.TRANSFORMATION: "Hits harder, attacks faster, takes less damage and can't be staggered for a while.",
+	Hero.PowerType.TRANSFORMATION: "Hits twice as hard, moves and attacks faster, takes less damage and can't be staggered for a while.",
 }
 
 var kind: Kind
@@ -30,10 +30,12 @@ var cooldown := 0.0
 
 
 ## A shorter power for tight spaces (match preview rows): just the headline
-## number, e.g. "+40% dmg · 8s" instead of the full Power Up line.
+## numbers, e.g. "+100% dmg · +50% speed · 8s" instead of the full Power Up
+## line.
 func short_power() -> String:
 	if kind == Kind.SUPER and move_name == Hero.SUPER_NAMES[Hero.PowerType.TRANSFORMATION]:
-		return "+%d%% dmg · %ds" % [roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100), SuperState.POWER_UP_SECONDS]
+		return "+%d%% dmg · +%d%% speed · %ds" % [roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
+			roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), SuperState.POWER_UP_SECONDS]
 	return power
 
 
