@@ -2,11 +2,12 @@ class_name Skirmish
 extends Node2D
 
 ## One round between two teams. Each team has its lead on the field for the
-## whole round and the rest on the bench, where they only come on for their
-## reactions (see try_reaction) and assist (see request_assist). Side A is the player's (left, the
+## whole round and up to three supports on the bench. All can be called in for their
+## assist (see request_assist); only the first also reacts on their own (see
+## try_reaction). Side A is the player's (left, the
 ## HERO entity type), side B the opponent's (right, VILLAIN). Each team
 ## shares one health bar and one super meter (see SuperMeter), and each
-## fighter has their own fatigue bar (see FatigueBar); the round ends
+## fighter has their own poise bar (see PoiseBar); the round ends
 ## when a team's health is empty, or
 ## when time runs out (the team with more health left wins, a tie goes to
 ## overtime and the next hit wins).
@@ -27,6 +28,8 @@ const VILLAIN_BENCH := Vector2(1400.0, 1200.0)
 # Delay between the deciding hit and `finished`, so the body can land and fade first
 const OUTRO_SECONDS := 1.5
 const BASE_PHYSICS_TICKS := 60
+## The place in a lineup of the support whose reaction works (0 is the lead).
+const REACTION_SLOT := 1
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 
 const SUPER_BAR_COLOR := Color(1.0, 0.8, 0.25)
@@ -234,8 +237,8 @@ func _physics_process(delta: float) -> void:
 		if _time_left == 0.0:
 			_on_time_up()
 	for e in all_entities():
-		if is_instance_valid(e) and e.fatigue != null:
-			e.fatigue.tick(delta)
+		if is_instance_valid(e) and e.poise != null:
+			e.poise.tick(delta)
 	for hero in _assist_cooldowns:
 		_assist_cooldowns[hero] = maxf(_assist_cooldowns[hero] - delta, 0.0)
 	for hero in _reaction_cooldowns:
@@ -339,23 +342,17 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 	return _team_health.get(side)
 
 
-## A blocked hit on `entity` fills their fatigue bar. If the bar was
-## already full, it breaks: `entity` is exhausted and can't block until it
-## has drained over their exhausted time.
+## A blocked hit on `entity` drains their poise bar. If the bar was
+## already empty, it breaks: `entity` is exhausted and can't block until it
+## has refilled over their exhausted time.
 func absorb_block(entity: SkirmishEntity, amount: float) -> void:
-	if entity.fatigue == null:
+	if entity.poise == null:
 		return
-	_add_block_meter(entity.side, amount)
-	if not entity.fatigue.absorb(amount):
+	add_meter(entity.side, amount / entity.poise.max_value * SuperMeter.PER_POISE_BAR_BLOCKED)
+	if not entity.poise.absorb(amount):
 		return
-	entity.fatigue.break_for(entity.exhausted_seconds)
+	entity.poise.break_for(entity.exhausted_seconds)
 	entity.guard_broken = true
-
-
-## Fills `side`'s super meter from blocked damage.
-func _add_block_meter(side: Skirmish.Side, amount: float) -> void:
-	add_meter(side, amount * SuperMeter.PER_BLOCK_DRAIN)
-
 
 
 ## Seconds left on the clock (0 in overtime).
@@ -421,8 +418,8 @@ func reaction_charge(entity: SkirmishEntity, reaction: ReactionAbility) -> float
 
 
 ## Called when `trigger` happens to `ally`, the fighter on the field.
-## `target` is the attacker, who a reaction would hit. If a benched teammate
-## has a ready reaction to it, they dash in (ReactionState) and this returns
+## `target` is the attacker, who a reaction would hit. If the support in
+## REACTION_SLOT has a ready reaction to it, they dash in (ReactionState) and this returns
 ## true. The caller then cancels the hit (except a wall slam, which has already happened). A
 ## projectile is reflected here. `combo` is the hit's place in the combo.
 func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target: SkirmishEntity,
@@ -432,29 +429,31 @@ func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target
 	# Hits from a benched hero (a reaction or an assist) set nothing off.
 	if is_instance_valid(target) and target.is_helping:
 		return false
-	for e in team_for(ally.side):
-		if not is_instance_valid(e) or e == ally or e.is_dead or e.is_active:
-			continue
-		var reaction := _ready_reaction(e, trigger)
-		if reaction == null:
-			continue
-		if trigger == ReactionAbility.Trigger.COMBO and combo < reaction.combo_hits:
-			continue
-		if not _reaction_cooldowns.has(e):
-			_reaction_cooldowns[e] = {}
-		_reaction_cooldowns[e][reaction] = reaction.cooldown
-		var threat_x := ally.position.x + ally.facing()
-		if projectile != null:
-			threat_x = projectile.position.x
-		elif is_instance_valid(target):
-			threat_x = target.position.x
-		if projectile != null:
-			projectile.reflect(ally)
-		e.set_active(true)
-		e.state_machine.transition_to(e.reaction_state, {
-			"reaction": reaction, "ally": ally, "target": target, "toward": signf(threat_x - ally.position.x)})
-		return true
-	return false
+	var team := team_for(ally.side)
+	if team.size() <= REACTION_SLOT:
+		return false
+	var e := team[REACTION_SLOT]
+	if not is_instance_valid(e) or e.is_dead or e.is_active:
+		return false
+	var reaction := _ready_reaction(e, trigger)
+	if reaction == null:
+		return false
+	if trigger == ReactionAbility.Trigger.COMBO and combo < reaction.combo_hits:
+		return false
+	if not _reaction_cooldowns.has(e):
+		_reaction_cooldowns[e] = {}
+	_reaction_cooldowns[e][reaction] = reaction.cooldown
+	var threat_x := ally.position.x + ally.facing()
+	if projectile != null:
+		threat_x = projectile.position.x
+	elif is_instance_valid(target):
+		threat_x = target.position.x
+	if projectile != null:
+		projectile.reflect(ally)
+	e.set_active(true)
+	e.state_machine.transition_to(e.reaction_state, {
+		"reaction": reaction, "ally": ally, "target": target, "toward": signf(threat_x - ally.position.x)})
+	return true
 
 
 ## `entity`'s reaction to `trigger`, if it has one that's ready.

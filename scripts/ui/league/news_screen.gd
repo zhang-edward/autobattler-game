@@ -2,34 +2,29 @@ class_name NewsScreen
 extends Control
 
 ## The News tab: League.news, newest first, grouped by season and week.
-## Filters across the top narrow it to the player's team, injuries, roster
-## moves (signings, releases, raises), the draft (hype and picks), or
-## awards. Also opens as an overlay (NewsScreen.overlay) where there's no
-## nav bar, e.g. during the offseason.
+## Filters across the top narrow it to draft buzz, trade stock (heroes whose
+## recent form is moving their trade value) or free agents. Also opens as an
+## overlay (NewsScreen.overlay) where there's no nav bar, e.g. during the
+## offseason.
+##
+## Clicking an item opens who it's about: a prospect in the coming draft on
+## the Draft tab, the player's hero on the Roster tab, another team's hero
+## on their team's page if it's about trade stock, anyone else in
+## HeroInfoDialog.
 
 signal closed
+signal prospect_pressed(hero: Hero)
+## Open a hero on their team's roster: the player's, or another team's.
+signal roster_hero_pressed(hero: Hero, team: Team)
 
-const FILTERS := ["All", "Your team", "Injuries", "Moves", "Draft", "Awards"]
+const FILTERS := ["All", "Draft buzz", "Trade stock", "Free agents"]
 const KIND_FILTERS := {
-	"Injuries": [League.NewsKind.INJURY],
-	"Moves": [League.NewsKind.SIGNING, League.NewsKind.RELEASE, League.NewsKind.RAISE, League.NewsKind.TRADE],
-	"Draft": [League.NewsKind.HYPE, League.NewsKind.DRAFT],
-	"Awards": [League.NewsKind.AWARD],
-}
-const KIND_TAGS := {
-	League.NewsKind.INJURY: ["INJURY", UIStyle.LOSS],
-	League.NewsKind.SIGNING: ["SIGNING", UIStyle.WIN],
-	League.NewsKind.RELEASE: ["RELEASE", UIStyle.MUTED],
-	League.NewsKind.DRAFT: ["DRAFT", UIStyle.OPPONENT],
-	League.NewsKind.HYPE: ["DRAFT BUZZ", UIStyle.PSYCHIC],
-	League.NewsKind.AWARD: ["AWARD", UIStyle.GOLD],
-	League.NewsKind.RAISE: ["CONTRACT", UIStyle.PLAYER],
-	League.NewsKind.TRADE: ["TRADE", UIStyle.EXP],
+	"Draft buzz": League.NewsKind.DRAFT_BUZZ,
+	"Trade stock": League.NewsKind.TRADE_STOCK,
+	"Free agents": League.NewsKind.FREE_AGENT,
 }
 const TAG_WIDTH := 118.0
 
-## Which filter opens first ("All" unless set before adding).
-var start_filter := "All"
 var _filter := "All"
 var _filter_buttons := {}
 var _list: VBoxContainer
@@ -39,17 +34,15 @@ var _closable := false
 
 ## The news as a full-screen overlay with a Close button. Emits `closed`
 ## and frees itself when closed.
-static func overlay(filter := "All") -> NewsScreen:
+static func overlay() -> NewsScreen:
 	var screen := NewsScreen.new()
 	screen._closable = true
-	screen.start_filter = filter
 	return screen
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = UIStyle.theme()
-	_filter = start_filter
 	var root: Control = self
 	if _closable:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -142,27 +135,26 @@ func _refresh() -> void:
 
 
 func _filtered() -> Array[Dictionary]:
-	var player := League.player_team()
-	var result: Array[Dictionary] = []
-	for item in League.news:
-		match _filter:
-			"All":
-				pass
-			"Your team":
-				if item["team"] != player:
-					continue
-			_:
-				if not (KIND_FILTERS[_filter] as Array).has(item["kind"]):
-					continue
-		result.append(item)
-	return result
+	if _filter == "All":
+		return League.news
+	return League.news.filter(func(item: Dictionary) -> bool: return item["kind"] == KIND_FILTERS[_filter])
+
+
+## The item's tag: its text and colour.
+static func _tag(item: Dictionary) -> Array:
+	match item["kind"]:
+		League.NewsKind.TRADE_STOCK:
+			return ["STOCK UP", UIStyle.WIN] if item["good"] else ["STOCK DOWN", UIStyle.LOSS]
+		League.NewsKind.FREE_AGENT:
+			return ["SIGNED", UIStyle.EXP] if item["good"] else ["AVAILABLE", UIStyle.GOLD]
+	return ["DRAFT BUZZ", UIStyle.PSYCHIC]
 
 
 func _row(item: Dictionary) -> Control:
 	var team: Team = item["team"]
 	var mine := team != null and team.is_player
 	var h := UIStyle.hbox(14)
-	var tag: Array = KIND_TAGS[item["kind"]]
+	var tag: Array = _tag(item)
 	var pill := UIStyle.pill(tag[0], tag[1], false, 12, TAG_WIDTH)
 	h.add_child(pill)
 	if team != null:
@@ -173,7 +165,7 @@ func _row(item: Dictionary) -> Control:
 		var gap := Control.new()
 		gap.custom_minimum_size.x = 30
 		h.add_child(gap)
-	var text := UIStyle.label(item["text"], 17, UIStyle.TEXT if mine or item["kind"] == League.NewsKind.HYPE else UIStyle.TEXT.darkened(0.12), 600 if mine else 400)
+	var text := UIStyle.label(item["text"], 17, UIStyle.TEXT if mine or item["kind"] == League.NewsKind.DRAFT_BUZZ else UIStyle.TEXT.darkened(0.12), 600 if mine else 400)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -186,4 +178,20 @@ func _row(item: Dictionary) -> Control:
 	s.content_margin_bottom = 8
 	p.add_theme_stylebox_override("panel", s)
 	p.add_child(h)
+	if item["hero"] != null:
+		UIStyle.ignore_mouse(h)
+		p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		p.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_open_hero(item["hero"], item["kind"]))
 	return p
+
+
+func _open_hero(hero: Hero, kind: League.NewsKind) -> void:
+	var team := League.team_of(hero)
+	if League.draft.prospects.has(hero):
+		prospect_pressed.emit(hero)
+	elif team != null and (team.is_player or kind == League.NewsKind.TRADE_STOCK):
+		roster_hero_pressed.emit(hero, team)
+	else:
+		HeroInfoDialog.open(get_tree(), hero, team)

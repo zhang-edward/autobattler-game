@@ -112,7 +112,7 @@ func _team_title(team: Team, left: bool) -> Control:
 	var h := UIStyle.hbox(18)
 	h.custom_minimum_size.x = 520
 	h.alignment = BoxContainer.ALIGNMENT_BEGIN if left else BoxContainer.ALIGNMENT_END
-	var badge := TeamBadge.create(team, 88, UIStyle.PLAYER if left else UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 88)
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var name := UIStyle.label(team.team_name, 32, UIStyle.TEXT, 700)
@@ -163,7 +163,7 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	lv.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(lv)
 	top.add_child(UIStyle.spacer())
-	var maxed := hero.is_max_level(LeagueRules.LEVEL_CAP)
+	var maxed := hero.is_max_level(League.level_cap())
 	if maxed and not leveled:
 		top.add_child(UIStyle.label("Max level", 17, UIStyle.MUTED, 700))
 	else:
@@ -209,7 +209,7 @@ class ExpBar extends Control:
 		bar.before = float(award.xp_before) / need_before
 		bar.after = 1.0 if award.levels_gained() > 0 else float(award.xp_after) / need_before
 		# Already at the level cap: a full bar, nothing gained.
-		if award.levels_gained() == 0 and award.hero.is_max_level(LeagueRules.LEVEL_CAP):
+		if award.levels_gained() == 0 and award.hero.is_max_level(League.level_cap()):
 			bar.before = 1.0
 			bar.after = 1.0
 		bar.custom_minimum_size.y = 10

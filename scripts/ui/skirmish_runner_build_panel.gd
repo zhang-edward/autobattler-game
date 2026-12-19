@@ -12,6 +12,13 @@ const ABILITIES_PATH := "res://abilities/"
 @onready var _reaction: OptionButton = %Reaction
 @onready var _assist: OptionButton = %Assist
 @onready var _archetype: OptionButton = %Archetype
+@onready var _stats: Dictionary[Hero.Stat, SpinBox] = {
+	Hero.Stat.VITALITY: %Vitality,
+	Hero.Stat.DEFENSE: %Defense,
+	Hero.Stat.STRENGTH: %Strength,
+	Hero.Stat.PRESSURE: %Pressure,
+	Hero.Stat.SPEED: %Speed,
+}
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
 
@@ -31,6 +38,8 @@ func has_moves() -> bool:
 func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
+	for stat in _stats:
+		config.stats[stat] = int(_stats[stat].value)
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
 	config.reaction = _picked_reaction()

@@ -4,13 +4,16 @@ extends RefCounted
 ## A hero in the league: identity, stats, potential, progression, contract
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
-## One placeholder stat for now. It has no effect in fights; the league
-## still uses it for ratings, potential, scouting and injuries.
-enum Stat { RATING }
+## What each stat does in a fight is in CombatStats.
+enum Stat { VITALITY, DEFENSE, STRENGTH, PRESSURE, SPEED }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
-	Stat.RATING: "Rating",
+	Stat.VITALITY: "Vitality",
+	Stat.DEFENSE: "Defense",
+	Stat.STRENGTH: "Strength",
+	Stat.PRESSURE: "Pressure",
+	Stat.SPEED: "Speed",
 }
 
 ## Each power type has one super move. What they do is in SuperState.
@@ -38,6 +41,8 @@ const XP_PER_LEVEL := 100
 const OUTLOOK_PER_STAR := 1.0
 # TUNE: recent form is judged on this many of the hero's latest fights.
 const FORM_FIGHTS := 5
+# TUNE: form this far from 0 shows as their trade value rising or falling.
+const FORM_TREND_THRESHOLD := 0.3
 
 # Unique ids so other league data can refer to heroes. Save/load will need
 # to restore this counter.
@@ -142,7 +147,7 @@ func xp_to_next_level() -> int:
 
 
 ## Adds XP and levels up as many times as it covers, up to `max_level`
-## (the league's cap, LeagueRules.LEVEL_CAP; 0 means no cap). XP earned at
+## (the league's cap, League.level_cap; 0 means no cap). XP earned at
 ## the cap is lost. Each level-up waits to be confirmed (apply_level_up),
 ## and learn levels (MoveRules) add a pending move pick. Returns the number of levels gained.
 func add_xp(amount: int, max_level := 0) -> int:
@@ -279,7 +284,7 @@ func _finish_move_pick() -> void:
 ## OUTLOOK_PER_STAR per potential star for the levels they have left. AI
 ## teams re-sign, release, sign and trade by it.
 func outlook() -> float:
-	var left := 1.0 - float(level - 1) / (LeagueRules.LEVEL_CAP - 1)
+	var left := 1.0 - float(level - 1) / (LeagueRules.MAX_LEVEL - 1)
 	return overall_rating() + OUTLOOK_PER_STAR * overall_potential() * clampf(left, 0.0, 1.0)
 
 
@@ -296,6 +301,12 @@ func form() -> float:
 	for score in recent_form:
 		total += score
 	return total / FORM_FIGHTS
+
+
+## Which way recent form is moving the hero's trade value: 1 up, -1 down,
+## 0 for not enough to notice.
+func form_trend() -> int:
+	return int(signf(form())) if absf(form()) >= FORM_TREND_THRESHOLD else 0
 
 
 ## Average of the stats.
@@ -317,7 +328,7 @@ func overall_potential() -> float:
 
 ## The stat with the highest potential. Ties go to the higher current value.
 func best_stat() -> Stat:
-	var best: Stat = Stat.RATING
+	var best: Stat = Stat.VITALITY
 	for stat in Stat.values():
 		if potential[stat] > potential[best] \
 				or (potential[stat] == potential[best] and stats[stat] > stats[best]):

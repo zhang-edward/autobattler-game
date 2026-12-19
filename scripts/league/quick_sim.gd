@@ -12,6 +12,8 @@ extends RefCounted
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
 # round (it's the scale of a logistic curve). Smaller means more predictable.
 const ROUND_RATING_SCALE := 1.7
+## Defense and Speed only count for the lead.
+const BENCH_STATS: Array[Hero.Stat] = [Hero.Stat.VITALITY, Hero.Stat.STRENGTH, Hero.Stat.PRESSURE]
 
 
 ## A hero's average stat.
@@ -22,17 +24,33 @@ static func hero_rating(hero: Hero) -> float:
 	return total / Hero.Stat.size()
 
 
-## The heroes a team fields: its highest-rated healthy heroes, as many as
-## the fight size (injured ones only if it's short). The first one is
-## the lead.
+## What counts from the bench: the average of BENCH_STATS.
+static func support_rating(hero: Hero) -> float:
+	var total := 0.0
+	for stat in BENCH_STATS:
+		total += League.fight_stat(hero, stat)
+	return total / BENCH_STATS.size()
+
+
+## The heroes a team fields, lead first: its highest-rated healthy hero,
+## then the best supports of the rest (injured ones only if it's short).
 static func pick_lineup(team: Team) -> Array[Hero]:
-	var heroes: Array[Hero] = team.roster.duplicate()
+	var heroes := _best_first(team.roster, hero_rating)
+	if heroes.is_empty():
+		return heroes
+	var lineup: Array[Hero] = [heroes[0]]
+	lineup.append_array(_best_first(heroes.slice(1), support_rating).slice(0, League.fight_size() - 1))
+	return lineup
+
+
+static func _best_first(roster: Array[Hero], rating: Callable) -> Array[Hero]:
+	var heroes: Array[Hero] = roster.duplicate()
 	heroes.sort_custom(func(a: Hero, b: Hero) -> bool:
 		var a_hurt := League.is_injured(a)
 		if a_hurt != League.is_injured(b):
 			return not a_hurt
-		return hero_rating(a) > hero_rating(b))
-	return heroes.slice(0, LeagueRules.FIGHT_SIZE)
+		return rating.call(a) > rating.call(b))
+	return heroes
 
 
 ## Average rating of the team's best lineup. 0 for an empty roster.
@@ -40,13 +58,13 @@ static func team_rating(team: Team) -> float:
 	return lineup_rating(pick_lineup(team))
 
 
-## Average rating of the heroes in a lineup. 0 for an empty one.
+## Average rating of the heroes in a lineup (lead first), each in their slot. 0 for an empty one.
 static func lineup_rating(lineup: Array[Hero]) -> float:
 	if lineup.is_empty():
 		return 0.0
-	var total := 0.0
-	for hero in lineup:
-		total += hero_rating(hero)
+	var total := hero_rating(lineup[0])
+	for hero in lineup.slice(1):
+		total += support_rating(hero)
 	return total / lineup.size()
 
 
@@ -77,9 +95,11 @@ static func team_a_win_chance(match_: LeagueMatch) -> float:
 
 ## Plays the match out round by round with PaperFight, and records the
 ## result with the box score from those rounds. Each team fields the lineup
-## given (lead first), or its best heroes if none is given.
+## given (lead first), or its best heroes if none is given. With
+## `forced_winner` (debug), that team wins the match: the other side never
+## gets the round that would decide it.
 static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
-		lineup_a: Array[Hero] = [], lineup_b: Array[Hero] = []) -> void:
+		lineup_a: Array[Hero] = [], lineup_b: Array[Hero] = [], forced_winner: Team = null) -> void:
 	if lineup_a.is_empty():
 		lineup_a = pick_lineup(match_.team_a)
 	if lineup_b.is_empty():
@@ -89,7 +109,11 @@ static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 	var rounds_b := 0
 	while not match_.is_decided(rounds_a, rounds_b):
 		var result := PaperFight.play_round(lineup_a, lineup_b, rng)
-		if result.winner == PaperFight.Side.A:
+		var a_won := result.winner == PaperFight.Side.A
+		if forced_winner != null and a_won != (forced_winner == match_.team_a) \
+				and (rounds_a if a_won else rounds_b) + 1 >= match_.rounds_to_win:
+			a_won = not a_won
+		if a_won:
 			rounds_a += 1
 		else:
 			rounds_b += 1

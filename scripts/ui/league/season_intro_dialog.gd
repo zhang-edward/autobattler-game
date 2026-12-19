@@ -34,16 +34,18 @@ func _panel() -> Control:
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_child(UIStyle.label("SEASON %d" % League.season, 14, UIStyle.PLAYER, 700))
-	# Only shown when a new game starts (League.intro_pending).
-	title.add_child(UIStyle.label("Welcome to the league", 34, UIStyle.TEXT, 700))
+	# Only shown when the player starts in a new league (League.intro_pending).
+	title.add_child(UIStyle.label("Welcome to the %s" % League.league_name(), 34, UIStyle.TEXT, 700))
 	top.add_child(title)
 	v.add_child(top)
 
-	var size := LeagueRules.FIGHT_SIZE
+	var size := League.fight_size()
 	v.add_child(UIStyle.tile_grid([
 		["Teams", str(League.teams.size())],
 		["Season", "%d matches, one against each team" % (League.teams.size() - 1)],
-		["Fights", "%dv%d tag, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
+		["Fights", "%dv%d, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
+		["Post-season", "Top %d teams" % League.playoff_teams()],
+		["Level limit", str(League.level_cap())],
 		["Match pay", "%s a win · %s a loss" % [UIStyle.money(Finances.match_pay(2, 1)), UIStyle.money(Finances.match_pay(1, 2))]],
 	], 2, 19))
 

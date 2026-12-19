@@ -23,7 +23,8 @@ var entity_type: EntityType
 
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
-
+## CombatStats.AVERAGE_STAT each unless set.
+var stats: Dictionary[Hero.Stat, int] = {}
 
 var abilities: Array[Ability] = []
 ## Used from the bench (see ReactionAbility).
@@ -46,7 +47,10 @@ var best_combo := 0
 ## stagger).
 var _boosts := {}
 
-const BASE_HEALTH := 180
+
+func _init() -> void:
+	for stat in Hero.Stat.values():
+		stats[stat] = CombatStats.AVERAGE_STAT
 
 
 static func from_hero(hero_: Hero) -> EntityConfig:
@@ -55,6 +59,9 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
+	# Injured heroes who have to play fight with nerfed stats.
+	for stat in Hero.Stat.values():
+		config.stats[stat] = League.fight_stat(hero_, stat)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.reaction = hero_.reaction
@@ -72,9 +79,7 @@ func reset_all_in_round_vars() -> void:
 
 
 func get_max_health() -> int:
-	if hero != null:
-		return CombatStats.HERO_HEALTH
-	return BASE_HEALTH
+	return CombatStats.max_health(stats[Hero.Stat.VITALITY])
 
 
 func super_name() -> String:
@@ -123,6 +128,15 @@ func has_armor() -> bool:
 
 
 func damage_multiplier() -> float:
+	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.STRENGTH])
+
+
+## For poise damage (blocked hits).
+func pressure_multiplier() -> float:
+	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.PRESSURE])
+
+
+func boost_damage_multiplier() -> float:
 	return _product("damage")
 
 

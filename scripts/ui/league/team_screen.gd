@@ -1,41 +1,85 @@
 class_name TeamScreen
 extends VBoxContainer
 
-## Another team's page (mockup 08): their record and payroll, then a card
-## per hero with contract, stats, season stats and moveset. Opened from the
-## standings table or the next match.
-
-const CARD_WIDTH := 340.0
+## Another team's page: their record and payroll across the top, and under
+## it their roster laid out like the player's (RosterScreen): the hero list
+## down the left, usual lead first, and the selected hero's details. Opened
+## from the standings table, the next match or trade stock news.
 
 ## Propose trade: open the Trade tab with this team as the partner.
 signal trade_pressed(team: Team)
 
 var team: Team
+var _selected: Hero
+var _lead: Hero
+## Usual lineup first, then the rest by rating.
+var _heroes: Array[Hero] = []
+var _list: VBoxContainer
+var _details: VBoxContainer
 
 
-
-static func create(team_: Team) -> TeamScreen:
+## `hero` is selected at first; null for the usual lead.
+static func create(team_: Team, hero: Hero = null) -> TeamScreen:
 	var screen := TeamScreen.new()
 	screen.team = team_
+	screen._selected = hero
 	return screen
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 20)
 	add_child(_header())
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var cards := UIStyle.hbox(20)
-	cards.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var lead: Hero = null
-	var lineup := QuickSim.pick_lineup(team)
-	if not lineup.is_empty():
-		lead = lineup[0]
-	for hero in team.roster:
-		cards.add_child(_hero_card(hero, hero == lead))
-	scroll.add_child(cards)
-	add_child(scroll)
+	_heroes = QuickSim.pick_lineup(team)
+	_lead = _heroes[0] if not _heroes.is_empty() else null
+	var rest := team.roster.filter(func(h: Hero) -> bool: return not _heroes.has(h))
+	rest.sort_custom(func(a: Hero, b: Hero) -> bool: return a.overall_rating() > b.overall_rating())
+	_heroes.append_array(rest)
+	if not _heroes.has(_selected):
+		_selected = _lead
+
+	var body := UIStyle.hbox(20)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list = UIStyle.vbox(12)
+	var list_panel := UIStyle.panel(_list, 16)
+	list_panel.custom_minimum_size.x = RosterScreen.LIST_WIDTH
+	body.add_child(list_panel)
+	_details = UIStyle.vbox(20)
+	_details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(_details)
+	add_child(body)
+	_refresh()
+
+
+func _select(hero: Hero) -> void:
+	_selected = hero
+	_refresh()
+
+
+func _refresh() -> void:
+	for node: Node in [_list, _details]:
+		for child in node.get_children():
+			child.queue_free()
+	for hero in _heroes:
+		_list.add_child(RosterScreen.hero_card(hero, hero == _selected, _select.bind(hero), false, "LEAD" if hero == _lead else ""))
+	if _selected == null:
+		return
+	var top := UIStyle.hbox(20)
+	var header := _hero_header(_selected)
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.size_flags_stretch_ratio = 1.05
+	top.add_child(header)
+	var season := RosterScreen.season_panel(_selected)
+	season.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(season)
+	_details.add_child(top)
+
+	var bottom := UIStyle.hbox(20)
+	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for panel: Control in [RosterScreen.stats_panel(_selected, UIStyle.OPPONENT), RosterScreen.moveset_panel(_selected),
+			UIStyle.panel(RosterScreen.contract_facts(_selected), 20)]:
+		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bottom.add_child(panel)
+	_details.add_child(bottom)
 
 
 # ----- header -----
@@ -44,17 +88,17 @@ func _header() -> Control:
 	var standings := League.standings()
 	var row_data := standings.row_for(team)
 	var h := UIStyle.hbox(24)
-	var badge := TeamBadge.create(team, 92, UIStyle.PLAYER if team.is_player else UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 64)
 	h.add_child(badge)
-	var title := UIStyle.vbox(4)
+	var title := UIStyle.vbox(0)
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	var name_row := UIStyle.hbox(12)
-	name_row.add_child(UIStyle.label(team.team_name, 38, UIStyle.TEXT, 800))
+	name_row.add_child(UIStyle.label(team.team_name, 30, UIStyle.TEXT, 800))
 	if team.is_player:
 		name_row.add_child(UIStyle.pill("YOU", UIStyle.MUTED, false, 13))
 	title.add_child(name_row)
 	title.add_child(UIStyle.label("%d–%d · %s of %d" % [row_data.wins, row_data.losses,
-		UIStyle.ordinal(standings.rank_of(team)), League.teams.size()], 19, UIStyle.MUTED))
+		UIStyle.ordinal(standings.rank_of(team)), League.teams.size()], 17, UIStyle.MUTED))
 	h.add_child(title)
 	h.add_child(UIStyle.spacer())
 
@@ -68,10 +112,10 @@ func _header() -> Control:
 	]
 	for fact in facts:
 		h.add_child(_divider())
-		var v := UIStyle.vbox(2)
+		var v := UIStyle.vbox(0)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		v.add_child(UIStyle.label(fact[0], 15, UIStyle.MUTED))
-		v.add_child(UIStyle.label(fact[1], 24, fact[2], 700))
+		v.add_child(UIStyle.label(fact[0], 14, UIStyle.MUTED))
+		v.add_child(UIStyle.label(fact[1], 23, fact[2], 700))
 		h.add_child(v)
 	if not team.is_player:
 		var trade := UIStyle.secondary_button("Propose trade", 17)
@@ -79,10 +123,10 @@ func _header() -> Control:
 		if trade.disabled:
 			trade.tooltip_text = "Trades are closed during the post-season."
 		trade.pressed.connect(func() -> void: trade_pressed.emit(team))
-		trade.custom_minimum_size = Vector2(0, 58)
+		trade.custom_minimum_size = Vector2(0, 52)
 		trade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(trade)
-	return UIStyle.panel(h, 24)
+	return UIStyle.panel(h, 18)
 
 
 ## This team's wins–losses against the player this season, or "—".
@@ -112,75 +156,26 @@ static func _divider() -> Control:
 	return line
 
 
-# ----- hero cards -----
+# ----- selected hero -----
 
-func _hero_card(hero: Hero, is_lead: bool) -> Control:
-	var v := UIStyle.vbox(14)
-	v.custom_minimum_size.x = CARD_WIDTH - 40
-
-	var top := UIStyle.hbox(14)
-	top.add_child(UIStyle.portrait(hero, 60))
-	var name_box := UIStyle.vbox(2)
-	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	name_box.add_child(UIStyle.label(hero.hero_name, 22, UIStyle.TEXT, 700))
-	name_box.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 15, UIStyle.MUTED))
-	top.add_child(name_box)
+## Name, type, level and trade value.
+static func _hero_header(hero: Hero) -> Control:
+	var h := UIStyle.hbox(24)
+	h.add_child(UIStyle.portrait(hero, 120))
+	var v := UIStyle.vbox(6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var name_row := UIStyle.hbox(14)
+	name_row.add_child(UIStyle.label(hero.hero_name, 42, UIStyle.TEXT, 800))
+	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
-		top.add_child(UIStyle.spacer())
-		top.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 11))
-	v.add_child(top)
-
-	var contract_row := UIStyle.hbox(8)
-	contract_row.add_child(UIStyle.label(_contract_text(hero), 15, UIStyle.TEXT))
-	contract_row.add_child(UIStyle.spacer())
-	if is_lead:
-		contract_row.add_child(UIStyle.pill("USUAL LEAD", UIStyle.OPPONENT, false, 11))
-	v.add_child(contract_row)
-
-	var chips := UIStyle.hbox(6)
-	for stat in Hero.Stat.values():
-		chips.add_child(_stat_chip(stat, hero.get_stat(stat)))
-	v.add_child(chips)
-
-	v.add_child(UIStyle.heading("Season match stats"))
-	v.add_child(UIStyle.tile_grid(RosterScreen.season_tiles(hero.season_stats, false), 3, 17))
-
-	v.add_child(UIStyle.heading("Moveset"))
-	var moves := UIStyle.vbox(8)
-	for info in MoveInfo.moveset(hero):
-		moves.add_child(MoveRow.create(info, true))
-	v.add_child(moves)
-
-	var panel := UIStyle.panel(v, 20)
-	panel.custom_minimum_size.x = CARD_WIDTH
-	return panel
-
-
-static func _contract_text(hero: Hero) -> String:
-	var contract := hero.contract
-	if contract == null:
-		return "No contract"
-	var remaining := contract.seasons_remaining(League.season)
-	var term := "final season" if remaining <= 1 else "%d seasons left" % remaining
-	if contract.kind == Contract.Kind.ROOKIE:
-		return "%s · Rookie · %s" % [UIStyle.money(contract.salary), term]
-	return "%s · %s" % [UIStyle.money(contract.salary), term]
-
-
-static func _stat_chip(stat: Hero.Stat, value: int) -> Control:
-	var h := UIStyle.hbox(4)
-	var name := UIStyle.label(UIStyle.STAT_SHORT_NAMES[stat], 12, UIStyle.MUTED, 600)
-	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(name)
-	h.add_child(UIStyle.label(str(value), 17, UIStyle.TEXT, 700))
-	var p := StatTip.new()
-	p.setup(stat, value)
-	var s := UIStyle.box(UIStyle.PANEL_RAISED, 6, UIStyle.BORDER, 1)
-	s.content_margin_left = 7
-	s.content_margin_right = 7
-	s.content_margin_top = 3
-	s.content_margin_bottom = 3
-	p.add_theme_stylebox_override("panel", s)
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_child(h)
-	return p
+		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
+	v.add_child(name_row)
+	var level := UIStyle.hbox(4)
+	var lv := UIStyle.label("Lv", 18, UIStyle.MUTED)
+	lv.size_flags_vertical = Control.SIZE_SHRINK_END
+	level.add_child(lv)
+	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
+	v.add_child(level)
+	v.add_child(RosterScreen.trade_value_row(hero))
+	h.add_child(v)
+	return UIStyle.panel(h, 24)

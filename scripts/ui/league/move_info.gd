@@ -67,7 +67,7 @@ static func moveset(hero: Hero) -> Array[MoveInfo]:
 	if hero.assist_move != null:
 		result.append(for_assist(hero.assist_move, config))
 	if hero.reaction != null:
-		result.append(for_reaction(hero.reaction))
+		result.append(for_reaction(hero.reaction, config))
 	return result
 
 
@@ -81,7 +81,7 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	if ability is RapidJabAbility:
 		info.description = "%s flurry of %d quick jabs. Once the first lands, the rest follow." % [role, ability.get_hit_count()]
 		if hit != null:
-			info.power = "%d × %d dmg" % [ability.get_hit_count(), hit.damage]
+			info.power = "%d × %d dmg" % [ability.get_hit_count(), _hit_damage(hit, config)]
 	elif ability is ProjectileAbility:
 		info.description = "%s projectile." % role
 		info.power = _damage_text(hit, config)
@@ -167,18 +167,23 @@ static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
 	return info
 
 
-static func for_reaction(reaction: ReactionAbility) -> MoveInfo:
+static func for_reaction(reaction: ReactionAbility, config: EntityConfig) -> MoveInfo:
 	var info := MoveInfo.new()
 	info.kind = Kind.REACTION
 	info.move_name = reaction.reaction_name
 	info.subline = reaction.trigger_text()
 	info.description = reaction.get_description()
-	info.power = _damage_text(reaction.hit, null)
+	info.power = _damage_text(reaction.hit, config)
 	return info
 
 
-static func _damage_text(hit: HitConfig, _config: EntityConfig) -> String:
-	return "%d dmg" % hit.damage if hit != null else ""
+static func _damage_text(hit: HitConfig, config: EntityConfig) -> String:
+	return "%d dmg" % _hit_damage(hit, config) if hit != null else ""
+
+
+## With no hero (`config` is null), what the move lists.
+static func _hit_damage(hit: HitConfig, config: EntityConfig) -> int:
+	return CombatStats.hit_damage(hit, config) if config != null else hit.damage
 
 
 static func _super_damage(base: int, config: EntityConfig) -> int:

@@ -5,35 +5,35 @@ extends RefCounted
 ## RandomNumberGenerator, so a seed reproduces the same league.
 ## (Portraits use the global RNG and aren't reproduced. They're cosmetic.)
 
-## The 16 teams from the standings mockup: name and badge abbreviation.
+## The 16 teams from the standings mockup: name, badge abbreviation and badge
+## colour. The colours are picked to look different from each other and from
+## the ones on offer for the player's team (NewGameScreen.COLORS).
+## Smaller leagues use some of them.
 const TEAM_IDENTITIES: Array[Array] = [
-	["Bayside Bolts", "BB"],
-	["Gale Riders", "GR"],
-	["Iron Harbor Titans", "IH"],
-	["Skyline Strikers", "SS"],
-	["Ember City Wardens", "EC"],
-	["Crimson Comets", "CC"],
-	["Northgate Owls", "NO"],
-	["Redwood Rangers", "RW"],
-	["Steel Valley Sentinels", "SV"],
-	["Cobalt Coast Kings", "CK"],
-	["Dustbowl Drifters", "DD"],
-	["Frostpeak Yetis", "FY"],
-	["Granite Peak Golems", "GP"],
-	["Neon Harbor Hex", "NH"],
-	["Thunder Bay Ravens", "TB"],
-	["Rustwater Rams", "RR"],
+	["Bayside Bolts", "BB", Color("f5a04a")],
+	["Gale Riders", "GR", Color("1fa99a")],
+	["Iron Harbor Titans", "IH", Color("7389a8")],
+	["Skyline Strikers", "SS", Color("5cb4ff")],
+	["Ember City Wardens", "EC", Color("ff5310")],
+	["Crimson Comets", "CC", Color("e0335f")],
+	["Northgate Owls", "NO", Color("8d5cf6")],
+	["Redwood Rangers", "RW", Color("3f9447")],
+	["Steel Valley Sentinels", "SV", Color("c3cad6")],
+	["Cobalt Coast Kings", "CK", Color("4a78ff")],
+	["Dustbowl Drifters", "DD", Color("e3c98c")],
+	["Frostpeak Yetis", "FY", Color("b9f1fa")],
+	["Granite Peak Golems", "GP", Color("9c7b5e")],
+	["Neon Harbor Hex", "NH", Color("f23fc4")],
+	["Thunder Bay Ravens", "TB", Color("ffe03a")],
+	["Rustwater Rams", "RR", Color("b5562f")],
 ]
 
-const TEAMS_PER_LEAGUE := 16
 # TUNE: the player's starting roster size (the roster mockups show 4 of 6
-# spots filled). AI teams vary (LeagueRules.AI_ROSTER_SIZE).
+# spots filled). AI teams vary (LeagueRules.ai_roster_size).
 const STARTING_ROSTER_SIZE := 4
-# TUNE: each AI team gets a level in TEAM_LEVEL_RANGE, and its heroes are
-# within TEAM_LEVEL_SPREAD levels of it, so some teams are veteran-heavy
-# and others young.
-const TEAM_LEVEL_RANGE := Vector2i(4, 14)
-const TEAM_LEVEL_SPREAD := 3
+# TUNE: how far a team's heroes are from its level
+# (LeagueRules.team_level_range).
+const TEAM_LEVEL_SPREAD := 2
 
 ## One-word hero names are a prefix plus a suffix ("Ironjaw", "Dustdevil").
 const NAME_PREFIXES: Array[String] = [
@@ -69,13 +69,14 @@ const BASE_STAT_BONUS := Vector2i(1, 4)
 
 # TUNE: salaries run from SALARY_MIN to SALARY_MAX. A hero's place in that
 # range comes from their overall rating (average stat) against
-# SALARY_RATING_RANGE (the weakest-to-best ratings teams usually have), and
-# the curve is steep (SALARY_CURVE): most heroes earn well under half the
+# SALARY_RATING_RANGE (from a fresh prospect to a star near the Pro
+# League's level cap; one scale for every league, so a hero's price doesn't
+# jump when their team is promoted), and the curve is steep (SALARY_CURVE): most heroes earn well under half the
 # top salary, and stars cost a lot more.
 const SALARY_MIN := 20
 const SALARY_MAX := 180
 const SALARY_CURVE := 1.5
-const SALARY_RATING_RANGE := Vector2(5.5, 16.5)
+const SALARY_RATING_RANGE := Vector2(5.0, 55.0)
 const SALARY_ROUNDING := 1
 const CONTRACT_LENGTH_RANGE := Vector2i(1, 3)
 
@@ -119,7 +120,8 @@ static func _roll_potential(hero: Hero, rng: RandomNumberGenerator, grade := 0) 
 		hero.potential[stat] = stars
 		total += stars
 	# The shown stars are the average snapped to a half star, then rounded:
-	# that's `grade` when the total is from 5 x grade - 3 to 5 x grade + 1.
+	# that's `grade` when the total is from 5 x grade - 3 to 5 x grade + 1
+	# (for 5 stats; work it out again if that changes).
 	var low := stats.size() * grade - 3
 	var high := stats.size() * grade + 1
 	while total > high or total < low:
@@ -212,14 +214,19 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 ## (every stat rising by its potential each level, moves learned).
 static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}, grade := 0) -> Hero:
 	var hero := generate_hero(rng, used_names, grade)
-	for i in range(1, level):
-		hero.grant_level(rng)
-		while hero.pending_move_picks > 0:
-			MoveRules.ai_learn(hero, rng)
+	raise_to_level(hero, level, rng)
 	return hero
 
 
-# TUNE: the New Game's second hero is a veteran at this level, to give a
+## Levels `hero` up to `level` as an AI manager would.
+static func raise_to_level(hero: Hero, level: int, rng: RandomNumberGenerator) -> void:
+	while hero.level < level:
+		hero.grant_level(rng)
+		while hero.pending_move_picks > 0:
+			MoveRules.ai_learn(hero, rng)
+
+
+# TUNE: the New Game's veterans are at this level, to give a
 # level-1 star a fighting chance in season 1.
 const VETERAN_LEVEL_RANGE := Vector2i(4, 7)
 
@@ -259,32 +266,44 @@ static func salary_for(hero: Hero) -> int:
 static func generate_team(rng: RandomNumberGenerator, identity_index: int,
 		season: int = 1, used_names: Dictionary = {}, roster_size: int = STARTING_ROSTER_SIZE) -> Team:
 	var identity: Array = TEAM_IDENTITIES[identity_index]
-	var team := Team.create(identity[0], identity[1], _team_color(identity_index))
-	var center := rng.randi_range(TEAM_LEVEL_RANGE.x, TEAM_LEVEL_RANGE.y)
+	var team := Team.create(identity[0], identity[1], identity[2])
+	var levels := LeagueRules.team_level_range(League.tier)
+	var center := rng.randi_range(levels.x, levels.y)
 	for i in roster_size:
 		var hero := generate_hero_at_level(rng, team_hero_level(rng, center), used_names)
 		var length := rng.randi_range(CONTRACT_LENGTH_RANGE.x, CONTRACT_LENGTH_RANGE.y)
 		hero.contract = Contract.create(Contract.Kind.STANDARD, salary_for(hero), length, season)
 		team.add_hero(hero)
-	_fit_payroll_to_cap(team, LeagueRules.AI_PAYROLL_BUDGET)
+	_fit_payroll_to_cap(team, LeagueRules.ai_payroll_budget(League.tier))
 	return team
 
 
 ## A level for a hero on a team whose level is `center`.
 static func team_hero_level(rng: RandomNumberGenerator, center: int) -> int:
-	return clampi(center + rng.randi_range(-TEAM_LEVEL_SPREAD, TEAM_LEVEL_SPREAD), 1, LeagueRules.LEVEL_CAP)
+	return clampi(center + rng.randi_range(-TEAM_LEVEL_SPREAD, TEAM_LEVEL_SPREAD), 1, League.level_cap())
 
 
-## All 16 teams in the league. The team at `player_index` is the player's;
-## it starts with STARTING_ROSTER_SIZE heroes, and AI teams with a size
-## rolled from LeagueRules.AI_ROSTER_SIZE.
-static func generate_league_teams(rng: RandomNumberGenerator, player_index: int = 0, season: int = 1) -> Array[Team]:
-	var used_names := {}
+## All the teams in a league of League.tier. The team at `player_index` is
+## the player's; it starts with STARTING_ROSTER_SIZE heroes, and AI teams
+## with a size rolled from LeagueRules.ai_roster_size. `used_names` are hero
+## names already taken. Teams named in `met` (the player's last league) are
+## only used once the others run out.
+static func generate_league_teams(rng: RandomNumberGenerator, player_index: int = 0, season: int = 1,
+		used_names: Dictionary = {}, met: Dictionary = {}) -> Array[Team]:
+	var fresh: Array[int] = []
+	var seen: Array[int] = []
+	for i in TEAM_IDENTITIES.size():
+		if i != player_index:
+			(seen if met.has(TEAM_IDENTITIES[i][0]) else fresh).append(i)
+	Draft._shuffle(fresh, rng)
+	Draft._shuffle(seen, rng)
+	var identities := fresh + seen
 	var teams: Array[Team] = []
-	var sizes := LeagueRules.AI_ROSTER_SIZE
-	for i in TEAMS_PER_LEAGUE:
+	var sizes := LeagueRules.ai_roster_size(League.tier)
+	for i in LeagueRules.team_count(League.tier):
+		var identity: int = player_index if i == player_index else identities.pop_front()
 		var size := STARTING_ROSTER_SIZE if i == player_index else rng.randi_range(sizes.x, sizes.y)
-		var team := generate_team(rng, i, season, used_names, size)
+		var team := generate_team(rng, identity, season, used_names, size)
 		team.is_player = i == player_index
 		teams.append(team)
 	return teams
@@ -298,11 +317,6 @@ static func _fit_payroll_to_cap(team: Team, cap: int) -> void:
 	var scale := float(cap) / payroll
 	for hero in team.roster:
 		hero.contract.salary = int(floor(hero.contract.salary * scale / SALARY_ROUNDING)) * SALARY_ROUNDING
-
-
-## Spreads the 16 team colors evenly around the color wheel.
-static func _team_color(identity_index: int) -> Color:
-	return Color.from_hsv(float(identity_index) / TEAM_IDENTITIES.size(), 0.6, 0.9)
 
 
 static func _pick(rng: RandomNumberGenerator, options: Array[String]) -> String:

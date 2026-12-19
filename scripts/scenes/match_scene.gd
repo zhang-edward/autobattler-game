@@ -5,7 +5,7 @@ extends Node
 ## the post-season), each one a Skirmish. Records the result and box score in League, then Continue
 ## finishes the week (or post-season round) and returns to the season hub.
 ##
-## The player fields the lead and tag-ins picked on the match preview; the
+## The player fields the lead and supports picked on the match preview; the
 ## opponent fields its best heroes (League.lineup_for). Placeholder results
 ## UI until the results screen (M3 chunk 4).
 
@@ -134,7 +134,7 @@ func _show_season_over() -> void:
 
 func _match_label() -> String:
 	if League.phase == League.Phase.POST_SEASON:
-		return Bracket.round_name(League.bracket.current_round_index())
+		return League.bracket.round_name(League.bracket.current_round_index())
 	return "Week %d" % League.current_week
 
 

@@ -8,7 +8,7 @@ extends PanelContainer
 signal tab_selected(tab: Tab)
 signal menu_pressed
 
-enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE }
+enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE, DRAFT }
 
 const TAB_NAMES := {
 	Tab.NEXT_MATCH: "NEXT MATCH",
@@ -17,6 +17,7 @@ const TAB_NAMES := {
 	Tab.NEWS: "NEWS",
 	Tab.FREE_AGENTS: "FREE AGENTS",
 	Tab.TRADE: "TRADE",
+	Tab.DRAFT: "DRAFT",
 }
 
 const HEIGHT := 72.0
@@ -48,7 +49,7 @@ func _ready() -> void:
 	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_box.add_child(UIStyle.label(team.team_name, 19, UIStyle.TEXT, 700))
 	var row_data := standings.row_for(team)
-	name_box.add_child(UIStyle.label("%d–%d · %s" % [row_data.wins, row_data.losses, UIStyle.ordinal(standings.rank_of(team))], 14, UIStyle.MUTED))
+	name_box.add_child(UIStyle.label("%d–%d · %s · %s" % [row_data.wins, row_data.losses, UIStyle.ordinal(standings.rank_of(team)), League.league_name()], 14, UIStyle.MUTED))
 	team_box.add_child(name_box)
 	team_box.custom_minimum_size.x = 240
 	row.add_child(team_box)

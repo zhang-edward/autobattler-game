@@ -10,6 +10,9 @@ extends VBoxContainer
 ## The board isn't ranked: a buzz icon next to a prospect's name (🔥 the
 ## scouts like them, ❄ they're cooling on them; the stories on hover) says
 ## what the news has said, and the scouts are mostly right.
+##
+## Before the draft starts it's the Draft tab: just the prospects, to look
+## over and scout.
 
 signal changed
 ## The draft's own Continue button (top right), enabled once the player has
@@ -23,14 +26,16 @@ const ORDER_WIDTH := 330.0
 const DETAIL_WIDTH := 480.0
 const ROW_HEIGHT := 58.0
 const AI_PICK_SECONDS := 0.35
-const STAT_WIDTH := 52.0
+const STAT_WIDTH := 44.0
 ## Prospects table columns after the name: header and width.
 const COLUMNS := [["Lv", 32.0], ["Type", 112.0], ["Potential", 88.0]]
 const STATUS_WIDTH := 150.0
 
+## Stays selected between visits.
+static var selected: Hero
+
 var draft: Draft
 var _player: Team
-var _selected: Hero
 var _banner: HBoxContainer
 var _order_list: VBoxContainer
 var _rows: VBoxContainer
@@ -51,10 +56,11 @@ func _ready() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(body)
 
-	_order_list = UIStyle.vbox(4)
-	var order_panel := UIStyle.panel(_order_list, 14)
-	order_panel.custom_minimum_size.x = ORDER_WIDTH
-	body.add_child(order_panel)
+	if draft.has_started():
+		_order_list = UIStyle.vbox(4)
+		var order_panel := UIStyle.panel(_order_list, 14)
+		order_panel.custom_minimum_size.x = ORDER_WIDTH
+		body.add_child(order_panel)
 
 	var table := UIStyle.vbox(6)
 	table.add_child(_table_header())
@@ -80,9 +86,16 @@ func _ready() -> void:
 	_timer.wait_time = AI_PICK_SECONDS
 	_timer.timeout.connect(_on_timer)
 	add_child(_timer)
-	_selected = draft.available()[0] if not draft.available().is_empty() else null
+	if not draft.is_available(selected):
+		selected = draft.available()[0] if not draft.available().is_empty() else null
 	_refresh()
-	_timer.start()
+	if draft.has_started():
+		_timer.start()
+	# The rows have no size until they've been laid out.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _row_panels.has(selected):
+		_scroll.ensure_control_visible(_row_panels[selected])
 
 
 ## AI teams pick one at a time; the timer stops when it's the player's turn.
@@ -91,8 +104,8 @@ func _on_timer() -> void:
 	if team == null or team == _player:
 		return
 	draft.ai_pick()
-	if _selected != null and not draft.is_available(_selected):
-		_selected = draft.available()[0] if not draft.available().is_empty() else null
+	if selected != null and not draft.is_available(selected):
+		selected = draft.available()[0] if not draft.available().is_empty() else null
 	_refresh()
 	changed.emit()
 
@@ -108,13 +121,21 @@ func player_done() -> bool:
 
 func _refresh() -> void:
 	_build_banner()
-	_build_order()
+	if draft.has_started():
+		_build_order()
 	_build_rows()
 	_build_detail()
 
 
 func _build_banner() -> void:
 	_clear(_banner)
+	if not draft.has_started():
+		_banner.add_child(UIStyle.label("SEASON %d DRAFT" % draft.season, 24, UIStyle.TEXT, 800))
+		if League.is_generational_draft(draft.season):
+			var tag := UIStyle.pill("GENERATIONAL CLASS", UIStyle.GOLD, true, 13)
+			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_banner.add_child(tag)
+		return
 	var on_clock := draft.team_on_clock()
 	var pill := PanelContainer.new()
 	var text := UIStyle.hbox(12)
@@ -214,9 +235,10 @@ func _table_header() -> Control:
 		var c := _cell(UIStyle.STAT_SHORT_NAMES[stat], STAT_WIDTH, 14, UIStyle.MUTED)
 		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		h.add_child(c)
-	var status := _cell("Status", STATUS_WIDTH, 14, UIStyle.MUTED)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	h.add_child(status)
+	if draft.has_started():
+		var status := _cell("Status", STATUS_WIDTH, 14, UIStyle.MUTED)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(status)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 10)
 	margin.add_theme_constant_override("margin_right", 22)
@@ -240,7 +262,7 @@ func _row_panel(hero: Hero) -> PanelContainer:
 	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	row.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_selected = hero
+			selected = hero
 			_refresh())
 	return row
 
@@ -257,9 +279,9 @@ static func _clear(node: Node) -> void:
 func _fill_row(row: PanelContainer, hero: Hero) -> void:
 	_clear(row)
 	row.add_child(_row_content(hero))
-	var selected := hero == _selected
-	var s := UIStyle.box(UIStyle.PLAYER_ROW if selected else UIStyle.PANEL_RAISED, 8,
-		UIStyle.PLAYER if selected else UIStyle.PANEL_RAISED, 2 if selected else 0)
+	var is_selected := hero == selected
+	var s := UIStyle.box(UIStyle.PLAYER_ROW if is_selected else UIStyle.PANEL_RAISED, 8,
+		UIStyle.PLAYER if is_selected else UIStyle.PANEL_RAISED, 2 if is_selected else 0)
 	s.content_margin_left = 10
 	s.content_margin_right = 12
 	row.add_theme_stylebox_override("panel", s)
@@ -303,9 +325,10 @@ func _row_content(hero: Hero) -> Control:
 		var number := draft.pick_number_for(hero)
 		status_text = "Pick %d · %s" % [number, UIStyle.short_team_name(draft.order[number - 1])]
 		status_color = UIStyle.MUTED
-	var status := _cell(status_text, STATUS_WIDTH, 15, status_color)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	h.add_child(status)
+	if draft.has_started():
+		var status := _cell(status_text, STATUS_WIDTH, 15, status_color)
+		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(status)
 	UIStyle.ignore_mouse(h)
 	if buzz_icon != null:
 		# After ignore_mouse, so the icon still shows its tooltip.
@@ -341,9 +364,9 @@ static func _cell(text: String, width: float, size: int, color: Color, weight :=
 
 func _build_detail() -> void:
 	_clear(_detail)
-	if _selected == null:
+	if selected == null:
 		return
-	var hero := _selected
+	var hero := selected
 	var v := UIStyle.vbox(8)
 	var top := UIStyle.hbox(18)
 	top.add_child(UIStyle.portrait(hero, 80))
@@ -393,6 +416,11 @@ func _build_detail() -> void:
 		draft.scout(hero)
 		_refresh())
 	buttons.add_child(scout)
+	v.add_child(buttons)
+	_detail.add_child(v)
+	if not draft.has_started():
+		scout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return
 	var reason := draft.pick_blocked_reason(_player, hero)
 	var pick := UIStyle.primary_button("DRAFT %s" % hero.hero_name.to_upper(), 20)
 	pick.custom_minimum_size.y = 56
@@ -404,8 +432,6 @@ func _build_detail() -> void:
 		if draft.make_pick(hero):
 			_after_player_pick())
 	buttons.add_child(pick)
-	v.add_child(buttons)
-	_detail.add_child(v)
 
 
 func _contract_box(hero: Hero) -> Control:
@@ -425,7 +451,7 @@ func _contract_box(hero: Hero) -> Control:
 
 
 func _after_player_pick() -> void:
-	if _selected != null and not draft.is_available(_selected):
-		_selected = draft.available()[0] if not draft.available().is_empty() else null
+	if selected != null and not draft.is_available(selected):
+		selected = draft.available()[0] if not draft.available().is_empty() else null
 	_refresh()
 	changed.emit()

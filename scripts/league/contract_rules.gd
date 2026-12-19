@@ -51,8 +51,8 @@ static func extend_blocked_reason(hero: Hero) -> String:
 static func waive_blocked_reason(team: Team, hero: Hero) -> String:
 	if not team.roster.has(hero):
 		return "Not on the roster"
-	if team.roster_count() <= LeagueRules.FIGHT_SIZE:
-		return "You need at least %d heroes to field a team" % LeagueRules.FIGHT_SIZE
+	if team.roster_count() <= League.fight_size():
+		return "You need at least %d heroes to field a team" % League.fight_size()
 	return ""
 
 
@@ -84,7 +84,7 @@ static func ai_resign(team: Team, season: int, rng: RandomNumberGenerator) -> Ar
 	var average := 0.0
 	for hero in team.roster:
 		average += hero.outlook() / team.roster_count()
-	var cap := LeagueRules.AI_PAYROLL_BUDGET
+	var cap := LeagueRules.ai_payroll_budget(League.tier)
 	for hero in expiring:
 		if hero.outlook() < average * AI_KEEP_RATING_SHARE or rng.randf() > AI_KEEP_CHANCE:
 			continue

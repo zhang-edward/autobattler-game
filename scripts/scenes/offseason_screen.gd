@@ -9,6 +9,7 @@ extends Control
 ##                 agency when the step ends. AI teams make their own
 ##                 decisions then.
 ##   Draft         DraftScreen: pick a prospect (or pass) when on the clock.
+##                 Skipped when the player's been promoted.
 ## After the last step the next season starts.
 
 const HUB_SCENE := "res://scenes/season_hub.tscn"
@@ -84,7 +85,7 @@ func _header() -> Control:
 	if League.offseason_step != League.OffseasonStep.DRAFT:
 		var news := UIStyle.secondary_button("News", 17)
 		news.custom_minimum_size = Vector2(110, 46)
-		news.pressed.connect(func() -> void: add_child(NewsScreen.overlay()))
+		news.pressed.connect(_open_news)
 		h.add_child(news)
 		var trade := UIStyle.secondary_button("Trade", 17)
 		trade.custom_minimum_size = Vector2(110, 46)
@@ -123,8 +124,33 @@ static func _step_pill(number: int, step_name: String, done: bool, current: bool
 	return p
 
 
-## The Trade screen over the whole offseason screen, with a Close button.
+func _open_news() -> void:
+	var news := NewsScreen.overlay()
+	news.prospect_pressed.connect(func(hero: Hero) -> void:
+		DraftScreen.selected = hero
+		_open_overlay("", DraftScreen.new()))
+	news.roster_hero_pressed.connect(func(hero: Hero, team: Team) -> void:
+		# There's no Roster tab to go to here.
+		if team.is_player:
+			HeroInfoDialog.open(get_tree(), hero, team)
+			return
+		var screen := TeamScreen.create(team, hero)
+		var overlay := _open_overlay("", screen)
+		screen.trade_pressed.connect(func(partner: Team) -> void:
+			overlay.queue_free()
+			TradeScreen.start_partner = partner
+			_open_trades()))
+	add_child(news)
+
+
 func _open_trades() -> void:
+	var screen := TradeScreen.new()
+	screen.show_roster_button = false
+	_open_overlay("TRADE", screen)
+
+
+## A screen over the whole offseason screen, with a Close button.
+func _open_overlay(title: String, screen: Control) -> Control:
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -140,7 +166,7 @@ func _open_trades() -> void:
 	var v := UIStyle.vbox(18)
 	margin.add_child(v)
 	var head := UIStyle.hbox(18)
-	head.add_child(UIStyle.label("TRADE", 32, UIStyle.TEXT, 700))
+	head.add_child(UIStyle.label(title, 32, UIStyle.TEXT, 700))
 	head.add_child(UIStyle.spacer())
 	var close := UIStyle.primary_button("CLOSE", 18)
 	close.custom_minimum_size = Vector2(140, 46)
@@ -149,11 +175,10 @@ func _open_trades() -> void:
 		_build())
 	head.add_child(close)
 	v.add_child(head)
-	var screen := TradeScreen.new()
-	screen.show_roster_button = false
 	screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(screen)
 	add_child(overlay)
+	return overlay
 
 
 # ----- contracts -----
@@ -319,7 +344,7 @@ func _next_season_panel() -> Control:
 		salary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(salary)
 		v.add_child(row)
-	var short := LeagueRules.FIGHT_SIZE - staying.size()
+	var short := LeagueRules.fight_size(League.next_season_tier()) - staying.size()
 	if short > 0:
 		var note := UIStyle.label("%d hero%s short of a full team. Level-matched heroes join so you can field one." % [short, "" if short == 1 else "es"], 15, UIStyle.PLAYER)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -24,38 +24,47 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game: name the team, pick its badge letters and colour, pick 2 heroes from one pool: five high-potential level-1 prospects (one per archetype) and five veterans. The first pick leads. The roster grows through the draft, free agency and trades.
-2. Play through the regular season: 15 matches, one per week.
-   1. Before each match, the player sees a match preview and picks their lead hero and bench.
+1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. The roster grows through the draft, free agency and trades.
+2. Play through the regular season: one match per week, one against every other team.
+   1. Before each match, the player sees a match preview and picks their lead hero and supports.
    2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.
-3. If the team finishes in the top 8, it plays in the post-season.
+3. If the team finishes high enough (top 4 or top 8, by league), it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
-5. Repeat, building towards a championship.
+5. Repeat, building towards a championship. Winning it moves the team up to the next league.
 
 ## League structure
 
-### The league
+### Leagues
 
-- There's one league: 16 teams, 2v2 fights (a lead and one bench hero).
+| League | Fights | Teams | Regular season | Post-season | Level limit |
+|---|---|---|---|---|---|
+| Rookie League | 2v2 (lead + 1 support) | 8 | 7 matches | Top 4, 2 rounds | 10 |
+| Intermediate League | 3v3 (lead + 2 supports) | 12 | 11 matches | Top 8, 3 rounds | 15 |
+| Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | 20 |
+
+- The player starts in the Rookie League. Winning a league's title moves them up to the next one; there's no relegation.
+- A promoted team keeps its heroes, contracts and money, and joins a newly made league with stronger teams and new free agents. It skips its old league's draft. Future picks it traded carry over: ones it gave away belong to one of the new teams, and ones it got become one of the new teams' picks. If it's short of the new fight size, new heroes join to fill out the team.
+- AI champions stay in their league.
+- Stronger leagues pay more per match, and their draft prospects and free agents are higher level.
 - Draft, free agency, trades and contract extensions are all open from the start.
 
 ### Regular season
 
-- The regular season is a single round robin: 15 matches, one against every other team.
-- Every team plays one match per week, so each week has 8 matches. The player's match is played out; the other 7 are simulated from team stats.
+- The regular season is a single round robin: one match against every other team.
+- Every team plays one match per week. The player's match is played out; the others are simulated from team stats.
 - Standings rank teams by record (wins, losses, win %), then by round difference. Standings also show streak, last 5 results and games behind.
 
 ### Post-season
 
-- The top 8 teams by record make the post-season.
-- The bracket has 8 seeds and no byes: 1v8, 4v5, 2v7, 3v6 in the first round, then semifinals and a final.
+- The top teams by record make the post-season: 4 in the Rookie League, 8 in the others.
+- There are no byes. With 8 seeds the first round is 1v8, 4v5, 2v7, 3v6, then semifinals and a final. With 4 seeds it starts at the semifinals: 1v4, 2v3.
 - Each pairing is one best-of-5 match (first to 3 rounds).
-- The winner of the final is the champion.
+- The winner of the final is the champion. If that's the player, they move up a league.
 - During the post-season the Standings tab becomes the Bracket. A team that's out (or missed it) can sim straight to the final.
 
 ### End of season
 
-- The end-of-season screen shows how the player's season ended (champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick.
+- The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick (or the league they're moving up to).
 - Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Best Defender (least damage taken per fight, at least 5 fights), Best Support (most healing), Damage Leader, and Manager of the Year (best regular-season record).
 
 ## Matches
@@ -63,9 +72,9 @@ An example run:
 Matches use fighting game mechanics, and play out as an autobattler.
 
 - A regular-season match is best of 3 rounds; a post-season match is best of 5.
-- Each round is one fight, 2v2.
-- Each team's lead fights the whole round. There is no tagging. The rest wait on the bench and only come on for their assist or a reaction (see Assists and Reactions).
-- Each team shares one health bar across all its heroes. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
+- Each round is one fight: a lead and one to three supports per team, by league.
+- Each team's lead fights the whole round. There is no tagging. The supports wait on the bench. Support 1 gives an assist and a reaction, the others only an assist (see Assists and Reactions).
+- Each team shares one health bar, the sum of all its heroes' health. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
 - Moves have no cooldowns.
 - Each team builds a super meter during the fight.
 
@@ -77,16 +86,16 @@ Fights play out on their own. The player has two controls:
 - **Trigger a super move** when the team's super meter is full. It fires as soon as the hero on the field is free.
 - While the hero on the field is knocked down (launched or guard broken), the team can't call a super, and one that was waiting is cancelled.
 
-The opposing team uses assists (at a random time, 5–15 seconds after one is ready) and supers on its own. Each bench card shows the assist's cooldown, and a small ring for the hero's reaction.
+The opposing team uses assists (at a random time, 5–15 seconds after one is ready) and supers on its own. Each bench card shows the assist's cooldown, and Support 1's a small ring for their reaction.
 
 ### Blocking
 
-There are no dodges. Defense is blocking, plus the benched hero's reaction.
+There are no dodges. Defense is blocking, plus Support 1's reaction.
 
-- Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once fatigue breaks.
-- Each hero has their own fatigue bar, in segments. A blocked hit does no health damage (Aerial moves still chip). Instead it fills the bar.
-- A blocked hit on a full bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has drained back to empty.
-- The bar drains a couple of seconds after the last blocked hit, but only to the bottom of its current segment. A benched hero's bar keeps draining.
+- Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once poise breaks.
+- Each hero has their own poise bar, in 3 segments. Its size comes from Defense. A blocked hit does no health damage (Aerial moves still chip). Instead it drains the bar.
+- A blocked hit on an empty bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has refilled completely.
+- The bar recovers a couple of seconds after the last blocked hit, but only to the top of its current segment (an empty bar recovers its first segment). A benched hero's bar keeps recovering.
 
 ### Assists
 
@@ -102,7 +111,7 @@ Each hero's assist is its own move, separate from their 4 attacks. It's rolled a
 
 ### Reactions
 
-Each hero has one reaction, rolled at random. It only works while the hero is on the bench, and fires on its own when something is done to the hero on the field: the benched hero dashes in, answers, and dashes back out. They can't be hit while reacting. The answer cancels the hit that set it off. Each reaction has a cooldown (5 seconds for testing).
+Each hero has one reaction, rolled at random. It only works while the hero is Support 1, and fires on its own when something is done to the hero on the field: the benched hero dashes in, answers, and dashes back out. They can't be hit while reacting. The answer cancels the hit that set it off. Each reaction has a cooldown (5 seconds for testing).
 
 | Reaction | Trigger | Answer |
 |---|---|---|
@@ -147,7 +156,7 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 
 ### Super meter
 
-- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking.
+- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking. It goes by the share of the health or poise bar, so supers charge as fast at every level.
 - When it's full, the player can trigger their hero's super. The meter empties.
 - The hero has super armor during a super: hits still deal damage but don't interrupt it.
 - Supers can be blocked, but they're clearly announced (the screen darkens, the camera zooms in and the super's name appears), and a blocked super shows "BLOCKED!".
@@ -190,33 +199,41 @@ The results screen shows the winner, the round score, a box score for each hero 
 
 ### Draft
 
-- The draft is one round. Each team gets one pick.
+- The draft is one round. Each team gets one pick. A team that was just promoted skips it.
 - Teams that missed the post-season pick first, worst record first.
-- Post-season teams pick next, in order of how far they went: teams knocked out in the first round, then the semifinals, then the runner-up.
+- Post-season teams pick next, in order of how far they went: teams knocked out in the first round up to the runner-up, then the champion.
 - Every prospect has an archetype, current stats, a potential rating, and starting moves.
-- Scouting reveals prospect information that is hidden by default.
+- Scouting reveals prospect information that is hidden by default. The prospects can be looked over and scouted all season, with the same 3 scout points as the draft.
 - Generational prospects are rare (about one every few drafts): five-star potential in every stat. The news hypes them and the draft board marks them.
 - Some drafts (about 1 in 7) are generational classes: a few generational prospects and a deeper class overall. It's known 2 seasons ahead (the pick shows "Generational class"), and the news announces it when that season starts.
 
 ### Trades and free agency
 
-- Signing a free agent costs a one-time fee, steep for low-level heroes with high potential (about 4–5× their salary for a low-level 5-star; potential stops counting by level 15), plus their market salary each season; the player signs them on the Free Agents tab. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season.
+- Signing a free agent costs a one-time fee, steep for low-level heroes with high potential (about 4–5× their salary for a low-level 5-star; potential stops counting by level 15), plus their market salary each season; the player signs them on the Free Agents tab. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
 - Trades are open except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their stats, potential and levels left, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
 - 
 ## Progression
 
-Heroes level up after gaining enough EXP, up to level 20.
+Heroes level up after gaining enough EXP, up to their league's level limit (10, 15 or 20).
 
 ### Stats
 
 Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
 
-For now there is one placeholder stat, Rating. It has no effect in fights: every hero has the same health (165) and takes a move's listed damage. The league still uses it for hero ratings, potential, scouting, trade value, AI decisions and the injury penalty.
+Each hero has five stats. At 20, about the league average, moves do what they list.
 
-- Rating has a potential, shown as 1 to 5 stars.
-- On a level-up, Rating rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
+| Stat | What it does | 5 | 20 | 40 | 60 | Counts for |
+|---|---|---|---|---|---|---|
+| Vitality | Health added to the team | 80 | 110 | 150 | 190 | Everyone |
+| Defense | Size of the poise bar | 34 | 45 | 60 | 75 | Lead |
+| Strength | Damage to health | 0.75x | 1x | 1.33x | 1.67x | Everyone |
+| Pressure | Damage to poise | 0.75x | 1x | 1.33x | 1.67x | Everyone (blocked assists from the bench) |
+| Speed | How far a hero can lunge into a move | 0.72x | 1x | 1.38x | 1.75x | Lead |
+
+- Each stat has its own potential, shown as 1 to 5 stars.
+- On a level-up, every stat rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
 - Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
-- A hit only makes a hero flinch once enough stagger builds up (from damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
+- A hit only makes a hero flinch once enough stagger builds up (from damage before Strength, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 
 ### Moves
 
@@ -226,15 +243,17 @@ For now there is one placeholder stat, Rating. It has no effect in fights: every
 
 ### Season screens
 
-Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents and Trade, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
+Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents, Trade and Draft, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
 
 | Screen | Purpose |
 |---|---|
 | Next Match | Match preview: both teams, lead heroes, moves, stat comparison, bench |
 | Roster | Hero list, stats with potential, moveset, season stats, contract |
 | Standings | League table, last week's results, league leaders |
+| News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available). Clicking an item opens the prospect or hero it's about |
 | Free Agents | Sign unsigned heroes |
 | Trade | Build and send trade offers |
+| Draft | This season's draft prospects, to look over and scout before the draft |
 
 ### Event screens
 

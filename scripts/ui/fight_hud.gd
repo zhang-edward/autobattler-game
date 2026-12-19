@@ -3,7 +3,7 @@ extends Control
 
 ## The fight HUD (mockups 02 and 03), built in code over a Skirmish:
 ##   Top     each team's hero on the field (portrait, name), team health,
-##           fatigue of the hero on the field, super meter and benched heroes; in the middle the
+##           poise of the hero on the field, super meter and benched heroes; in the middle the
 ##           rounds won, VS and the round number.
 ##   Bottom  the player's Assist cards (each benched hero's assist button,
 ##           with its cooldown and their reactions' cooldowns) and the Super
@@ -17,15 +17,15 @@ const SIDE_WIDTH := 740.0
 const BOTTOM_HEIGHT := 132.0
 const ASSIST_CARD_SIZE := Vector2(300, 76)
 const SUPER_CARD_SIZE := Vector2(420, 76)
-const FATIGUE_COLOR := Color("5aa8f5")
-const FATIGUE_BROKEN := Color("4a5263")
+const POISE_COLOR := Color("5aa8f5")
+const POISE_BROKEN := Color("4a5263")
 const SUPER_READY_PULSE := 0.35
 const SPEED_CONTROLS_SCENE := preload("res://prefabs/ui/skirmish/speed_controls.tscn")
 
 
 var skirmish: Skirmish
 
-## Per side: {portrait, hero, name, health_text, health, fatigue, fatigue_dividers, meter, team_row}
+## Per side: {portrait, hero, name, health_text, health, poise, poise_dividers, meter, team_row}
 var _views := {}
 var _dots := {}
 var _round_label: Label
@@ -134,13 +134,13 @@ func _side_view(side: Skirmish.Side) -> Control:
 	v.add_child(name_row)
 	var health := _bar(color, 28, not is_a)
 	v.add_child(health)
-	var fatigue := _bar(FATIGUE_COLOR, 7, not is_a)
+	var poise := _bar(POISE_COLOR, 7, not is_a)
 	var dividers := Control.new()
 	dividers.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dividers.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dividers.draw.connect(_draw_segment_dividers.bind(dividers, fatigue))
-	fatigue.add_child(dividers)
-	v.add_child(_labelled_bar("FATIGUE", FATIGUE_COLOR, fatigue, is_a))
+	dividers.draw.connect(_draw_segment_dividers.bind(dividers, poise))
+	poise.add_child(dividers)
+	v.add_child(_labelled_bar("POISE", POISE_COLOR, poise, is_a))
 	var meter := _bar(UIStyle.GOLD, 7, not is_a)
 	v.add_child(_labelled_bar("SUPER", UIStyle.GOLD, meter, is_a))
 	var team_row := UIStyle.hbox(8)
@@ -155,15 +155,14 @@ func _side_view(side: Skirmish.Side) -> Control:
 		h.add_child(frame)
 	_views[side] = {
 		"frame": frame, "hero": null, "name": name, "health_text": health_text,
-		"health": health, "fatigue": fatigue, "fatigue_dividers": dividers, "meter": meter, "team_row": team_row,
+		"health": health, "poise": poise, "poise_dividers": dividers, "meter": meter, "team_row": team_row,
 	}
 	return h
 
 
 func _draw_segment_dividers(dividers: Control, bar: ProgressBar) -> void:
-	var segments := roundi(bar.max_value / FatigueBar.SEGMENT_SIZE)
-	for i in range(1, segments):
-		var x := dividers.size.x * i / segments
+	for i in range(1, PoiseBar.SEGMENTS):
+		var x := dividers.size.x * i / PoiseBar.SEGMENTS
 		dividers.draw_line(Vector2(x, 0), Vector2(x, dividers.size.y), Color(UIStyle.BG, 0.9), 2.0)
 
 
@@ -215,15 +214,15 @@ func _update_side(side: Skirmish.Side) -> void:
 		bar.max_value = health.max_value
 		bar.value = health.value
 		(view["health_text"] as Label).text = "%s / %s" % [UIStyle.thousands(roundi(health.value)), UIStyle.thousands(roundi(health.max_value))]
-	var fatigue := active.fatigue if active != null else null
-	(view["fatigue"] as Control).get_parent().visible = fatigue != null
-	if fatigue != null:
-		var bar: ProgressBar = view["fatigue"]
-		if bar.max_value != fatigue.max_value:
-			(view["fatigue_dividers"] as Control).queue_redraw()
-		bar.max_value = fatigue.max_value
-		bar.value = fatigue.value
-		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = FATIGUE_BROKEN if fatigue.is_broken else FATIGUE_COLOR
+	var poise := active.poise if active != null else null
+	(view["poise"] as Control).get_parent().visible = poise != null
+	if poise != null:
+		var bar: ProgressBar = view["poise"]
+		if bar.max_value != poise.max_value:
+			(view["poise_dividers"] as Control).queue_redraw()
+		bar.max_value = poise.max_value
+		bar.value = poise.value
+		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = POISE_BROKEN if poise.is_broken else POISE_COLOR
 	var meter := skirmish.meter_for(side)
 	(view["meter"] as Control).get_parent().visible = meter != null
 	if meter != null:
@@ -391,15 +390,17 @@ func _build_bottom() -> void:
 
 
 ## A benched hero: portrait, name and assist move. Clicking it calls the
-## assist. A ring shows the assist recharging, and a small one the reaction.
+## assist. A ring shows the assist recharging, and a small one Support 1's
+## reaction.
 func _assist_card(entity: SkirmishEntity) -> Control:
 	var config := entity.entity_config
+	var reaction := config.reaction if skirmish.team_for(entity.side).find(entity) == Skirmish.REACTION_SLOT else null
 	var card := PanelContainer.new()
 	card.custom_minimum_size = ASSIST_CARD_SIZE
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var tips: Array[String] = ["Assist: %s" % config.assist_move.ability_name]
-	if config.reaction != null:
-		tips.append("%s. %s" % [config.reaction.reaction_name, config.reaction.get_description()])
+	if reaction != null:
+		tips.append("%s. %s" % [reaction.reaction_name, reaction.get_description()])
 	card.tooltip_text = "\n".join(tips)
 	var h := UIStyle.hbox(12)
 	h.add_child(UIStyle.portrait(config.hero, 52))
@@ -410,8 +411,8 @@ func _assist_card(entity: SkirmishEntity) -> Control:
 	v.add_child(UIStyle.label(config.assist_move.ability_name, 14, UIStyle.MUTED))
 	h.add_child(v)
 	var reactions := {}
-	if config.reaction != null:
-		var small := _ring_icon("guard_boost", 0.6, reactions, config.reaction)
+	if reaction != null:
+		var small := _ring_icon("guard_boost", 0.6, reactions, reaction)
 		small.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(small)
 	var assist_icons := {}

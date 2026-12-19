@@ -2,8 +2,9 @@ class_name Draft
 extends RefCounted
 
 ## The one-round draft at the end of a season. Teams pick in DraftOrder,
-## one prospect each, from a pool of prospects (mostly level 1, some
-## further along: PROSPECT_LEVEL_WEIGHTS). Drafted heroes
+## one prospect each, from a pool of prospects (in the Rookie League mostly
+## level 1, some further along: PROSPECT_LEVEL_WEIGHTS; stronger leagues'
+## prospects start higher: LeagueRules.PROSPECT_LEVEL_BONUS). Drafted heroes
 ## sign rookie contracts that start next season. Prospects nobody takes
 ## become free agents ("Undrafted").
 ##
@@ -17,7 +18,10 @@ extends RefCounted
 ##
 ## The board isn't ranked: the player goes by the draft hype in the news
 ## (League makes the class and the hype before the draft, see
-## League.draft_class) and by scouting.
+## League.draft) and by scouting.
+##
+## The class is made when the season starts, so the player can look it over
+## and scout all season. The order comes when the draft starts (start).
 
 # TUNE: prospects beyond one per team, so the last picks still have a choice.
 const EXTRA_PROSPECTS := 8
@@ -47,22 +51,30 @@ var _scouted := {}
 var _visible_stats := {}
 
 
-## A draft for `order_`. `class_` is the draft class made before the draft
-## (League.draft_class); it's topped up with new prospects if it's short.
-static func create(order_: Array[Team], season_: int, rng: RandomNumberGenerator,
-		used_names: Dictionary = {}, class_: Array[Hero] = [], generational_class := false) -> Draft:
+## The draft after `season_`, with its class of `team_count` picks' worth of
+## prospects. It has no order yet (start).
+static func create(team_count: int, season_: int, rng: RandomNumberGenerator,
+		used_names: Dictionary = {}, generational_class := false) -> Draft:
 	var draft := Draft.new()
-	draft.order = order_.duplicate()
 	draft.season = season_
-	draft.prospects = class_.duplicate()
-	while draft.prospects.size() < class_size(order_.size()):
-		draft.prospects.append(generate_prospect(rng, used_names, generational_class))
-	for hero in draft.prospects:
+	for i in class_size(team_count):
+		var hero := generate_prospect(rng, used_names, generational_class)
+		draft.prospects.append(hero)
 		var stats := Hero.Stat.values()
 		_shuffle(stats, rng)
 		draft._visible_stats[hero] = stats.slice(0, VISIBLE_STATS)
-	_shuffle(draft.prospects, rng)
 	return draft
+
+
+## Starts the draft. `order_` is who picks when, `original_` whose picks
+## those were.
+func start(order_: Array[Team], original_: Array[Team]) -> void:
+	order = order_.duplicate()
+	original = original_.duplicate()
+
+
+func has_started() -> bool:
+	return not order.is_empty()
 
 
 ## How many prospects a draft with `team_count` picks has.
@@ -87,7 +99,8 @@ const GENERATIONAL_CLASS_GRADE_ROLLS := 2
 ## A prospect. `generational_class`: one for a generational draft.
 static func generate_prospect(rng: RandomNumberGenerator, used_names: Dictionary = {},
 		generational_class := false) -> Hero:
-	var level := rng.rand_weighted(PackedFloat32Array(PROSPECT_LEVEL_WEIGHTS)) + 1
+	var bonus := LeagueRules.prospect_level_bonus(League.tier)
+	var level := rng.rand_weighted(PackedFloat32Array(PROSPECT_LEVEL_WEIGHTS)) + 1 + bonus
 	var chance := GENERATIONAL_CLASS_CHANCE if generational_class else GENERATIONAL_CHANCE
 	if rng.randf() < chance:
 		var hero := LeagueGenerator.generate_hero(rng, used_names, Hero.MAX_POTENTIAL)
@@ -95,6 +108,7 @@ static func generate_prospect(rng: RandomNumberGenerator, used_names: Dictionary
 			hero.potential[stat] = Hero.MAX_POTENTIAL
 			hero.stats[stat] = Hero.MAX_POTENTIAL + rng.randi_range(LeagueGenerator.BASE_STAT_BONUS.x, LeagueGenerator.BASE_STAT_BONUS.y)
 		hero.generational = true
+		LeagueGenerator.raise_to_level(hero, 1 + bonus, rng)
 		return hero
 	var grade := 0
 	if generational_class:
@@ -120,12 +134,12 @@ static func value_of(hero: Hero) -> float:
 # ----- reading the state -----
 
 func is_complete() -> bool:
-	return picks.size() >= order.size()
+	return has_started() and picks.size() >= order.size()
 
 
-## The team picking now, or null when the draft is over.
+## The team picking now, or null before the draft starts and once it's over.
 func team_on_clock() -> Team:
-	return null if is_complete() else order[picks.size()]
+	return order[picks.size()] if picks.size() < order.size() else null
 
 
 ## 1-based number of the pick being made now.
@@ -227,12 +241,12 @@ func make_pick(hero: Hero) -> bool:
 
 
 ## An AI team's pick: the best prospect it can sign, or a pass when its
-## roster is already as big as AI teams keep (LeagueRules.AI_ROSTER_SIZE).
+## roster is already as big as AI teams keep (LeagueRules.ai_roster_size).
 func ai_pick() -> void:
 	var team := team_on_clock()
 	if team == null:
 		return
-	if not team.is_player and team.roster_count() >= LeagueRules.AI_ROSTER_SIZE.y:
+	if not team.is_player and team.roster_count() >= LeagueRules.ai_roster_size(League.tier).y:
 		make_pick(null)
 		return
 	var options := available()

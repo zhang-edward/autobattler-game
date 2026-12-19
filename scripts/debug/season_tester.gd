@@ -20,6 +20,7 @@ var _favourite_wins := 0
 var _matches_counted := 0
 
 var _seed_box: SpinBox
+var _tier_box: OptionButton
 var _week_button: Button
 var _season_button: Button
 var _post_button: Button
@@ -28,7 +29,8 @@ var _status: Label
 var _standings_text: RichTextLabel
 var _log_text: RichTextLabel
 var _bracket_title: Label
-## One container per bracket column: quarterfinals, semifinals, final, champion.
+## One container per bracket column: quarterfinals, semifinals, final,
+## champion. The Rookie League's bracket leaves the first one empty.
 var _bracket_columns: Array[VBoxContainer] = []
 
 
@@ -40,11 +42,11 @@ func _ready() -> void:
 # ----- simulation -----
 
 func _new_league() -> void:
-	League.new_game(int(_seed_box.value))
+	League.new_game(int(_seed_box.value), 0, _tier_box.selected as LeagueRules.Tier)
 	_log_lines.clear()
 	_favourite_wins = 0
 	_matches_counted = 0
-	_log("[b]New league[/b] (seed %d)" % League.seed_value)
+	_log("[b]New %s[/b] (seed %d)" % [League.league_name(), League.seed_value])
 	_log("You are the [color=%s]%s[/color]." % [PLAYER_COLOR, League.player_team().team_name])
 	_refresh()
 
@@ -62,7 +64,7 @@ func _sim_week() -> void:
 		_log("  " + _match_text(match_, chances[match_]))
 	if League.phase == League.Phase.POST_SEASON:
 		_log("")
-		_log("[b]Regular season complete.[/b] Top %d advance to the post-season." % Bracket.SEED_COUNT)
+		_log("[b]Regular season complete.[/b] Top %d advance to the post-season." % League.playoff_teams())
 	_refresh()
 
 
@@ -76,7 +78,7 @@ func _sim_post_season() -> void:
 		var matches := League.current_matches()
 		var chances := _chances_before(matches)
 		_log("")
-		_log("[b]%s[/b] (week %d)" % [Bracket.round_name(League.bracket.current_round_index()), matches[0].week])
+		_log("[b]%s[/b] (week %d)" % [League.bracket.round_name(League.bracket.current_round_index()), matches[0].week])
 		League.sim_post_season_round()
 		_count_favourites(chances)
 		for match_ in matches:
@@ -129,7 +131,7 @@ func _log_season_summary() -> void:
 		var row := standings.row_for(team)
 		var how_far := "missed post-season"
 		if bracket.has_team(team):
-			how_far = "out in the %s" % Bracket.round_name(bracket.elimination_round(team))
+			how_far = "out in the %s" % bracket.round_name(bracket.elimination_round(team))
 			if team == bracket.runner_up():
 				how_far = "runner-up"
 			elif team == champion:
@@ -140,14 +142,14 @@ func _log_season_summary() -> void:
 func _player_finish_text(player: Team, standings: Standings) -> String:
 	var bracket := League.bracket
 	var row := standings.row_for(player)
-	var text := "%d-%d, %s of 16" % [row.wins, row.losses, _ordinal(standings.rank_of(player))]
+	var text := "%d-%d, %s of %d" % [row.wins, row.losses, _ordinal(standings.rank_of(player)), League.teams.size()]
 	if not bracket.has_team(player):
 		return text + ", missed the post-season."
 	if bracket.champion() == player:
 		return text + ", [b]won the championship![/b]"
 	if bracket.runner_up() == player:
 		return text + ", lost in the final."
-	return text + ", out in the %s." % Bracket.round_name(bracket.elimination_round(player))
+	return text + ", out in the %s." % bracket.round_name(bracket.elimination_round(player))
 
 
 # ----- helpers -----
@@ -204,7 +206,7 @@ func _refresh() -> void:
 		League.Phase.SEASON_OVER:
 			_status.text = "Season complete. Champion: %s" % League.bracket.champion().team_name
 		League.Phase.POST_SEASON:
-			_status.text = "Post-season: %s next" % Bracket.round_name(League.bracket.current_round_index())
+			_status.text = "Post-season: %s next" % League.bracket.round_name(League.bracket.current_round_index())
 		_:
 			if League.current_week == 1:
 				_status.text = "Preseason"
@@ -218,7 +220,7 @@ func _standings_bbcode() -> String:
 	var lines: PackedStringArray = []
 	lines.append("[b]%2s  %-24s %4s %3s %3s %5s %6s %5s  %-5s %4s[/b]" % ["#", "Team", "Rtg", "W", "L", "Win%", "RDiff", "Strk", "Last5", "GB"])
 	for i in standings.rows.size():
-		if i == Bracket.SEED_COUNT:
+		if i == League.playoff_teams():
 			lines.append("[color=%s]%s[/color]" % [CUT_LINE_COLOR, "-".repeat(71)])
 		var row: Standings.Row = standings.rows[i]
 		var win_pct := ("%.3f" % row.win_pct()).trim_prefix("0") if row.played() > 0 else "-"
@@ -264,6 +266,10 @@ func _build_ui() -> void:
 	_seed_box.max_value = 999999
 	_seed_box.value = 1
 	bar.add_child(_seed_box)
+	_tier_box = OptionButton.new()
+	for tier: LeagueRules.Tier in LeagueRules.Tier.values():
+		_tier_box.add_item(LeagueRules.display_name(tier))
+	bar.add_child(_tier_box)
 	_add_button(bar, "New League", _new_league)
 	_week_button = _add_button(bar, "Sim Week", _sim_week)
 	_season_button = _add_button(bar, "Sim Regular Season", _sim_regular_season)
@@ -334,8 +340,9 @@ func _render_bracket() -> void:
 	var seeds: Array[Team] = bracket.seeds
 	_bracket_title.text = "Post-season bracket"
 
-	for round_index in Bracket.ROUND_NAMES.size():
-		var match_count := Bracket.QUARTERFINAL_SEEDS.size() >> round_index
+	var skipped := Bracket.ROUND_NAMES.size() - bracket.round_count()
+	for round_index in bracket.round_count():
+		var match_count := (seeds.size() / 2) >> round_index
 		for i in match_count:
 			var match_: LeagueMatch = null
 			var team_a: Team = null
@@ -345,7 +352,7 @@ func _render_bracket() -> void:
 				match_ = bracket.rounds[round_index][i]
 				team_a = match_.team_a
 				team_b = match_.team_b
-			_add_bracket_cell(round_index, _make_match_box(match_, team_a, team_b, seeds))
+			_add_bracket_cell(round_index + skipped, _make_match_box(match_, team_a, team_b, seeds))
 
 	var champion: Team = bracket.champion()
 	_add_bracket_cell(Bracket.ROUND_NAMES.size(), _make_champion_box(champion, seeds))

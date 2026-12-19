@@ -32,7 +32,7 @@ func _panel() -> Control:
 	v.custom_minimum_size.x = PANEL_WIDTH - 72
 
 	var top := UIStyle.hbox(20)
-	top.add_child(TeamBadge.create(team, 76, UIStyle.OPPONENT))
+	top.add_child(TeamBadge.create(team, 76))
 	var title := UIStyle.vbox(2)
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.add_child(UIStyle.label("TRADE OFFER", 14, UIStyle.OPPONENT, 800))
