@@ -129,6 +129,17 @@ func _open_news() -> void:
 	news.prospect_pressed.connect(func(hero: Hero) -> void:
 		DraftScreen.selected = hero
 		_open_overlay("", DraftScreen.new()))
+	news.roster_hero_pressed.connect(func(hero: Hero, team: Team) -> void:
+		# There's no Roster tab to go to here.
+		if team.is_player:
+			HeroInfoDialog.open(get_tree(), hero, team)
+			return
+		var screen := TeamScreen.create(team, hero)
+		var overlay := _open_overlay("", screen)
+		screen.trade_pressed.connect(func(partner: Team) -> void:
+			overlay.queue_free()
+			TradeScreen.start_partner = partner
+			_open_trades()))
 	add_child(news)
 
 
@@ -139,7 +150,7 @@ func _open_trades() -> void:
 
 
 ## A screen over the whole offseason screen, with a Close button.
-func _open_overlay(title: String, screen: Control) -> void:
+func _open_overlay(title: String, screen: Control) -> Control:
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -167,6 +178,7 @@ func _open_overlay(title: String, screen: Control) -> void:
 	screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(screen)
 	add_child(overlay)
+	return overlay
 
 
 # ----- contracts -----

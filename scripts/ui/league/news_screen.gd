@@ -8,14 +8,14 @@ extends Control
 ## offseason.
 ##
 ## Clicking an item opens who it's about: a prospect in the coming draft on
-## the Draft tab, the player's hero on the Roster tab, anyone else in
+## the Draft tab, the player's hero on the Roster tab, another team's hero
+## on their team's page if it's about trade stock, anyone else in
 ## HeroInfoDialog.
 
 signal closed
 signal prospect_pressed(hero: Hero)
-## One of the player's heroes. Not from the overlay, which has no Roster tab
-## to go to.
-signal roster_hero_pressed(hero: Hero)
+## Open a hero on their team's roster: the player's, or another team's.
+signal roster_hero_pressed(hero: Hero, team: Team)
 
 const FILTERS := ["All", "Draft buzz", "Trade stock", "Free agents"]
 const KIND_FILTERS := {
@@ -183,15 +183,15 @@ func _row(item: Dictionary) -> Control:
 		p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		p.gui_input.connect(func(event: InputEvent) -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-				_open_hero(item["hero"]))
+				_open_hero(item["hero"], item["kind"]))
 	return p
 
 
-func _open_hero(hero: Hero) -> void:
+func _open_hero(hero: Hero, kind: League.NewsKind) -> void:
 	var team := League.team_of(hero)
 	if League.draft.prospects.has(hero):
 		prospect_pressed.emit(hero)
-	elif team != null and team.is_player and not _closable:
-		roster_hero_pressed.emit(hero)
+	elif team != null and (team.is_player or kind == League.NewsKind.TRADE_STOCK):
+		roster_hero_pressed.emit(hero, team)
 	else:
 		HeroInfoDialog.open(get_tree(), hero, team)

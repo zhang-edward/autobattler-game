@@ -79,9 +79,7 @@ func show_tab(tab: NavBar.Tab) -> void:
 			news.prospect_pressed.connect(func(hero: Hero) -> void:
 				DraftScreen.selected = hero
 				show_tab(NavBar.Tab.DRAFT))
-			news.roster_hero_pressed.connect(func(hero: Hero) -> void:
-				RosterScreen.selected = hero
-				show_tab(NavBar.Tab.ROSTER))
+			news.roster_hero_pressed.connect(func(hero: Hero, team: Team) -> void: show_team(team, hero))
 			screen = news
 		NavBar.Tab.DRAFT:
 			screen = DraftScreen.new()
@@ -125,13 +123,16 @@ func _bracket_screen() -> Control:
 	return bracket
 
 
-## A team's page. The player's own team opens the Roster tab instead.
-func show_team(team: Team) -> void:
+## A team's page, with `hero` selected if given. The player's own team opens
+## the Roster tab instead.
+func show_team(team: Team, hero: Hero = null) -> void:
 	if team.is_player:
+		if hero != null:
+			RosterScreen.selected = hero
 		show_tab(NavBar.Tab.ROSTER)
 		return
 	_nav.select(NavBar.Tab.STANDINGS)
-	var screen := TeamScreen.create(team)
+	var screen := TeamScreen.create(team, hero)
 	screen.trade_pressed.connect(func(partner: Team) -> void:
 		TradeScreen.start_partner = partner
 		show_tab(NavBar.Tab.TRADE))

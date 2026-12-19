@@ -18,7 +18,6 @@ const SIDE_WIDTH := 560.0
 const ROW_HEIGHT := 66.0
 const DEAL_ROW_HEIGHT := 54.0
 const SALARY_WIDTH := 96.0
-const PARTNER_ROW := Color("182a45")
 const BAR_SEGMENTS := 5
 
 ## The team to open on. Cleared once used.
@@ -247,7 +246,7 @@ func _toggle_row(content: Control, on: bool, mine: bool, toggle: Callable) -> Pa
 	var row := PanelContainer.new()
 	row.custom_minimum_size.y = ROW_HEIGHT
 	row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var bg := (UIStyle.PLAYER_ROW if mine else PARTNER_ROW) if on else UIStyle.PANEL_RAISED
+	var bg := (UIStyle.PLAYER_ROW if mine else UIStyle.OPPONENT_ROW) if on else UIStyle.PANEL_RAISED
 	var border := (UIStyle.PLAYER if mine else UIStyle.OPPONENT) if on else UIStyle.PANEL_RAISED
 	var s := UIStyle.box(bg, 10, border, 2)
 	s.content_margin_left = 14
@@ -377,7 +376,7 @@ static func _deal_row(icon: Control, title: String, sub: String, value: String, 
 	var p := PanelContainer.new()
 	p.custom_minimum_size.y = DEAL_ROW_HEIGHT
 	var color := UIStyle.PLAYER if mine else UIStyle.OPPONENT
-	var s := UIStyle.box(UIStyle.PLAYER_ROW if mine else PARTNER_ROW, 8, color.darkened(0.35), 1)
+	var s := UIStyle.box(UIStyle.PLAYER_ROW if mine else UIStyle.OPPONENT_ROW, 8, color.darkened(0.35), 1)
 	s.content_margin_left = 12
 	s.content_margin_right = 14
 	p.add_theme_stylebox_override("panel", s)
@@ -571,7 +570,7 @@ func _moved_box(title: String, heroes: Array, picks: Array, owner: Team, from_me
 	var p := PanelContainer.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var color := UIStyle.PLAYER if from_me else UIStyle.OPPONENT
-	var s := UIStyle.box(UIStyle.PANEL_RAISED if from_me else PARTNER_ROW, 10, UIStyle.BORDER if from_me else color.darkened(0.2), 1)
+	var s := UIStyle.box(UIStyle.PANEL_RAISED if from_me else UIStyle.OPPONENT_ROW, 10, UIStyle.BORDER if from_me else color.darkened(0.2), 1)
 	s.set_content_margin_all(16)
 	p.add_theme_stylebox_override("panel", s)
 	p.add_child(v)

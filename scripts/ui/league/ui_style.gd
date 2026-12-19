@@ -34,6 +34,8 @@ const LOSS := Color("f28b7a")
 const GOLD := Color("f2c94c")
 ## Background of the player's row in tables.
 const PLAYER_ROW := Color("2b2319")
+## Background of a selected row or card that's another team's.
+const OPPONENT_ROW := Color("182a45")
 const DARK_TEXT := Color("1a1407")
 const PSYCHIC := Color("b49cf5")
 const EXP := Color("6fd3c0")
