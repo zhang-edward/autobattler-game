@@ -77,22 +77,11 @@ size_flags_horizontal = 3
 min_value = 1.0
 value = 20.0
 
-[node name="LaunchLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats"]
+[node name="SpeedLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats"]
 layout_mode = 2
-text = "Launch"
+text = "Speed"
 
-[node name="Launch" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 1.0
-value = 20.0
-
-[node name="DashLabel" type="Label" parent="MarginContainer/VBoxContainer/Stats"]
-layout_mode = 2
-text = "Dash"
-
-[node name="Dash" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats"]
+[node name="Speed" type="SpinBox" parent="MarginContainer/VBoxContainer/Stats"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

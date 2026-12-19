@@ -14,12 +14,9 @@ const POISE_PER_DEFENSE := 0.75
 # TUNE: Strength scales health damage and Pressure poise damage by
 # (scale + stat) / (scale + AVERAGE_STAT): 5 -> 0.75x, 20 -> 1x, 60 -> 1.67x.
 const DAMAGE_STAT_SCALE := 40.0
-# TUNE: how far hits knock fighters sideways: 5 -> 0.7x, 20 -> 1x, 60 -> 1.8x.
-const BASE_LAUNCH := 0.6
-const LAUNCH_PER_STAT := 0.02
 # TUNE: lunge speed (MagnetState): 5 -> 575, 20 -> 800, 60 -> 1400.
-const BASE_DASH_SPEED := 500.0
-const DASH_SPEED_PER_STAT := 15.0
+const BASE_LUNGE_SPEED := 500.0
+const LUNGE_SPEED_PER_STAT := 15.0
 # TUNE: staggering. A hit only makes a hero flinch (hitstun) once enough
 # stagger has built up: each hit adds its damage, and it drains at
 # STAGGER_DECAY_PER_SECOND. Reaching STAGGER_THRESHOLD staggers and empties
@@ -46,12 +43,8 @@ static func damage_scale(stat_value: int) -> float:
 	return (DAMAGE_STAT_SCALE + stat_value) / (DAMAGE_STAT_SCALE + AVERAGE_STAT)
 
 
-static func launch_scale(launch: int) -> float:
-	return BASE_LAUNCH + LAUNCH_PER_STAT * launch
-
-
-static func dash_speed(dash: int) -> float:
-	return BASE_DASH_SPEED + DASH_SPEED_PER_STAT * dash
+static func lunge_speed(speed: int) -> float:
+	return BASE_LUNGE_SPEED + LUNGE_SPEED_PER_STAT * speed
 
 
 ## How much stagger a hit of `damage` adds.
@@ -77,9 +70,7 @@ static func stat_description(stat: Hero.Stat) -> String:
 			return "Damage to health."
 		Hero.Stat.PRESSURE:
 			return "Damage to poise when a hit is blocked."
-		Hero.Stat.LAUNCH:
-			return "How far hits knock the opponent."
-		Hero.Stat.DASH:
+		Hero.Stat.SPEED:
 			return "How far they can lunge into a move. Only counts as the lead."
 	return ""
 
@@ -95,8 +86,6 @@ static func stat_effect(stat: Hero.Stat, value: int) -> String:
 			return "%.2fx damage" % damage_scale(value)
 		Hero.Stat.PRESSURE:
 			return "%.2fx poise damage" % damage_scale(value)
-		Hero.Stat.LAUNCH:
-			return "%.2fx knockback" % launch_scale(value)
-		Hero.Stat.DASH:
-			return "%.2fx lunge distance" % (dash_speed(value) / dash_speed(AVERAGE_STAT))
+		Hero.Stat.SPEED:
+			return "%.2fx lunge distance" % (lunge_speed(value) / lunge_speed(AVERAGE_STAT))
 	return ""

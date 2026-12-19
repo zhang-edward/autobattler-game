@@ -211,7 +211,7 @@ Heroes level up after gaining enough EXP, up to level 20.
 
 Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
 
-Each hero has six stats. At 20, about the league average, moves do what they list.
+Each hero has five stats. At 20, about the league average, moves do what they list.
 
 | Stat | What it does | 5 | 20 | 40 | 60 | Counts for |
 |---|---|---|---|---|---|---|
@@ -219,8 +219,7 @@ Each hero has six stats. At 20, about the league average, moves do what they lis
 | Defense | Size of the poise bar | 34 | 45 | 60 | 75 | Lead |
 | Strength | Damage to health | 0.75x | 1x | 1.33x | 1.67x | Everyone |
 | Pressure | Damage to poise | 0.75x | 1x | 1.33x | 1.67x | Everyone (blocked assists from the bench) |
-| Launch | How far hits knock the opponent | 0.7x | 1x | 1.4x | 1.8x | Everyone |
-| Dash | How far a hero can lunge into a move | 0.72x | 1x | 1.38x | 1.75x | Lead |
+| Speed | How far a hero can lunge into a move | 0.72x | 1x | 1.38x | 1.75x | Lead |
 
 - Each stat has its own potential, shown as 1 to 5 stars.
 - On a level-up, every stat rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.

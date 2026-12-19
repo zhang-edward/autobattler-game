@@ -51,8 +51,7 @@ const STAT_SHORT_NAMES := {
 	Hero.Stat.DEFENSE: "DEF",
 	Hero.Stat.STRENGTH: "STR",
 	Hero.Stat.PRESSURE: "PRS",
-	Hero.Stat.LAUNCH: "LCH",
-	Hero.Stat.DASH: "DSH",
+	Hero.Stat.SPEED: "SPD",
 }
 ## Stat bars are full at this value (stats reach about 30-65 by level 20).
 const STAT_BAR_MAX := 60.0

@@ -18,8 +18,7 @@ const GRAVITY := 1000.0
 const DEATH_LAUNCH := -260.0
 const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
-# TUNE: how far hits knock fighters (times each hit's own launch and the
-# attacker's Launch stat).
+# TUNE: how far hits knock fighters (times each hit's own launch).
 const LAUNCH_SCALE := 1.25
 # TUNE: each fighter's poise bar (see PoiseBar).
 const POISE_RECOVERY_DELAY := 2.0
@@ -410,7 +409,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 		# The grabber's GrabState holds and throws from here
 		launch_entity(Vector2.ZERO, 0.0, source)
 	elif knocks_down or is_knocked_down:
-		var launch_x := hit.launch.x * source.launch_scale()
+		var launch_x := hit.launch.x * LAUNCH_SCALE
 		launch_entity(dir * launch_x, hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif not is_armored:
 		if _staggers(roundi(base_damage * source.entity_config.boost_damage_multiplier()), in_combo):
@@ -458,9 +457,6 @@ func lose_health(amount: int, source: SkirmishEntity = null) -> bool:
 ## guard break. No tags until they're up.
 func is_down() -> bool:
 	return state_machine.state == ragdoll_state or state_machine.state == exhausted_state
-
-func launch_scale() -> float:
-	return LAUNCH_SCALE * CombatStats.launch_scale(entity_config.stats[Hero.Stat.LAUNCH])
 
 ## Whether a grounded hit on this fighter would be blocked: not exhausted,
 ## and their poise bar isn't broken.

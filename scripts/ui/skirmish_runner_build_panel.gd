@@ -17,8 +17,7 @@ const ABILITIES_PATH := "res://abilities/"
 	Hero.Stat.DEFENSE: %Defense,
 	Hero.Stat.STRENGTH: %Strength,
 	Hero.Stat.PRESSURE: %Pressure,
-	Hero.Stat.LAUNCH: %Launch,
-	Hero.Stat.DASH: %Dash,
+	Hero.Stat.SPEED: %Speed,
 }
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}

@@ -12,8 +12,8 @@ extends RefCounted
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
 # round (it's the scale of a logistic curve). Smaller means more predictable.
 const ROUND_RATING_SCALE := 1.7
-## Defense and Dash only count for the lead.
-const BENCH_STATS: Array[Hero.Stat] = [Hero.Stat.VITALITY, Hero.Stat.STRENGTH, Hero.Stat.PRESSURE, Hero.Stat.LAUNCH]
+## Defense and Speed only count for the lead.
+const BENCH_STATS: Array[Hero.Stat] = [Hero.Stat.VITALITY, Hero.Stat.STRENGTH, Hero.Stat.PRESSURE]
 
 
 ## A hero's average stat.

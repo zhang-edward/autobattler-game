@@ -5,7 +5,7 @@ extends RefCounted
 ## and season stats. Fights read it through EntityConfig.from_hero().
 
 ## What each stat does in a fight is in CombatStats.
-enum Stat { VITALITY, DEFENSE, STRENGTH, PRESSURE, LAUNCH, DASH }
+enum Stat { VITALITY, DEFENSE, STRENGTH, PRESSURE, SPEED }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
 
 const STAT_NAMES := {
@@ -13,8 +13,7 @@ const STAT_NAMES := {
 	Stat.DEFENSE: "Defense",
 	Stat.STRENGTH: "Strength",
 	Stat.PRESSURE: "Pressure",
-	Stat.LAUNCH: "Launch",
-	Stat.DASH: "Dash",
+	Stat.SPEED: "Speed",
 }
 
 ## Each power type has one super move. What they do is in SuperState.

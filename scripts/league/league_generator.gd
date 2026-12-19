@@ -119,8 +119,9 @@ static func _roll_potential(hero: Hero, rng: RandomNumberGenerator, grade := 0) 
 		hero.potential[stat] = stars
 		total += stars
 	# The shown stars are the average snapped to a half star, then rounded:
-	# that's `grade` when the total is from 6 x grade - 4 to 6 x grade + 1.
-	var low := stats.size() * grade - 4
+	# that's `grade` when the total is from 5 x grade - 3 to 5 x grade + 1
+	# (for 5 stats; work it out again if that changes).
+	var low := stats.size() * grade - 3
 	var high := stats.size() * grade + 1
 	while total > high or total < low:
 		var stat: Hero.Stat = stats[rng.randi() % stats.size()]

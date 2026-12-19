@@ -549,7 +549,7 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 	if _t < def.exhausted_until:
 		getup = maxf(def.air_until + RECOVERING_SECONDS, def.downed_until)
 	def.busy_until = maxf(def.busy_until, getup)
-	var vx := absf(hit.launch.x) * SkirmishEntity.LAUNCH_SCALE * CombatStats.launch_scale(att.config.stats[Hero.Stat.LAUNCH])
+	var vx := absf(hit.launch.x) * SkirmishEntity.LAUNCH_SCALE
 	var gap := _gap_at(_t)
 	# Only a fighter who's exhausted slides on after landing; anyone else is
 	# straight back on their feet (RagdollState).
@@ -738,7 +738,7 @@ func _lead_time_fixed(m: Ability) -> float:
 
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
-	return CombatStats.dash_speed(f.config.stats[Hero.Stat.DASH]) * MagnetState.SECONDS
+	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:
