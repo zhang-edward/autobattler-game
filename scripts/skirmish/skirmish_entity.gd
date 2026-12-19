@@ -118,6 +118,7 @@ var assist_state: AssistState
 var is_helping := false
 var _boost_icons := {}
 var _boost_icon_root: Node2D
+var _outline: HeroOutline
 var exhausted_time_left := 0.0
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
@@ -163,6 +164,8 @@ func _ready() -> void:
 	_boost_icon_root = Node2D.new()
 	_boost_icon_root.z_index = 40
 	add_child(_boost_icon_root)
+	_outline = HeroOutline.create(self)
+	add_child(_outline)
 	state_machine.transitioned.connect(_on_state_transitioned, CONNECT_DEFERRED)
 
 func _on_state_transitioned(_state_name: String) -> void:
@@ -188,7 +191,16 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
 		rig.modulate = VILLAIN_TINT
+	# Same colour as their side's health bar
+	_outline.color = UIStyle.PLAYER if side == Skirmish.Side.A else UIStyle.OPPONENT
 	_build_move_map()
+
+## How ready `ability` is: 0 just after it was used, 1 once its cooldown has
+## passed.
+func ability_charge(ability: Ability) -> float:
+	if ability.cooldown <= 0.0:
+		return 1.0
+	return 1.0 - clampf(ability_cooldowns.get(ability, 0.0) / ability.cooldown, 0.0, 1.0)
 
 func set_active(value: bool) -> void:
 	is_active = value
@@ -384,7 +396,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 		and state_machine.state != ragdoll_state and not is_airborne() and not slams_through:
 		var poise_damage := base_damage * source.entity_config.pressure_multiplier() * entity_config.block_drain_multiplier()
 		if skirmish != null:
-			skirmish.absorb_block(self, poise_damage)
+			skirmish.absorb_block(self, poise_damage, source)
 		var chip := 0
 		if is_aerial_hit:
 			chip = roundi(damage * AERIAL_CHIP_SCALE)

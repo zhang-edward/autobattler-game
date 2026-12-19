@@ -75,17 +75,20 @@ Matches use fighting game mechanics, and play out as an autobattler.
 - Each round is one fight: a lead and one to three supports per team, by league.
 - Each team's lead fights the whole round. There is no tagging. The supports wait on the bench. Support 1 gives an assist and a reaction, the others only an assist (see Assists and Reactions).
 - Each team shares one health bar, the sum of all its heroes' health. A team loses the round when its health bar is empty. Individual heroes can't be knocked out.
-- Moves have no cooldowns.
+- Every hero on the field is outlined in their side's health bar color: orange for the player, blue for the opponent.
+- Every move has its own cooldown (about 2 to 9 seconds), which starts when it's used. If a hero has to block in the middle of a move, that move is ready again right away.
 - Each team builds a super meter during the fight.
 
 ### What the player controls
 
 Fights play out on their own. The player has two controls:
 
-- **Call an assist** by tapping a benched hero's card in the bottom bar, once it has recharged (see Assists).
+- **Call an assist** by tapping a benched hero's tile at the bottom left, once it has recharged (see Assists).
 - **Trigger a super move** when the team's super meter is full. It fires right away, whatever the hero on the field is doing: it cuts off their attack, or gets them out of a combo or a knockdown. After a guard break they still can't block until the bar has refilled.
 
-The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal also waits until it's needed) and supers on its own. Each bench card shows the assist's cooldown, and Support 1's a small ring for their reaction.
+The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal also waits until it's needed) and supers on its own.
+
+Everything that recharges is shown for both teams. The four moves of the hero on the field are under their team's bars. Each benched hero has a tile along the bottom (the player's on the left, the opponent's on the right) with a ring for the assist's cooldown, and Support 1's has a small ring for their reaction. A tile fades while a fighter is behind it. Any hero's info can be opened mid-fight, which pauses it: click a lead's portrait or an opponent's tile, or right-click one of the player's tiles (the ⓘ on them has a tooltip saying so). It shows their moves and their damage dealt, damage taken and poise breaks in the match so far, instead of their stats and contract. The super button is at the bottom middle.
 
 ### Blocking
 

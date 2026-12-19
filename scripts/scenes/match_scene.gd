@@ -69,6 +69,7 @@ func _start_round() -> void:
 	_skirmish = skirmish_scene.instantiate() as Skirmish
 	_skirmish.configure(_player_lineup, _opponent_lineup)
 	_skirmish.set_round_info(_round, _player_rounds, _opponent_rounds, _match.rounds_to_win)
+	_skirmish.earlier_rounds = _box
 	_skirmish.finished.connect(_on_round_finished)
 	add_child(_skirmish)
 
@@ -95,11 +96,7 @@ func _add_round_to_box_score() -> void:
 		var config := entity.entity_config
 		var team := _player if entity.side == Skirmish.Side.A else _opponent
 		var line := _box.line_for(config.hero, team)
-		line.damage_dealt += config.damage_dealt
-		line.damage_taken += config.damage_taken
-		line.healing += config.healing
-		line.best_combo = maxi(line.best_combo, config.best_combo)
-		line.assisted = line.assisted or config.assisted
+		line.add_round(config)
 		line.was_lead = entity == _skirmish.active_for(entity.side)
 
 

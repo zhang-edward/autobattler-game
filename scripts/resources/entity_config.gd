@@ -39,6 +39,8 @@ var curr_health := 0
 var damage_dealt := 0
 var damage_taken := 0
 var healing := 0
+## Times this fighter broke an opponent's poise.
+var poise_breaks := 0
 ## Most hits this fighter landed in one combo.
 var best_combo := 0
 ## Whether this fighter came in for an assist.
@@ -76,6 +78,7 @@ func reset_all_in_round_vars() -> void:
 	damage_dealt = 0
 	damage_taken = 0
 	healing = 0
+	poise_breaks = 0
 	best_combo = 0
 	assisted = false
 	_boosts.clear()

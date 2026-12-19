@@ -15,12 +15,23 @@ class Line:
 	var damage_dealt := 0
 	var damage_taken := 0
 	var healing := 0
+	## Times they broke an opponent's poise.
+	var poise_breaks := 0
 	## Most hits in one combo.
 	var best_combo := 0
 	## Whether they came in for an assist (a boost leaves no other numbers).
 	var assisted := false
 	## Whether they led their team, rather than waiting on the bench.
 	var was_lead := false
+
+	## Adds one round's numbers.
+	func add_round(config: EntityConfig) -> void:
+		damage_dealt += config.damage_dealt
+		damage_taken += config.damage_taken
+		healing += config.healing
+		poise_breaks += config.poise_breaks
+		best_combo = maxi(best_combo, config.best_combo)
+		assisted = assisted or config.assisted
 
 	## What the MVP is judged on.
 	func impact() -> int:

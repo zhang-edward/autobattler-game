@@ -86,6 +86,8 @@ static var auto_play := false
 var is_paused := false
 ## {round, wins_a, wins_b, to_win} for the HUD, or empty outside a match.
 var round_info := {}
+## The match's numbers from the rounds before this one (null outside a match).
+var earlier_rounds: BoxScore
 
 var hero_team: Array[SkirmishEntity] = []
 var hero_bench: Array[SkirmishEntity] = []
@@ -254,7 +256,8 @@ func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for i in sorted.size():
-		sorted[i].z_index = (i + 1) * 4
+		# A fighter's own layers run from -3 (HeroOutline) to 1.
+		sorted[i].z_index = (i + 1) * 5
 
 
 # Re-fits the four boundary walls to the current viewport so they stay on the screen edges
@@ -344,8 +347,8 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 
 ## A blocked hit on `entity` drains their poise bar. If the bar was
 ## already empty, it breaks: `entity` is exhausted and can't block until it
-## has refilled over their exhausted time.
-func absorb_block(entity: SkirmishEntity, amount: float) -> void:
+## has refilled over their exhausted time. The break counts for `source`.
+func absorb_block(entity: SkirmishEntity, amount: float, source: SkirmishEntity) -> void:
 	if entity.poise == null:
 		return
 	add_meter(entity.side, amount / entity.poise.max_value * SuperMeter.PER_POISE_BAR_BLOCKED)
@@ -353,6 +356,21 @@ func absorb_block(entity: SkirmishEntity, amount: float) -> void:
 		return
 	entity.poise.break_for(entity.exhausted_seconds)
 	entity.guard_broken = true
+	source.entity_config.poise_breaks += 1
+
+
+## `entity`'s numbers for the match so far, this round included.
+func match_line(entity: SkirmishEntity) -> BoxScore.Line:
+	var total := BoxScore.Line.new()
+	total.hero = entity.entity_config.hero
+	if earlier_rounds != null:
+		for line in earlier_rounds.lines:
+			if line.hero == total.hero:
+				total.damage_dealt = line.damage_dealt
+				total.damage_taken = line.damage_taken
+				total.poise_breaks = line.poise_breaks
+	total.add_round(entity.entity_config)
+	return total
 
 
 ## Seconds left on the clock (0 in overtime).

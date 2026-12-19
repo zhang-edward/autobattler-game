@@ -3,21 +3,25 @@ extends Control
 
 ## A quick look at a hero over the current screen: name, Overall, type and
 ## contract, their stats with growth potential, and their moveset. Opened
-## from the Trade screen's ⓘ buttons. Closes with Close, Esc, or a click
-## outside.
+## from the Trade screen's ⓘ buttons. During a fight it shows what they've
+## done in the match instead of their stats and contract. Closes with Close,
+## Esc, or a click outside.
 
 const PANEL_WIDTH := 880.0
 
 var hero: Hero
 ## The team the hero plays for, for the colour (null: neutral).
 var team: Team
+## Their numbers for the match so far, when opened during a fight.
+var match_line: BoxScore.Line
 
 
 ## Opens the dialog in `parent`, or over the current scene.
-static func open(tree: SceneTree, hero_: Hero, team_: Team = null, parent: Node = null) -> HeroInfoDialog:
+static func open(tree: SceneTree, hero_: Hero, team_: Team = null, parent: Node = null, match_line_: BoxScore.Line = null) -> HeroInfoDialog:
 	var dialog := HeroInfoDialog.new()
 	dialog.hero = hero_
 	dialog.team = team_
+	dialog.match_line = match_line_
 	(parent if parent != null else tree.current_scene).add_child(dialog)
 	return dialog
 
@@ -80,7 +84,7 @@ func _content() -> Control:
 	v.add_child(top)
 
 	var body := UIStyle.hbox(18)
-	var stats := _stats()
+	var stats := _stats() if match_line == null else _match_stats()
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(stats)
 	var moves := _moves()
@@ -96,6 +100,8 @@ func _subtitle() -> String:
 	var where := League.team_of(hero)
 	if where != null:
 		parts.append(where.team_name)
+	if match_line != null:
+		return " · ".join(parts)
 	var contract := hero.contract_for_season(League.signing_start())
 	if contract != null:
 		var left := contract.final_season() - League.signing_start() + 1
@@ -120,6 +126,21 @@ func _stats() -> Control:
 		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, UIStyle.PLAYER, 5))
 		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 		v.add_child(RosterScreen._gap(14))
+	return UIStyle.panel(v, 20, UIStyle.PANEL_RAISED)
+
+
+func _match_stats() -> Control:
+	var v := UIStyle.vbox(12)
+	v.add_child(UIStyle.section_header("This match"))
+	for entry in [["Damage dealt", match_line.damage_dealt], ["Damage taken", match_line.damage_taken],
+			["Poise breaks", match_line.poise_breaks]]:
+		var text := UIStyle.vbox(0)
+		text.alignment = BoxContainer.ALIGNMENT_CENTER
+		text.add_child(UIStyle.label(UIStyle.thousands(entry[1]), 40, UIStyle.TEXT, 700))
+		text.add_child(UIStyle.label(entry[0], 17, UIStyle.MUTED))
+		var tile := UIStyle.panel(text, 20)
+		tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(tile)
 	return UIStyle.panel(v, 20, UIStyle.PANEL_RAISED)
 
 
