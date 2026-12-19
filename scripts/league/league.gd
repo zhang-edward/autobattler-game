@@ -53,13 +53,13 @@ var free_agents: Array[Hero] = []
 var offseason_step: OffseasonStep = OffseasonStep.CONTRACTS
 ## This offseason's draft, made when the draft step starts. Null otherwise.
 var draft: Draft
-## The prospects in the coming draft, made when the regular season ends so
-## the news can hype them through the post-season. Draft.create uses them.
+## The prospects in the coming draft, made when the season starts so the
+## news can hype them all season. Draft.create uses them.
 var draft_class: Array[Hero] = []
 ## Prospect -> how good the scouts say they are: their true value
 ## (Draft.value_of), blurred, and sometimes badly wrong. Drives the hype.
 var draft_hype := {}
-## Hype stories still to run, one batch per post-season round.
+## Stories still to run: one batch per match day left this season.
 var _hype_batches: Array = []
 
 ## Match days played (regular-season weeks and post-season rounds), counted
@@ -67,12 +67,16 @@ var _hype_batches: Array = []
 var match_day := 0
 
 ## What a news item is about. NewsScreen filters and colours by it.
-enum NewsKind { INJURY, SIGNING, RELEASE, DRAFT, HYPE, AWARD, RAISE, TRADE }
+enum NewsKind { DRAFT_BUZZ, TRADE_STOCK, FREE_AGENT }
 ## The league's news, oldest first. Each item is a Dictionary:
-## {season, when ("Week 4", "Semifinals", "Offseason"...), kind (NewsKind),
-## text, team (Team or null), hero (Hero or null), heroes (every hero the
-## story is about, hero included)}.
+## {season, when ("Preseason", "Week 4", "Semifinals"...), kind (NewsKind),
+## text, hero, team (Team or null), good (whether it's good news for the
+## hero)}.
 var news: Array[Dictionary] = []
+## Hero -> the way (Hero.form_trend) the news last said their stock is going.
+var _stock_news := {}
+## Whether the league is between the offseason and week 1 (for dating news).
+var _preseason := false
 
 ## The player's picks for their next match: lead first, then supports. Kept
 ## between matches. Read it through player_lineup(), which fixes it up if
@@ -158,6 +162,7 @@ func _reset_feeds() -> void:
 	_generational_drafts.clear()
 	_pick_value_curves.clear()
 	news.clear()
+	_stock_news.clear()
 	match_day = 0
 	draft_class.clear()
 	draft_hype.clear()
@@ -165,6 +170,7 @@ func _reset_feeds() -> void:
 
 
 func _start_season() -> void:
+	_preseason = true
 	_ai_lineups.clear()
 	salaries_paid = false
 	season_earnings = 0
@@ -189,11 +195,11 @@ func _start_season() -> void:
 			# Everyone's healed over the offseason.
 			hero.injured_until_day = 0
 	intro_pending = true
-	if is_generational_draft(season):
-		post_news(NewsKind.HYPE, "Scouts say this season's draft class is a generational one, the deepest in years.")
+	_make_draft_class()
 	# Seasons come into view as the future picks teams can trade.
 	for ahead in range(1, FUTURE_PICK_SEASONS + 1):
 		is_generational_draft(season + ahead)
+	_preseason = false
 
 
 # ----- the league's rules -----
@@ -369,7 +375,6 @@ func extend_contract(hero: Hero, length: int) -> bool:
 		hero.contract = extension
 	else:
 		hero.next_contract = extension
-	post_news(NewsKind.SIGNING, "The %s extended %s: %s at %s a season." % [team.team_name, hero.hero_name, _seasons_text(length), UIStyle.money(extension.salary)], team, hero)
 	return true
 
 
@@ -382,13 +387,15 @@ func waive(hero: Hero) -> bool:
 		return false
 	team.remove_hero(hero)
 	_player_lineup.erase(hero)
-	make_free_agent(hero)
-	post_news(NewsKind.RELEASE, "The %s waived %s." % [team.team_name, hero.hero_name], team, hero)
+	make_free_agent(hero, team)
 	return true
 
 
-## Moves a hero with no team into the free-agent pool.
-func make_free_agent(hero: Hero) -> void:
+## Moves a hero with no team into the free-agent pool. `from` is the team
+## that just let them go, if any.
+func make_free_agent(hero: Hero, from: Team = null) -> void:
+	if from != null:
+		_post_news(NewsKind.FREE_AGENT, "%s is a free agent: the %s let them go." % [_hero_text(hero), from.team_name], hero, from, false)
 	hero.contract = null
 	hero.next_contract = null
 	hero.raise_demand = 0
@@ -435,7 +442,10 @@ func sim_week() -> void:
 	var week := current_week
 	trade_offer.clear()
 	_sim_unplayed(schedule.matches_in_week(week))
+	_post_hype_batch()
+	_post_stock_news()
 	_maybe_ai_trade()
+	_maybe_ai_signing()
 	if week < schedule.week_count():
 		_maybe_offer_trade()
 	current_week += 1
@@ -444,7 +454,6 @@ func sim_week() -> void:
 	_ai_lineups.clear()
 	week_completed.emit(week)
 	if current_week > schedule.week_count():
-		_make_draft_class()
 		bracket = Bracket.create(standings().top_teams(playoff_teams()), schedule.week_count() + 1)
 		phase = Phase.POST_SEASON
 		post_season_announcement_pending = true
@@ -459,6 +468,7 @@ func sim_post_season_round() -> void:
 	var round_index := bracket.current_round_index()
 	_sim_unplayed(bracket.current_round())
 	_post_hype_batch()
+	_post_stock_news()
 	match_day += 1
 	_ai_lineups.clear()
 	post_season_round_completed.emit(round_index)
@@ -640,13 +650,6 @@ func _finish_draft() -> void:
 			draft.make_pick(null)
 		else:
 			draft.ai_pick()
-	for i in draft.picks.size():
-		var pick: Hero = draft.picks[i]
-		var team: Team = draft.order[i]
-		if pick == null:
-			post_news(NewsKind.DRAFT, "Pick %d: the %s passed." % [i + 1, team.team_name], team)
-		else:
-			post_news(NewsKind.DRAFT, "Pick %d: the %s took %s." % [i + 1, team.team_name, pick.hero_name], team, pick)
 	for hero in draft.undrafted():
 		make_free_agent(hero)
 
@@ -661,19 +664,13 @@ func _settle_contracts() -> void:
 			refuse_raise(hero)
 	for team in teams:
 		if not team.is_player:
-			for hero in ContractRules.ai_resign(team, season, rng):
-				post_news(NewsKind.SIGNING, "The %s re-signed %s: %s at %s a season." % [team.team_name, hero.hero_name,
-					_seasons_text(hero.next_contract.length), UIStyle.money(hero.next_contract.salary)], team, hero)
+			ContractRules.ai_resign(team, season, rng)
 	for team in teams:
 		for hero in ContractRules.expiring_heroes(team, season):
 			team.remove_hero(hero)
 			if team.is_player:
 				_player_lineup.erase(hero)
-			var text := "%s's contract ran out: they leave the %s for free agency." % [hero.hero_name, team.team_name]
-			if hero.refused_raise:
-				text = "%s walks out on the %s after being refused a raise." % [hero.hero_name, team.team_name]
-			make_free_agent(hero)
-			post_news(NewsKind.RELEASE, text, team, hero)
+			make_free_agent(hero, team)
 	for team in teams:
 		for hero in team.roster:
 			hero.raise_demand = 0
@@ -706,8 +703,7 @@ func _ai_release(team: Team) -> void:
 	if not team.has_roster_space() or rng.randf() < AI_RELEASE_CHANCE:
 		team.remove_hero(weakest)
 		_ai_lineups.erase(team)
-		make_free_agent(weakest)
-		post_news(NewsKind.RELEASE, "The %s released %s." % [team.team_name, weakest.hero_name], team, weakest)
+		make_free_agent(weakest, team)
 
 
 # ----- end of season -----
@@ -724,6 +720,7 @@ func start_next_season() -> void:
 	draft_hype.clear()
 	_hype_batches.clear()
 	season += 1
+	_preseason = true
 	for team in teams:
 		for hero in team.roster:
 			hero.roll_over_contract(season)
@@ -764,6 +761,7 @@ func _join_next_league() -> void:
 	teams = LeagueGenerator.generate_league_teams(rng, 0, season, used_names, met)
 	teams[0] = player
 	free_agents.clear()
+	_stock_news.clear()
 	_seed_free_agents()
 	draft_pick_owner.clear()
 	_draft_picks.clear()
@@ -815,8 +813,8 @@ func _fill_ai_rosters() -> void:
 			var salary := mini(LeagueGenerator.salary_for(hero), maxi(cap - team.payroll(), 0))
 			hero.contract = Contract.create(Contract.Kind.STANDARD, salary, rng.randi_range(1, 3), season)
 			team.add_hero(hero)
-			post_news(NewsKind.SIGNING, "The %s signed %s%s: %s at %s a season." % [team.team_name, "free agent " if from_pool else "",
-				hero.hero_name, _seasons_text(hero.contract.length), UIStyle.money(salary)], team, hero, "Preseason")
+			if from_pool:
+				_post_signing(team, hero)
 
 
 # TUNE: before a season, an AI team swaps its weakest hero for a free agent
@@ -835,36 +833,71 @@ func _ai_upgrade_from_free_agents() -> void:
 			ai.append(team)
 	Draft._shuffle(ai, rng)
 	for team in ai:
-		if free_agents.is_empty():
+		_ai_swap_for_free_agent(team)
+
+
+## Swaps one AI team's weakest hero for the best free agent, if they're
+## clearly better and affordable. Returns whether it did.
+func _ai_swap_for_free_agent(team: Team) -> bool:
+	# Just-drafted heroes get a season to show what they can do.
+	var weakest: Hero = null
+	for hero in team.roster:
+		if hero.contract != null and hero.contract.kind == Contract.Kind.ROOKIE and hero.contract.signed_season >= season:
 			continue
-		# Just-drafted heroes get a season to show what they can do.
-		var weakest: Hero = null
-		for hero in team.roster:
-			if hero.contract != null and hero.contract.kind == Contract.Kind.ROOKIE and hero.contract.signed_season >= season:
-				continue
-			if weakest == null or hero.outlook() < weakest.outlook():
-				weakest = hero
-		if weakest == null:
-			continue
-		var best: Hero = null
-		for hero in free_agents:
-			if best == null or hero.outlook() > best.outlook():
-				best = hero
-		if best.outlook() < weakest.outlook() + AI_UPGRADE_MARGIN:
-			continue
-		var salary := LeagueGenerator.salary_for(best)
-		var weakest_salary := weakest.contract.salary if weakest.contract != null else 0
-		if team.payroll() - weakest_salary + salary > LeagueRules.ai_payroll_budget(tier):
-			continue
-		team.remove_hero(weakest)
-		make_free_agent(weakest)
-		post_news(NewsKind.RELEASE, "The %s released %s." % [team.team_name, weakest.hero_name], team, weakest, "Preseason")
-		free_agents.erase(best)
-		best.contract = Contract.create(Contract.Kind.STANDARD, salary, rng.randi_range(1, 3), season)
-		team.add_hero(best)
-		_ai_lineups.erase(team)
-		post_news(NewsKind.SIGNING, "The %s signed free agent %s: %s at %s a season." % [team.team_name, best.hero_name,
-			_seasons_text(best.contract.length), UIStyle.money(salary)], team, best, "Preseason")
+		if weakest == null or hero.outlook() < weakest.outlook():
+			weakest = hero
+	var best: Hero = null
+	for hero in free_agents:
+		if best == null or hero.outlook() > best.outlook():
+			best = hero
+	if weakest == null or best == null or best.outlook() < weakest.outlook() + AI_UPGRADE_MARGIN:
+		return false
+	var weakest_salary := weakest.contract.salary if weakest.contract != null else 0
+	if team.payroll() - weakest_salary + LeagueGenerator.salary_for(best) > LeagueRules.ai_payroll_budget(tier):
+		return false
+	team.remove_hero(weakest)
+	make_free_agent(weakest, team)
+	_ai_sign_free_agent(team, best)
+	return true
+
+
+func _ai_sign_free_agent(team: Team, hero: Hero) -> void:
+	free_agents.erase(hero)
+	hero.contract = Contract.create(Contract.Kind.STANDARD, LeagueGenerator.salary_for(hero), rng.randi_range(1, 3), season)
+	team.add_hero(hero)
+	_ai_lineups.erase(team)
+	_trade_scale_key = ""
+	_post_signing(team, hero)
+
+
+# TUNE: the chance each regular-season week that an AI team signs a free
+# agent. Pro League only.
+const AI_SIGNING_CHANCE := 0.35
+
+
+## In the Pro League, now and then an AI team signs a free agent during the
+## season: for depth, if it has an open roster spot and there's someone as
+## good as its weakest hero, or else in place of its weakest hero.
+func _maybe_ai_signing() -> void:
+	if tier != LeagueRules.Tier.PRO or rng.randf() >= AI_SIGNING_CHANCE:
+		return
+	var ai: Array[Team] = []
+	for team in teams:
+		if not team.is_player:
+			ai.append(team)
+	Draft._shuffle(ai, rng)
+	# The first team with a move to make.
+	for team in ai:
+		if team.has_roster_space():
+			var weakest := INF
+			for other in team.roster:
+				weakest = minf(weakest, other.overall_rating())
+			var hero := _ai_free_agent_pick(team, weakest, LeagueRules.ai_payroll_budget(tier))
+			if hero != null:
+				_ai_sign_free_agent(team, hero)
+				return
+		if _ai_swap_for_free_agent(team):
+			return
 
 
 # Letting contracts run out, or a promotion's bigger fights, can leave the
@@ -880,8 +913,6 @@ func _fill_player_roster_to_fight_size() -> void:
 		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(levels.x, levels.y), used_names)
 		hero.contract = Contract.create(Contract.Kind.STANDARD, LeagueGenerator.salary_for(hero), 2, season)
 		team.add_hero(hero)
-		post_news(NewsKind.SIGNING, "The %s signed %s to fill out the team: 2 seasons at %s a season." % [team.team_name,
-			hero.hero_name, UIStyle.money(hero.contract.salary)], team, hero, "Preseason")
 
 
 ## Rounds won and lost by `team` across the post-season.
@@ -1071,32 +1102,6 @@ func _roll_injuries(box: BoxScore) -> void:
 		hero.injured_until_day = match_day + 1 + weeks
 		hero.injured_on_day = match_day
 		_ai_lineups.erase(line.team)
-		post_news(NewsKind.INJURY, "%s (%s) got hurt and will miss %s." % [hero.hero_name, line.team.team_name,
-			"1 week" if weeks == 1 else "%d weeks" % weeks], line.team, hero)
-
-
-# ----- news -----
-
-## Adds an item to the news feed. `when` defaults to the current week,
-## post-season round, or "Offseason".
-func post_news(kind: NewsKind, text: String, team: Team = null, hero: Hero = null, when := "", also: Array[Hero] = []) -> void:
-	if when == "":
-		match phase:
-			Phase.REGULAR_SEASON:
-				when = "Week %d" % current_week
-			Phase.POST_SEASON:
-				when = bracket.round_name(bracket.current_round_index())
-			_:
-				when = "Offseason"
-	var heroes: Array[Hero] = []
-	if hero != null:
-		heroes.append(hero)
-	heroes.append_array(also)
-	news.append({"season": season, "when": when, "kind": kind, "text": text, "team": team, "hero": hero, "heroes": heroes})
-
-
-static func _seasons_text(length: int) -> String:
-	return "1 season" if length == 1 else "%d seasons" % length
 
 
 # ----- draft class and hype -----
@@ -1109,9 +1114,9 @@ const HYPE_MISS_CHANCE := 0.12
 const HYPE_MISS_RANGE := Vector2(0.65, 1.4)
 
 
-## Makes next draft's prospects when the regular season ends, and lines up
-## the hype stories that run until the draft (the scouts' top prospects,
-## risers, a sleeper and a faller).
+## Makes the coming draft's prospects when the season starts, and lines up
+## the stories that run until the draft (the scouts' top prospects, risers,
+## a sleeper and a faller).
 func _make_draft_class() -> void:
 	draft_class.clear()
 	draft_hype.clear()
@@ -1133,24 +1138,19 @@ func _make_draft_class() -> void:
 	var hyped := draft_class.duplicate()
 	hyped.sort_custom(func(a: Hero, b: Hero) -> bool: return draft_hype[a] > draft_hype[b])
 
-	# Generational talents get their own story, and the rest of the hype is
-	# about everyone else.
-	var prize := "Draft preview: scouts call %s the prize of the class."
+	# Before week 1: any generational talents, and the top three of the rest.
+	if generational:
+		_post_news(NewsKind.DRAFT_BUZZ, "Scouts say this season's draft class is a generational one, the deepest in years.")
 	for hero in draft_class:
 		if hero.generational:
-			post_news(NewsKind.HYPE, "Scouts are calling %s a generational talent: five-star potential across the board." % _prospect_text(hero),
-				null, hero, "End of regular season")
+			_post_news(NewsKind.DRAFT_BUZZ, "Scouts are calling %s a generational talent: five-star potential across the board." % _hero_text(hero), hero)
 			hyped.erase(hero)
-			prize = "Draft preview: behind the generational %s, scouts rate %%s highest." % \
-				("talents" if draft_class.filter(func(h: Hero) -> bool: return h.generational).size() > 1 else "talent")
-	# Now: the top three.
-	post_news(NewsKind.HYPE, prize % _prospect_text(hyped[0]),
-		null, hyped[0], "End of regular season")
-	post_news(NewsKind.HYPE, "%s and %s are also expected to go early in the draft." % [_prospect_text(hyped[1]), _prospect_text(hyped[2])],
-		null, hyped[1], "End of regular season", [hyped[2]] as Array[Hero])
-	# One batch per post-season round: risers from the next few, a sleeper
-	# the scouts rate low but rate well underneath (usually right), and a
-	# faller from the middle of the board.
+	_post_news(NewsKind.DRAFT_BUZZ, "Scouts call %s the prize of the class." % _hero_text(hyped[0]), hyped[0])
+	for hero: Hero in hyped.slice(1, 3):
+		_post_news(NewsKind.DRAFT_BUZZ, "%s is expected to go early in the draft." % _hero_text(hero), hero)
+	# Spread over the season: risers from the next few, a sleeper the scouts
+	# rate low but rate well underneath (usually right), and a faller from
+	# the middle of the board.
 	var risers := hyped.slice(3, 7)
 	var rest := hyped.slice(7)
 	var sleeper: Hero = rest[rng.randi() % rest.size()]
@@ -1159,31 +1159,73 @@ func _make_draft_class() -> void:
 			if Draft.value_of(hero) > Draft.value_of(sleeper):
 				sleeper = hero
 	var faller: Hero = hyped[rng.randi_range(3, mini(8, hyped.size() - 1))]
-	if risers.has(faller):
-		risers.erase(faller)
+	risers.erase(faller)
 	# [hero, story, good news?]
-	var batches: Array = []
-	for i in Bracket.rounds_for(playoff_teams()):
-		batches.append([])
-	for i in risers.size():
-		batches[i % batches.size()].append([risers[i], "%s has been rising up draft boards." % _prospect_text(risers[i])])
-	batches[1].append([sleeper, "One scout calls %s the sleeper of the draft." % _prospect_text(sleeper)])
-	batches[-1].append([faller, "Scouts are cooling on %s: questions about their ceiling." % _prospect_text(faller), false])
-	_hype_batches = batches
+	var stories: Array = []
+	for hero in risers:
+		stories.append([hero, "%s has been rising up draft boards.", true])
+	stories.insert(stories.size() / 2, [sleeper, "One scout calls %s the sleeper of the draft.", true])
+	stories.append([faller, "Scouts are cooling on %s: questions about their ceiling.", false])
+	for i in schedule.week_count() + Bracket.rounds_for(playoff_teams()):
+		_hype_batches.append([])
+	for i in stories.size():
+		_hype_batches[(i + 1) * _hype_batches.size() / stories.size() - 1].append(stories[i])
 
 
-## "Nova Fist (Zoner)"-style text: the name and archetype.
-static func _prospect_text(hero: Hero) -> String:
-	return "%s (%s)" % [hero.hero_name, hero.type_text()]
-
-
+## Runs the draft stories for the match day just played.
 func _post_hype_batch() -> void:
 	if _hype_batches.is_empty():
 		return
 	for story in _hype_batches.pop_front():
-		post_news(NewsKind.HYPE, story[1], null, story[0])
-		if story.size() > 2 and not story[2]:
-			news[-1]["cooling"] = true
+		_post_news(NewsKind.DRAFT_BUZZ, story[1] % _hero_text(story[0]), story[0], null, story[2])
+
+
+# ----- news -----
+
+# TUNE: the most heroes a match day's news says are rising, and falling.
+const STOCK_NEWS_PER_DAY := 2
+
+
+## Dated now: the week, post-season round, "Preseason" or "Offseason".
+func _post_news(kind: NewsKind, text: String, hero: Hero = null, team: Team = null, good := true) -> void:
+	var when := "Offseason"
+	if _preseason:
+		when = "Preseason"
+	elif phase == Phase.REGULAR_SEASON:
+		when = "Week %d" % current_week
+	elif phase == Phase.POST_SEASON:
+		when = bracket.round_name(bracket.current_round_index())
+	news.append({"season": season, "when": when, "kind": kind, "text": text, "hero": hero, "team": team, "good": good})
+
+
+func _post_signing(team: Team, hero: Hero) -> void:
+	_post_news(NewsKind.FREE_AGENT, "The %s signed %s: %s at %s a season." % [team.team_name, _hero_text(hero),
+		"1 season" if hero.contract.length == 1 else "%d seasons" % hero.contract.length, UIStyle.money(hero.contract.salary)], hero, team)
+
+
+## Heroes whose trade value has started rising or falling on recent form
+## (Hero.form_trend), the clearest cases first. Each is news once, until
+## their form settles or turns.
+func _post_stock_news() -> void:
+	for trend: int in [1, -1]:
+		var moving: Array[Hero] = []
+		for team in teams:
+			for hero in team.roster:
+				if hero.form_trend() == trend and _stock_news.get(hero, 0) != trend:
+					moving.append(hero)
+				elif hero.form_trend() == 0:
+					_stock_news.erase(hero)
+		moving.sort_custom(func(a: Hero, b: Hero) -> bool: return absf(a.form()) > absf(b.form()))
+		for hero in moving.slice(0, STOCK_NEWS_PER_DAY):
+			_stock_news[hero] = trend
+			_post_news(NewsKind.TRADE_STOCK, "%s is %s: trade value %s to %s." % [_hero_text(hero),
+				"playing well" if trend > 0 else "struggling", "up" if trend > 0 else "down",
+				ValueGems.text(hero_gems(hero))], hero, team_of(hero), trend > 0)
+
+
+## "Nova Fist (Lv 8 Zoner)"
+static func _hero_text(hero: Hero) -> String:
+	return "%s (Lv %d %s)" % [hero.hero_name, hero.level, hero.type_text()]
 
 
 # ----- end of season: awards and raises -----
@@ -1208,22 +1250,15 @@ const AI_RAISE_ACCEPT_CHANCE := 0.7
 
 
 func _end_of_season() -> void:
-	var champion := bracket.champion()
-	post_news(NewsKind.AWARD, "The %s won the %s title!" % [champion.team_name, league_name()], champion)
 	var awards := season_awards()
 	var won := {}
 	for key in AWARD_NAMES:
 		if not awards.has(key):
 			continue
 		var hero: Hero = awards[key]["hero"]
-		var team: Team = awards[key]["team"]
-		post_news(NewsKind.AWARD, "%s: %s (%s)." % [AWARD_NAMES[key], hero.hero_name, team.team_name], team, hero)
 		if not won.has(hero):
 			won[hero] = []
 		won[hero].append(AWARD_NAMES[key])
-	if awards.has("manager"):
-		var team: Team = awards["manager"]["team"]
-		post_news(NewsKind.AWARD, "Manager of the Year: %s." % team.team_name, team)
 	for hero: Hero in won:
 		_roll_raise(hero, won[hero])
 
@@ -1245,8 +1280,6 @@ func _roll_raise(hero: Hero, awards_won: Array) -> void:
 		return
 	hero.raise_demand = roundi(want / ContractRules.SALARY_ROUNDING) * ContractRules.SALARY_ROUNDING
 	hero.raise_reason = awards_won[0]
-	post_news(NewsKind.RAISE, "After winning %s, %s wants a raise to %s a season from the %s." % [hero.raise_reason, hero.hero_name,
-		UIStyle.money(hero.raise_demand), team.team_name], team, hero)
 	if team.is_player or current == null:
 		# The player answers in the contracts step. An AI hero whose deal is
 		# ending just costs more to re-sign (ContractRules.extension_salary).
@@ -1283,10 +1316,8 @@ func raise_blocked_reason(hero: Hero) -> String:
 func accept_raise(hero: Hero) -> bool:
 	if not has_open_raise(hero) or raise_blocked_reason(hero) != "":
 		return false
-	var team := team_of(hero)
 	var current := hero.contract_for_season(season + 1)
 	current.salary = hero.raise_demand
-	post_news(NewsKind.RAISE, "The %s gave %s a raise to %s a season." % [team.team_name, hero.hero_name, UIStyle.money(hero.raise_demand)], team, hero)
 	hero.raise_demand = 0
 	hero.raise_reason = ""
 	return true
@@ -1297,12 +1328,9 @@ func accept_raise(hero: Hero) -> bool:
 func refuse_raise(hero: Hero) -> void:
 	if hero.raise_demand <= 0:
 		return
-	var team := team_of(hero)
 	hero.refused_raise = true
 	hero.raise_demand = 0
 	hero.raise_reason = ""
-	if team != null:
-		post_news(NewsKind.RAISE, "The %s turned down %s's raise. They'll leave when their contract ends." % [team.team_name, hero.hero_name], team, hero)
 
 
 # ----- free agency -----
@@ -1380,8 +1408,7 @@ func sign_free_agent(hero: Hero, length: int) -> bool:
 	hero.contract = Contract.create(Contract.Kind.STANDARD, salary, length, signing_start())
 	hero.next_contract = null
 	team.add_hero(hero)
-	post_news(NewsKind.SIGNING, "The %s signed free agent %s: %s at %s a season." % [team.team_name, hero.hero_name,
-		_seasons_text(length), UIStyle.money(salary)], team, hero)
+	_post_signing(team, hero)
 	return true
 
 
@@ -1430,11 +1457,10 @@ func draft_buzz(hero: Hero) -> Dictionary:
 	var stories: Array[String] = []
 	var good := false
 	for item in news:
-		if item["kind"] != NewsKind.HYPE or not (item.get("heroes", []) as Array).has(hero):
+		if item["kind"] != NewsKind.DRAFT_BUZZ or item["hero"] != hero:
 			continue
 		stories.append("%s: %s" % [item["when"], item["text"]])
-		if not item.get("cooling", false):
-			good = true
+		good = good or item["good"]
 	return {"stories": stories, "good": good}
 
 
@@ -1486,7 +1512,7 @@ const TRADE_FUTURE_PICK_DISCOUNT := 0.4
 # (what it gets less what it gives): none at TRADE_ACCEPT_GEMS.x or less,
 # certain at TRADE_ACCEPT_GEMS.y or more, smooth between.
 const TRADE_ACCEPT_GEMS := Vector2(-0.75, 0.75)
-# TUNE: the chance each week that two AI teams make a trade (for the news).
+# TUNE: the chance each week that two AI teams make a trade.
 const AI_TRADE_CHANCE := 0.12
 # TUNE: the chance each regular-season week that an AI team offers the
 # player a trade. The AI asks for one of the player's heroes and offers a
@@ -1853,7 +1879,7 @@ func _decline_quote(chance: float, give_heroes: Array[Hero], give_picks: Array[D
 	return "That's not enough for us. We'd need a lot more back."
 
 
-## Swaps the heroes and picks, and posts the news.
+## Swaps the heroes and picks.
 func _make_trade(a: Team, b: Team, a_heroes: Array[Hero], a_picks: Array[DraftPick],
 		b_heroes: Array[Hero], b_picks: Array[DraftPick]) -> void:
 	for hero in a_heroes:
@@ -1873,25 +1899,6 @@ func _make_trade(a: Team, b: Team, a_heroes: Array[Hero], a_picks: Array[DraftPi
 	_ai_lineups.erase(a)
 	_ai_lineups.erase(b)
 	_trade_scale_key = ""
-	var involved: Array[Hero] = []
-	involved.append_array(a_heroes)
-	involved.append_array(b_heroes)
-	post_news(NewsKind.TRADE, "Trade: the %s send %s to the %s for %s." % [a.team_name, _trade_side_text(a_heroes, a_picks),
-		b.team_name, _trade_side_text(b_heroes, b_picks)], a if not b.is_player else b, null, "", involved)
-
-
-func _trade_side_text(heroes: Array[Hero], picks: Array[DraftPick]) -> String:
-	var parts: Array[String] = []
-	for hero in heroes:
-		parts.append(hero.hero_name)
-	for pick in picks:
-		var name := pick.original.team_name
-		parts.append("the %s%s Season %d draft pick" % [name, "'" if name.ends_with("s") else "'s", pick.season])
-	if parts.is_empty():
-		return "nothing"
-	if parts.size() == 1:
-		return parts[0]
-	return ", ".join(parts.slice(0, parts.size() - 1)) + " and " + parts[-1]
 
 
 ## Now and then two AI teams make a trade of about even value: a hero or

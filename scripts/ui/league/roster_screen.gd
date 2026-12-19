@@ -9,8 +9,6 @@ extends HBoxContainer
 
 const LIST_WIDTH := 440.0
 const CARD_HEIGHT := 84.0
-## Recent form (Hero.form) that shows an up or down arrow by trade value.
-const FORM_ARROW_THRESHOLD := 0.3
 
 
 ## Stays selected between visits to the tab.
@@ -175,9 +173,8 @@ static func _trade_value_row(hero: Hero) -> Control:
 	var gems := League.hero_gems(hero)
 	row.add_child(ValueGems.create(gems, 18))
 	row.add_child(UIStyle.label(ValueGems.text(gems), 17, UIStyle.TEXT, 700))
-	var form := hero.form()
-	if absf(form) >= FORM_ARROW_THRESHOLD:
-		var hot := form > 0.0
+	if hero.form_trend() != 0:
+		var hot := hero.form_trend() > 0
 		var arrow := UIStyle.label("▲" if hot else "▼", 15, UIStyle.WIN if hot else UIStyle.LOSS, 700)
 		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		arrow.mouse_filter = Control.MOUSE_FILTER_PASS

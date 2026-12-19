@@ -41,6 +41,8 @@ const XP_PER_LEVEL := 100
 const OUTLOOK_PER_STAR := 1.0
 # TUNE: recent form is judged on this many of the hero's latest fights.
 const FORM_FIGHTS := 5
+# TUNE: form this far from 0 shows as their trade value rising or falling.
+const FORM_TREND_THRESHOLD := 0.3
 
 # Unique ids so other league data can refer to heroes. Save/load will need
 # to restore this counter.
@@ -299,6 +301,12 @@ func form() -> float:
 	for score in recent_form:
 		total += score
 	return total / FORM_FIGHTS
+
+
+## Which way recent form is moving the hero's trade value: 1 up, -1 down,
+## 0 for not enough to notice.
+func form_trend() -> int:
+	return int(signf(form())) if absf(form()) >= FORM_TREND_THRESHOLD else 0
 
 
 ## Average of the stats.
