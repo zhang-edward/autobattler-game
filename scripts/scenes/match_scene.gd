@@ -100,6 +100,7 @@ func _add_round_to_box_score() -> void:
 		line.healing += config.healing
 		line.best_combo = maxi(line.best_combo, config.best_combo)
 		line.assisted = line.assisted or config.assisted
+		line.was_lead = entity == _skirmish.active_for(entity.side)
 
 
 func _finish_match() -> void:

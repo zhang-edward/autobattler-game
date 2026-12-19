@@ -48,7 +48,14 @@ func _ready() -> void:
 	show_tab(start_tab)
 	if League.intro_pending:
 		var intro := SeasonIntroDialog.new()
-		intro.finished.connect(func() -> void: League.intro_pending = false)
+		intro.finished.connect(func() -> void:
+			League.intro_pending = false
+			# Only a promotion starts a new league after season 1.
+			if League.season > 1:
+				for tab in TabUnlockDialog.unlocked_by(League.tier):
+					var unlock := TabUnlockDialog.create(tab)
+					unlock.open_pressed.connect(show_tab)
+					add_child(unlock))
 		add_child(intro)
 	elif League.post_season_announcement_pending:
 		var announcement := PostSeasonDialog.new()
@@ -60,6 +67,9 @@ func _ready() -> void:
 
 
 func show_tab(tab: NavBar.Tab) -> void:
+	# Left open in an earlier game that had it unlocked.
+	if NavBar.is_locked(tab):
+		tab = NavBar.Tab.NEXT_MATCH
 	# No match to preview (knocked out, missed the post-season, or the
 	# season is over): the bracket says what's going on.
 	if tab == NavBar.Tab.NEXT_MATCH and League.player_match() == null and League.bracket != null:

@@ -117,7 +117,7 @@ func _header() -> Control:
 		v.add_child(UIStyle.label(fact[0], 14, UIStyle.MUTED))
 		v.add_child(UIStyle.label(fact[1], 23, fact[2], 700))
 		h.add_child(v)
-	if not team.is_player:
+	if not team.is_player and League.trading_unlocked():
 		var trade := UIStyle.secondary_button("Propose trade", 17)
 		trade.disabled = not League.trades_open()
 		if trade.disabled:
@@ -176,6 +176,7 @@ static func _hero_header(hero: Hero) -> Control:
 	level.add_child(lv)
 	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
 	v.add_child(level)
-	v.add_child(RosterScreen.trade_value_row(hero))
+	if League.trading_unlocked():
+		v.add_child(RosterScreen.trade_value_row(hero))
 	h.add_child(v)
 	return UIStyle.panel(h, 24)

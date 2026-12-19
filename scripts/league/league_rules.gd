@@ -13,6 +13,11 @@ const NAMES := {
 	Tier.PRO: "Pro League",
 }
 
+## The first league with trades (AI teams don't trade before it either), and
+## the first where the player can sign free agents.
+const TRADING_UNLOCKS_IN := Tier.INTERMEDIATE
+const FREE_AGENTS_UNLOCK_IN := Tier.PRO
+
 const TEAM_COUNT := {
 	Tier.ROOKIE: 8,
 	Tier.INTERMEDIATE: 12,
@@ -143,6 +148,14 @@ static func ai_payroll_budget(tier: Tier) -> int:
 
 static func pay_multiplier(tier: Tier) -> float:
 	return PAY_MULTIPLIER[tier]
+
+
+static func trading_unlocked(tier: Tier) -> bool:
+	return tier >= TRADING_UNLOCKS_IN
+
+
+static func free_agents_unlocked(tier: Tier) -> bool:
+	return tier >= FREE_AGENTS_UNLOCK_IN
 
 
 static func is_top_tier(tier: Tier) -> bool:

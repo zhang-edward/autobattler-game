@@ -19,6 +19,8 @@ class Line:
 	var best_combo := 0
 	## Whether they came in for an assist (a boost leaves no other numbers).
 	var assisted := false
+	## Whether they led their team, rather than waiting on the bench.
+	var was_lead := false
 
 	## What the MVP is judged on.
 	func impact() -> int:

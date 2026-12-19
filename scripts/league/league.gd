@@ -931,7 +931,7 @@ func elimination_match(team: Team) -> LeagueMatch:
 ## qualifies.
 ##   mvp            most match MVPs (damage breaks ties)
 ##   most_improved  most levels gained this season
-##   best_defender  least damage taken per fight (MIN_FIGHTS_FOR_AWARDS+)
+##   best_defender  least damage taken per fight as the lead (MIN_FIGHTS_FOR_AWARDS+)
 ##   best_support   most healing
 ##   damage_leader  most damage dealt
 ##   manager        best regular-season record
@@ -959,8 +959,8 @@ func season_awards() -> Dictionary:
 	var improved: Dictionary = pick.call(func(h: Hero, s: HeroSeasonStats) -> float: return h.level - s.start_level, any)
 	if not improved.is_empty() and improved["hero"].level > improved["stats"].start_level:
 		awards["most_improved"] = {"hero": improved["hero"], "team": improved["team"]}
-	var defender: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return -s.avg_damage_taken(),
-		func(s: HeroSeasonStats) -> bool: return s.fights >= MIN_FIGHTS_FOR_AWARDS)
+	var defender: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return -s.avg_damage_taken_as_lead(),
+		func(s: HeroSeasonStats) -> bool: return s.lead_fights >= MIN_FIGHTS_FOR_AWARDS)
 	if not defender.is_empty():
 		awards["best_defender"] = {"hero": defender["hero"], "team": defender["team"]}
 	var support: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.healing, any)
@@ -975,7 +975,7 @@ func season_awards() -> Dictionary:
 	return awards
 
 
-## Fewest fights a hero needs to win the per-fight awards (Best Defender).
+## Fewest fights a hero needs to have led to win Best Defender.
 const MIN_FIGHTS_FOR_AWARDS := 5
 
 
@@ -1174,8 +1174,21 @@ func _post_hype_batch() -> void:
 const STOCK_NEWS_PER_DAY := 2
 
 
+## Whether the news covers `kind` in this league: not trade stock or free
+## agents before the player can use them.
+func news_covers(kind: NewsKind) -> bool:
+	match kind:
+		NewsKind.TRADE_STOCK:
+			return trading_unlocked()
+		NewsKind.FREE_AGENT:
+			return free_agents_unlocked()
+	return true
+
+
 ## Dated now: the week, post-season round, "Preseason" or "Offseason".
 func _post_news(kind: NewsKind, text: String, hero: Hero = null, team: Team = null, good := true) -> void:
+	if not news_covers(kind):
+		return
 	var when := "Offseason"
 	if _preseason:
 		when = "Preseason"
@@ -1371,9 +1384,17 @@ func free_agents_by_rating() -> Array[Hero]:
 	return list
 
 
+## Whether the player can sign free agents in this league
+## (LeagueRules.FREE_AGENTS_UNLOCK_IN). AI teams always can.
+func free_agents_unlocked() -> bool:
+	return LeagueRules.free_agents_unlocked(tier)
+
+
 ## Why the player can't sign `hero` for `length` seasons, or "".
 func sign_blocked_reason(hero: Hero, length: int) -> String:
 	var team := player_team()
+	if not free_agents_unlocked():
+		return "Free agents unlock in the %s" % LeagueRules.display_name(LeagueRules.FREE_AGENTS_UNLOCK_IN)
 	if not free_agents.has(hero):
 		return "Not a free agent"
 	if not team.has_roster_space():
@@ -1526,9 +1547,14 @@ var _trade_scale := Vector2.ZERO
 var _trade_scale_key := ""
 
 
-## Trades are closed during the post-season.
+## Whether this league has trades at all (LeagueRules.TRADING_UNLOCKS_IN).
+func trading_unlocked() -> bool:
+	return LeagueRules.trading_unlocked(tier)
+
+
+## Trades are closed during the post-season, and in leagues without them.
 func trades_open() -> bool:
-	return phase != Phase.POST_SEASON
+	return trading_unlocked() and phase != Phase.POST_SEASON
 
 
 ## The pick object for `original`'s pick in `season_`'s draft.
@@ -1750,6 +1776,8 @@ func trade_side_gems(heroes: Array[Hero], picks: Array[DraftPick]) -> float:
 func trade_blocked_reason(partner: Team, give_heroes: Array[Hero], give_picks: Array[DraftPick],
 		get_heroes: Array[Hero], get_picks: Array[DraftPick]) -> String:
 	var player := player_team()
+	if not trading_unlocked():
+		return "Trading unlocks in the %s" % LeagueRules.display_name(LeagueRules.TRADING_UNLOCKS_IN)
 	if not trades_open():
 		return "Trades reopen after the post-season"
 	if partner == null or partner == player:

@@ -166,7 +166,7 @@ func _awards_panel() -> Control:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var specs := [
 		["most_improved", "Most improved", func(hero: Hero) -> String: return "Lv %d → %d" % [hero.season_stats.start_level, hero.level]],
-		["best_defender", "Best defender", func(hero: Hero) -> String: return "%s dmg taken per fight" % UIStyle.thousands(hero.season_stats.avg_damage_taken())],
+		["best_defender", "Best defender", func(hero: Hero) -> String: return "%s dmg taken per fight" % UIStyle.thousands(hero.season_stats.avg_damage_taken_as_lead())],
 		["best_support", "Best support", func(hero: Hero) -> String: return "%s healing" % UIStyle.thousands(hero.season_stats.healing)],
 		["damage_leader", "Damage leader", func(hero: Hero) -> String: return "%s dmg" % UIStyle.thousands(hero.season_stats.damage_dealt)],
 	]
@@ -388,8 +388,12 @@ func _promotion_card() -> Control:
 	left.add_child(UIStyle.label(LeagueRules.display_name(next), 30, UIStyle.GOLD, 700))
 	h.add_child(left)
 	h.add_child(UIStyle.spacer())
-	var facts := UIStyle.label("%dv%d fights\n%d teams\nLevel limit %d" % [size, size, LeagueRules.team_count(next), LeagueRules.level_cap(next)],
-		15, UIStyle.TEXT.darkened(0.08))
+	var text := "%dv%d fights\n%d teams\nLevel limit %d" % [size, size, LeagueRules.team_count(next), LeagueRules.level_cap(next)]
+	if next == LeagueRules.TRADING_UNLOCKS_IN:
+		text += "\nTrading unlocked"
+	if next == LeagueRules.FREE_AGENTS_UNLOCK_IN:
+		text += "\nFree agents unlocked"
+	var facts := UIStyle.label(text, 15, UIStyle.TEXT.darkened(0.08))
 	facts.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	facts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(facts)

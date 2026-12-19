@@ -3,7 +3,8 @@ extends Control
 
 ## The News tab: League.news, newest first, grouped by season and week.
 ## Filters across the top narrow it to draft buzz, trade stock (heroes whose
-## recent form is moving their trade value) or free agents. Also opens as an
+## recent form is moving their trade value) or free agents, whichever the
+## league has (League.news_covers). Also opens as an
 ## overlay (NewsScreen.overlay) where there's no nav bar, e.g. during the
 ## offseason.
 ##
@@ -65,7 +66,10 @@ func _ready() -> void:
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(title)
 	header.add_child(UIStyle.spacer())
-	for filter: String in FILTERS:
+	var filters := FILTERS.filter(func(filter: String) -> bool:
+		return not KIND_FILTERS.has(filter) or League.news_covers(KIND_FILTERS[filter]))
+	# "All" and one kind of news is nothing to filter.
+	for filter: String in (filters if filters.size() > 2 else []):
 		var b := UIStyle.secondary_button(filter, 16)
 		b.custom_minimum_size.y = 42
 		b.focus_mode = Control.FOCUS_NONE

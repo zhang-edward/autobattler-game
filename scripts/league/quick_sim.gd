@@ -124,5 +124,6 @@ static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 			line.healing += f.healing
 			line.best_combo = maxi(line.best_combo, f.best_combo)
 			line.assisted = line.assisted or f.config.assisted
+			line.was_lead = f.is_active
 	box.pick_mvp(match_.team_a if rounds_a > rounds_b else match_.team_b)
 	match_.record_result(rounds_a, rounds_b, box)

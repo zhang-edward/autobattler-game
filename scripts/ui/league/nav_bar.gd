@@ -55,7 +55,8 @@ func _ready() -> void:
 	row.add_child(team_box)
 
 	for tab in Tab.values():
-		row.add_child(_make_tab(tab))
+		if not is_locked(tab):
+			row.add_child(_make_tab(tab))
 
 	row.add_child(UIStyle.spacer())
 
@@ -148,6 +149,17 @@ func _refresh_tabs() -> void:
 		b.add_theme_stylebox_override("normal", _tab_box(selected))
 		b.add_theme_stylebox_override("hover", _tab_box(selected))
 		b.add_theme_color_override("font_color", UIStyle.TEXT if selected else UIStyle.MUTED)
+
+
+## Whether `tab` isn't in the player's league yet. It's left out of the bar
+## until a promotion unlocks it (see TabUnlockDialog).
+static func is_locked(tab: Tab) -> bool:
+	match tab:
+		Tab.TRADE:
+			return not League.trading_unlocked()
+		Tab.FREE_AGENTS:
+			return not League.free_agents_unlocked()
+	return false
 
 
 ## The tab's label. Standings becomes Bracket once the post-season starts.

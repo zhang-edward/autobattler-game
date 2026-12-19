@@ -15,6 +15,10 @@ var best_combo := 0
 var damage_dealt := 0
 var damage_taken := 0
 var healing := 0
+## The fights they led, and the damage they took in them (for Best
+## Defender: nobody can hit the bench).
+var lead_fights := 0
+var lead_damage_taken := 0
 
 
 func record(line: BoxScore.Line, won: bool, was_mvp: bool) -> void:
@@ -29,6 +33,9 @@ func record(line: BoxScore.Line, won: bool, was_mvp: bool) -> void:
 	damage_dealt += line.damage_dealt
 	damage_taken += line.damage_taken
 	healing += line.healing
+	if line.was_lead:
+		lead_fights += 1
+		lead_damage_taken += line.damage_taken
 
 
 func avg_damage_dealt() -> int:
@@ -37,6 +44,10 @@ func avg_damage_dealt() -> int:
 
 func avg_damage_taken() -> int:
 	return roundi(float(damage_taken) / fights) if fights > 0 else 0
+
+
+func avg_damage_taken_as_lead() -> int:
+	return roundi(float(lead_damage_taken) / lead_fights) if lead_fights > 0 else 0
 
 
 func avg_healing() -> int:

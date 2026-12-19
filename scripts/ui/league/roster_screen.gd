@@ -166,7 +166,8 @@ func _header_panel(hero: Hero) -> Control:
 	xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	level_row.add_child(xp)
 	v.add_child(level_row)
-	v.add_child(trade_value_row(hero))
+	if League.trading_unlocked():
+		v.add_child(trade_value_row(hero))
 	h.add_child(v)
 	return UIStyle.panel(h, 24)
 
