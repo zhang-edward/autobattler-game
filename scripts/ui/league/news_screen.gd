@@ -6,8 +6,16 @@ extends Control
 ## recent form is moving their trade value) or free agents. Also opens as an
 ## overlay (NewsScreen.overlay) where there's no nav bar, e.g. during the
 ## offseason.
+##
+## Clicking an item opens who it's about: a prospect in the coming draft on
+## the Draft tab, the player's hero on the Roster tab, anyone else in
+## HeroInfoDialog.
 
 signal closed
+signal prospect_pressed(hero: Hero)
+## One of the player's heroes. Not from the overlay, which has no Roster tab
+## to go to.
+signal roster_hero_pressed(hero: Hero)
 
 const FILTERS := ["All", "Draft buzz", "Trade stock", "Free agents"]
 const KIND_FILTERS := {
@@ -170,4 +178,20 @@ func _row(item: Dictionary) -> Control:
 	s.content_margin_bottom = 8
 	p.add_theme_stylebox_override("panel", s)
 	p.add_child(h)
+	if item["hero"] != null:
+		UIStyle.ignore_mouse(h)
+		p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		p.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				_open_hero(item["hero"]))
 	return p
+
+
+func _open_hero(hero: Hero) -> void:
+	var team := League.team_of(hero)
+	if League.draft.prospects.has(hero):
+		prospect_pressed.emit(hero)
+	elif team != null and team.is_player and not _closable:
+		roster_hero_pressed.emit(hero)
+	else:
+		HeroInfoDialog.open(get_tree(), hero, team)

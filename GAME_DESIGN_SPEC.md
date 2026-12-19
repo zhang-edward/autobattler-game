@@ -203,7 +203,7 @@ The results screen shows the winner, the round score, a box score for each hero 
 - Teams that missed the post-season pick first, worst record first.
 - Post-season teams pick next, in order of how far they went: teams knocked out in the first round up to the runner-up, then the champion.
 - Every prospect has an archetype, current stats, a potential rating, and starting moves.
-- Scouting reveals prospect information that is hidden by default.
+- Scouting reveals prospect information that is hidden by default. The prospects can be looked over and scouted all season, with the same 3 scout points as the draft.
 - Generational prospects are rare (about one every few drafts): five-star potential in every stat. The news hypes them and the draft board marks them.
 - Some drafts (about 1 in 7) are generational classes: a few generational prospects and a deeper class overall. It's known 2 seasons ahead (the pick shows "Generational class"), and the news announces it when that season starts.
 
@@ -243,16 +243,17 @@ Each hero has five stats. At 20, about the league average, moves do what they li
 
 ### Season screens
 
-Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents and Trade, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
+Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents, Trade and Draft, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
 
 | Screen | Purpose |
 |---|---|
 | Next Match | Match preview: both teams, lead heroes, moves, stat comparison, bench |
 | Roster | Hero list, stats with potential, moveset, season stats, contract |
 | Standings | League table, last week's results, league leaders |
-| News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available) |
+| News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available). Clicking an item opens the prospect or hero it's about |
 | Free Agents | Sign unsigned heroes |
 | Trade | Build and send trade offers |
+| Draft | This season's draft prospects, to look over and scout before the draft |
 
 ### Event screens
 

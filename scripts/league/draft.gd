@@ -18,7 +18,10 @@ extends RefCounted
 ##
 ## The board isn't ranked: the player goes by the draft hype in the news
 ## (League makes the class and the hype before the draft, see
-## League.draft_class) and by scouting.
+## League.draft) and by scouting.
+##
+## The class is made when the season starts, so the player can look it over
+## and scout all season. The order comes when the draft starts (start).
 
 # TUNE: prospects beyond one per team, so the last picks still have a choice.
 const EXTRA_PROSPECTS := 8
@@ -48,22 +51,30 @@ var _scouted := {}
 var _visible_stats := {}
 
 
-## A draft for `order_`. `class_` is the draft class made before the draft
-## (League.draft_class); it's topped up with new prospects if it's short.
-static func create(order_: Array[Team], season_: int, rng: RandomNumberGenerator,
-		used_names: Dictionary = {}, class_: Array[Hero] = [], generational_class := false) -> Draft:
+## The draft after `season_`, with its class of `team_count` picks' worth of
+## prospects. It has no order yet (start).
+static func create(team_count: int, season_: int, rng: RandomNumberGenerator,
+		used_names: Dictionary = {}, generational_class := false) -> Draft:
 	var draft := Draft.new()
-	draft.order = order_.duplicate()
 	draft.season = season_
-	draft.prospects = class_.duplicate()
-	while draft.prospects.size() < class_size(order_.size()):
-		draft.prospects.append(generate_prospect(rng, used_names, generational_class))
-	for hero in draft.prospects:
+	for i in class_size(team_count):
+		var hero := generate_prospect(rng, used_names, generational_class)
+		draft.prospects.append(hero)
 		var stats := Hero.Stat.values()
 		_shuffle(stats, rng)
 		draft._visible_stats[hero] = stats.slice(0, VISIBLE_STATS)
-	_shuffle(draft.prospects, rng)
 	return draft
+
+
+## Starts the draft. `order_` is who picks when, `original_` whose picks
+## those were.
+func start(order_: Array[Team], original_: Array[Team]) -> void:
+	order = order_.duplicate()
+	original = original_.duplicate()
+
+
+func has_started() -> bool:
+	return not order.is_empty()
 
 
 ## How many prospects a draft with `team_count` picks has.
@@ -123,12 +134,12 @@ static func value_of(hero: Hero) -> float:
 # ----- reading the state -----
 
 func is_complete() -> bool:
-	return picks.size() >= order.size()
+	return has_started() and picks.size() >= order.size()
 
 
-## The team picking now, or null when the draft is over.
+## The team picking now, or null before the draft starts and once it's over.
 func team_on_clock() -> Team:
-	return null if is_complete() else order[picks.size()]
+	return order[picks.size()] if picks.size() < order.size() else null
 
 
 ## 1-based number of the pick being made now.

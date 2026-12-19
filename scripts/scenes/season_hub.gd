@@ -75,7 +75,16 @@ func show_tab(tab: NavBar.Tab) -> void:
 		NavBar.Tab.ROSTER:
 			screen = RosterScreen.new()
 		NavBar.Tab.NEWS:
-			screen = NewsScreen.new()
+			var news := NewsScreen.new()
+			news.prospect_pressed.connect(func(hero: Hero) -> void:
+				DraftScreen.selected = hero
+				show_tab(NavBar.Tab.DRAFT))
+			news.roster_hero_pressed.connect(func(hero: Hero) -> void:
+				RosterScreen.selected = hero
+				show_tab(NavBar.Tab.ROSTER))
+			screen = news
+		NavBar.Tab.DRAFT:
+			screen = DraftScreen.new()
 		NavBar.Tab.TRADE:
 			var trade := TradeScreen.new()
 			trade.traded.connect(func(partner: Team, view_roster: bool) -> void:

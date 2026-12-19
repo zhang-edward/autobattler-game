@@ -85,7 +85,7 @@ func _header() -> Control:
 	if League.offseason_step != League.OffseasonStep.DRAFT:
 		var news := UIStyle.secondary_button("News", 17)
 		news.custom_minimum_size = Vector2(110, 46)
-		news.pressed.connect(func() -> void: add_child(NewsScreen.overlay()))
+		news.pressed.connect(_open_news)
 		h.add_child(news)
 		var trade := UIStyle.secondary_button("Trade", 17)
 		trade.custom_minimum_size = Vector2(110, 46)
@@ -124,8 +124,22 @@ static func _step_pill(number: int, step_name: String, done: bool, current: bool
 	return p
 
 
-## The Trade screen over the whole offseason screen, with a Close button.
+func _open_news() -> void:
+	var news := NewsScreen.overlay()
+	news.prospect_pressed.connect(func(hero: Hero) -> void:
+		DraftScreen.selected = hero
+		_open_overlay("", DraftScreen.new()))
+	add_child(news)
+
+
 func _open_trades() -> void:
+	var screen := TradeScreen.new()
+	screen.show_roster_button = false
+	_open_overlay("TRADE", screen)
+
+
+## A screen over the whole offseason screen, with a Close button.
+func _open_overlay(title: String, screen: Control) -> void:
 	var overlay := Control.new()
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -141,7 +155,7 @@ func _open_trades() -> void:
 	var v := UIStyle.vbox(18)
 	margin.add_child(v)
 	var head := UIStyle.hbox(18)
-	head.add_child(UIStyle.label("TRADE", 32, UIStyle.TEXT, 700))
+	head.add_child(UIStyle.label(title, 32, UIStyle.TEXT, 700))
 	head.add_child(UIStyle.spacer())
 	var close := UIStyle.primary_button("CLOSE", 18)
 	close.custom_minimum_size = Vector2(140, 46)
@@ -150,8 +164,6 @@ func _open_trades() -> void:
 		_build())
 	head.add_child(close)
 	v.add_child(head)
-	var screen := TradeScreen.new()
-	screen.show_roster_button = false
 	screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(screen)
 	add_child(overlay)

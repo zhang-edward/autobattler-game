@@ -8,7 +8,7 @@ extends PanelContainer
 signal tab_selected(tab: Tab)
 signal menu_pressed
 
-enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE }
+enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE, DRAFT }
 
 const TAB_NAMES := {
 	Tab.NEXT_MATCH: "NEXT MATCH",
@@ -17,6 +17,7 @@ const TAB_NAMES := {
 	Tab.NEWS: "NEWS",
 	Tab.FREE_AGENTS: "FREE AGENTS",
 	Tab.TRADE: "TRADE",
+	Tab.DRAFT: "DRAFT",
 }
 
 const HEIGHT := 72.0

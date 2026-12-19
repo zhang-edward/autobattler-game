@@ -51,11 +51,10 @@ var _earnings := {}
 var free_agents: Array[Hero] = []
 ## The offseason step the player is on, once the season is over.
 var offseason_step: OffseasonStep = OffseasonStep.CONTRACTS
-## This offseason's draft, made when the draft step starts. Null otherwise.
+## This season's draft. Its prospects are there from the start of the
+## season, for the news to hype and the player to look over and scout; it
+## starts in the offseason's draft step (Draft.has_started).
 var draft: Draft
-## The prospects in the coming draft, made when the season starts so the
-## news can hype them all season. Draft.create uses them.
-var draft_class: Array[Hero] = []
 ## Prospect -> how good the scouts say they are: their true value
 ## (Draft.value_of), blurred, and sometimes badly wrong. Drives the hype.
 var draft_hype := {}
@@ -164,7 +163,6 @@ func _reset_feeds() -> void:
 	news.clear()
 	_stock_news.clear()
 	match_day = 0
-	draft_class.clear()
 	draft_hype.clear()
 	_hype_batches.clear()
 
@@ -626,24 +624,17 @@ func finish_offseason_step() -> bool:
 
 
 func _start_draft() -> void:
-	var used_names := {}
-	for team in teams:
-		for hero in team.roster:
-			used_names[hero.hero_name] = true
-	for hero in free_agents:
-		used_names[hero.hero_name] = true
 	var originals := draft_order()
 	var owners: Array[Team] = []
 	for team in originals:
 		owners.append(pick_owner(draft_pick(season, team)))
-	draft = Draft.create(owners, season, rng, used_names, draft_class, is_generational_draft(season))
-	draft.original = originals
+	draft.start(owners, originals)
 
 
 ## Any picks still to make go to the AI (or pass, for the player), and the
 ## prospects nobody took become free agents.
 func _finish_draft() -> void:
-	if draft == null:
+	if not draft.has_started():
 		return
 	while not draft.is_complete():
 		if draft.team_on_clock().is_player:
@@ -716,7 +707,6 @@ func start_next_season() -> void:
 		return
 	var promoted := player_promoted()
 	draft = null
-	draft_class.clear()
 	draft_hype.clear()
 	_hype_batches.clear()
 	season += 1
@@ -1118,7 +1108,6 @@ const HYPE_MISS_RANGE := Vector2(0.65, 1.4)
 ## the stories that run until the draft (the scouts' top prospects, risers,
 ## a sleeper and a faller).
 func _make_draft_class() -> void:
-	draft_class.clear()
 	draft_hype.clear()
 	_hype_batches.clear()
 	var used_names := {}
@@ -1128,20 +1117,19 @@ func _make_draft_class() -> void:
 	for hero in free_agents:
 		used_names[hero.hero_name] = true
 	var generational := is_generational_draft(season)
-	for i in Draft.class_size(teams.size()):
-		var hero := Draft.generate_prospect(rng, used_names, generational)
-		draft_class.append(hero)
+	draft = Draft.create(teams.size(), season, rng, used_names, generational)
+	for hero in draft.prospects:
 		var read := rng.randf_range(1.0 - HYPE_NOISE, 1.0 + HYPE_NOISE)
 		if rng.randf() < HYPE_MISS_CHANCE:
 			read *= rng.randf_range(HYPE_MISS_RANGE.x, HYPE_MISS_RANGE.y)
 		draft_hype[hero] = Draft.value_of(hero) * read
-	var hyped := draft_class.duplicate()
+	var hyped := draft.prospects.duplicate()
 	hyped.sort_custom(func(a: Hero, b: Hero) -> bool: return draft_hype[a] > draft_hype[b])
 
 	# Before week 1: any generational talents, and the top three of the rest.
 	if generational:
 		_post_news(NewsKind.DRAFT_BUZZ, "Scouts say this season's draft class is a generational one, the deepest in years.")
-	for hero in draft_class:
+	for hero in draft.prospects:
 		if hero.generational:
 			_post_news(NewsKind.DRAFT_BUZZ, "Scouts are calling %s a generational talent: five-star potential across the board." % _hero_text(hero), hero)
 			hyped.erase(hero)
@@ -1568,7 +1556,7 @@ func tradable_pick_seasons() -> Array[int]:
 	var result: Array[int] = []
 	if not trades_open() or player_promoted():
 		return result
-	if phase == Phase.REGULAR_SEASON or (draft == null and offseason_step == OffseasonStep.CONTRACTS):
+	if phase == Phase.REGULAR_SEASON or (not draft.has_started() and offseason_step == OffseasonStep.CONTRACTS):
 		result.append(season)
 	for ahead in range(1, FUTURE_PICK_SEASONS + 1):
 		result.append(season + ahead)
