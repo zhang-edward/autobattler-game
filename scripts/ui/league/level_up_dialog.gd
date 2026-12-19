@@ -1,36 +1,23 @@
 class_name LevelUpDialog
 extends Control
 
-## The Level Up pop-up (mockup 05). Steps through everything the hero has
-## waiting, then emits `finished` and closes:
-##   Level-ups   one per pending level-up: every stat rises. Each stat shows
-##               the range it can rise by (higher potential rolls higher);
-##               the rolls show on the cards before the next page.
-##   Move picks  one per learn level (MoveRules): learn one of a few new
-##               moves in place of one of the hero's attacks, or skip.
+## The Level Up pop-up (mockup 05): a page per pending level-up, then emits
+## `finished` and closes. Every stat rises. Each stat shows the range it can
+## rise by (higher potential rolls higher); the rolls show on the cards
+## before the next page.
 
 signal finished
 
 const PANEL_WIDTH := 1030.0
-const MOVE_CARD_HEIGHT := 178.0
 
 var hero: Hero
 var _panel_holder: CenterContainer
 var _confirm: Button
 
-# Stat page
 var _gain_labels := {}
 var _rolling := false
 ## Seconds the rolled gain shows before the next page.
 const ROLL_SHOW_SECONDS := 0.7
-
-# Move page
-var _move_options: Array[Ability] = []
-var _move_picked: Ability
-var _forget_picked: Ability
-var _move_cards := {}
-var _forget_rows := {}
-var _forget_box: VBoxContainer
 
 
 static func create(hero_: Hero) -> LevelUpDialog:
@@ -53,18 +40,13 @@ func _ready() -> void:
 	_next_page()
 
 
-## Shows the next thing to pick, or closes when there's nothing left.
+## Shows the next level-up, or closes when there are none left.
 func _next_page() -> void:
 	for child in _panel_holder.get_children():
 		child.queue_free()
 	if hero.pending_level_ups > 0:
 		_panel_holder.add_child(_frame(_stat_page()))
-	elif hero.pending_move_picks > 0 and not hero.roll_move_options(League.rng).is_empty():
-		_panel_holder.add_child(_frame(_move_page()))
 	else:
-		# Nothing left to learn (every move known): drop any leftover picks.
-		while hero.pending_move_picks > 0:
-			hero.skip_move_pick()
 		finished.emit()
 		queue_free()
 
@@ -104,9 +86,8 @@ static func _section(title: String, right_text := "") -> Control:
 	return heading
 
 
-static func _picked_style(picked: bool) -> StyleBoxFlat:
-	var s := UIStyle.box(UIStyle.WIN.darkened(0.78) if picked else UIStyle.PANEL_RAISED, 10,
-		UIStyle.WIN if picked else UIStyle.BORDER, 2 if picked else 1)
+static func _card_style() -> StyleBoxFlat:
+	var s := UIStyle.box(UIStyle.PANEL_RAISED, 10, UIStyle.BORDER, 1)
 	s.content_margin_left = 16
 	s.content_margin_right = 12
 	s.content_margin_top = 12
@@ -114,48 +95,21 @@ static func _picked_style(picked: bool) -> StyleBoxFlat:
 	return s
 
 
-static func _on_click(control: Control, action: Callable) -> void:
-	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	control.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			action.call())
-
-
-## "3 more level-ups to pick after this" and the confirm button.
-func _bottom(skip: Button = null) -> Control:
+## "3 more level-ups after this" and the confirm button.
+func _bottom() -> Control:
 	var bottom := UIStyle.hbox(12)
-	if skip != null:
-		bottom.add_child(skip)
-	var more := _remaining_text()
-	if more != "":
-		var label := UIStyle.label(more, 15, UIStyle.MUTED)
+	var more := hero.pending_level_ups - 1
+	if more > 0:
+		var label := UIStyle.label("%d more level-up%s after this" % [more, "" if more == 1 else "s"], 15, UIStyle.MUTED)
 		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bottom.add_child(label)
 	bottom.add_child(UIStyle.spacer())
 	_confirm = UIStyle.gold_button("CONFIRM", 22)
 	_confirm.custom_minimum_size = Vector2(180, 58)
-	_confirm.disabled = true
+	_confirm.pressed.connect(_confirm_stat)
 	bottom.add_child(_confirm)
 	return bottom
 
-
-## What's still waiting after the current pick.
-func _remaining_text() -> String:
-	var stats := hero.pending_level_ups
-	var moves := hero.pending_move_picks
-	if stats > 0:
-		stats -= 1
-	else:
-		moves -= 1
-	var parts: Array[String] = []
-	if stats > 0:
-		parts.append("%d more level-up%s" % [stats, "" if stats == 1 else "s"])
-	if moves > 0:
-		parts.append("%d new move%s" % [moves, "" if moves == 1 else "s"])
-	return "" if parts.is_empty() else " and ".join(parts) + " to pick after this"
-
-
-# ----- level-ups -----
 
 func _stat_page() -> Control:
 	_rolling = false
@@ -171,8 +125,6 @@ func _stat_page() -> Control:
 	v.add_child(cards)
 	v.add_child(RosterScreen._gap(4))
 	v.add_child(_bottom())
-	_confirm.disabled = false
-	_confirm.pressed.connect(_confirm_stat)
 	return v
 
 
@@ -194,7 +146,7 @@ func _stat_card(stat: Hero.Stat) -> Control:
 	card.custom_minimum_size.y = 104
 	card.add_child(v)
 	UIStyle.ignore_mouse(v)
-	card.add_theme_stylebox_override("panel", _picked_style(false))
+	card.add_theme_stylebox_override("panel", _card_style())
 	return card
 
 
@@ -209,158 +161,4 @@ func _confirm_stat() -> void:
 		label.text = "→ %d  (+%d)" % [hero.get_stat(stat), gains[stat]]
 		label.add_theme_font_size_override("font_size", 22)
 	await get_tree().create_timer(ROLL_SHOW_SECONDS).timeout
-	_next_page()
-
-
-# ----- move picks -----
-
-func _move_page() -> Control:
-	_move_options = hero.roll_move_options(League.rng)
-	_move_picked = null
-	_forget_picked = null
-	_move_cards.clear()
-	_forget_rows.clear()
-	var v := UIStyle.vbox(14)
-	v.add_child(_title("NEW MOVE!", "Lv %d · %s" % [hero.level, hero.type_text()]))
-	v.add_child(RosterScreen._gap(6))
-	v.add_child(_section("Choose a move to learn"))
-	var cards := UIStyle.hbox(12)
-	var config := EntityConfig.from_hero(hero)
-	for ability in _move_options:
-		cards.add_child(_move_card(ability, config))
-	v.add_child(cards)
-
-	# Room to spare: show what the hero already knows (hover for details).
-	# Full: pick an attack to forget. The super and reactions stay listed.
-	_forget_box = null
-	if hero.has_room_for_move():
-		v.add_child(RosterScreen._gap(4))
-		v.add_child(_section("Current moves", "Hover a move for details"))
-		v.add_child(_current_moves())
-	else:
-		_forget_box = UIStyle.vbox(8)
-		_forget_box.add_child(RosterScreen._gap(4))
-		_forget_box.add_child(_section("Choose a move to replace"))
-		var rows := GridContainer.new()
-		rows.columns = 3
-		rows.add_theme_constant_override("h_separation", 12)
-		rows.add_theme_constant_override("v_separation", 8)
-		for move in hero.moves:
-			rows.add_child(_forget_row(move, config))
-		for info in MoveInfo.moveset(hero):
-			if info.kind != MoveInfo.Kind.ATTACK:
-				var row := MoveRow.create(info, true, true)
-				row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				rows.add_child(row)
-		_forget_box.add_child(rows)
-		v.add_child(_forget_box)
-
-	v.add_child(RosterScreen._gap(4))
-	var skip := UIStyle.secondary_button("Skip", 19)
-	skip.custom_minimum_size = Vector2(120, 58)
-	skip.tooltip_text = "Keep the current moves"
-	skip.pressed.connect(func() -> void:
-		hero.skip_move_pick()
-		_next_page())
-	v.add_child(_bottom(skip))
-	_confirm.text = "LEARN"
-	_confirm.pressed.connect(_confirm_move)
-	_refresh_move_page()
-	return v
-
-
-## A move option: name and roles, what it does and its power.
-func _move_card(ability: Ability, config: EntityConfig) -> Control:
-	var info := MoveInfo.for_ability(ability, config)
-	var v := UIStyle.vbox(6)
-	var title := UIStyle.vbox(0)
-	title.add_child(UIStyle.label(info.move_name, 22, UIStyle.TEXT, 700))
-	title.add_child(UIStyle.label(info.subline, 14, UIStyle.MUTED, 600))
-	v.add_child(title)
-	var description := UIStyle.label(info.description, 15, UIStyle.TEXT.darkened(0.1))
-	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(description)
-	if info.power != "":
-		var power := UIStyle.hbox(6)
-		power.add_child(UIStyle.label("Power", 14, UIStyle.MUTED))
-		power.add_child(UIStyle.label(info.power, 15, UIStyle.TEXT, 700))
-		v.add_child(power)
-	var card := PanelContainer.new()
-	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size = Vector2(0, MOVE_CARD_HEIGHT)
-	card.add_child(v)
-	UIStyle.ignore_mouse(v)
-	_on_click(card, func() -> void:
-		_move_picked = ability
-		# The move to forget may no longer be allowed (last strike).
-		if _forget_picked != null and not MoveRules.forgettable_moves(hero, ability).has(_forget_picked):
-			_forget_picked = null
-		_refresh_move_page())
-	_move_cards[ability] = card
-	return card
-
-
-## The hero's moveset (attacks, super, reactions) as compact move rows.
-func _current_moves() -> Control:
-	var rows := GridContainer.new()
-	rows.columns = 3
-	rows.add_theme_constant_override("h_separation", 12)
-	rows.add_theme_constant_override("v_separation", 8)
-	for info in MoveInfo.moveset(hero):
-		var row := MoveRow.create(info, true, true)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rows.add_child(row)
-	return rows
-
-
-## One of the hero's attacks, to forget.
-func _forget_row(move: Ability, config: EntityConfig) -> Control:
-	var info := MoveInfo.for_ability(move, config)
-	var h := UIStyle.hbox(10)
-	var text := UIStyle.vbox(0)
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name := UIStyle.label(info.move_name, 17, UIStyle.TEXT, 600)
-	name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	text.add_child(name)
-	text.add_child(UIStyle.label(info.subline, 13, UIStyle.MUTED))
-	h.add_child(text)
-	h.add_child(UIStyle.label(info.short_power(), 14, UIStyle.MUTED))
-	var row := PanelContainer.new()
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(h)
-	UIStyle.ignore_mouse(h)
-	_on_click(row, func() -> void:
-		if _move_picked == null or MoveRules.forgettable_moves(hero, _move_picked).has(move):
-			_forget_picked = move
-			_refresh_move_page())
-	_forget_rows[move] = row
-	return row
-
-
-func _refresh_move_page() -> void:
-	for ability in _move_cards:
-		(_move_cards[ability] as Control).add_theme_stylebox_override("panel", _picked_style(ability == _move_picked))
-	var allowed: Array[Ability] = hero.moves if _move_picked == null else MoveRules.forgettable_moves(hero, _move_picked)
-	for move in _forget_rows:
-		var row: PanelContainer = _forget_rows[move]
-		var forget: bool = move == _forget_picked
-		var s := UIStyle.box(UIStyle.LOSS.darkened(0.8) if forget else UIStyle.PANEL_RAISED, 8,
-			UIStyle.LOSS if forget else UIStyle.BORDER, 2 if forget else 1)
-		s.content_margin_left = 10
-		s.content_margin_right = 12
-		s.content_margin_top = 8
-		s.content_margin_bottom = 8
-		row.add_theme_stylebox_override("panel", s)
-		var ok := allowed.has(move)
-		row.modulate.a = 1.0 if ok else 0.4
-		row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if ok else Control.CURSOR_ARROW
-		row.tooltip_text = "" if ok else "A hero needs at least one strike"
-	_confirm.disabled = _move_picked == null or (not hero.has_room_for_move() and _forget_picked == null)
-
-
-func _confirm_move() -> void:
-	if _move_picked == null:
-		return
-	hero.learn_move(_move_picked, _forget_picked)
 	_next_page()

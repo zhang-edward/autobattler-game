@@ -79,11 +79,11 @@ func _build_assist_picker() -> void:
 func _picked_reaction() -> ReactionAbility:
 	return LeagueGenerator.all_reactions()[_reaction.selected - 1] if _reaction.selected > 0 else null
 
-## Shows only the chosen archetype's learn set; moves outside it are unticked.
+## Shows only the chosen archetype's moves; the others are unticked.
 func _on_archetype_selected() -> void:
 	for ability in _move_toggles:
 		var toggle := _move_toggles[ability]
-		toggle.visible = _archetype.selected == 0 or ability.learnable_by((_archetype.selected - 1) as Ability.Archetype)
+		toggle.visible = _archetype.selected == 0 or ability.available_to((_archetype.selected - 1) as Ability.Archetype)
 		if not toggle.visible:
 			toggle.button_pressed = false
 	_on_build_changed()

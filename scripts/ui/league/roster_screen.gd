@@ -100,7 +100,7 @@ static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := 
 	name_row.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
 	if tag != "":
 		name_row.add_child(UIStyle.pill(tag, accent, false, 11))
-	if mine and hero.has_pending_picks():
+	if mine and hero.pending_level_ups > 0:
 		name_row.add_child(UIStyle.pill(_pending_text(hero, false), UIStyle.GOLD, true, 11))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
@@ -142,7 +142,7 @@ func _header_panel(hero: Hero) -> Control:
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
 	if hero.refused_raise:
 		name_row.add_child(UIStyle.pill("WALKS AT CONTRACT END", UIStyle.PLAYER, false, 14))
-	if hero.has_pending_picks():
+	if hero.pending_level_ups > 0:
 		name_row.add_child(UIStyle.spacer())
 		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
 		level_up.custom_minimum_size = Vector2(170, 46)
@@ -190,12 +190,9 @@ static func trade_value_row(hero: Hero) -> Control:
 	return row
 
 
-## What the hero has waiting: "LEVEL UP" (×2 for two), or "NEW MOVE" when
-## only a move pick is left. `button` adds the button's "!".
+## "LEVEL UP" (×2 for two). `button` adds the button's "!".
 static func _pending_text(hero: Hero, button: bool) -> String:
-	var text := "LEVEL UP" if hero.pending_level_ups > 0 else "NEW MOVE"
-	if button:
-		text += "!"
+	var text := "LEVEL UP!" if button else "LEVEL UP"
 	if hero.pending_level_ups > 1:
 		text += " ×%d" % hero.pending_level_ups
 	return text

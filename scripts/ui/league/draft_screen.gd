@@ -398,7 +398,7 @@ func _build_detail() -> void:
 			row.add_child(UIStyle.label("?", 17, UIStyle.MUTED))
 		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat) if visible else -1))
 
-	v.add_child(UIStyle.heading("Starting moves"))
+	v.add_child(UIStyle.heading("Moves"))
 	for info in MoveInfo.moveset(hero):
 		v.add_child(MoveRow.create(info, true))
 

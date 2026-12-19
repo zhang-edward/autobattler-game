@@ -5,7 +5,7 @@ enum Role {OPENER, COMBO}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
 ## What kind of attack a move is.
 enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE}
-## A hero's learn set: the moves they can get (see MoveRules).
+## A hero's type, which decides the moves they can have (see MoveRules).
 enum Archetype {AERIAL, WALL_SLAMMER, GRAPPLER, ZONER, COMBO}
 
 const ARCHETYPE_NAMES := {
@@ -20,7 +20,8 @@ const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
 @export var attack_type: AttackType = AttackType.STRIKE
-## The learn sets this move is in. Empty: a basic move any hero can learn.
+## The archetypes that can have this move. Empty: a basic move any hero can
+## have.
 @export var archetypes: Array[Archetype] = []
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
@@ -42,7 +43,7 @@ const GROUNDED_HEIGHT := 40.0
 func get_hit() -> HitConfig:
 	return null
 
-func learnable_by(archetype: Archetype) -> bool:
+func available_to(archetype: Archetype) -> bool:
 	return archetypes.is_empty() or archetypes.has(archetype)
 
 static func archetype_name(archetype: Archetype) -> String:

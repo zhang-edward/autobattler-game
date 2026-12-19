@@ -27,7 +27,7 @@ An example run:
 1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. The roster grows through the draft, free agency and trades.
 2. Play through the regular season: one match per week, one against every other team.
    1. Before each match, the player sees a match preview and picks their lead hero and supports.
-   2. After each match, heroes gain EXP. On a level-up, every stat rises and the player may pick a new move.
+   2. After each match, heroes gain EXP. On a level-up, every stat rises.
 3. If the team finishes high enough (top 4 or top 8, by league), it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
 5. Repeat, building towards a championship. Winning it moves the team up to the next league.
@@ -124,7 +124,7 @@ Each hero has one reaction, rolled at random. It only works while the hero is Su
 
 ### Archetypes
 
-Each hero has one archetype for life. Their starting moves and every move pick come from their learn set: the archetype's moves plus the basic moves any hero can learn. Archetype moves are offered three times as often as basic ones.
+Each hero has one archetype for life. Their 4 attacks are rolled when they're created, from the archetype's moves plus the basic moves any hero can have, and never change. Archetype moves are three times as likely as basic ones.
 
 | Archetype | Moves |
 |---|---|
@@ -135,7 +135,7 @@ Each hero has one archetype for life. Their starting moves and every move pick c
 | Zoner | Energy Blast, Fireball, Hammer Throw, Lightning Strike, Repulse, Shield Toss, Triple Shot |
 | Rushdown | Jab Kick, Rapid Jab |
 
-The archetype is the hero's type in the UI (pills, "Lv 5 · Zoner"). AI teams learn a random option at each move pick, in place of a random attack.
+The archetype is the hero's type in the UI (pills, "Lv 5 · Zoner").
 
 ### Hero moveset
 
@@ -143,7 +143,7 @@ Each hero has:
 
 | Slot | What it is |
 |---|---|
-| Attacks | Always 4: at least one opener and one combo to start. Level-ups swap one for a new move. |
+| Attacks | Always 4: at least one opener and one combo. Set for life. |
 | Super | Set by the hero's hidden power type (see below). Uses the super meter. |
 | Assist | One, called from the bench (see Assists). |
 | Reaction | One, used from the bench (see Reactions). |
@@ -202,7 +202,7 @@ The results screen shows the winner, the round score, a box score for each hero 
 - The draft is one round. Each team gets one pick. A team that was just promoted skips it.
 - Teams that missed the post-season pick first, worst record first.
 - Post-season teams pick next, in order of how far they went: teams knocked out in the first round up to the runner-up, then the champion.
-- Every prospect has an archetype, current stats, a potential rating, and starting moves.
+- Every prospect has an archetype, current stats, a potential rating, and moves.
 - Scouting reveals prospect information that is hidden by default. The prospects can be looked over and scouted all season, with the same 3 scout points as the draft.
 - Generational prospects are rare (about one every few drafts): five-star potential in every stat. The news hypes them and the draft board marks them.
 - Some drafts (about 1 in 7) are generational classes: a few generational prospects and a deeper class overall. It's known 2 seasons ahead (the pick shows "Generational class"), and the news announces it when that season starts.
@@ -234,10 +234,6 @@ Each hero has five stats. At 20, about the league average, moves do what they li
 - On a level-up, every stat rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
 - Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
 - A hit only makes a hero flinch once enough stagger builds up (from damage before Strength, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
-
-### Moves
-
-- Every 3 levels a hero can swap one of their 4 attacks for a new move: the player chooses from randomly generated options, or skips.
 
 ## Screens and navigation
 

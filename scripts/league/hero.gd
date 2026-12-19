@@ -51,7 +51,7 @@ static var _next_id := 1
 var id: int
 var hero_name := ""
 var power_type: PowerType = PowerType.PHYSICAL
-## Which learn set the hero's moves come from (MoveRules).
+## Which moves the hero can have (MoveRules).
 var archetype: Ability.Archetype = Ability.Archetype.AERIAL
 var gender: EntityConfig.Gender = EntityConfig.Gender.MALE
 var portrait_config: PortraitConfig
@@ -60,16 +60,10 @@ var level := 1
 var xp := 0
 ## Level-ups earned but not yet confirmed (Level Up dialog).
 var pending_level_ups := 0
-## Move picks earned (one every MoveRules.LEARN_EVERY_LEVELS levels) but not
-## yet made. Each one learns a move or is skipped.
-var pending_move_picks := 0
-## The options for the current move pick, rolled once (roll_move_options)
-## so they stay the same until the pick is made.
-var move_options: Array[Ability] = []
 var stats: Dictionary[Stat, int] = {}
 var potential: Dictionary[Stat, int] = {}
-## Attacks: always MoveRules.ATTACK_COUNT, swapped through level-ups,
-## openers first. The super comes
+## Attacks: always MoveRules.ATTACK_COUNT, openers first. Rolled when the
+## hero is created and never change. The super comes
 ## from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []
 ## What the hero does on their own for the teammate on the field while
@@ -148,8 +142,8 @@ func xp_to_next_level() -> int:
 
 ## Adds XP and levels up as many times as it covers, up to `max_level`
 ## (the league's cap, League.level_cap; 0 means no cap). XP earned at
-## the cap is lost. Each level-up waits to be confirmed (apply_level_up),
-## and learn levels (MoveRules) add a pending move pick. Returns the number of levels gained.
+## the cap is lost. Each level-up waits to be confirmed (apply_level_up).
+## Returns the number of levels gained.
 func add_xp(amount: int, max_level := 0) -> int:
 	if is_max_level(max_level):
 		xp = 0
@@ -160,8 +154,6 @@ func add_xp(amount: int, max_level := 0) -> int:
 		xp -= xp_to_next_level()
 		level += 1
 		gained += 1
-		if MoveRules.learns_move_at(level):
-			pending_move_picks += 1
 		if is_max_level(max_level):
 			xp = 0
 			break
@@ -185,13 +177,10 @@ func apply_level_up(rng: RandomNumberGenerator) -> Dictionary:
 
 
 ## Levels up immediately, without XP. Used when generating heroes who start
-## above level 1. On learn levels this adds a pending move pick for the
-## caller to make (MoveRules.ai_learn).
+## above level 1.
 func grant_level(rng: RandomNumberGenerator) -> void:
 	level += 1
 	_raise_stats(rng)
-	if MoveRules.learns_move_at(level):
-		pending_move_picks += 1
 
 
 func _raise_stats(rng: RandomNumberGenerator) -> Dictionary:
@@ -202,7 +191,7 @@ func _raise_stats(rng: RandomNumberGenerator) -> Dictionary:
 	return gains
 
 
-# ----- moves -----
+# ----- contracts -----
 
 ## The contract covering `season`: the current one, or the extension once
 ## the current one has ended. Null if neither covers it.
@@ -222,62 +211,10 @@ func roll_over_contract(season: int) -> void:
 		next_contract = null
 
 
-## Whether the player has a level-up to confirm or a move to pick (Level Up dialog).
-func has_pending_picks() -> bool:
-	return pending_level_ups > 0 or pending_move_picks > 0
-
-
-func knows_move(ability: Ability) -> bool:
-	for move in moves:
-		if move == ability or move.ability_name == ability.ability_name:
-			return true
-	return false
-
-
-func has_room_for_move() -> bool:
-	return moves.size() < MoveRules.ATTACK_COUNT
-
-
-## The options for the current move pick, rolled the first time this is
-## called and kept until the pick is made. Empty if there's no pick.
-func roll_move_options(rng: RandomNumberGenerator) -> Array[Ability]:
-	if pending_move_picks <= 0:
-		return []
-	if move_options.is_empty():
-		move_options = MoveRules.roll_options(self, rng)
-	return move_options
-
-
-## Makes the current move pick: learns `ability`, forgetting `forget` first
-## if given (needed when the hero is full). Does nothing if there's no pick
-## or no room.
-func learn_move(ability: Ability, forget: Ability = null) -> void:
-	if pending_move_picks <= 0:
-		return
-	if forget != null:
-		moves.erase(forget)
-	if not has_room_for_move():
-		return
-	moves.append(ability)
-	MoveRules.sort_moves(moves)
-	_finish_move_pick()
-
-
 ## Picks a random assist. Any archetype can have any assist.
 func roll_assist_move(rng: RandomNumberGenerator) -> void:
 	var pool := LeagueGenerator.all_assists()
 	assist_move = pool[rng.randi() % pool.size()] if not pool.is_empty() else null
-
-
-## Passes on the current move pick.
-func skip_move_pick() -> void:
-	if pending_move_picks > 0:
-		_finish_move_pick()
-
-
-func _finish_move_pick() -> void:
-	pending_move_picks -= 1
-	move_options.clear()
 
 
 ## How good the hero is likely to become: their average stat, plus

@@ -101,7 +101,7 @@ static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {
 	_roll_potential(hero, rng, grade)
 	for stat in Hero.Stat.values():
 		hero.stats[stat] = hero.potential[stat] + rng.randi_range(BASE_STAT_BONUS.x, BASE_STAT_BONUS.y)
-	assign_starting_moves(hero, rng)
+	assign_moves(hero, rng)
 	return hero
 
 
@@ -139,11 +139,11 @@ static func roll_grade(rng: RandomNumberGenerator) -> int:
 	return rng.rand_weighted(PackedFloat32Array(POTENTIAL_GRADE_WEIGHTS)) + 1
 
 
-## Gives a hero their starting attacks from their archetype's learn set
+## Gives a hero their attacks for life, from their archetype's moves
 ## (MoveRules), a random assist, and a random reaction. Call
 ## again if the archetype changes.
-static func assign_starting_moves(hero: Hero, rng: RandomNumberGenerator) -> void:
-	hero.moves = MoveRules.starting_moves(hero.archetype, rng)
+static func assign_moves(hero: Hero, rng: RandomNumberGenerator) -> void:
+	hero.moves = MoveRules.roll_attacks(hero.archetype, rng)
 	hero.roll_assist_move(rng)
 	var reactions := all_reactions()
 	hero.reaction = reactions[rng.randi() % reactions.size()] if not reactions.is_empty() else null
@@ -201,7 +201,7 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 	for archetype in Ability.Archetype.values():
 		var hero := generate_hero(rng, used_names)
 		hero.archetype = archetype
-		assign_starting_moves(hero, rng)
+		assign_moves(hero, rng)
 		for stat in Hero.Stat.values():
 			var stars := rng.rand_weighted(PackedFloat32Array(PROSPECT_POTENTIAL_WEIGHTS)) + 1
 			hero.potential[stat] = stars
@@ -211,7 +211,7 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 
 
 ## A hero at `level`, as if an AI manager had levelled them up from 1
-## (every stat rising by its potential each level, moves learned).
+## (every stat rising by its potential each level).
 static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_names: Dictionary = {}, grade := 0) -> Hero:
 	var hero := generate_hero(rng, used_names, grade)
 	raise_to_level(hero, level, rng)
@@ -222,8 +222,6 @@ static func generate_hero_at_level(rng: RandomNumberGenerator, level: int, used_
 static func raise_to_level(hero: Hero, level: int, rng: RandomNumberGenerator) -> void:
 	while hero.level < level:
 		hero.grant_level(rng)
-		while hero.pending_move_picks > 0:
-			MoveRules.ai_learn(hero, rng)
 
 
 # TUNE: the New Game's veterans are at this level, to give a

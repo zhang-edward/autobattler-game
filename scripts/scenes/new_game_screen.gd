@@ -213,7 +213,7 @@ func _hero_card(index: int) -> Control:
 		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 
 	v.add_child(RosterScreen._gap(4))
-	v.add_child(UIStyle.heading("Starting moves"))
+	v.add_child(UIStyle.heading("Moves"))
 	for info in MoveInfo.moveset(hero):
 		v.add_child(MoveRow.create(info, true))
 
