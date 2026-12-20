@@ -15,8 +15,15 @@ var best_combo := 0
 var damage_dealt := 0
 var damage_taken := 0
 var healing := 0
-## The fights they led, and the damage they took in them (for Best
-## Defender: nobody can hit the bench).
+## Rounds they ended by knockout, and rounds they led and won at full
+## health (see BoxScore.Line).
+var knockouts := 0
+var flawless := 0
+## What their assists and reactions were worth, in points of damage
+## (EntityConfig.assist_utility), for Assister of the Year.
+var assist_utility := 0.0
+## The fights they led, and the damage they took in them (for Defender
+## of the Year: nobody can hit the bench).
 var lead_fights := 0
 var lead_damage_taken := 0
 
@@ -33,6 +40,9 @@ func record(line: BoxScore.Line, won: bool, was_mvp: bool) -> void:
 	damage_dealt += line.damage_dealt
 	damage_taken += line.damage_taken
 	healing += line.healing
+	knockouts += line.knockouts
+	flawless += line.flawless
+	assist_utility += line.assist_utility
 	if line.was_lead:
 		lead_fights += 1
 		lead_damage_taken += line.damage_taken

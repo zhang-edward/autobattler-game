@@ -65,7 +65,11 @@ An example run:
 ### End of season
 
 - The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick (or the league they're moving up to).
-- Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Best Defender (least damage taken per fight as the lead, at least 5 fights led), Best Support (most healing), Damage Leader, and Manager of the Year (best regular-season record).
+- A hero gets a Knockout for landing the hit that empties the other team's health (from the bench too), and a Flawless for leading a round their team wins with its health full. Both are counted per round. A round decided while both teams still have health left has no knockout. They're shown in the match results, the end-of-season screen and a hero's season stats.
+- Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Defender of the Year (least damage taken per fight as the lead, at least 5 fights led), Attacker of the Year (most damage), Assister of the Year (most assist utility), and Manager of the Year (best regular-season record).
+- Assist utility measures how much a hero helped from the bench, in points of damage. It adds up the damage of their own assist and reaction hits, the extra damage their boost got out of the lead (half of it under Damage Boost, a third under Speed Boost), the damage the lead adds to a combo they set up, the damage they stopped with Invulnerability or a reaction, 20 for each combo a reaction ends (the lead had taken 2 or more hits), and the health they healed. Damage to poise counts for a quarter, as poise refills by itself.
+- The History tab keeps every finished season. My team shows the player's Pro League titles as banners, the Intermediate and Rookie League trophies, and everyone who has won MVP or an "of the Year" award. In the Pro League it also has a League page: past champions, the record book (most damage, knockouts, match MVPs, assist utility and flawless rounds in a season, least damage taken per fight, longest combo, best record, longest win streak, most titles in a row), and every team's titles, awards and record. Clicking a team opens its own history.
+- The Pro League arrives with a made-up past: a champion, standings, awards and records for each season played before the player joined. Its records are a little under what real seasons produce, so they can be beaten, and no team in it went undefeated.
 
 ## Matches
 
@@ -251,7 +255,7 @@ Each hero has five stats. At 20, about the league average, moves do what they li
 
 ### Season screens
 
-Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents and Trade (once unlocked, see Leagues) and Draft, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
+Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the post-season), News, Free Agents and Trade (once unlocked, see Leagues), Draft and History, plus a menu button. The menu has Save game and Settings (not built yet), How to play, and Quit to title. The nav bar also shows the team name and record, money and the salaries due at season's end, and roster count.
 
 | Screen | Purpose |
 |---|---|
@@ -262,6 +266,7 @@ Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the po
 | Free Agents | Sign unsigned heroes (Pro League) |
 | Trade | Build and send trade offers (Intermediate League and up) |
 | Draft | This season's draft prospects, to look over and scout before the draft |
+| History | The team's titles, trophies and award winners; in the Pro League, past champions, records and every team's history |
 
 ### Event screens
 

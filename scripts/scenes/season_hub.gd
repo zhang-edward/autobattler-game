@@ -2,7 +2,7 @@ class_name SeasonHub
 extends Control
 
 ## The between-matches home: the nav bar and whichever screen its tab
-## shows (Next Match, Roster, Standings, News). Everything is built in code from
+## shows (Next Match, Roster, Standings, News, History...). Everything is built in code from
 ## League's state each time the scene loads.
 
 const MATCH_SCENE := "res://scenes/match.tscn"
@@ -108,6 +108,8 @@ func show_tab(tab: NavBar.Tab) -> void:
 				start_tab = NavBar.Tab.FREE_AGENTS
 				get_tree().reload_current_scene.call_deferred())
 			screen = free_agents
+		NavBar.Tab.HISTORY:
+			screen = HistoryScreen.new()
 		_:
 			screen = _placeholder("Coming soon", "This screen is built in a later chunk.")
 	_set_screen(screen)

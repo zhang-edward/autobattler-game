@@ -337,6 +337,11 @@ func active_for(side: Skirmish.Side) -> SkirmishEntity:
 	return active_hero if side == Skirmish.Side.A else active_villain
 
 
+## Whether `entity` fights from the bench.
+func is_support(entity: SkirmishEntity) -> bool:
+	return entity != active_for(entity.side)
+
+
 func is_finished() -> bool:
 	return _finished
 
@@ -407,6 +412,8 @@ func heal_team(hero: SkirmishEntity, amount: int) -> void:
 	health.heal(amount)
 	var healed := health.value - before
 	hero.entity_config.healing += healed
+	if is_support(hero):
+		hero.entity_config.assist_utility += healed
 	if healed > 0:
 		EffectManager.spawn_popup(hero.global_position + Vector2(0.0, hero.z) + HEAL_POPUP_OFFSET, "+%d" % healed, HEAL_COLOR)
 
@@ -437,9 +444,10 @@ func reaction_charge(entity: SkirmishEntity, reaction: ReactionAbility) -> float
 ## `target` is the attacker, who a reaction would hit. If the support in
 ## REACTION_SLOT has a ready reaction to it, they dash in (ReactionState) and this returns
 ## true. The caller then cancels the hit (except a wall slam, which has already happened). A
-## projectile is reflected here. `combo` is the hit's place in the combo.
+## projectile is reflected here. `stopped` is the damage the hit would have
+## done, and `combo` how many hits in a row `ally` had already taken.
 func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target: SkirmishEntity,
-		projectile: Projectile = null, combo := 0) -> bool:
+		stopped := 0.0, combo := 0, projectile: Projectile = null) -> bool:
 	if _finished or _cutscene_playing or ally != active_for(ally.side):
 		return false
 	# Hits from a benched hero (a reaction or an assist) set nothing off.
@@ -454,18 +462,19 @@ func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target
 	var reaction := _ready_reaction(e, trigger)
 	if reaction == null:
 		return false
-	if trigger == ReactionAbility.Trigger.COMBO and combo < reaction.combo_hits:
+	if trigger == ReactionAbility.Trigger.COMBO and combo + 1 < reaction.combo_hits:
 		return false
 	if not _reaction_cooldowns.has(e):
 		_reaction_cooldowns[e] = {}
 	_reaction_cooldowns[e][reaction] = reaction.cooldown
+	e.entity_config.credit_reaction(stopped, combo)
 	var threat_x := ally.position.x + ally.facing()
 	if projectile != null:
 		threat_x = projectile.position.x
 	elif is_instance_valid(target):
 		threat_x = target.position.x
 	if projectile != null:
-		projectile.reflect(ally)
+		projectile.reflect(ally, e.entity_config)
 	e.set_active(true)
 	e.state_machine.transition_to(e.reaction_state, {
 		"reaction": reaction, "ally": ally, "target": target, "toward": signf(threat_x - ally.position.x)})
@@ -711,6 +720,9 @@ func _finish(winner: Skirmish.Side) -> void:
 	if _finished:
 		return
 	_finished = true
+	var health := health_for(winner)
+	if health != null and health.is_full() and active_for(winner) != null:
+		active_for(winner).entity_config.flawless = true
 	# Short delay before running finish logic
 	await get_tree().create_timer(OUTRO_SECONDS, true, true).timeout
 	finished.emit(winner)

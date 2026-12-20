@@ -43,7 +43,8 @@ func is_useful(health: TeamHealth) -> bool:
 	return heal <= 0.0 or health.fraction() <= 1.0 - heal
 
 
-## Gives `lead` the boost, if there is one. The heal is up to the caller.
-func boost(lead: EntityConfig) -> void:
+## Gives `lead` the boost, if there is one, from the benched hero `by`. The
+## heal is up to the caller.
+func boost(lead: EntityConfig, by: EntityConfig) -> void:
 	if seconds > 0.0:
-		lead.add_boost(boost_name, seconds, damage, speed, 0.0 if invulnerable else 1.0, 1.0, false, speed)
+		lead.add_boost(boost_name, seconds, damage, speed, 0.0 if invulnerable else 1.0, 1.0, false, speed, by)

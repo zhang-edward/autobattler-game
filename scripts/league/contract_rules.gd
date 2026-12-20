@@ -17,9 +17,7 @@ const SALARY_ROUNDING := 1
 
 ## Salary per season for extending `hero` by `length` seasons.
 static func extension_salary(hero: Hero, length: int) -> int:
-	# A hero who won an award and asked for a raise wants at least that.
-	var market := maxi(LeagueGenerator.salary_for(hero), hero.raise_demand)
-	var raw := market * float(LENGTH_PRICE[length])
+	var raw := LeagueGenerator.salary_for(hero) * float(LENGTH_PRICE[length])
 	return roundi(raw / SALARY_ROUNDING) * SALARY_ROUNDING
 
 
@@ -41,8 +39,6 @@ static func extend_blocked_reason(hero: Hero) -> String:
 		return "No contract"
 	if hero.next_contract != null:
 		return "Already extended"
-	if hero.refused_raise:
-		return "Won't re-sign: you turned down their raise"
 	return ""
 
 
@@ -79,7 +75,7 @@ const AI_EXTENSION_LENGTHS := Vector2i(1, 3)
 ## season. The rest are left to expire. Returns the heroes re-signed.
 static func ai_resign(team: Team, season: int, rng: RandomNumberGenerator) -> Array[Hero]:
 	var signed: Array[Hero] = []
-	var expiring := expiring_heroes(team, season).filter(func(h: Hero) -> bool: return not h.refused_raise)
+	var expiring := expiring_heroes(team, season)
 	expiring.sort_custom(func(a: Hero, b: Hero) -> bool: return a.outlook() > b.outlook())
 	var average := 0.0
 	for hero in team.roster:

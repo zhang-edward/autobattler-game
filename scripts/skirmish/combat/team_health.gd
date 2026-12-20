@@ -20,6 +20,10 @@ func is_empty() -> bool:
 	return value <= 0
 
 
+func is_full() -> bool:
+	return value >= max_value
+
+
 func fraction() -> float:
 	return float(value) / maxf(max_value, 1.0)
 

@@ -110,9 +110,11 @@ static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 	while not match_.is_decided(rounds_a, rounds_b):
 		var result := PaperFight.play_round(lineup_a, lineup_b, rng)
 		var a_won := result.winner == PaperFight.Side.A
+		var forced := false
 		if forced_winner != null and a_won != (forced_winner == match_.team_a) \
 				and (rounds_a if a_won else rounds_b) + 1 >= match_.rounds_to_win:
 			a_won = not a_won
+			forced = true
 		if a_won:
 			rounds_a += 1
 		else:
@@ -122,8 +124,13 @@ static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 			line.damage_dealt += f.dealt
 			line.damage_taken += f.taken
 			line.healing += f.healing
+			# A forced round didn't end the way it was fought.
+			if not forced:
+				line.knockouts += int(f.config.knockout)
+				line.flawless += int(f.config.flawless)
 			line.best_combo = maxi(line.best_combo, f.best_combo)
 			line.assisted = line.assisted or f.config.assisted
+			line.assist_utility += f.config.assist_utility
 			line.was_lead = f.is_active
 	box.pick_mvp(match_.team_a if rounds_a > rounds_b else match_.team_b)
 	match_.record_result(rounds_a, rounds_b, box)

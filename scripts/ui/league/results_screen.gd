@@ -13,7 +13,8 @@ const MARGIN := 36.0
 
 const EXP_WIDTH := 560.0
 ## Box score columns after the hero name: header and width.
-const COLUMNS := [["Dmg dealt", 200.0], ["Dmg taken", 196.0], ["Healing", 196.0], ["Best combo", 196.0]]
+const COLUMNS := [["Dmg dealt", 150.0], ["Dmg taken", 150.0], ["Healing", 130.0], ["Best combo", 140.0],
+	["Knockouts", 118.0], ["Flawless", 100.0]]
 
 var match_: LeagueMatch
 var player: Team
@@ -223,7 +224,7 @@ func _box_score_panel() -> Control:
 	v.add_child(UIStyle.section_header("Box score"))
 	v.add_child(RosterScreen._gap(26))
 	_add_team_section(v, player, UIStyle.PLAYER)
-	v.add_child(RosterScreen._gap(34))
+	v.add_child(RosterScreen._gap(16))
 	_add_team_section(v, opponent, UIStyle.OPPONENT)
 	var panel := UIStyle.panel(v, 24)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -248,7 +249,7 @@ func _add_team_section(v: VBoxContainer, team: Team, color: Color) -> void:
 	line_rect.custom_minimum_size.y = 2
 	v.add_child(line_rect)
 
-	var totals := [0, 0, 0, 0]
+	var totals := [0, 0, 0, 0, 0, 0]
 	for line in box.lines_for(team):
 		var is_mvp := line.hero == box.mvp
 		v.add_child(_hero_row(line, is_mvp))
@@ -257,13 +258,16 @@ func _add_team_section(v: VBoxContainer, team: Team, color: Color) -> void:
 		totals[1] += line.damage_taken
 		totals[2] += line.healing
 		totals[3] = maxi(totals[3], line.best_combo)
+		totals[4] += line.knockouts
+		totals[5] += line.flawless
 	var total_row := UIStyle.hbox(0)
-	total_row.custom_minimum_size.y = 44
+	total_row.custom_minimum_size.y = 38
 	var label := UIStyle.label("Team total", 16, UIStyle.MUTED)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	total_row.add_child(_padded(label))
 	var values := [UIStyle.thousands(totals[0]), UIStyle.thousands(totals[1]),
-		UIStyle.thousands(totals[2]) if totals[2] > 0 else "—", _combo(totals[3])]
+		UIStyle.thousands(totals[2]) if totals[2] > 0 else "—", _combo(totals[3]),
+		_count(totals[4]), _count(totals[5])]
 	for i in COLUMNS.size():
 		total_row.add_child(_cell(values[i], COLUMNS[i][1], 16, UIStyle.MUTED, 400))
 	for child in total_row.get_children():
@@ -273,7 +277,8 @@ func _add_team_section(v: VBoxContainer, team: Team, color: Color) -> void:
 
 func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	var h := UIStyle.hbox(0)
-	h.custom_minimum_size.y = 58
+	# Four heroes a side (the Pro League) just fit the screen.
+	h.custom_minimum_size.y = 50
 	var name_box := UIStyle.hbox(10)
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var portrait := UIStyle.portrait(line.hero, 36)
@@ -300,7 +305,8 @@ func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	h.add_child(_padded(name_box))
 	var weight := 700 if is_mvp else 400
 	var values := [UIStyle.thousands(line.damage_dealt), UIStyle.thousands(line.damage_taken),
-		UIStyle.thousands(line.healing) if line.healing > 0 else "—", _combo(line.best_combo)]
+		UIStyle.thousands(line.healing) if line.healing > 0 else "—", _combo(line.best_combo),
+		_count(line.knockouts), _count(line.flawless)]
 	for i in COLUMNS.size():
 		h.add_child(_cell(values[i], COLUMNS[i][1], 19, UIStyle.TEXT, weight))
 	for child in h.get_children():
@@ -311,6 +317,10 @@ func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	highlight.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.GOLD.darkened(0.82), 0, UIStyle.GOLD, 0))
 	highlight.add_child(h)
 	return highlight
+
+
+static func _count(n: int) -> String:
+	return str(n) if n > 0 else "—"
 
 
 func _cell(text: String, width: float, size: int, color: Color, weight: int) -> Label:

@@ -17,10 +17,16 @@ class Line:
 	var healing := 0
 	## Times they broke an opponent's poise.
 	var poise_breaks := 0
+	## Rounds they ended by emptying the other team's health.
+	var knockouts := 0
+	## Rounds they led and won with their team's health full.
+	var flawless := 0
 	## Most hits in one combo.
 	var best_combo := 0
 	## Whether they came in for an assist (a boost leaves no other numbers).
 	var assisted := false
+	## See EntityConfig.assist_utility.
+	var assist_utility := 0.0
 	## Whether they led their team, rather than waiting on the bench.
 	var was_lead := false
 
@@ -30,8 +36,11 @@ class Line:
 		damage_taken += config.damage_taken
 		healing += config.healing
 		poise_breaks += config.poise_breaks
+		knockouts += int(config.knockout)
+		flawless += int(config.flawless)
 		best_combo = maxi(best_combo, config.best_combo)
 		assisted = assisted or config.assisted
+		assist_utility += config.assist_utility
 
 	## What the MVP is judged on.
 	func impact() -> int:

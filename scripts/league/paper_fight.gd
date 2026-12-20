@@ -128,6 +128,8 @@ class Fighter:
 	var exhausted_until := -1.0
 	var poise: PoiseBar
 	var combo := 0
+	## The opposing support whose hit set up the combo they're in, if any.
+	var set_up_by: EntityConfig
 	## Stagger built up (CombatStats), as of stagger_at.
 	var stagger := 0.0
 	var stagger_at := 0.0
@@ -427,6 +429,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	if hit == null:
 		return true
 	if def.config.negates_hits():
+		def.config.credit_guards(_hit_value(att, def, hit, move))
 		return false
 	var base := hit.damage * _taken_scale(def) * _dealt_scale(att)
 	var damage := roundi(base * att.config.damage_multiplier())
@@ -435,10 +438,11 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
 	var knocks_down := hit.knockdown_chance >= 1.0 or _rng.randf() < hit.knockdown_chance
 	var hitstun := hit.hitstun
+	var combo_before := def.combo if in_combo else 0
 	var attack_type: int = move.attack_type if move != null else -1
-	if move is ProjectileAbility and _reacts(def, ReactionAbility.Trigger.PROJECTILE, att, hit, move):
+	if move is ProjectileAbility and _reacts(def, ReactionAbility.Trigger.PROJECTILE, att, _hit_value(att, def, hit, move), combo_before, hit, move):
 		return false
-	if hit.kind == HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.GRAB, att):
+	if hit.kind == HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.GRAB, att, damage, combo_before):
 		return false
 	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and not slams_through and _can_block(def):
@@ -450,9 +454,13 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 			def.poise.break_for(def.exhausted_seconds)
 			def.exhausted_until = _t + def.exhausted_seconds
 			def.downed_until = _t + def.downed_seconds
+		_credit_hit(att, def, poise_damage * EntityConfig.POISE_UTILITY, false)
+		# Breaking their guard sets up a combo too.
+		def.set_up_by = att.config if _t < def.exhausted_until and not att.is_active else null
 		if move != null and move.user_state == Ability.UserState.AERIAL:
 			var chip := roundi(damage * SkirmishEntity.AERIAL_CHIP_SCALE)
 			att.dealt += chip
+			att.config.credit_boosts(chip)
 			_lose_health(def, chip, att)
 		if _t >= def.power_up_until:
 			def.stun_until = maxf(def.stun_until, _t + hitstun)
@@ -461,13 +469,14 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 		_wait(hit.hitstop)
 		return true
 	if hit.kind != HitConfig.Kind.SUPER:
-		if attack_type == Ability.AttackType.AERIAL and _reacts(def, ReactionAbility.Trigger.AERIAL_HIT, att):
+		if attack_type == Ability.AttackType.AERIAL and _reacts(def, ReactionAbility.Trigger.AERIAL_HIT, att, damage, combo_before):
 			return false
-		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.LAUNCH, att):
+		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.LAUNCH, att, damage, combo_before):
 			return false
-		if in_combo and _reacts(def, ReactionAbility.Trigger.COMBO, att):
+		if in_combo and _reacts(def, ReactionAbility.Trigger.COMBO, att, damage, combo_before):
 			return false
 	att.dealt += damage
+	_credit_hit(att, def, damage, in_combo)
 	_count(att.side, "hits")
 	def.combo = def.combo + 1 if in_combo else 1
 	att.best_combo = maxi(att.best_combo, def.combo)
@@ -492,8 +501,9 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 
 ## Whether `ally`'s first support answers `trigger` from `att`, the foe on
 ## the field (Skirmish.try_reaction). `hit` and `move` are a projectile's,
-## for Reflect to send back.
-func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, hit: HitConfig = null, move: Ability = null) -> bool:
+## for Reflect to send back. `stopped` is the damage it would have done, and
+## `combo` how many hits in a row `ally` had already taken.
+func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, stopped: float, combo: int, hit: HitConfig = null, move: Ability = null) -> bool:
 	var fighters := _squads[ally.side].fighters
 	if _finished or not ally.is_active or not att.is_active or fighters.size() <= Skirmish.REACTION_SLOT:
 		return false
@@ -501,13 +511,16 @@ func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, hit:
 	var reaction := support.config.reaction
 	if reaction == null or reaction.trigger != trigger or _t < support.reaction_ready_at:
 		return false
-	if trigger == ReactionAbility.Trigger.COMBO and ally.combo + 1 < reaction.combo_hits:
+	if trigger == ReactionAbility.Trigger.COMBO and combo + 1 < reaction.combo_hits:
 		return false
 	support.reaction_ready_at = _t + reaction.cooldown
 	support.played = true
+	support.config.credit_reaction(stopped, combo)
 	_count(ally.side, "reactions")
 	if reaction.answer == ReactionAbility.Answer.REFLECT:
+		var dealt_before := ally.dealt
 		_resolve_hit(ally, att, hit, move)
+		support.config.assist_utility += ally.dealt - dealt_before
 	elif reaction.hit != null:
 		var answer := reaction.hit.duplicate() as HitConfig
 		answer.kind = HitConfig.Kind.SUPER
@@ -515,6 +528,29 @@ func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, hit:
 			att.stun_until = maxf(att.stun_until, _t + answer.hitstun)
 			att.busy_until = maxf(att.busy_until, att.stun_until)
 	return true
+
+
+## Assist utility for `damage` done to `def` (SkirmishEntity._credit_hit).
+func _credit_hit(att: Fighter, def: Fighter, damage: float, in_combo: bool) -> void:
+	if not in_combo:
+		def.set_up_by = null
+	if not att.is_active:
+		att.config.assist_utility += damage
+		def.set_up_by = att.config
+		return
+	att.config.credit_boosts(damage)
+	if def.set_up_by != null:
+		def.set_up_by.assist_utility += damage
+
+
+## The damage `hit` would do if nothing stopped it (SkirmishEntity.hit_value).
+func _hit_value(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> float:
+	var unblockable := hit.kind == HitConfig.Kind.SUPER or hit.kind == HitConfig.Kind.GRAB \
+		or (move != null and move.attack_type == Ability.AttackType.WALL_SLAM and hit.knockdown_chance >= 1.0)
+	var base := hit.damage * _dealt_scale(att)
+	if unblockable or _t < def.air_until or not _can_block(def):
+		return roundi(base * att.config.damage_multiplier())
+	return base * att.config.pressure_multiplier() * EntityConfig.POISE_UTILITY
 
 
 ## Hit, knocked into the air or down: their move stops.
@@ -569,6 +605,10 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 			hit_wall = true
 			var wall_damage := roundi(impact * WALL_DAMAGE_PER_SPEED)
 			att.dealt += wall_damage
+			if not att.is_active:
+				att.config.assist_utility += wall_damage
+			elif def.set_up_by != null:
+				def.set_up_by.assist_utility += wall_damage
 			_count(att.side, "wall_damage", wall_damage)
 			_count(att.side, "wall_hits")
 			def.combo += 1
@@ -589,7 +629,7 @@ func _launch(att: Fighter, def: Fighter, hit: HitConfig) -> void:
 	_gap_t0 = _t
 	_gap_t1 = _t + air
 	if hit_wall:
-		_reacts(def, ReactionAbility.Trigger.WALL_SLAM, att)
+		_reacts(def, ReactionAbility.Trigger.WALL_SLAM, att, 0.0, def.combo)
 
 
 ## A launched fighter's path: air phases slowed by drag, floor bounces that
@@ -629,7 +669,10 @@ func _lose_health(f: Fighter, amount: int, source: Fighter) -> void:
 	_add_meter(f.side, share * SuperMeter.PER_HEALTH_BAR_TAKEN)
 	if source != null:
 		_add_meter(source.side, share * SuperMeter.PER_HEALTH_BAR_DEALT)
-	if _squads[f.side].health.take(amount) or _overtime:
+	var emptied := _squads[f.side].health.take(amount)
+	if emptied and source != null:
+		source.config.knockout = true
+	if emptied or _overtime:
 		_finish(1 - f.side)
 
 
@@ -714,7 +757,8 @@ func _try_assist(squad: Squad) -> bool:
 			var before := squad.health.value
 			squad.health.heal(roundi(squad.health.max_value * boost.heal))
 			f.healing += squad.health.value - before
-			boost.boost(squad.active.config)
+			f.config.assist_utility += squad.health.value - before
+			boost.boost(squad.active.config, f.config)
 			return true
 		var foe := _foe_squad(squad.side).active
 		if not _can_target(move, foe, _t):
@@ -821,3 +865,5 @@ func _finish(winner: int) -> void:
 		return
 	_finished = true
 	_winner = winner
+	if _squads[winner].health.is_full() and _squads[winner].active != null:
+		_squads[winner].active.config.flawless = true

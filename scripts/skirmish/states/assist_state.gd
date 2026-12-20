@@ -108,7 +108,7 @@ func _boost(assist: BoostAssist) -> void:
 		return
 	if assist.heal > 0.0:
 		e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * assist.heal))
-	assist.boost(e.skirmish.active_for(e.side).entity_config)
+	assist.boost(e.skirmish.active_for(e.side).entity_config, e.entity_config)
 
 
 func _clamped(pos: Vector2) -> Vector2:

@@ -86,13 +86,6 @@ var recent_form: Array[float] = []
 var injured_until_day := 0
 ## The match day the injury happened on.
 var injured_on_day := 0
-## The salary the hero wants after winning a season award, or 0. Set at the
-## end of a season, settled in the offseason's contracts step.
-var raise_demand := 0
-## The award behind the raise demand, e.g. "MVP".
-var raise_reason := ""
-## Turned down a raise: won't extend, and leaves when the contract ends.
-var refused_raise := false
 ## A generational draft prospect: five-star potential in every stat.
 var generational := false
 

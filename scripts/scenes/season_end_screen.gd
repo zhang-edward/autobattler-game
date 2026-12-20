@@ -166,9 +166,9 @@ func _awards_panel() -> Control:
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var specs := [
 		["most_improved", "Most improved", func(hero: Hero) -> String: return "Lv %d → %d" % [hero.season_stats.start_level, hero.level]],
-		["best_defender", "Best defender", func(hero: Hero) -> String: return "%s dmg taken per fight" % UIStyle.thousands(hero.season_stats.avg_damage_taken_as_lead())],
-		["best_support", "Best support", func(hero: Hero) -> String: return "%s healing" % UIStyle.thousands(hero.season_stats.healing)],
-		["damage_leader", "Damage leader", func(hero: Hero) -> String: return "%s dmg" % UIStyle.thousands(hero.season_stats.damage_dealt)],
+		["defender", "Defender of the year", func(hero: Hero) -> String: return "%s dmg taken per fight" % UIStyle.thousands(hero.season_stats.avg_damage_taken_as_lead())],
+		["assister", "Assister of the year", func(hero: Hero) -> String: return "%s assist utility" % UIStyle.thousands(roundi(hero.season_stats.assist_utility))],
+		["attacker", "Attacker of the year", func(hero: Hero) -> String: return "%s dmg" % UIStyle.thousands(hero.season_stats.damage_dealt)],
 	]
 	for spec in specs:
 		if awards.has(spec[0]):
@@ -302,7 +302,8 @@ static func _centered(content: Control) -> Control:
 func _heroes_panel() -> Control:
 	var v := UIStyle.vbox(10)
 	v.add_child(UIStyle.section_header("Your heroes this season"))
-	var columns := [["Fights", 64.0], ["W–L", 64.0], ["Avg dmg", 80.0], ["Avg taken", 80.0], ["Healing", 76.0], ["Combo", 70.0]]
+	var columns := [["Fights", 54.0], ["W–L", 58.0], ["Avg dmg", 70.0], ["Avg taken", 76.0], ["Healing", 66.0],
+		["KOs", 46.0], ["Flawless", 66.0], ["Combo", 62.0]]
 	var head := UIStyle.hbox(0)
 	var hero_head := UIStyle.label("Hero", 14, UIStyle.TEXT.darkened(0.15))
 	hero_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -340,6 +341,8 @@ func _heroes_panel() -> Control:
 			"—" if none else UIStyle.thousands(s.avg_damage_dealt()),
 			"—" if none else UIStyle.thousands(s.avg_damage_taken()),
 			"—" if s.healing == 0 else UIStyle.thousands(s.healing),
+			"—" if s.knockouts == 0 else str(s.knockouts),
+			"—" if s.flawless == 0 else str(s.flawless),
 			"—" if s.best_combo == 0 else "%d hits" % s.best_combo]
 		for i in columns.size():
 			var l := UIStyle.label(values[i], 17, UIStyle.TEXT)

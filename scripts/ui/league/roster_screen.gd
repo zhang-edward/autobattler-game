@@ -140,8 +140,6 @@ func _header_panel(hero: Hero) -> Control:
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
-	if hero.refused_raise:
-		name_row.add_child(UIStyle.pill("WALKS AT CONTRACT END", UIStyle.PLAYER, false, 14))
 	if hero.pending_level_ups > 0:
 		name_row.add_child(UIStyle.spacer())
 		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
@@ -209,7 +207,7 @@ func _open_level_up(hero: Hero) -> void:
 static func season_panel(hero: Hero) -> Control:
 	var v := UIStyle.vbox(12)
 	v.add_child(UIStyle.section_header("Season match stats", "Season %d" % League.season))
-	v.add_child(UIStyle.tile_grid(season_tiles(hero.season_stats), 4))
+	v.add_child(UIStyle.tile_grid(season_tiles(hero.season_stats), 5))
 	return UIStyle.panel(v, 20)
 
 
@@ -219,6 +217,8 @@ static func season_tiles(stats: HeroSeasonStats) -> Array:
 		["Fights", str(stats.fights)],
 		["W–L", "%d–%d" % [stats.wins, stats.losses]],
 		["MVPs", str(stats.mvps), UIStyle.GOLD if stats.mvps > 0 else UIStyle.TEXT],
+		["Knockouts", str(stats.knockouts)],
+		["Flawless", str(stats.flawless)],
 		["Best combo", "—" if stats.best_combo == 0 else "%d hits" % stats.best_combo],
 		["Avg dmg dealt", "—" if none else UIStyle.thousands(stats.avg_damage_dealt())],
 		["Avg dmg taken", "—" if none else UIStyle.thousands(stats.avg_damage_taken())],

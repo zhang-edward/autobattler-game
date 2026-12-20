@@ -42,6 +42,8 @@ var money := 0
 var salaries_paid := false
 ## What the player earned this season: match pay and post-season bonuses.
 var season_earnings := 0
+## Past seasons: champions, awards and records (the History tab).
+var history := LeagueHistory.new()
 ## LeagueMatch -> {"pay": int, "bonus": int}, for the player's matches.
 var _earnings := {}
 
@@ -155,6 +157,7 @@ func new_game_custom(team_name: String, abbreviation: String, color: Color, star
 
 
 func _reset_feeds() -> void:
+	history.clear()
 	money = Finances.STARTING_MONEY
 	draft_pick_owner.clear()
 	_draft_picks.clear()
@@ -396,9 +399,6 @@ func make_free_agent(hero: Hero, from: Team = null) -> void:
 		_post_news(NewsKind.FREE_AGENT, "%s is a free agent: the %s let them go." % [_hero_text(hero), from.team_name], hero, from, false)
 	hero.contract = null
 	hero.next_contract = null
-	hero.raise_demand = 0
-	hero.raise_reason = ""
-	hero.refused_raise = false
 	if not free_agents.has(hero):
 		free_agents.append(hero)
 
@@ -473,7 +473,7 @@ func sim_post_season_round() -> void:
 	if not bracket.advance():
 		phase = Phase.SEASON_OVER
 		offseason_step = OffseasonStep.CONTRACTS
-		_end_of_season()
+		history.add_finished_season()
 		season_completed.emit(bracket.champion())
 
 
@@ -649,10 +649,6 @@ func _finish_draft() -> void:
 ## then every expiring hero who wasn't extended leaves for free agency, and
 ## AI teams cut the heroes they've given up on (_ai_release).
 func _settle_contracts() -> void:
-	# A raise the player didn't answer is a raise refused.
-	for hero in player_team().roster:
-		if hero.raise_demand > 0 and hero.contract_for_season(season + 1) != null:
-			refuse_raise(hero)
 	for team in teams:
 		if not team.is_player:
 			ContractRules.ai_resign(team, season, rng)
@@ -662,10 +658,6 @@ func _settle_contracts() -> void:
 			if team.is_player:
 				_player_lineup.erase(hero)
 			make_free_agent(hero, team)
-	for team in teams:
-		for hero in team.roster:
-			hero.raise_demand = 0
-			hero.raise_reason = ""
 	for team in teams:
 		if not team.is_player:
 			_ai_release(team)
@@ -750,6 +742,8 @@ func _join_next_league() -> void:
 	tier = LeagueRules.next_tier(tier)
 	teams = LeagueGenerator.generate_league_teams(rng, 0, season, used_names, met)
 	teams[0] = player
+	if tier == LeagueRules.Tier.PRO:
+		history.invent_past(teams, season, rng)
 	free_agents.clear()
 	_stock_news.clear()
 	_seed_free_agents()
@@ -931,9 +925,9 @@ func elimination_match(team: Team) -> LeagueMatch:
 ## qualifies.
 ##   mvp            most match MVPs (damage breaks ties)
 ##   most_improved  most levels gained this season
-##   best_defender  least damage taken per fight as the lead (MIN_FIGHTS_FOR_AWARDS+)
-##   best_support   most healing
-##   damage_leader  most damage dealt
+##   defender       least damage taken per fight as the lead (MIN_FIGHTS_FOR_AWARDS+)
+##   assister       most assist utility (EntityConfig.assist_utility)
+##   attacker       most damage dealt
 ##   manager        best regular-season record
 func season_awards() -> Dictionary:
 	var awards := {}
@@ -962,20 +956,20 @@ func season_awards() -> Dictionary:
 	var defender: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return -s.avg_damage_taken_as_lead(),
 		func(s: HeroSeasonStats) -> bool: return s.lead_fights >= MIN_FIGHTS_FOR_AWARDS)
 	if not defender.is_empty():
-		awards["best_defender"] = {"hero": defender["hero"], "team": defender["team"]}
-	var support: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.healing, any)
-	if not support.is_empty() and support["stats"].healing > 0:
-		awards["best_support"] = {"hero": support["hero"], "team": support["team"]}
+		awards["defender"] = {"hero": defender["hero"], "team": defender["team"]}
+	var support: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.assist_utility, any)
+	if not support.is_empty() and support["stats"].assist_utility > 0.0:
+		awards["assister"] = {"hero": support["hero"], "team": support["team"]}
 	var damage: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.damage_dealt, any)
 	if not damage.is_empty() and damage["stats"].damage_dealt > 0:
-		awards["damage_leader"] = {"hero": damage["hero"], "team": damage["team"]}
+		awards["attacker"] = {"hero": damage["hero"], "team": damage["team"]}
 	var table := standings()
 	if not table.rows.is_empty():
 		awards["manager"] = {"team": table.rows[0].team}
 	return awards
 
 
-## Fewest fights a hero needs to have led to win Best Defender.
+## Fewest fights a hero needs to have led to win Defender of the Year.
 const MIN_FIGHTS_FOR_AWARDS := 5
 
 
@@ -1229,111 +1223,6 @@ static func _hero_text(hero: Hero) -> String:
 	return "%s (Lv %d %s)" % [hero.hero_name, hero.level, hero.type_text()]
 
 
-# ----- end of season: awards and raises -----
-
-const AWARD_NAMES := {
-	"mvp": "MVP",
-	"most_improved": "Most Improved",
-	"best_defender": "Best Defender",
-	"best_support": "Best Support",
-	"damage_leader": "Damage Leader",
-}
-# TUNE: the chance an award winner asks for a raise, per award won. They
-# want the larger of their market value next season and their salary now,
-# each marked up.
-const RAISE_CHANCE := 0.5
-const RAISE_OVER_MARKET := 1.25
-const RAISE_OVER_SALARY := 1.35
-## Nobody asks for more than the league's top salary times this.
-const RAISE_MAX_OVER_TOP := 1.1
-# TUNE: the chance an AI team pays a raise it can afford.
-const AI_RAISE_ACCEPT_CHANCE := 0.7
-
-
-func _end_of_season() -> void:
-	var awards := season_awards()
-	var won := {}
-	for key in AWARD_NAMES:
-		if not awards.has(key):
-			continue
-		var hero: Hero = awards[key]["hero"]
-		if not won.has(hero):
-			won[hero] = []
-		won[hero].append(AWARD_NAMES[key])
-	for hero: Hero in won:
-		_roll_raise(hero, won[hero])
-
-
-## Nobody asks for a raise in the Rookie League.
-func _roll_raise(hero: Hero, awards_won: Array) -> void:
-	if tier == LeagueRules.Tier.ROOKIE:
-		return
-	var team := team_of(hero)
-	if team == null or hero.contract == null or hero.refused_raise:
-		return
-	if rng.randf() >= 1.0 - pow(1.0 - RAISE_CHANCE, awards_won.size()):
-		return
-	var current := hero.contract_for_season(season + 1)
-	var now := current.salary if current != null else hero.contract.salary
-	var want := maxf(LeagueGenerator.salary_for(hero) * RAISE_OVER_MARKET, now * RAISE_OVER_SALARY)
-	want = minf(want, LeagueGenerator.SALARY_MAX * RAISE_MAX_OVER_TOP)
-	if want <= now:
-		return
-	hero.raise_demand = roundi(want / ContractRules.SALARY_ROUNDING) * ContractRules.SALARY_ROUNDING
-	hero.raise_reason = awards_won[0]
-	if team.is_player or current == null:
-		# The player answers in the contracts step. An AI hero whose deal is
-		# ending just costs more to re-sign (ContractRules.extension_salary).
-		return
-	if raise_blocked_reason(hero) == "" and rng.randf() < AI_RAISE_ACCEPT_CHANCE:
-		accept_raise(hero)
-	else:
-		refuse_raise(hero)
-
-
-## Whether `hero` wants a raise the team has to answer: they won an award
-## and are under contract next season. (A hero whose deal is ending wants
-## the raise in their extension price instead.)
-func has_open_raise(hero: Hero) -> bool:
-	return hero.raise_demand > 0 and hero.contract_for_season(season + 1) != null
-
-
-## Why the team can't pay `hero`'s raise, or "".
-func raise_blocked_reason(hero: Hero) -> String:
-	var team := team_of(hero)
-	var current := hero.contract_for_season(season + 1)
-	if team == null or current == null or hero.raise_demand <= 0:
-		return "No raise to pay"
-	if team.is_player:
-		return ""
-	# AI teams keep to their budget.
-	var budget := LeagueRules.ai_payroll_budget(tier)
-	if ContractRules.payroll_in_season(team, season + 1) - current.salary + hero.raise_demand > budget:
-		return "Over budget"
-	return ""
-
-
-## Pays a hero's raise: their contract pays the new salary from next season.
-func accept_raise(hero: Hero) -> bool:
-	if not has_open_raise(hero) or raise_blocked_reason(hero) != "":
-		return false
-	var current := hero.contract_for_season(season + 1)
-	current.salary = hero.raise_demand
-	hero.raise_demand = 0
-	hero.raise_reason = ""
-	return true
-
-
-## Turns down a hero's raise: they won't re-sign, and leave when their
-## contract ends.
-func refuse_raise(hero: Hero) -> void:
-	if hero.raise_demand <= 0:
-		return
-	hero.refused_raise = true
-	hero.raise_demand = 0
-	hero.raise_reason = ""
-
-
 # ----- free agency -----
 
 # TUNE: a new league starts with this many unsigned heroes (levels in
@@ -1494,12 +1383,11 @@ const GENERATIONAL_DRAFT_CHANCE := 0.15
 # TUNE: how AI teams value heroes in a trade: their outlook
 # (Hero.outlook), plus TRADE_FORM_WEIGHT times their recent form
 # (Hero.form), less one point per TRADE_SALARY_PER_POINT they're overpaid
-# against their market salary, less these for an injury, for a hero who's
-# refusing to re-sign, and for one whose contract ends before next season.
+# against their market salary, less these for an injury and for a contract
+# that ends before next season.
 const TRADE_FORM_WEIGHT := 1.5
 const TRADE_SALARY_PER_POINT := 30
 const TRADE_INJURY_PENALTY := 1.0
-const TRADE_REFUSED_RAISE_PENALTY := 1.0
 const TRADE_EXPIRING_PENALTY := 2.0
 # TUNE: value gems (mockup 13) are judged against the rest of the league:
 # the weakest hero or pick in the league is worth TRADE_MIN_GEMS, the
@@ -1665,8 +1553,6 @@ func trade_value(hero: Hero) -> float:
 		value -= float(contract.salary - market) / TRADE_SALARY_PER_POINT
 	if is_injured(hero):
 		value -= TRADE_INJURY_PENALTY
-	if hero.refused_raise:
-		value -= TRADE_REFUSED_RAISE_PENALTY
 	return value
 
 

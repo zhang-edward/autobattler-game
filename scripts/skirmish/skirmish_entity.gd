@@ -102,6 +102,9 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
+## The opposing benched hero whose hit started (or extended) the combo this
+## fighter is in, if any: they get credit for what their lead adds to it.
+var set_up_by: EntityConfig
 ## Drained by blocked hits (see PoiseBar).
 var poise: PoiseBar
 ## Set when this fighter's poise bar broke: they go exhausted
@@ -360,6 +363,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 			return false
 
 	if entity_config.negates_hits():
+		entity_config.credit_guards(hit_value(hit, source, attack_type, hit.knockdown_chance >= 1.0))
 		hit_defended.emit(0, 0)
 		return false
 
@@ -384,7 +388,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	if hit.kind == HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen):
+	if hit.kind == HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen, damage, in_combo):
 		return false
 
 	# Supers, grabs and wall slams that knock down can't be blocked, and neither
@@ -402,6 +406,9 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 			chip = roundi(damage * AERIAL_CHIP_SCALE)
 			source.entity_config.damage_dealt += chip
 			lose_health(chip, source)
+		_credit_hit(source, poise_damage * EntityConfig.POISE_UTILITY + chip, false)
+		# Breaking their guard sets up a combo too.
+		set_up_by = source.entity_config if guard_broken and _is_support(source) else null
 		hit_defended.emit(roundi(poise_damage), chip)
 		if is_dead:
 			state_machine.transition_to(death_state)
@@ -416,14 +423,15 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 	# A benched teammate's reaction can cancel the hit (supers, and
 	# reactions' own hits, never set one off).
 	if hit.kind != HitConfig.Kind.SUPER:
-		if attack_type == Ability.AttackType.AERIAL and _reacted(ReactionAbility.Trigger.AERIAL_HIT, source, hit, frozen):
+		if attack_type == Ability.AttackType.AERIAL and _reacted(ReactionAbility.Trigger.AERIAL_HIT, source, hit, frozen, damage, in_combo):
 			return false
-		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.LAUNCH, source, hit, frozen):
+		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.LAUNCH, source, hit, frozen, damage, in_combo):
 			return false
-		if in_combo and _reacted(ReactionAbility.Trigger.COMBO, source, hit, frozen, combo_hits + 1):
+		if in_combo and _reacted(ReactionAbility.Trigger.COMBO, source, hit, frozen, damage, in_combo):
 			return false
 
 	source.entity_config.damage_dealt += damage
+	_credit_hit(source, damage, in_combo)
 	combo_hits = combo_hits + 1 if in_combo else 1
 	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
 	damage_taken.emit(damage)
@@ -451,11 +459,44 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 
 ## Whether a benched teammate's reaction answers `trigger` from
 ## `source`'s hit (see Skirmish.try_reaction), which cancels the hit.
-func _reacted(trigger: ReactionAbility.Trigger, source: SkirmishEntity, hit: HitConfig, frozen: Array, combo := 0) -> bool:
-	if skirmish == null or not skirmish.try_reaction(self, trigger, source, null, combo):
+func _reacted(trigger: ReactionAbility.Trigger, source: SkirmishEntity, hit: HitConfig, frozen: Array, damage: int, in_combo: bool) -> bool:
+	if skirmish == null or not skirmish.try_reaction(self, trigger, source, damage, combo_hits if in_combo else 0):
 		return false
 	Hitstop.freeze(frozen, hit.hitstop)
 	return true
+
+func _is_support(fighter: SkirmishEntity) -> bool:
+	return skirmish != null and skirmish.is_support(fighter)
+
+## Assist utility (EntityConfig) for `damage` done to this fighter: all of it
+## if `source` came off the bench, otherwise their boosters' part, and all of
+## it again for whoever set up the combo.
+func _credit_hit(source: SkirmishEntity, damage: float, in_combo: bool) -> void:
+	if not in_combo:
+		set_up_by = null
+	if _is_support(source):
+		source.entity_config.assist_utility += damage
+		set_up_by = source.entity_config
+		return
+	source.entity_config.credit_boosts(damage)
+	if set_up_by != null:
+		set_up_by.assist_utility += damage
+
+## The same for a wall slam: boosts don't add to those.
+func credit_wall_slam(launched_by: SkirmishEntity, damage: int) -> void:
+	if _is_support(launched_by):
+		launched_by.entity_config.assist_utility += damage
+	elif set_up_by != null:
+		set_up_by.assist_utility += damage
+
+## The damage `hit` would do if nothing stopped it: to poise if this fighter
+## would block it, otherwise to health. Leaves out boosts on damage taken.
+func hit_value(hit: HitConfig, source: SkirmishEntity, attack_type: int, knocks_down: bool) -> float:
+	var unblockable := hit.kind == HitConfig.Kind.SUPER or hit.kind == HitConfig.Kind.GRAB \
+		or (knocks_down and attack_type == Ability.AttackType.WALL_SLAM)
+	if unblockable or not can_block() or is_airborne() or state_machine.state == ragdoll_state or state_machine.state == super_state:
+		return roundi(hit.damage * source.entity_config.damage_multiplier())
+	return hit.damage * source.entity_config.pressure_multiplier() * EntityConfig.POISE_UTILITY
 
 ## Takes `amount` off this fighter's team health (their own health outside
 ## a skirmish), and fills both teams' super meters. Returns true if that
@@ -471,6 +512,8 @@ func lose_health(amount: int, source: SkirmishEntity = null) -> bool:
 		if source != null and is_instance_valid(source):
 			skirmish.add_meter(source.side, share * SuperMeter.PER_HEALTH_BAR_DEALT)
 		knocked_out = skirmish.deal_team_damage(side, amount)
+		if knocked_out and source != null and is_instance_valid(source):
+			source.entity_config.knockout = true
 	else:
 		entity_config.curr_health = maxi(entity_config.curr_health - amount, 0)
 		knocked_out = entity_config.curr_health <= 0

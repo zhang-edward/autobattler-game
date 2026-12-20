@@ -147,6 +147,7 @@ func _bounce_off_side_walls() -> void:
 			var damage := roundi(impact_speed * wall_damage_per_speed)
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
+				e.credit_wall_slam(launched_by, damage)
 			e.lose_health(damage, launched_by if launched_by != null and is_instance_valid(launched_by) else null)
 			e.damage_taken.emit(damage)
 			e.hit_shake = SkirmishEntity.HitShake.VERTICAL
@@ -155,7 +156,7 @@ func _bounce_off_side_walls() -> void:
 				launched_by.entity_config.best_combo = maxi(launched_by.entity_config.best_combo, e.combo_hits)
 			e.took_hit.emit(e.combo_hits, false)
 			if e.skirmish != null and is_instance_valid(launched_by):
-				e.skirmish.try_reaction(e, ReactionAbility.Trigger.WALL_SLAM, launched_by)
+				e.skirmish.try_reaction(e, ReactionAbility.Trigger.WALL_SLAM, launched_by, 0.0, e.combo_hits)
 		return
 
 func _spawn_dust() -> void:
