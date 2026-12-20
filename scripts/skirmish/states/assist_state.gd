@@ -5,13 +5,18 @@ extends SkirmishState
 ## within reach of the opponent, does their assist move (see
 ## Hero.assist_move), then dashes back to the bench. Can't be hit or targeted
 ## throughout. The move itself plays in its own AbilityState, which comes
-## back here (leave) when it ends. Added in code, like SuperState.
+## back here (leave) when it ends. A BoostAssist plays here instead: they
+## dash in behind their lead and heal or boost them. Added in code, like
+## SuperState.
 
 const DASH_IN_SECONDS := 0.12
+const BOOST_SECONDS := 0.4
 const DASH_OUT_SECONDS := 0.3
 const DASH_DISTANCE := 120.0
+## How far behind the lead a hero stands to boost them.
+const BOOST_STAND_OFF := 80.0 * SkirmishEntity.BODY_SCALE
 
-enum Phase {DASH_IN, DASH_OUT}
+enum Phase {DASH_IN, BOOST, DASH_OUT}
 
 var _target: SkirmishEntity
 var _phase := Phase.DASH_IN
@@ -41,9 +46,14 @@ func enter(msg := {}) -> void:
 	var side := signf(e.skirmish.active_for(e.side).position.x - _target.position.x) if e.skirmish != null else -1.0
 	if side == 0.0:
 		side = -1.0
-	e.position = _clamped(_target.position + Vector2(side * (ability.ability_range + DASH_DISTANCE), 0.0))
-	_from = e.position
-	_to = _clamped(_target.position + Vector2(side * clampf(ability.ability_range * 0.8, ability.min_range, ability.ability_range), 0.0))
+	if ability is BoostAssist and e.skirmish != null:
+		_to = _clamped(e.skirmish.active_for(e.side).position + Vector2(side * BOOST_STAND_OFF, 0.0))
+		_from = _clamped(_to + Vector2(side * DASH_DISTANCE, 0.0))
+	else:
+		var band := ability.get_range_band()
+		_to = _clamped(_target.position + Vector2(side * clampf(band.y * 0.8, band.x, band.y), 0.0))
+		_from = _clamped(_target.position + Vector2(side * (band.y + DASH_DISTANCE), 0.0))
+	e.position = _from
 	e.z = 0.0
 	e.z_velocity = 0.0
 	e.absolute_velocity = Vector2.ZERO
@@ -63,12 +73,18 @@ func physics_update(delta: float) -> void:
 			if k < 1.0:
 				return
 			e.modulate.a = 1.0
+			if e.entity_config.assist_move is BoostAssist:
+				_boost(e.entity_config.assist_move as BoostAssist)
+				return
 			# The move always comes out, even if the target is out of reach.
 			var move_state: State = e.ability_to_state.get(e.entity_config.assist_move)
 			if move_state != null:
 				state_machine.transition_to(move_state, {"target": _target if is_instance_valid(_target) else null})
 				return
 			enter({"leave": true})
+		Phase.BOOST:
+			if _t >= BOOST_SECONDS:
+				enter({"leave": true})
 		Phase.DASH_OUT:
 			var k := clampf(_t / DASH_OUT_SECONDS, 0.0, 1.0)
 			e.position = _from.lerp(_to, k)
@@ -83,6 +99,27 @@ func physics_update(delta: float) -> void:
 
 func exit() -> void:
 	e.modulate.a = 1.0
+
+
+func _boost(assist: BoostAssist) -> void:
+	_phase = Phase.BOOST
+	_t = 0.0
+	e.rig.play_animation(assist.anim)
+	apply_boost(assist)
+
+
+## Heals, refreshes or boosts the lead. Skirmish.request_assist calls it
+## straight from the bench: boost assists don't come onto the field.
+func apply_boost(assist: BoostAssist) -> void:
+	if e.skirmish == null or e.skirmish.is_finished():
+		return
+	if assist.heal > 0.0:
+		e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * assist.heal))
+	var lead := e.skirmish.active_for(e.side)
+	if assist.refresh:
+		lead.refresh_moves(e.entity_config)
+		e.skirmish.show_refresh(lead)
+	assist.boost(lead.entity_config, e.entity_config)
 
 
 func _clamped(pos: Vector2) -> Vector2:

@@ -2,7 +2,8 @@ class_name Schedule
 extends RefCounted
 
 ## A single round-robin regular season: every team plays every other team
-## once, one match per week. 16 teams make 15 weeks of 8 matches.
+## once, one match per week. 8 teams make 7 weeks of 4 matches, 16 teams 15
+## weeks of 8.
 
 ## weeks[0] is week 1.
 var weeks: Array[Array] = []

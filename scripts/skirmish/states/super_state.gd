@@ -5,7 +5,7 @@ extends SkirmishState
 ##   Elemental       Nova Beam: a huge, fast energy beam that launches
 ##   Physical        Rush Combo: a lunging rush that launches on contact
 ##   Psychic         Mind Surge: heals the team and blasts the opponent from anywhere
-##   Transformation  Power Up: hits harder, attacks faster, takes less damage and
+##   Transformation  Power Up: hits harder, moves and attacks faster, takes less damage and
 ##                   has super armor for a while
 ## The hero has super armor while it plays:
 ## hits still deal damage but don't interrupt it.
@@ -27,9 +27,11 @@ const MIND_SURGE_DAMAGE := 25
 const MIND_SURGE_HEAL := 0.12
 # TUNE: Power Up lasts this long, with these multipliers, and gives super
 # armor (hits don't stagger, knockdowns still knock down) the whole time.
+# Its damage and speed match the Damage Boost and Speed Boost assists.
 const POWER_UP_SECONDS := 8.0
-const POWER_UP_DAMAGE := 1.4
-const POWER_UP_SPEED := 1.25
+const POWER_UP_DAMAGE := 2.0
+## Attacks, movement and dash distance.
+const POWER_UP_SPEED := 1.5
 const POWER_UP_DAMAGE_TAKEN := 0.7
 
 # How long the hero is locked in the super, by power type.
@@ -96,7 +98,7 @@ func _nova_beam() -> void:
 	config.color = SUPER_COLOR
 	var beam := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(beam)
-	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0.0), e.facing(), null)
+	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x * SkirmishEntity.BODY_SCALE, 0.0), e.facing(), null)
 	ScreenShake.shake_horizontal(10, 0.2, 12)
 
 
@@ -120,7 +122,7 @@ func _mind_surge(target: SkirmishEntity) -> void:
 	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 	if target.take_hit(hit, e):
 		var effect := EffectConfig.new()
-		effect.pos = target.global_position + Vector2(0.0, -110.0)
+		effect.pos = target.global_position + Vector2(0.0, -110.0) * SkirmishEntity.BODY_SCALE
 		effect.anim = HitEffectRegistry.HIT_NEW
 		effect.dir = Vector2(e.facing(), 0.0)
 		effect.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE
@@ -129,5 +131,5 @@ func _mind_surge(target: SkirmishEntity) -> void:
 
 func _power_up() -> void:
 	e.rig.play_animation("male-rig/idle")
-	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true)
+	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true, POWER_UP_SPEED)
 	ScreenShake.shake_horizontal(8, 0.3, 10)

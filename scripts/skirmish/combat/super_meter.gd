@@ -6,12 +6,11 @@ extends RefCounted
 ## When it's full, the team's hero on the field can use their super.
 
 const MAX_VALUE := 100.0
-# TUNE: meter per point of damage. With ~300 team health a side, a 2v2
-# round gives each team about 1.5 supers.
-const PER_DAMAGE_DEALT := 0.45
-const PER_DAMAGE_TAKEN := 0.3
-# Per point of block bar drained by a blocked hit.
-const PER_BLOCK_DRAIN := 0.25
+# TUNE: meter for a whole health bar dealt or taken, or a whole poise bar
+# blocked; a hit gives its share. So supers charge as fast at every level.
+const PER_HEALTH_BAR_DEALT := 150.0
+const PER_HEALTH_BAR_TAKEN := 100.0
+const PER_POISE_BAR_BLOCKED := 11.0
 
 var value := 0.0
 

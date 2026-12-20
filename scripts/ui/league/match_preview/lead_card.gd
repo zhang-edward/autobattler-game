@@ -39,8 +39,12 @@ func setup(hero: Hero, is_player: bool) -> void:
 	for info in moveset:
 		if info.kind == MoveInfo.Kind.SUPER:
 			moves.add_child(MoveRow.create_super_card(info))
-	# The lead never comes off the bench, so their assist and reactions
-	# aren't listed.
 	for info in moveset:
 		if info.kind == MoveInfo.Kind.ATTACK:
 			moves.add_child(MoveRow.create(info, false, true))
+	# What they'd bring as a support instead.
+	for info in moveset:
+		if info.kind == MoveInfo.Kind.ASSIST or info.kind == MoveInfo.Kind.REACTION:
+			# The tooltip says what sets off a reaction.
+			info.subline = ""
+			moves.add_child(MoveRow.create(info, true, true))

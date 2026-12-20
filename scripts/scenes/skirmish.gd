@@ -2,11 +2,12 @@ class_name Skirmish
 extends Node2D
 
 ## One round between two teams. Each team has its lead on the field for the
-## whole round and the rest on the bench, where they only come on for their
-## reactions (see try_reaction) and assist (see request_assist). Side A is the player's (left, the
+## whole round and up to three supports on the bench. All can be called in for their
+## assist (see request_assist); only the first also reacts on their own (see
+## try_reaction). Side A is the player's (left, the
 ## HERO entity type), side B the opponent's (right, VILLAIN). Each team
 ## shares one health bar and one super meter (see SuperMeter), and each
-## fighter has their own fatigue bar (see FatigueBar); the round ends
+## fighter has their own poise bar (see PoiseBar); the round ends
 ## when a team's health is empty, or
 ## when time runs out (the team with more health left wins, a tie goes to
 ## overtime and the next hit wins).
@@ -27,6 +28,8 @@ const VILLAIN_BENCH := Vector2(1400.0, 1200.0)
 # Delay between the deciding hit and `finished`, so the body can land and fade first
 const OUTRO_SECONDS := 1.5
 const BASE_PHYSICS_TICKS := 60
+## The place in a lineup of the support whose reaction works (0 is the lead).
+const REACTION_SLOT := 1
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
 
 const SUPER_BAR_COLOR := Color(1.0, 0.8, 0.25)
@@ -40,16 +43,19 @@ const AI_SUPER_RANGE := {
 	Hero.PowerType.PHYSICAL: 450.0,
 }
 const HEAL_COLOR := Color(0.35, 1.0, 0.45)
-const HEAL_POPUP_OFFSET := Vector2(0.0, -200.0)
+const REFRESH_COLOR := Color(0.4, 0.95, 1.0)
+const HEAL_POPUP_OFFSET := Vector2(0.0, -200.0) * SkirmishEntity.BODY_SCALE
 
 # Wall layout, authored at this resolution and scaled to the current viewport
 const WALL_BASE_SIZE := Vector2(1920.0, 1080.0)
-const SIDE_WALL_THICKNESS := 80.0
+const SIDE_WALL_THICKNESS := 80.0 * SkirmishEntity.BODY_SCALE
 const BOTTOM_WALL_CENTER_Y := 1000.0
 const BOTTOM_WALL_HEIGHT := 136.375
-# The top wall's lower edge sits on the horizon (see Background/Ground band fractions)
+# The top wall's lower edge sits on the horizon (see Background/Ground band
+# fractions), and lower for bigger fighters, to keep their heads out of the
+# health bars. A fighter is about 184 pixels tall at a scale of 1.
 const TOP_WALL_CENTER_Y := 150.0
-const TOP_WALL_HEIGHT := 320.0
+const TOP_WALL_HEIGHT := 320.0 + 2.0 * 184.0 * (SkirmishEntity.BODY_SCALE - 1.0)
 const TOP_WALL_SIDE_INSET := 15.0
 # TUNE: how far from a wall a fighter's position is kept when it's placed
 # directly (reactions and assists), so their body doesn't poke past it.
@@ -83,6 +89,8 @@ static var auto_play := false
 var is_paused := false
 ## {round, wins_a, wins_b, to_win} for the HUD, or empty outside a match.
 var round_info := {}
+## The match's numbers from the rounds before this one (null outside a match).
+var earlier_rounds: BoxScore
 
 var hero_team: Array[SkirmishEntity] = []
 var hero_bench: Array[SkirmishEntity] = []
@@ -102,7 +110,7 @@ var _ai_assist_waits: Dictionary[SkirmishEntity, float] = {}
 ## Each side's shared health.
 var _team_health := {}
 var _meters := {}
-## Supers asked for (by the player's button) and waiting for the hero to be free.
+## Supers asked for (by the player's button), fired on the next physics tick.
 var _super_requested := {Skirmish.Side.A: false, Skirmish.Side.B: false}
 var _super_playing := false
 ## Sides whose supers the AI fires.
@@ -234,8 +242,8 @@ func _physics_process(delta: float) -> void:
 		if _time_left == 0.0:
 			_on_time_up()
 	for e in all_entities():
-		if is_instance_valid(e) and e.fatigue != null:
-			e.fatigue.tick(delta)
+		if is_instance_valid(e) and e.poise != null:
+			e.poise.tick(delta)
 	for hero in _assist_cooldowns:
 		_assist_cooldowns[hero] = maxf(_assist_cooldowns[hero] - delta, 0.0)
 	for hero in _reaction_cooldowns:
@@ -251,7 +259,8 @@ func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for i in sorted.size():
-		sorted[i].z_index = (i + 1) * 4
+		# A fighter's own layers run from -3 (HeroOutline) to 1.
+		sorted[i].z_index = (i + 1) * 5
 
 
 # Re-fits the four boundary walls to the current viewport so they stay on the screen edges
@@ -331,6 +340,11 @@ func active_for(side: Skirmish.Side) -> SkirmishEntity:
 	return active_hero if side == Skirmish.Side.A else active_villain
 
 
+## Whether `entity` fights from the bench.
+func is_support(entity: SkirmishEntity) -> bool:
+	return entity != active_for(entity.side)
+
+
 func is_finished() -> bool:
 	return _finished
 
@@ -339,23 +353,32 @@ func health_for(side: Skirmish.Side) -> TeamHealth:
 	return _team_health.get(side)
 
 
-## A blocked hit on `entity` fills their fatigue bar. If the bar was
-## already full, it breaks: `entity` is exhausted and can't block until it
-## has drained over their exhausted time.
-func absorb_block(entity: SkirmishEntity, amount: float) -> void:
-	if entity.fatigue == null:
+## A blocked hit on `entity` drains their poise bar. If the bar was
+## already empty, it breaks: `entity` is exhausted and can't block until it
+## has refilled over their exhausted time. The break counts for `source`.
+func absorb_block(entity: SkirmishEntity, amount: float, source: SkirmishEntity) -> void:
+	if entity.poise == null:
 		return
-	_add_block_meter(entity.side, amount)
-	if not entity.fatigue.absorb(amount):
+	add_meter(entity.side, amount / entity.poise.max_value * SuperMeter.PER_POISE_BAR_BLOCKED)
+	if not entity.poise.absorb(amount):
 		return
-	entity.fatigue.break_for(entity.exhausted_seconds)
+	entity.poise.break_for(entity.exhausted_seconds)
 	entity.guard_broken = true
+	source.entity_config.poise_breaks += 1
 
 
-## Fills `side`'s super meter from blocked damage.
-func _add_block_meter(side: Skirmish.Side, amount: float) -> void:
-	add_meter(side, amount * SuperMeter.PER_BLOCK_DRAIN)
-
+## `entity`'s numbers for the match so far, this round included.
+func match_line(entity: SkirmishEntity) -> BoxScore.Line:
+	var total := BoxScore.Line.new()
+	total.hero = entity.entity_config.hero
+	if earlier_rounds != null:
+		for line in earlier_rounds.lines:
+			if line.hero == total.hero:
+				total.damage_dealt = line.damage_dealt
+				total.damage_taken = line.damage_taken
+				total.poise_breaks = line.poise_breaks
+	total.add_round(entity.entity_config)
+	return total
 
 
 ## Seconds left on the clock (0 in overtime).
@@ -392,6 +415,8 @@ func heal_team(hero: SkirmishEntity, amount: int) -> void:
 	health.heal(amount)
 	var healed := health.value - before
 	hero.entity_config.healing += healed
+	if is_support(hero):
+		hero.entity_config.assist_utility += healed
 	if healed > 0:
 		EffectManager.spawn_popup(hero.global_position + Vector2(0.0, hero.z) + HEAL_POPUP_OFFSET, "+%d" % healed, HEAL_COLOR)
 
@@ -405,8 +430,10 @@ func _total_health(team: Array[SkirmishEntity]) -> int:
 
 # ----- reactions and assists -----
 
-# TUNE: seconds before a hero's assist can be called again.
-const ASSIST_COOLDOWN := 8.0
+func show_refresh(lead: SkirmishEntity) -> void:
+	EffectManager.spawn_popup(lead.global_position + Vector2(0.0, lead.z) + HEAL_POPUP_OFFSET, "REFRESH", REFRESH_COLOR)
+
+
 # TUNE: the AI calls a ready assist after a random wait in this range.
 const AI_ASSIST_WAIT := Vector2(5.0, 15.0)
 
@@ -421,40 +448,44 @@ func reaction_charge(entity: SkirmishEntity, reaction: ReactionAbility) -> float
 
 
 ## Called when `trigger` happens to `ally`, the fighter on the field.
-## `target` is the attacker, who a reaction would hit. If a benched teammate
-## has a ready reaction to it, they dash in (ReactionState) and this returns
+## `target` is the attacker, who a reaction would hit. If the support in
+## REACTION_SLOT has a ready reaction to it, they dash in (ReactionState) and this returns
 ## true. The caller then cancels the hit (except a wall slam, which has already happened). A
-## projectile is reflected here. `combo` is the hit's place in the combo.
+## projectile is reflected here. `stopped` is the damage the hit would have
+## done, and `combo` how many hits in a row `ally` had already taken.
 func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target: SkirmishEntity,
-		projectile: Projectile = null, combo := 0) -> bool:
+		stopped := 0.0, combo := 0, projectile: Projectile = null) -> bool:
 	if _finished or _cutscene_playing or ally != active_for(ally.side):
 		return false
 	# Hits from a benched hero (a reaction or an assist) set nothing off.
 	if is_instance_valid(target) and target.is_helping:
 		return false
-	for e in team_for(ally.side):
-		if not is_instance_valid(e) or e == ally or e.is_dead or e.is_active:
-			continue
-		var reaction := _ready_reaction(e, trigger)
-		if reaction == null:
-			continue
-		if trigger == ReactionAbility.Trigger.COMBO and combo < reaction.combo_hits:
-			continue
-		if not _reaction_cooldowns.has(e):
-			_reaction_cooldowns[e] = {}
-		_reaction_cooldowns[e][reaction] = reaction.cooldown
-		var threat_x := ally.position.x + ally.facing()
-		if projectile != null:
-			threat_x = projectile.position.x
-		elif is_instance_valid(target):
-			threat_x = target.position.x
-		if projectile != null:
-			projectile.reflect(ally)
-		e.set_active(true)
-		e.state_machine.transition_to(e.reaction_state, {
-			"reaction": reaction, "ally": ally, "target": target, "toward": signf(threat_x - ally.position.x)})
-		return true
-	return false
+	var team := team_for(ally.side)
+	if team.size() <= REACTION_SLOT:
+		return false
+	var e := team[REACTION_SLOT]
+	if not is_instance_valid(e) or e.is_dead or e.is_active:
+		return false
+	var reaction := _ready_reaction(e, trigger)
+	if reaction == null:
+		return false
+	if trigger == ReactionAbility.Trigger.COMBO and combo + 1 < reaction.combo_hits:
+		return false
+	if not _reaction_cooldowns.has(e):
+		_reaction_cooldowns[e] = {}
+	_reaction_cooldowns[e][reaction] = reaction.cooldown
+	e.entity_config.credit_reaction(stopped, combo)
+	var threat_x := ally.position.x + ally.facing()
+	if projectile != null:
+		threat_x = projectile.position.x
+	elif is_instance_valid(target):
+		threat_x = target.position.x
+	if projectile != null:
+		projectile.reflect(ally, e.entity_config)
+	e.set_active(true)
+	e.state_machine.transition_to(e.reaction_state, {
+		"reaction": reaction, "ally": ally, "target": target, "toward": signf(threat_x - ally.position.x)})
+	return true
 
 
 ## `entity`'s reaction to `trigger`, if it has one that's ready.
@@ -466,9 +497,12 @@ func _ready_reaction(entity: SkirmishEntity, trigger: ReactionAbility.Trigger) -
 
 
 ## How ready `entity`'s assist is: 0 just after it was called, 1 once its
-## cooldown has passed.
+## cooldown (Ability.cooldown) has passed.
 func assist_charge(entity: SkirmishEntity) -> float:
-	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / ASSIST_COOLDOWN, 0.0, 1.0)
+	var assist := entity.entity_config.assist_move
+	if assist == null or assist.cooldown <= 0.0:
+		return 1.0
+	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / assist.cooldown, 0.0, 1.0)
 
 
 ## Whether `entity` can be called in for their assist: they're on `side`'s
@@ -486,12 +520,19 @@ func can_assist(side: Skirmish.Side, entity: SkirmishEntity) -> bool:
 func request_assist(side: Skirmish.Side, entity: SkirmishEntity) -> void:
 	if not can_assist(side, entity):
 		return
-	_assist_cooldowns[entity] = ASSIST_COOLDOWN
+	_assist_cooldowns[entity] = entity.entity_config.assist_move.cooldown
+	entity.entity_config.assisted = true
+	# A boost (heal, refresh, damage, speed, invulnerability) works from the
+	# bench: only attack assists come onto the field.
+	if entity.entity_config.assist_move is BoostAssist:
+		entity.assist_state.apply_boost(entity.entity_config.assist_move as BoostAssist)
+		return
 	entity.set_active(true)
 	entity.state_machine.transition_to(entity.assist_state, {"target": active_for(other_side(side))})
 
 
 ## AI sides call each benched hero's assist a random while after it's ready.
+## A heal or a refresh waits until it's needed (BoostAssist.is_useful).
 func _process_ai_assists(delta: float) -> void:
 	for side: Skirmish.Side in _ai_sides:
 		for e in team_for(side):
@@ -500,16 +541,10 @@ func _process_ai_assists(delta: float) -> void:
 			if not _ai_assist_waits.has(e):
 				_ai_assist_waits[e] = randf_range(AI_ASSIST_WAIT.x, AI_ASSIST_WAIT.y)
 			_ai_assist_waits[e] -= delta
-			if _ai_assist_waits[e] <= 0.0:
+			var boost := e.entity_config.assist_move as BoostAssist
+			if _ai_assist_waits[e] <= 0.0 and (boost == null or boost.is_useful(health_for(side), active_for(side).moves_on_cooldown())):
 				_ai_assist_waits.erase(e)
 				request_assist(side, e)
-
-
-## Whether `side`'s fighter on the field is knocked down. No supers until
-## they're up.
-func is_side_down(side: Skirmish.Side) -> bool:
-	var hero := active_for(side)
-	return hero != null and is_instance_valid(hero) and hero.state_machine != null and hero.is_down()
 
 
 func _spawn_side(configs: Array[EntityConfig], start: Vector2, bench: Vector2) -> Array[SkirmishEntity]:
@@ -559,38 +594,32 @@ func add_meter(side: Skirmish.Side, amount: float) -> void:
 		meter_for(side).add(amount)
 
 
-## Whether `side` can fire its super right now: the meter is full, nothing
-## else is playing, and the hero on the field is free.
+## Whether `side` can fire its super right now: the meter is full and
+## nothing else is playing, and the hero on the field isn't kneeling from a
+## broken guard. Otherwise it doesn't matter what they're doing: the super interrupts it,
+## even being hit or knocked down.
 func can_super(side: Skirmish.Side) -> bool:
 	if _finished or _super_playing or _cutscene_playing or not meter_for(side).is_full():
 		return false
 	var hero := active_for(side)
-	return hero != null and is_instance_valid(hero) and hero.can_start_super()
+	return hero != null and is_instance_valid(hero) and hero.is_active and not hero.is_dead \
+		and hero.state_machine.state != hero.super_state and not hero.is_kneeling()
 
 
-## The player asks for a super. It fires as soon as the hero is free.
-## Ignored while the hero is down.
+## The player asks for a super. It fires on the next physics tick.
 func request_super(side: Skirmish.Side) -> void:
-	if meter_for(side).is_full() and not is_side_down(side):
+	if can_super(side):
 		_super_requested[side] = true
-
-
-## Whether `side` has asked for a super that's waiting to fire.
-func is_super_requested(side: Skirmish.Side) -> bool:
-	return _super_requested[side]
 
 
 func _process_supers() -> void:
 	if _meters.is_empty():
 		return
 	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
-		# Going down cancels a super that was waiting to fire.
-		if is_side_down(side):
-			_super_requested[side] = false
 		var wants: bool = _super_requested[side] \
 			or (_ai_sides.has(side) and _ai_wants_super(side))
+		_super_requested[side] = false
 		if wants and can_super(side):
-			_super_requested[side] = false
 			_play_super(side)
 			return
 
@@ -622,8 +651,9 @@ func _play_super(side: Skirmish.Side) -> void:
 	_super_playing = true
 	meter_for(side).spend()
 	_cutscene_playing = true
-	await cutscene.darken_screen(hero.position + Vector2(0.0, -130.0), [hero])
-	cutscene.focus(hero.position + Vector2(0.0, -120.0), SUPER_CAMERA_ZOOM)
+	hero.stand_ready()
+	await cutscene.darken_screen(hero.position + Vector2(0.0, -130.0) * SkirmishEntity.BODY_SCALE, [hero])
+	cutscene.focus(hero.position + Vector2(0.0, -120.0) * SkirmishEntity.BODY_SCALE, SUPER_CAMERA_ZOOM)
 	_super_banner_title.text = hero.entity_config.super_name().to_upper() + "!"
 	_super_banner_hero.text = hero.entity_config.entity_name
 	_super_banner.show()
@@ -703,6 +733,9 @@ func _finish(winner: Skirmish.Side) -> void:
 	if _finished:
 		return
 	_finished = true
+	var health := health_for(winner)
+	if health != null and health.is_full() and active_for(winner) != null:
+		active_for(winner).entity_config.flawless = true
 	# Short delay before running finish logic
 	await get_tree().create_timer(OUTRO_SECONDS, true, true).timeout
 	finished.emit(winner)

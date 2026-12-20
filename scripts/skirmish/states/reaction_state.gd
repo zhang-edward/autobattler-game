@@ -10,7 +10,7 @@ const ANSWER_SECONDS := 0.4
 const DASH_OUT_SECONDS := 0.3
 const DASH_DISTANCE := 120.0
 ## How far the reacting hero stands from the teammate, toward the threat.
-const STAND_OFF := 80.0
+const STAND_OFF := 80.0 * SkirmishEntity.BODY_SCALE
 
 enum Phase {DASH_IN, ANSWER, DASH_OUT}
 
@@ -33,6 +33,16 @@ func enter(msg := {}) -> void:
 		toward = ally.facing()
 	_to = _clamped(ally.position + Vector2(toward * STAND_OFF, 0.0))
 	_from = _clamped(_to - Vector2(toward * DASH_DISTANCE, 0.0))
+	# An answer that hits comes in right next to the attacker, on the
+	# teammate's side, so it lands where it's thrown (a Wall Return's
+	# attacker is often across the arena).
+	if _reaction.answer != ReactionAbility.Answer.REFLECT and is_instance_valid(_target):
+		var side := signf(ally.position.x - _target.position.x)
+		if side == 0.0:
+			side = -toward
+		_to = _clamped(_target.position + Vector2(side * STAND_OFF, 0.0))
+		_from = _clamped(_to + Vector2(side * DASH_DISTANCE, 0.0))
+		toward = -side
 	e.is_helping = true
 	e.position = _from
 	e.z = 0.0

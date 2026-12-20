@@ -254,7 +254,7 @@ func _contract_box(hero: Hero) -> Control:
 	var salary := League.free_agent_salary(hero, _length)
 	var top := UIStyle.hbox(8)
 	var start := League.signing_start()
-	top.add_child(UIStyle.label("Contract" if start == League.season else "Contract from Season %d" % start, 17, UIStyle.TEXT.darkened(0.05)))
+	top.add_child(UIStyle.label("Contract" if start == League.season else "Contract from %s" % League.season_text(start), 17, UIStyle.TEXT.darkened(0.05)))
 	top.add_child(UIStyle.spacer())
 	top.add_child(UIStyle.label("%s a season · %s" % [UIStyle.money(salary), RosterScreen._seasons(_length)], 18, UIStyle.TEXT, 700))
 	v.add_child(top)

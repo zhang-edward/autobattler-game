@@ -61,7 +61,7 @@ static func _where() -> String:
 		League.Phase.REGULAR_SEASON:
 			return text + "Week %d" % League.current_week
 		League.Phase.POST_SEASON:
-			return text + Bracket.round_name(League.bracket.current_round_index())
+			return text + League.bracket.round_name(League.bracket.current_round_index())
 	return text + "Season over"
 
 
@@ -118,14 +118,19 @@ func _open_how_to_play() -> void:
 
 ## A short rules summary.
 class HowToPlayDialog extends Control:
-	const SECTIONS := [
-		["The season", "16 teams, 15 matches, one against each team. The top 8 make the post-season. Win the final to take the title."],
-		["Matches", "Best of 3 rounds (best of 5 in the post-season). Your lead fights the whole round; the rest wait on the bench. Each team shares one health bar."],
-		["Bench", "Tap a benched hero to call their assist: they dash in, use their assist move, and dash out. Each benched hero also has a reaction that fires on its own when something happens to your lead. Both recharge after use."],
-		["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
-		["Blocking", "Heroes block on their own. Blocked hits fill the hero's fatigue bar; when it's full, the guard breaks and the hero is open to hits."],
-		["Your heroes", "Pick your lead and bench on the match preview. Heroes earn EXP from matches; on a level-up, every stat rises. Higher potential means a bigger boost. Every hero has 4 attacks. Every 3 levels a hero can swap one for a new move."],
-	]
+	static func _sections() -> Array:
+		var supports := League.fight_size() - 1
+		return [
+			["The season", "%d teams, %d matches, one against each team. The top %d make the post-season. %s" % [League.teams.size(),
+				League.teams.size() - 1, League.playoff_teams(), "Win the final to take the title." if LeagueRules.is_top_tier(League.tier)
+				else "Win the final to move up to the %s." % LeagueRules.display_name(LeagueRules.next_tier(League.tier))]],
+			["Matches", "Best of 3 rounds (best of 5 in the post-season). Your lead fights the whole round; %s on the bench. Each team shares one health bar."
+				% ("one support waits" if supports == 1 else "%s supports wait" % ["two", "three"][supports - 2])],
+			["Bench", "Tap a support to call their assist: they dash in, use their assist move, and dash out. Support 1 also has a reaction that fires on its own when something happens to your lead. Both recharge after use."],
+			["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
+			["Blocking", "Heroes block on their own. Blocked hits drain the hero's poise bar; when it's empty, the guard breaks and the hero is open to hits."],
+			["Your heroes", "Pick your lead and supports on the match preview. Heroes earn EXP from matches; on a level-up, every stat rises. Higher potential means a bigger boost. Every hero has 4 attacks, and keeps them for life."],
+		]
 
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -141,7 +146,7 @@ class HowToPlayDialog extends Control:
 		var v := UIStyle.vbox(16)
 		v.custom_minimum_size.x = 780
 		v.add_child(UIStyle.label("How to play", 34, UIStyle.TEXT, 700))
-		for section in SECTIONS:
+		for section in _sections():
 			var block := UIStyle.vbox(2)
 			block.add_child(UIStyle.heading(section[0], UIStyle.PLAYER))
 			var body := UIStyle.label(section[1], 17, UIStyle.TEXT.darkened(0.05))

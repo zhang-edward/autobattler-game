@@ -16,6 +16,8 @@ const RESULTS_PATH := "res://.paper_fight_check.txt"
 
 @export var skirmish_scene: PackedScene
 @export var league_seed := 1234
+## The league to make: its fight size, team count and levels.
+@export var tier := LeagueRules.Tier.PRO
 @export var matchups := 6
 @export var real_rounds := 10
 @export var paper_rounds := 300
@@ -70,7 +72,7 @@ class Tally:
 
 func _ready() -> void:
 	_rng.seed = league_seed
-	League.new_game(league_seed)
+	League.new_game(league_seed, 0, tier)
 	var teams: Array[Team] = League.teams.duplicate()
 	teams.sort_custom(func(x: Team, y: Team) -> bool:
 		return QuickSim.team_rating(x) > QuickSim.team_rating(y))
@@ -80,6 +82,8 @@ func _ready() -> void:
 	for i in mini(matchups, PAIRS.size()):
 		var a: int = mini(PAIRS[i][0], teams.size() - 1)
 		var b: int = mini(PAIRS[i][1], teams.size() - 1)
+		if a == b:
+			continue
 		pairs.append([teams[a], teams[b]])
 
 	Skirmish.game_speed = SPEED

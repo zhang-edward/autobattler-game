@@ -2,7 +2,7 @@ class_name ProjectileState
 extends AbilityState
 
 const PROJECTILE_SCENE := preload("res://prefabs/projectile.tscn")
-const SPAWN_OFFSET_X := 50.0
+const SPAWN_OFFSET_X := 50.0 * SkirmishEntity.BODY_SCALE
 
 var projectile_ability: ProjectileAbility
 var _target: SkirmishEntity

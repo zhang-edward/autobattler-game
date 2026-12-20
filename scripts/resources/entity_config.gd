@@ -23,7 +23,8 @@ var entity_type: EntityType
 
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
-
+## CombatStats.AVERAGE_STAT each unless set.
+var stats: Dictionary[Hero.Stat, int] = {}
 
 var abilities: Array[Ability] = []
 ## Used from the bench (see ReactionAbility).
@@ -38,15 +39,30 @@ var curr_health := 0
 var damage_dealt := 0
 var damage_taken := 0
 var healing := 0
+## Times this fighter broke an opponent's poise.
+var poise_breaks := 0
+## Whether this fighter landed the hit that emptied the other team's health.
+var knockout := false
+## Whether this fighter led their team to a win with its health full.
+var flawless := false
 ## Most hits this fighter landed in one combo.
 var best_combo := 0
+## Whether this fighter came in for an assist.
+var assisted := false
+## What their assists and reactions were worth, in points of damage (see
+## the assist utility section).
+var assist_utility := 0.0
 
-## Timed boosts from supers (Power Up): name -> {left, total, damage,
-## speed, taken, drain} (seconds, then multipliers) and armor (hits don't
-## stagger).
+## Timed boosts from supers (Power Up) and assists (BoostAssist): name ->
+## {left, total, damage, speed, taken, drain, move} (seconds, then
+## multipliers), armor (hits don't stagger) and by (the benched hero who
+## gave it, or null).
 var _boosts := {}
 
-const BASE_HEALTH := 180
+
+func _init() -> void:
+	for stat in Hero.Stat.values():
+		stats[stat] = CombatStats.AVERAGE_STAT
 
 
 static func from_hero(hero_: Hero) -> EntityConfig:
@@ -55,6 +71,9 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
+	# Injured heroes who have to play fight with nerfed stats.
+	for stat in Hero.Stat.values():
+		config.stats[stat] = League.fight_stat(hero_, stat)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.reaction = hero_.reaction
@@ -67,14 +86,17 @@ func reset_all_in_round_vars() -> void:
 	damage_dealt = 0
 	damage_taken = 0
 	healing = 0
+	poise_breaks = 0
+	knockout = false
+	flawless = false
 	best_combo = 0
+	assisted = false
+	assist_utility = 0.0
 	_boosts.clear()
 
 
 func get_max_health() -> int:
-	if hero != null:
-		return CombatStats.HERO_HEALTH
-	return BASE_HEALTH
+	return CombatStats.max_health(stats[Hero.Stat.VITALITY])
 
 
 func super_name() -> String:
@@ -85,10 +107,13 @@ func super_name() -> String:
 
 ## Adds (or refreshes) a timed boost. `block_drain` scales how much of the
 ## block bar a blocked hit drains; `armor` gives super armor while it lasts.
-func add_boost(boost_name: String, seconds: float, damage := 1.0, speed := 1.0, damage_taken_ := 1.0, block_drain := 1.0, armor := false) -> void:
+## `speed` is for attacks, `move_speed` for walking, running and how far
+## they can dash into a move.
+func add_boost(boost_name: String, seconds: float, damage := 1.0, speed := 1.0, damage_taken_ := 1.0, block_drain := 1.0, armor := false, move_speed := 1.0, by: EntityConfig = null) -> void:
 	_boosts[boost_name] = {
 		"left": seconds, "total": seconds,
-		"damage": damage, "speed": speed, "taken": damage_taken_, "drain": block_drain, "armor": armor,
+		"damage": damage, "speed": speed, "taken": damage_taken_, "drain": block_drain, "armor": armor, "move": move_speed,
+		"by": by,
 	}
 
 
@@ -123,6 +148,15 @@ func has_armor() -> bool:
 
 
 func damage_multiplier() -> float:
+	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.STRENGTH])
+
+
+## For poise damage (blocked hits).
+func pressure_multiplier() -> float:
+	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.PRESSURE])
+
+
+func boost_damage_multiplier() -> float:
 	return _product("damage")
 
 
@@ -130,12 +164,70 @@ func speed_multiplier() -> float:
 	return _product("speed")
 
 
+func move_speed_multiplier() -> float:
+	return _product("move")
+
+
 func damage_taken_multiplier() -> float:
 	return _product("taken")
 
 
+## Whether a boost blocks all damage (Invulnerability): hits do nothing at
+## all, to health or poise, and don't knock back.
+func negates_hits() -> bool:
+	return damage_taken_multiplier() <= 0.0
+
+
 func block_drain_multiplier() -> float:
 	return _product("drain")
+
+
+# ----- assist utility -----
+# How much a benched hero helped, all in points of damage to health (damage
+# to poise counts for POISE_UTILITY of that):
+#   - damage from their own assist and reaction hits
+#   - the extra damage their boost got out of the lead
+#   - what the lead adds to a combo they set up
+#   - damage they stopped (Invulnerability, reactions), plus
+#     COMBO_BREAK_UTILITY for ending a combo
+#   - health they healed
+#   - the cooldowns they reset (Refresh)
+# Skirmish and PaperFight both add it up with these.
+
+# TUNE: what ending a combo is worth on top of the hit it stopped: about
+# the two hits that would have come next.
+const COMBO_BREAK_UTILITY := 20.0
+# TUNE: what a point of poise damage is worth. Less than health, as poise
+# refills by itself.
+const POISE_UTILITY := 0.25
+# TUNE: what each second of cooldown taken off the lead's moves is worth.
+const REFRESH_UTILITY := 2.0
+## Hits the lead must have taken already for a reaction to count as ending
+## a combo.
+const COMBO_BREAK_HITS := 2
+
+
+## This fighter, as the lead, did `amount` damage: whoever boosted them gets
+## the part that wouldn't have happened without the boost. A speed boost
+## counts as that many more attacks.
+func credit_boosts(amount: float) -> void:
+	for boost in _boosts.values():
+		if boost.by != null:
+			boost.by.assist_utility += amount * maxf(1.0 - 1.0 / (boost.damage * boost.speed), 0.0)
+
+
+## A hit worth `amount` did nothing to this fighter: whoever made them
+## invulnerable stopped it.
+func credit_guards(amount: float) -> void:
+	for boost in _boosts.values():
+		if boost.by != null and boost.taken <= 0.0:
+			boost.by.assist_utility += amount
+
+
+## This fighter's reaction stopped a hit worth `stopped`, after their lead
+## had taken `combo` hits in a row.
+func credit_reaction(stopped: float, combo: int) -> void:
+	assist_utility += stopped + (COMBO_BREAK_UTILITY if combo >= COMBO_BREAK_HITS else 0.0)
 
 
 func _product(key: String) -> float:

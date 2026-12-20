@@ -15,7 +15,7 @@ const SUPER_DESCRIPTIONS := {
 	Hero.PowerType.ELEMENTAL: "A huge, fast energy beam that launches.",
 	Hero.PowerType.PHYSICAL: "A lunging rush that launches on contact.",
 	Hero.PowerType.PSYCHIC: "Heals the team and blasts the opponent from anywhere.",
-	Hero.PowerType.TRANSFORMATION: "Hits harder, attacks faster, takes less damage and can't be staggered for a while.",
+	Hero.PowerType.TRANSFORMATION: "Hits twice as hard, moves and attacks faster, takes less damage and can't be staggered for a while.",
 }
 
 var kind: Kind
@@ -25,13 +25,17 @@ var subline := ""
 var description := ""
 ## e.g. "21 dmg", "6 × 5 dmg", "Heals 15".
 var power := ""
+## Seconds before an assist or reaction is ready again. 0 for other moves.
+var cooldown := 0.0
 
 
 ## A shorter power for tight spaces (match preview rows): just the headline
-## number, e.g. "+40% dmg · 8s" instead of the full Power Up line.
+## numbers, e.g. "+100% dmg · +50% speed · 8s" instead of the full Power Up
+## line.
 func short_power() -> String:
 	if kind == Kind.SUPER and move_name == Hero.SUPER_NAMES[Hero.PowerType.TRANSFORMATION]:
-		return "+%d%% dmg · %ds" % [roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100), SuperState.POWER_UP_SECONDS]
+		return "+%d%% dmg · +%d%% speed · %ds" % [roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
+			roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), SuperState.POWER_UP_SECONDS]
 	return power
 
 
@@ -67,7 +71,7 @@ static func moveset(hero: Hero) -> Array[MoveInfo]:
 	if hero.assist_move != null:
 		result.append(for_assist(hero.assist_move, config))
 	if hero.reaction != null:
-		result.append(for_reaction(hero.reaction))
+		result.append(for_reaction(hero.reaction, config))
 	return result
 
 
@@ -81,7 +85,7 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	if ability is RapidJabAbility:
 		info.description = "%s flurry of %d quick jabs. Once the first lands, the rest follow." % [role, ability.get_hit_count()]
 		if hit != null:
-			info.power = "%d × %d dmg" % [ability.get_hit_count(), hit.damage]
+			info.power = "%d × %d dmg" % [ability.get_hit_count(), _hit_damage(hit, config)]
 	elif ability is ProjectileAbility:
 		info.description = "%s projectile." % role
 		info.power = _damage_text(hit, config)
@@ -157,28 +161,34 @@ static func for_super(hero: Hero, config: EntityConfig) -> MoveInfo:
 	return info
 
 
-## Described like an attack, without the role.
 static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
-	var info := for_ability(ability, config)
+	var info := MoveInfo.new()
 	info.kind = Kind.ASSIST
-	info.subline = ""
-	var description := info.description.trim_prefix(role_text(ability) + " ")
-	info.description = description[0].to_upper() + description.substr(1)
+	info.move_name = ability.ability_name
+	info.description = ability.description
+	info.power = (ability as BoostAssist).power_text() if ability is BoostAssist else _damage_text(ability.get_hit(), config)
+	info.cooldown = ability.cooldown
 	return info
 
 
-static func for_reaction(reaction: ReactionAbility) -> MoveInfo:
+static func for_reaction(reaction: ReactionAbility, config: EntityConfig) -> MoveInfo:
 	var info := MoveInfo.new()
 	info.kind = Kind.REACTION
 	info.move_name = reaction.reaction_name
 	info.subline = reaction.trigger_text()
 	info.description = reaction.get_description()
-	info.power = _damage_text(reaction.hit, null)
+	info.power = _damage_text(reaction.hit, config)
+	info.cooldown = reaction.cooldown
 	return info
 
 
-static func _damage_text(hit: HitConfig, _config: EntityConfig) -> String:
-	return "%d dmg" % hit.damage if hit != null else ""
+static func _damage_text(hit: HitConfig, config: EntityConfig) -> String:
+	return "%d dmg" % _hit_damage(hit, config) if hit != null else ""
+
+
+## With no hero (`config` is null), what the move lists.
+static func _hit_damage(hit: HitConfig, config: EntityConfig) -> int:
+	return CombatStats.hit_damage(hit, config) if config != null else hit.damage
 
 
 static func _super_damage(base: int, config: EntityConfig) -> int:

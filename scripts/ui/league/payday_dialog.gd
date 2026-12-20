@@ -3,10 +3,9 @@ extends Control
 
 ## Payday, at the end of the season (from the season-end screen): what the
 ## team earned this season, the money in the bank, the salaries due, and
-## what's left. If the player can't cover the salaries they have to release
-## heroes until they can (down to a full fight's worth; past that, the rest
-## goes on the books and the balance drops below zero). Pay salaries emits
-## `paid`.
+## what's left. If the player can't cover the salaries they have to waive
+## heroes until they can (down to a full fight's worth). What that costs can
+## put them in debt. Pay salaries emits `paid`.
 
 signal paid
 
@@ -49,26 +48,22 @@ func _build() -> void:
 
 	var ledger := UIStyle.vbox(8)
 	ledger.add_child(_line("Earned this season", Finances.signed_money(League.season_earnings), UIStyle.WIN))
-	ledger.add_child(_line("Money now", _money(League.money), UIStyle.TEXT))
+	ledger.add_child(_line("Money now", UIStyle.money(League.money + League.payday_waive_costs), UIStyle.TEXT))
 	ledger.add_child(_line("Salaries due", Finances.signed_money(-due), UIStyle.LOSS))
+	if League.payday_waive_costs > 0:
+		ledger.add_child(_line("Waived contracts", Finances.signed_money(-League.payday_waive_costs), UIStyle.LOSS))
 	ledger.add_child(RosterScreen._rule())
-	ledger.add_child(_line("After payday", _money(after), UIStyle.GOLD if after >= 0 else UIStyle.LOSS, 24))
+	ledger.add_child(_line("After payday", UIStyle.money(after), UIStyle.GOLD if after >= 0 else UIStyle.LOSS, 24))
 	_content.add_child(UIStyle.panel(ledger, 18, UIStyle.PANEL_RAISED))
 
-	var must_release := League.payday_needs_release()
-	if after < 0:
-		var text := "You're %s short. Release heroes until you can pay: they leave for free agency and you don't owe their salary." % UIStyle.money(-after) \
-			if must_release else "You're %s short, and you need every hero left to field a team. The rest goes on the books: you'll start next season in the red." % UIStyle.money(-after)
-		var warning := UIStyle.label(text, 16, UIStyle.LOSS)
-		warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_content.add_child(warning)
-	if must_release:
-		_content.add_child(_release_list())
+	var must_waive := League.payday_needs_waive()
+	if must_waive:
+		_content.add_child(UIStyle.label("Waive heroes to cover the salaries: %s short" % UIStyle.money(League.payday_shortfall()), 18, UIStyle.LOSS, 700))
+		_content.add_child(_waive_list())
 
 	var pay := UIStyle.primary_button("PAY SALARIES · %s" % UIStyle.money(due), 22)
 	pay.custom_minimum_size.y = 62
-	pay.disabled = must_release
-	pay.tooltip_text = "Release heroes first" if must_release else ""
+	pay.disabled = must_waive
 	pay.pressed.connect(func() -> void:
 		League.pay_salaries()
 		paid.emit()
@@ -84,15 +79,10 @@ func _line(label: String, value: String, color: Color, size := 19) -> Control:
 	return h
 
 
-static func _money(amount: int) -> String:
-	return UIStyle.money(amount) if amount >= 0 else "−" + UIStyle.money(-amount)
-
-
-## The roster, priciest first, each with Release.
-func _release_list() -> Control:
+## The roster, priciest first, each with what waiving them costs.
+func _waive_list() -> Control:
 	var v := UIStyle.vbox(8)
-	var team := League.player_team()
-	var heroes := team.roster.duplicate()
+	var heroes := League.player_team().roster.duplicate()
 	heroes.sort_custom(func(a: Hero, b: Hero) -> bool: return _salary(a) > _salary(b))
 	for hero: Hero in heroes:
 		var h := UIStyle.hbox(12)
@@ -101,24 +91,20 @@ func _release_list() -> Control:
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.add_child(UIStyle.label(hero.hero_name, 18, UIStyle.TEXT, 700))
-		who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
+		who.add_child(UIStyle.label("Lv %d · %s" % [hero.level, hero.type_text()], 14, UIStyle.MUTED))
 		h.add_child(who)
 		var salary := UIStyle.label(UIStyle.money(_salary(hero)), 18, UIStyle.TEXT, 700)
 		salary.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(salary)
-		var release := UIStyle.secondary_button("Release", 16)
-		release.custom_minimum_size = Vector2(110, 44)
-		release.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var blocked := ContractRules.waive_blocked_reason(team, hero)
-		release.disabled = blocked != ""
-		release.tooltip_text = blocked
-		release.add_theme_color_override("font_color", UIStyle.LOSS)
-		release.pressed.connect(func() -> void:
+		var waive := UIStyle.secondary_button("Waive · %s" % UIStyle.money(League.waive_cost(hero)), 16)
+		waive.custom_minimum_size = Vector2(150, 44)
+		waive.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		waive.add_theme_color_override("font_color", UIStyle.LOSS)
+		waive.pressed.connect(func() -> void:
 			League.waive(hero)
 			_build())
-		h.add_child(release)
-		var p := UIStyle.panel(h, 10, UIStyle.PANEL_RAISED)
-		v.add_child(p)
+		h.add_child(waive)
+		v.add_child(UIStyle.panel(h, 10, UIStyle.PANEL_RAISED))
 	return v
 
 

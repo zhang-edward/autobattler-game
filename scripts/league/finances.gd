@@ -2,21 +2,24 @@ class_name Finances
 extends RefCounted
 
 ## The player's money (League.money). There's no salary cap: the team earns
-## money from every match it plays, more for winning, with a bonus for each
-## post-season win, and pays every hero's salary in one go at the end of
-## the season (payday, before the offseason). Signing a free agent costs a
-## one-time fee on top of their salary, steep for high potential.
+## a base rate for every match it plays, plus bonuses for winning it, rounds
+## won, knockouts, flawless rounds and post-season wins, and pays every hero's salary in one
+## go at the end of the season (payday, before the offseason). Signing a free
+## agent costs a one-time fee on top of their salary, steep for high potential.
+## Stronger leagues pay more (LeagueRules.PAY_MULTIPLIER).
 ## AI teams don't track money.
 
 # TUNE: what the player starts a new game with.
-const STARTING_MONEY := 60
-# TUNE: pay per match by result (rounds won - rounds lost).
-const WIN_SWEEP_PAY := 26
-const WIN_PAY := 22
-const LOSS_PAY := 12
-const LOSS_SWEPT_PAY := 8
+const STARTING_MONEY := 0
+# TUNE: what every match pays, win or lose, and the bonuses on top.
+const BASE_PAY := 20
+const WIN_BONUS := 5
+const ROUND_BONUS := 3
+const KNOCKOUT_BONUS := 2
+const FLAWLESS_BONUS := 3
 # TUNE: bonus for winning a post-season match, by round (quarterfinal,
-# semifinal, final). On top of the match pay.
+# semifinal, final; a 4-team post-season starts at the semifinal). On top
+# of the match pay.
 const POST_SEASON_WIN_BONUS: Array[int] = [30, 50, 100]
 # TUNE: a free agent's signing fee is their market salary times
 # FEE_BASE + FEE_PER_STAR × (potential stars − 1)^FEE_CURVE: under half a
@@ -35,19 +38,66 @@ static func _rounded(amount: float) -> int:
 	return roundi(amount / ROUNDING) * ROUNDING
 
 
-## What a team earns for a match it won or lost `rounds_won`–`rounds_lost`.
-static func match_pay(rounds_won: int, rounds_lost: int) -> int:
-	var pay := 0
-	if rounds_won > rounds_lost:
-		pay = WIN_SWEEP_PAY if rounds_lost == 0 else WIN_PAY
-	else:
-		pay = LOSS_SWEPT_PAY if rounds_won == 0 else LOSS_PAY
-	return _rounded(pay)
+## What every match pays in the current league, before bonuses.
+static func base_pay() -> int:
+	return _league_rate(BASE_PAY)
 
 
-## The bonus for winning post-season round `round_index` (0 = quarterfinal).
-static func post_season_bonus(round_index: int) -> int:
-	return _rounded(POST_SEASON_WIN_BONUS[clampi(round_index, 0, POST_SEASON_WIN_BONUS.size() - 1)])
+## One kind of pay for a match: how many times the team earned it, and what
+## each one pays.
+class PayLine:
+	extends RefCounted
+
+	var label := ""
+	var count := 0
+	var each := 0
+
+	static func create(label_: String, count_: int, each_: int) -> PayLine:
+		var line := PayLine.new()
+		line.label = label_
+		line.count = count_
+		line.each = each_
+		return line
+
+	func amount() -> int:
+		return count * each
+
+
+## What `team` earns for a finished match: the base pay, then each bonus it
+## got.
+static func match_pay(match_: LeagueMatch, team: Team) -> Array[PayLine]:
+	var knockouts := 0
+	var flawless := 0
+	if match_.box_score != null:
+		for line in match_.box_score.lines_for(team):
+			knockouts += line.knockouts
+			flawless += line.flawless
+	var lines: Array[PayLine] = [
+		PayLine.create("Match pay", 1, base_pay()),
+		PayLine.create("Match win", int(match_.winner() == team), _league_rate(WIN_BONUS)),
+		PayLine.create("Rounds won", match_.rounds_won_by(team), _league_rate(ROUND_BONUS)),
+		PayLine.create("Knockouts", knockouts, _league_rate(KNOCKOUT_BONUS)),
+		PayLine.create("Flawless", flawless, _league_rate(FLAWLESS_BONUS)),
+	]
+	return lines.filter(func(line: PayLine) -> bool: return line.count > 0)
+
+
+static func total_pay(lines: Array[PayLine]) -> int:
+	var total := 0
+	for line in lines:
+		total += line.amount()
+	return total
+
+
+static func _league_rate(amount: int) -> int:
+	return _rounded(amount * LeagueRules.pay_multiplier(League.tier))
+
+
+## The bonus for winning round `round_index` (from 0) of a post-season with
+## `round_count` rounds.
+static func post_season_bonus(round_index: int, round_count: int) -> int:
+	var i := clampi(POST_SEASON_WIN_BONUS.size() - round_count + round_index, 0, POST_SEASON_WIN_BONUS.size() - 1)
+	return _league_rate(POST_SEASON_WIN_BONUS[i])
 
 
 ## The one-time fee to sign a free agent.

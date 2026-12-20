@@ -2,8 +2,6 @@ class_name MagnetState
 extends SkirmishState
 
 const SECONDS := 0.2
-# TUNE: lunge speed (it lasts SECONDS).
-const BASE_SPEED := 800.0
 const LEAP_HEIGHT := 100.0
 const SPEED_LINE_MIN_DISTANCE := 150.0
 const SPEED_LINE_AIR_MIN_DISTANCE := 50.0
@@ -24,7 +22,7 @@ func _ready() -> void:
 		_speed_line_stretch.append(speed_lines.scale_curve_x.get_point_position(i).y)
 
 static func max_travel(user: SkirmishEntity) -> float:
-	return BASE_SPEED * SECONDS
+	return CombatStats.lunge_speed(user.entity_config.stats[Hero.Stat.SPEED]) * user.entity_config.move_speed_multiplier() * SECONDS
 
 static func can_reach(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> bool:
 	if ability.can_use_from_state(user) and ability.in_reach(user, target):
@@ -50,7 +48,8 @@ static func travel(user: SkirmishEntity, target: SkirmishEntity, ability: Abilit
 	var side := signf(user.global_position.x - predicted.x)
 	if side == 0.0:
 		side = - user.facing()
-	var gap := clampf(absf(user.global_position.x - predicted.x), ability.min_range, ability.ability_range)
+	var band := ability.get_range_band()
+	var gap := clampf(absf(user.global_position.x - predicted.x), band.x, band.y)
 	var dz := 0.0
 	if ability.user_state == Ability.UserState.AERIAL:
 		if target_z < 0.0:

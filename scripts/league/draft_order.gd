@@ -4,8 +4,8 @@ extends RefCounted
 ## Works out the order of the one-round draft at the end of a season.
 ##
 ## 1. Teams that missed the post-season, worst regular-season record first.
-## 2. Post-season teams, in order of how far they went: quarterfinal losers,
-##    then semifinal losers, then the runner-up. Teams knocked out in the same
+## 2. Post-season teams, in order of how far they went: first-round losers
+##    up to the runner-up. Teams knocked out in the same
 ##    round pick worst regular-season rank first.
 ## 3. The champion picks last.
 

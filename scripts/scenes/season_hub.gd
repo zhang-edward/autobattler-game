@@ -2,7 +2,7 @@ class_name SeasonHub
 extends Control
 
 ## The between-matches home: the nav bar and whichever screen its tab
-## shows (Next Match, Roster, Standings, News). Everything is built in code from
+## shows (Next Match, Roster, Standings, News, History...). Everything is built in code from
 ## League's state each time the scene loads.
 
 const MATCH_SCENE := "res://scenes/match.tscn"
@@ -48,18 +48,28 @@ func _ready() -> void:
 	show_tab(start_tab)
 	if League.intro_pending:
 		var intro := SeasonIntroDialog.new()
-		intro.finished.connect(func() -> void: League.intro_pending = false)
+		intro.finished.connect(func() -> void:
+			League.intro_pending = false
+			# A new league with seasons behind the player: they were promoted.
+			if not League.history.seasons.is_empty():
+				for tab in TabUnlockDialog.unlocked_by(League.tier):
+					var unlock := TabUnlockDialog.create(tab)
+					unlock.open_pressed.connect(show_tab)
+					add_child(unlock))
 		add_child(intro)
 	elif League.post_season_announcement_pending:
 		var announcement := PostSeasonDialog.new()
 		announcement.finished.connect(func() -> void:
 			League.post_season_announcement_pending = false
-			# Made it: open the quarterfinal preview. Missed it: the bracket.
+			# Made it: open the first match's preview. Missed it: the bracket.
 			show_tab(NavBar.Tab.NEXT_MATCH))
 		add_child(announcement)
 
 
 func show_tab(tab: NavBar.Tab) -> void:
+	# Left open in an earlier game that had it unlocked.
+	if NavBar.is_locked(tab):
+		tab = NavBar.Tab.NEXT_MATCH
 	# No match to preview (knocked out, missed the post-season, or the
 	# season is over): the bracket says what's going on.
 	if tab == NavBar.Tab.NEXT_MATCH and League.player_match() == null and League.bracket != null:
@@ -75,7 +85,14 @@ func show_tab(tab: NavBar.Tab) -> void:
 		NavBar.Tab.ROSTER:
 			screen = RosterScreen.new()
 		NavBar.Tab.NEWS:
-			screen = NewsScreen.new()
+			var news := NewsScreen.new()
+			news.prospect_pressed.connect(func(hero: Hero) -> void:
+				DraftScreen.selected = hero
+				show_tab(NavBar.Tab.DRAFT))
+			news.roster_hero_pressed.connect(func(hero: Hero, team: Team) -> void: show_team(team, hero))
+			screen = news
+		NavBar.Tab.DRAFT:
+			screen = DraftScreen.new()
 		NavBar.Tab.TRADE:
 			var trade := TradeScreen.new()
 			trade.traded.connect(func(partner: Team, view_roster: bool) -> void:
@@ -91,6 +108,8 @@ func show_tab(tab: NavBar.Tab) -> void:
 				start_tab = NavBar.Tab.FREE_AGENTS
 				get_tree().reload_current_scene.call_deferred())
 			screen = free_agents
+		NavBar.Tab.HISTORY:
+			screen = HistoryScreen.new()
 		_:
 			screen = _placeholder("Coming soon", "This screen is built in a later chunk.")
 	_set_screen(screen)
@@ -116,13 +135,16 @@ func _bracket_screen() -> Control:
 	return bracket
 
 
-## A team's page. The player's own team opens the Roster tab instead.
-func show_team(team: Team) -> void:
+## A team's page, with `hero` selected if given. The player's own team opens
+## the Roster tab instead.
+func show_team(team: Team, hero: Hero = null) -> void:
 	if team.is_player:
+		if hero != null:
+			RosterScreen.selected = hero
 		show_tab(NavBar.Tab.ROSTER)
 		return
 	_nav.select(NavBar.Tab.STANDINGS)
-	var screen := TeamScreen.create(team)
+	var screen := TeamScreen.create(team, hero)
 	screen.trade_pressed.connect(func(partner: Team) -> void:
 		TradeScreen.start_partner = partner
 		show_tab(NavBar.Tab.TRADE))
@@ -139,7 +161,7 @@ func _set_screen(screen: Control) -> void:
 ## "Week 8", or the post-season round name.
 static func match_label(match_: LeagueMatch) -> String:
 	if League.phase == League.Phase.POST_SEASON:
-		return Bracket.round_name(League.bracket.current_round_index())
+		return League.bracket.round_name(League.bracket.current_round_index())
 	return "Week %d" % match_.week
 
 
@@ -171,12 +193,14 @@ func _quick_sim_player_match() -> void:
 
 ## Debug builds only: sims the rest of the season, the player's matches and
 ## the post-season included, and goes to the end of the season. For testing
-## the offseason (contracts, draft, free agency).
+## the offseason and promotion. SimSeasonDialog can force the results.
 func _sim_season() -> void:
-	League.sim_regular_season()
-	League.sim_post_season()
-	League.post_season_announcement_pending = false
-	get_tree().change_scene_to_file(SEASON_END_SCENE)
+	var dialog := SimSeasonDialog.new()
+	dialog.confirmed.connect(func(wins: int, finish: League.DebugFinish) -> void:
+		League.debug_sim_season(wins, finish)
+		League.post_season_announcement_pending = false
+		get_tree().change_scene_to_file(SEASON_END_SCENE))
+	add_child(dialog)
 
 
 ## Same as leaving a played match's results: finish the week (or post-season

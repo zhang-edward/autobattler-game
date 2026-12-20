@@ -18,6 +18,8 @@ var z := 0.0
 var hit_smear_ramp: GradientTexture1D
 ## The move's Ability.AttackType, or -1 for none (supers).
 var attack_type := -1
+## The benched hero who reflected it, who gets credit for its damage.
+var _reflected_by: EntityConfig
 var _life_left := 0.0
 var _delay_left := 0.0
 var _hit_targets: Array[SkirmishEntity] = []
@@ -39,8 +41,8 @@ func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, dire
 	_life_left = config.lifespan
 	_delay_left = config.delay
 	_collision_shape.shape = RectangleShape2D.new()
-	_collision_shape.shape.size = config.size
-	_visual.scale = config.size / VISUAL_SIZE
+	_collision_shape.shape.size = config.size * SkirmishEntity.BODY_SCALE
+	_visual.scale = config.size * SkirmishEntity.BODY_SCALE / VISUAL_SIZE
 	_visual.color = config.color
 	motion.start(self)
 	_place_at_height()
@@ -85,7 +87,8 @@ func turn_around() -> void:
 ## A Reflect assist: becomes `new_source`'s projectile and starts its own
 ## motion over from where it is, aimed back at the side that threw it (a
 ## lob lobs back, a stationary strike stays put).
-func reflect(new_source: SkirmishEntity) -> void:
+func reflect(new_source: SkirmishEntity, by: EntityConfig) -> void:
+	_reflected_by = by
 	if is_instance_valid(source) and source.position.x != position.x:
 		direction = signf(source.position.x - position.x)
 	else:
@@ -109,9 +112,13 @@ func end() -> void:
 		behavior.on_end(self)
 	queue_free()
 
+## Its height above the floor (negative is up).
+func height() -> float:
+	return config.height * SkirmishEntity.BODY_SCALE + z
+
 func _place_at_height() -> void:
-	_collision_shape.position.y = config.height + z
-	_visual.position.y = config.height + z
+	_collision_shape.position.y = height()
+	_visual.position.y = height()
 
 func _reached_side_wall() -> bool:
 	if not is_instance_valid(source) or source.skirmish == null:
@@ -138,12 +145,16 @@ func _try_hit(area: Area2D) -> void:
 		return
 	if absf(position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
 		return
-	if target.skirmish != null and target.skirmish.try_reaction(target, ReactionAbility.Trigger.PROJECTILE, source, self):
+	if target.skirmish != null and target.skirmish.try_reaction(target, ReactionAbility.Trigger.PROJECTILE, source,
+			target.hit_value(config.hit, source, attack_type, false), target.combo_hits, self):
 		return
 	_hit_targets.append(target)
+	var dealt_before := source.entity_config.damage_dealt
 	if not target.take_hit(config.hit, source, attack_type):
 		end()
 		return
+	if _reflected_by != null:
+		_reflected_by.assist_utility += source.entity_config.damage_dealt - dealt_before
 	_spawn_hit_effect(area as Hurtbox, target)
 	var keeps_going := false
 	for behavior in behaviors:

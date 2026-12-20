@@ -6,11 +6,11 @@ extends HBoxContainer
 ## with potential, moveset and contract.
 ##
 ## The contract panel extends (ExtendContractDialog) or waives the hero.
+##
+## TeamScreen shows other teams the same way, with the static pieces here.
 
 const LIST_WIDTH := 440.0
 const CARD_HEIGHT := 84.0
-## Recent form (Hero.form) that shows an up or down arrow by trade value.
-const FORM_ARROW_THRESHOLD := 0.3
 
 
 ## Stays selected between visits to the tab.
@@ -47,7 +47,7 @@ func _refresh() -> void:
 	for child in _list.get_children():
 		child.queue_free()
 	for hero in _team.roster:
-		_list.add_child(_hero_card(hero))
+		_list.add_child(hero_card(hero, hero == selected, select.bind(hero)))
 	for i in Team.MAX_ROSTER - _team.roster_count():
 		_list.add_child(UIStyle.dashed_box(UIStyle.label("Open roster spot", 16, UIStyle.MUTED), CARD_HEIGHT - 16))
 
@@ -60,14 +60,14 @@ func _refresh() -> void:
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.size_flags_stretch_ratio = 1.05
 	top.add_child(header)
-	var season := _season_panel(selected)
+	var season := season_panel(selected)
 	season.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(season)
 	_details.add_child(top)
 
 	var bottom := UIStyle.hbox(20)
 	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for panel in [_stats_panel(selected), _moveset_panel(selected), _contract_panel(selected)]:
+	for panel in [stats_panel(selected), moveset_panel(selected), _contract_panel(selected)]:
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(panel)
 	_details.add_child(bottom)
@@ -75,18 +75,21 @@ func _refresh() -> void:
 
 # ----- hero list -----
 
-func _hero_card(hero: Hero) -> Control:
-	var is_selected := hero == selected
+## A hero in the list. `pressed` is called when it's clicked; `tag` is a
+## small outlined pill after the name. Blue when selected if not `mine`.
+static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := true, tag := "") -> Control:
+	var accent := UIStyle.PLAYER if mine else UIStyle.OPPONENT
+	var row_color := UIStyle.PLAYER_ROW if mine else UIStyle.OPPONENT_ROW
 	var card := PanelContainer.new()
-	var s := UIStyle.box(UIStyle.PLAYER_ROW if is_selected else UIStyle.PANEL_RAISED, 10,
-		UIStyle.PLAYER if is_selected else UIStyle.PANEL_RAISED, 2)
+	var s := UIStyle.box(row_color if is_selected else UIStyle.PANEL_RAISED, 10,
+		accent if is_selected else UIStyle.PANEL_RAISED, 2)
 	s.set_content_margin_all(12)
 	card.add_theme_stylebox_override("panel", s)
 	card.custom_minimum_size.y = CARD_HEIGHT
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			select(hero))
+			pressed.call())
 
 	var h := UIStyle.hbox(14)
 	h.add_child(UIStyle.portrait(hero, 56))
@@ -95,7 +98,9 @@ func _hero_card(hero: Hero) -> Control:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := UIStyle.hbox(8)
 	name_row.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
-	if hero.has_pending_picks():
+	if tag != "":
+		name_row.add_child(UIStyle.pill(tag, accent, false, 11))
+	if mine and hero.pending_level_ups > 0:
 		name_row.add_child(UIStyle.pill(_pending_text(hero, false), UIStyle.GOLD, true, 11))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
@@ -135,9 +140,7 @@ func _header_panel(hero: Hero) -> Control:
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
-	if hero.refused_raise:
-		name_row.add_child(UIStyle.pill("WALKS AT CONTRACT END", UIStyle.PLAYER, false, 14))
-	if hero.has_pending_picks():
+	if hero.pending_level_ups > 0:
 		name_row.add_child(UIStyle.spacer())
 		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
 		level_up.custom_minimum_size = Vector2(170, 46)
@@ -152,7 +155,7 @@ func _header_panel(hero: Hero) -> Control:
 	level.add_child(lv)
 	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
 	level_row.add_child(level)
-	var maxed := hero.is_max_level(LeagueRules.LEVEL_CAP)
+	var maxed := hero.is_max_level(League.level_cap())
 	var bar := UIStyle.thin_bar(1.0 if maxed else float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -161,13 +164,14 @@ func _header_panel(hero: Hero) -> Control:
 	xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	level_row.add_child(xp)
 	v.add_child(level_row)
-	v.add_child(_trade_value_row(hero))
+	if League.trading_unlocked():
+		v.add_child(trade_value_row(hero))
 	h.add_child(v)
 	return UIStyle.panel(h, 24)
 
 
 ## "Trade value ◆◆◆◇◇ 3", with an arrow when recent form is moving it.
-static func _trade_value_row(hero: Hero) -> Control:
+static func trade_value_row(hero: Hero) -> Control:
 	var row := UIStyle.hbox(10)
 	var title := UIStyle.label("Trade value", 15, UIStyle.MUTED)
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -175,9 +179,8 @@ static func _trade_value_row(hero: Hero) -> Control:
 	var gems := League.hero_gems(hero)
 	row.add_child(ValueGems.create(gems, 18))
 	row.add_child(UIStyle.label(ValueGems.text(gems), 17, UIStyle.TEXT, 700))
-	var form := hero.form()
-	if absf(form) >= FORM_ARROW_THRESHOLD:
-		var hot := form > 0.0
+	if hero.form_trend() != 0:
+		var hot := hero.form_trend() > 0
 		var arrow := UIStyle.label("▲" if hot else "▼", 15, UIStyle.WIN if hot else UIStyle.LOSS, 700)
 		arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		arrow.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -186,12 +189,9 @@ static func _trade_value_row(hero: Hero) -> Control:
 	return row
 
 
-## What the hero has waiting: "LEVEL UP" (×2 for two), or "NEW MOVE" when
-## only a move pick is left. `button` adds the button's "!".
+## "LEVEL UP" (×2 for two). `button` adds the button's "!".
 static func _pending_text(hero: Hero, button: bool) -> String:
-	var text := "LEVEL UP" if hero.pending_level_ups > 0 else "NEW MOVE"
-	if button:
-		text += "!"
+	var text := "LEVEL UP!" if button else "LEVEL UP"
 	if hero.pending_level_ups > 1:
 		text += " ×%d" % hero.pending_level_ups
 	return text
@@ -204,37 +204,30 @@ func _open_level_up(hero: Hero) -> void:
 	get_tree().current_scene.add_child(dialog)
 
 
-func _season_panel(hero: Hero) -> Control:
+static func season_panel(hero: Hero) -> Control:
 	var v := UIStyle.vbox(12)
 	v.add_child(UIStyle.section_header("Season match stats", "Season %d" % League.season))
-	v.add_child(UIStyle.tile_grid(season_tiles(hero.season_stats, true), 4))
+	v.add_child(UIStyle.tile_grid(season_tiles(hero.season_stats), 5))
 	return UIStyle.panel(v, 20)
 
 
-## Stat tiles for a hero's season. The roster screen shows all eight; hero
-## cards on the team screen show the first six.
-static func season_tiles(stats: HeroSeasonStats, full: bool) -> Array:
+static func season_tiles(stats: HeroSeasonStats) -> Array:
 	var none := stats.fights == 0
-	var tiles := [
+	return [
 		["Fights", str(stats.fights)],
 		["W–L", "%d–%d" % [stats.wins, stats.losses]],
+		["MVPs", str(stats.mvps), UIStyle.GOLD if stats.mvps > 0 else UIStyle.TEXT],
+		["Knockouts", str(stats.knockouts)],
+		["Flawless", str(stats.flawless)],
+		["Best combo", "—" if stats.best_combo == 0 else "%d hits" % stats.best_combo],
+		["Avg dmg dealt", "—" if none else UIStyle.thousands(stats.avg_damage_dealt())],
+		["Avg dmg taken", "—" if none else UIStyle.thousands(stats.avg_damage_taken())],
+		["Avg healing", "—" if stats.healing == 0 else UIStyle.thousands(stats.avg_healing())],
+		["Total dmg", UIStyle.thousands(stats.damage_dealt)],
 	]
-	if full:
-		tiles.append(["MVPs", str(stats.mvps), UIStyle.GOLD if stats.mvps > 0 else UIStyle.TEXT])
-		tiles.append(["Best combo", "—" if stats.best_combo == 0 else "%d hits" % stats.best_combo])
-		tiles.append(["Avg dmg dealt", "—" if none else UIStyle.thousands(stats.avg_damage_dealt())])
-	else:
-		tiles.append(["Avg dmg", "—" if none else UIStyle.thousands(stats.avg_damage_dealt())])
-	tiles.append(["Avg dmg taken" if full else "Avg taken", "—" if none else UIStyle.thousands(stats.avg_damage_taken())])
-	tiles.append(["Avg healing", "—" if stats.healing == 0 else UIStyle.thousands(stats.avg_healing())])
-	if full:
-		tiles.append(["Total dmg", UIStyle.thousands(stats.damage_dealt)])
-	else:
-		tiles.append(["Best combo", "—" if stats.best_combo == 0 else "%d hits" % stats.best_combo])
-	return tiles
 
 
-func _stats_panel(hero: Hero) -> Control:
+static func stats_panel(hero: Hero, bar_color := UIStyle.PLAYER) -> Control:
 	var v := UIStyle.vbox(0)
 	v.add_child(UIStyle.section_header("Stats", "Growth potential"))
 	v.add_child(_gap(10))
@@ -246,7 +239,7 @@ func _stats_panel(hero: Hero) -> Control:
 		top.add_child(UIStyle.spacer())
 		top.add_child(UIStyle.stars(hero.get_potential(stat), 17))
 		row.add_child(top)
-		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, UIStyle.PLAYER, 5))
+		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, bar_color, 5))
 		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 		v.add_child(_gap(12))
 		v.add_child(_rule())
@@ -254,7 +247,7 @@ func _stats_panel(hero: Hero) -> Control:
 	return UIStyle.panel(v, 20)
 
 
-func _moveset_panel(hero: Hero) -> Control:
+static func moveset_panel(hero: Hero) -> Control:
 	var v := UIStyle.vbox(10)
 	v.add_child(UIStyle.section_header("Moveset"))
 	v.add_child(_gap(2))
@@ -264,23 +257,55 @@ func _moveset_panel(hero: Hero) -> Control:
 
 
 func _contract_panel(hero: Hero) -> Control:
+	var v := contract_facts(hero)
+	if hero.contract == null:
+		return UIStyle.panel(v, 20)
+	var filler := Control.new()
+	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(filler)
+
+	var extend := UIStyle.primary_button("Extended" if hero.next_contract != null else "Extend contract", 18)
+	extend.custom_minimum_size.y = 52
+	extend.disabled = not ContractRules.can_extend(hero)
+	extend.tooltip_text = ContractRules.extend_blocked_reason(hero)
+	extend.pressed.connect(_open_extend.bind(hero))
+	v.add_child(extend)
+	v.add_child(_gap(10))
+	var waive := UIStyle.secondary_button("Waive hero · %s" % UIStyle.money(League.waive_cost(hero)), 17)
+	waive.custom_minimum_size.y = 52
+	var blocked := ContractRules.waive_blocked_reason(_team, hero)
+	waive.disabled = blocked != ""
+	waive.tooltip_text = blocked
+	waive.add_theme_color_override("font_color", UIStyle.LOSS)
+	waive.add_theme_color_override("font_hover_color", UIStyle.LOSS.lightened(0.2))
+	waive.add_theme_stylebox_override("disabled", UIStyle.box(UIStyle.PANEL, 10, UIStyle.LOSS.darkened(0.55), 1))
+	waive.add_theme_color_override("font_disabled_color", UIStyle.LOSS.darkened(0.35))
+	waive.pressed.connect(_confirm_waive.bind(hero))
+	v.add_child(waive)
+	return UIStyle.panel(v, 20)
+
+
+## The contract panel's contents: salary, length and when it ends.
+static func contract_facts(hero: Hero) -> VBoxContainer:
 	var v := UIStyle.vbox(0)
 	var contract := hero.contract
 	var is_rookie := contract != null and contract.kind == Contract.Kind.ROOKIE
 	v.add_child(UIStyle.section_header("Contract", "", UIStyle.pill("ROOKIE DEAL", UIStyle.MUTED, false, 12) if is_rookie else null))
 	if contract == null:
 		v.add_child(UIStyle.label("No contract", 16, UIStyle.MUTED))
-		return UIStyle.panel(v, 20)
+		return v
 	v.add_child(_gap(14))
 	v.add_child(UIStyle.label("Salary per season", 15, UIStyle.MUTED))
 	v.add_child(UIStyle.label(UIStyle.money(contract.salary), 40, UIStyle.TEXT, 800))
 	v.add_child(_gap(18))
 	var remaining := contract.seasons_remaining(League.season)
 	var drafted := "Season %d · Pick %d" % [contract.drafted_season, contract.drafted_pick] if contract.drafted_season > 0 else "—"
+	if contract.drafted_season > 0 and contract.drafted_tier != League.tier:
+		drafted = "%s · Pick %d" % [LeagueRules.display_name(contract.drafted_tier), contract.drafted_pick]
 	var rows := [
 		["Length", _seasons(contract.length)],
 		["Remaining", "Final season" if remaining <= 1 else _seasons(remaining)],
-		["Expires", "End of Season %d" % contract.final_season()],
+		["Expires", "End of %s" % League.season_text(contract.final_season())],
 	]
 	if hero.next_contract != null:
 		var next := hero.next_contract
@@ -301,29 +326,7 @@ func _contract_panel(hero: Hero) -> Control:
 		value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(value)
 		v.add_child(h)
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(filler)
-
-	var extend := UIStyle.primary_button("Extended" if hero.next_contract != null else "Extend contract", 18)
-	extend.custom_minimum_size.y = 52
-	extend.disabled = not ContractRules.can_extend(hero)
-	extend.tooltip_text = ContractRules.extend_blocked_reason(hero)
-	extend.pressed.connect(_open_extend.bind(hero))
-	v.add_child(extend)
-	v.add_child(_gap(10))
-	var waive := UIStyle.secondary_button("Waive hero", 17)
-	waive.custom_minimum_size.y = 52
-	var blocked := ContractRules.waive_blocked_reason(_team, hero)
-	waive.disabled = blocked != ""
-	waive.tooltip_text = blocked
-	waive.add_theme_color_override("font_color", UIStyle.LOSS)
-	waive.add_theme_color_override("font_hover_color", UIStyle.LOSS.lightened(0.2))
-	waive.add_theme_stylebox_override("disabled", UIStyle.box(UIStyle.PANEL, 10, UIStyle.LOSS.darkened(0.55), 1))
-	waive.add_theme_color_override("font_disabled_color", UIStyle.LOSS.darkened(0.35))
-	waive.pressed.connect(_confirm_waive.bind(hero))
-	v.add_child(waive)
-	return UIStyle.panel(v, 20)
+	return v
 
 
 func _open_extend(hero: Hero) -> void:
@@ -335,9 +338,11 @@ func _open_extend(hero: Hero) -> void:
 
 
 func _confirm_waive(hero: Hero) -> void:
-	var dialog := ConfirmDialog.create("Waive %s?" % hero.hero_name,
-		"%s leaves the team and becomes a free agent. Their %s salary comes off your payroll." % [hero.hero_name, UIStyle.money(hero.contract.salary)],
-		"WAIVE", true)
+	var cost := League.waive_cost(hero)
+	var text := "%s becomes a free agent, and you pay the %s left on their contract." % [hero.hero_name, UIStyle.money(cost)]
+	if cost > League.money:
+		text += " You'll be %s in debt." % UIStyle.money(cost - League.money)
+	var dialog := ConfirmDialog.create("Waive %s?" % hero.hero_name, text, "WAIVE", true)
 	dialog.confirmed.connect(func() -> void:
 		if League.waive(hero):
 			selected = null

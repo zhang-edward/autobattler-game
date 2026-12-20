@@ -15,6 +15,7 @@ var length := 1
 var signed_season := 1
 ## Draft info, for rookie contracts. 0 means not drafted.
 var drafted_season := 0
+var drafted_tier: LeagueRules.Tier = LeagueRules.Tier.ROOKIE
 var drafted_pick := 0
 
 
@@ -35,6 +36,11 @@ func final_season() -> int:
 ## Seasons left, counting the current one. 0 or less means expired.
 func seasons_remaining(current_season: int) -> int:
 	return final_season() - current_season + 1
+
+
+## What's left to pay on it, from `season` on.
+func value_from(season: int) -> int:
+	return salary * clampi(seasons_remaining(season), 0, length)
 
 
 func is_final_season(current_season: int) -> bool:

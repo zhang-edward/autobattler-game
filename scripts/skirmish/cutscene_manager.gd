@@ -29,8 +29,11 @@ func darken_screen(focus: Vector2, pair: Array) -> void:
 	_dim_others(pair)
 	await get_tree().create_timer(0.2, true, true).timeout
 
-## Zooms the camera in on `focus` (release() zooms back out).
+## Zooms the camera in on `point` (release() zooms back out), without
+## showing anything past the arena's edges.
 func focus(point: Vector2, zoom := ZOOM) -> void:
+	var margin := ARENA_CENTER / zoom
+	point = point.clamp(margin, ARENA_CENTER * 2.0 - margin)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_camera, "zoom", Vector2.ONE * zoom, 0.2)
 	tween.tween_property(_camera, "position", point, 0.2)
@@ -80,7 +83,7 @@ func _init_speech(parent: Node2D, text: String) -> Label:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 8)
 	label.size = Vector2(200.0, 40.0)
-	label.position = Vector2(-100.0, -300.0)
+	label.position = Vector2(-100.0, -220.0 * SkirmishEntity.BODY_SCALE)
 	label.z_index = 50
 	parent.add_child(label)
 	return label

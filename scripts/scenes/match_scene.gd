@@ -5,7 +5,7 @@ extends Node
 ## the post-season), each one a Skirmish. Records the result and box score in League, then Continue
 ## finishes the week (or post-season round) and returns to the season hub.
 ##
-## The player fields the lead and tag-ins picked on the match preview; the
+## The player fields the lead and supports picked on the match preview; the
 ## opponent fields its best heroes (League.lineup_for). Placeholder results
 ## UI until the results screen (M3 chunk 4).
 
@@ -69,6 +69,7 @@ func _start_round() -> void:
 	_skirmish = skirmish_scene.instantiate() as Skirmish
 	_skirmish.configure(_player_lineup, _opponent_lineup)
 	_skirmish.set_round_info(_round, _player_rounds, _opponent_rounds, _match.rounds_to_win)
+	_skirmish.earlier_rounds = _box
 	_skirmish.finished.connect(_on_round_finished)
 	add_child(_skirmish)
 
@@ -95,10 +96,8 @@ func _add_round_to_box_score() -> void:
 		var config := entity.entity_config
 		var team := _player if entity.side == Skirmish.Side.A else _opponent
 		var line := _box.line_for(config.hero, team)
-		line.damage_dealt += config.damage_dealt
-		line.damage_taken += config.damage_taken
-		line.healing += config.healing
-		line.best_combo = maxi(line.best_combo, config.best_combo)
+		line.add_round(config)
+		line.was_lead = entity == _skirmish.active_for(entity.side)
 
 
 func _finish_match() -> void:
@@ -134,7 +133,7 @@ func _show_season_over() -> void:
 
 func _match_label() -> String:
 	if League.phase == League.Phase.POST_SEASON:
-		return Bracket.round_name(League.bracket.current_round_index())
+		return League.bracket.round_name(League.bracket.current_round_index())
 	return "Week %d" % League.current_week
 
 

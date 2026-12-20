@@ -1,46 +1,52 @@
 class_name FightHud
 extends Control
 
-## The fight HUD (mockups 02 and 03), built in code over a Skirmish:
+## The fight HUD, built in code over a Skirmish:
 ##   Top     each team's hero on the field (portrait, name), team health,
-##           fatigue of the hero on the field, super meter and benched heroes; in the middle the
-##           rounds won, VS and the round number.
-##   Bottom  the player's Assist cards (each benched hero's assist button,
-##           with its cooldown and their reactions' cooldowns) and the Super
-##           button.
+##           poise, super meter and the cooldowns of the hero's moves; in the
+##           middle the rounds won, VS and the round number.
+##   Bottom  each benched hero's assist (and Support 1's reaction) with its
+##           cooldown: the player's on the left, where clicking one calls the
+##           assist, and the opponent's on the right. The Super button is in
+##           the middle.
 ## It only reads the Skirmish and calls request_assist / request_super.
 
 const MARGIN := 36.0
 const TOP := 26.0
 const PORTRAIT_SIZE := 100.0
 const SIDE_WIDTH := 740.0
-const BOTTOM_HEIGHT := 132.0
-const ASSIST_CARD_SIZE := Vector2(300, 76)
+const BOTTOM_MARGIN := 24.0
+const MOVE_CHIP_HEIGHT := 34.0
+const ASSIST_TILE_SIZE := Vector2(108, 108)
+const ASSIST_PORTRAIT_SIZE := 68.0
+const INFO_SIZE := Vector2(34, 34)
 const SUPER_CARD_SIZE := Vector2(420, 76)
-const FATIGUE_COLOR := Color("5aa8f5")
-const FATIGUE_BROKEN := Color("4a5263")
+## An assist tile fades while a fighter is behind it.
+const COVERING_ALPHA := 0.35
+const FADE_PER_SECOND := 5.0
+## Roughly the space a fighter takes up, from the point between their feet.
+const FIGHTER_RECT := Rect2(-75, -200, 150, 210)
+const POISE_COLOR := Color("5aa8f5")
+const POISE_BROKEN := Color("4a5263")
 const SUPER_READY_PULSE := 0.35
 const SPEED_CONTROLS_SCENE := preload("res://prefabs/ui/skirmish/speed_controls.tscn")
 
 
 var skirmish: Skirmish
 
-## Per side: {portrait, hero, name, health_text, health, fatigue, fatigue_dividers, meter, team_row}
+## Per side: {portrait, hero, name, health_text, health, poise, poise_dividers, meter, move_row, moves}
 var _views := {}
 var _dots := {}
 var _round_label: Label
 var _timer_label: Label
 var _speed_controls: SpeedControls
-var _assist_cards: Array[Dictionary] = []
+## One per benched hero: {entity, tile, name, icon, reaction, reaction_icon, ready}
+var _assist_tiles: Array[Dictionary] = []
+var _assist_rows: Array[Control] = []
 var _super_name: Label
 var _super_status: Label
 var _super_fill: SuperFill
 var _super_card: PanelContainer
-## The Super heading, card and the divider before them; hidden until
-## supers are in.
-var _super_parts: Array[Control] = []
-## The bottom bar; hidden once the round is decided.
-var _bottom: PanelContainer
 
 
 static func create(skirmish_: Skirmish) -> FightHud:
@@ -54,19 +60,23 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	theme = UIStyle.theme()
 	_build_top()
-	_build_bottom()
+	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
+		_build_assist_row(side)
+	_build_super_card()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if skirmish == null or not is_instance_valid(skirmish):
 		return
 	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
 		_update_side(side)
 	_update_round()
-	_bottom.visible = not skirmish.is_finished()
-	if _bottom.visible:
-		_update_assist_cards()
-		_update_super()
+	var fighting := not skirmish.is_finished()
+	for row in _assist_rows:
+		row.visible = fighting
+	if fighting:
+		_update_assist_tiles(delta)
+	_update_super()
 
 
 # ----- top -----
@@ -134,18 +144,17 @@ func _side_view(side: Skirmish.Side) -> Control:
 	v.add_child(name_row)
 	var health := _bar(color, 28, not is_a)
 	v.add_child(health)
-	var fatigue := _bar(FATIGUE_COLOR, 7, not is_a)
+	var poise := _bar(POISE_COLOR, 7, not is_a)
 	var dividers := Control.new()
 	dividers.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dividers.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dividers.draw.connect(_draw_segment_dividers.bind(dividers, fatigue))
-	fatigue.add_child(dividers)
-	v.add_child(_labelled_bar("FATIGUE", FATIGUE_COLOR, fatigue, is_a))
+	dividers.draw.connect(_draw_segment_dividers.bind(dividers, poise))
+	poise.add_child(dividers)
+	v.add_child(_labelled_bar("POISE", POISE_COLOR, poise, is_a))
 	var meter := _bar(UIStyle.GOLD, 7, not is_a)
 	v.add_child(_labelled_bar("SUPER", UIStyle.GOLD, meter, is_a))
-	var team_row := UIStyle.hbox(8)
-	team_row.alignment = BoxContainer.ALIGNMENT_BEGIN if is_a else BoxContainer.ALIGNMENT_END
-	v.add_child(team_row)
+	var move_row := UIStyle.hbox(8)
+	v.add_child(move_row)
 
 	if is_a:
 		h.add_child(frame)
@@ -155,15 +164,14 @@ func _side_view(side: Skirmish.Side) -> Control:
 		h.add_child(frame)
 	_views[side] = {
 		"frame": frame, "hero": null, "name": name, "health_text": health_text,
-		"health": health, "fatigue": fatigue, "fatigue_dividers": dividers, "meter": meter, "team_row": team_row,
+		"health": health, "poise": poise, "poise_dividers": dividers, "meter": meter, "move_row": move_row, "moves": [],
 	}
 	return h
 
 
 func _draw_segment_dividers(dividers: Control, bar: ProgressBar) -> void:
-	var segments := roundi(bar.max_value / FatigueBar.SEGMENT_SIZE)
-	for i in range(1, segments):
-		var x := dividers.size.x * i / segments
+	for i in range(1, PoiseBar.SEGMENTS):
+		var x := dividers.size.x * i / PoiseBar.SEGMENTS
 		dividers.draw_line(Vector2(x, 0), Vector2(x, dividers.size.y), Color(UIStyle.BG, 0.9), 2.0)
 
 
@@ -215,15 +223,15 @@ func _update_side(side: Skirmish.Side) -> void:
 		bar.max_value = health.max_value
 		bar.value = health.value
 		(view["health_text"] as Label).text = "%s / %s" % [UIStyle.thousands(roundi(health.value)), UIStyle.thousands(roundi(health.max_value))]
-	var fatigue := active.fatigue if active != null else null
-	(view["fatigue"] as Control).get_parent().visible = fatigue != null
-	if fatigue != null:
-		var bar: ProgressBar = view["fatigue"]
-		if bar.max_value != fatigue.max_value:
-			(view["fatigue_dividers"] as Control).queue_redraw()
-		bar.max_value = fatigue.max_value
-		bar.value = fatigue.value
-		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = FATIGUE_BROKEN if fatigue.is_broken else FATIGUE_COLOR
+	var poise := active.poise if active != null else null
+	(view["poise"] as Control).get_parent().visible = poise != null
+	if poise != null:
+		var bar: ProgressBar = view["poise"]
+		if bar.max_value != poise.max_value:
+			(view["poise_dividers"] as Control).queue_redraw()
+		bar.max_value = poise.max_value
+		bar.value = poise.value
+		(bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = POISE_BROKEN if poise.is_broken else POISE_COLOR
 	var meter := skirmish.meter_for(side)
 	(view["meter"] as Control).get_parent().visible = meter != null
 	if meter != null:
@@ -231,10 +239,13 @@ func _update_side(side: Skirmish.Side) -> void:
 		bar.max_value = SuperMeter.MAX_VALUE
 		bar.value = meter.value
 		bar.modulate = Color(1, 1, 1).lightened(_pulse()) if meter.is_full() else Color.WHITE
+	if active != null:
+		for chip: MoveChip in view["moves"]:
+			chip.charge = active.ability_charge(chip.ability)
 
 
-## The fighter on the field changed: new portrait, name and bench chips. Fighters from the Skirmish Runner have no league hero, so no
-## portrait.
+## The fighter on the field changed: new portrait, name and moves. Fighters
+## from the Skirmish Runner have no league hero, so no portrait.
 func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 	var hero: Hero = active.entity_config.hero if active != null else null
 	var view: Dictionary = _views[side]
@@ -243,35 +254,39 @@ func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 		child.queue_free()
 	if hero != null:
 		var portrait := UIStyle.portrait(hero, PORTRAIT_SIZE - 4)
-		_make_inspectable(portrait, hero)
+		_make_inspectable(portrait, active)
 		frame.add_child(portrait)
 	(view["name"] as Label).text = active.entity_config.entity_name if active != null else ""
-	var team_row: HBoxContainer = view["team_row"]
-	for child in team_row.get_children():
+	var move_row: HBoxContainer = view["move_row"]
+	for child in move_row.get_children():
 		child.queue_free()
-	for entity in skirmish.team_for(side):
-		if entity != active:
-			var chip := _bench_chip(entity)
-			if entity.entity_config.hero != null:
-				_make_inspectable(chip, entity.entity_config.hero)
-			team_row.add_child(chip)
+	var chips: Array[MoveChip] = []
+	if active != null:
+		for ability in active.entity_config.abilities:
+			if ability != null:
+				var chip := MoveChip.create(ability, side)
+				chips.append(chip)
+				move_row.add_child(chip)
+	view["moves"] = chips
 
 
-## Clicking `control` opens `hero`'s info, with the fight paused until it closes.
-func _make_inspectable(control: Control, hero: Hero) -> void:
+## Clicking `control` with `button` opens `entity`'s info, with the fight
+## paused until it closes.
+func _make_inspectable(control: Control, entity: SkirmishEntity, button := MOUSE_BUTTON_LEFT) -> void:
 	UIStyle.ignore_mouse(control)
 	control.mouse_filter = Control.MOUSE_FILTER_STOP
 	control.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	control.process_mode = Node.PROCESS_MODE_ALWAYS
 	control.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			_inspect(hero))
+		if event is InputEventMouseButton and event.pressed and event.button_index == button:
+			_inspect(entity))
 
 
-func _inspect(hero: Hero) -> void:
+func _inspect(entity: SkirmishEntity) -> void:
+	var hero := entity.entity_config.hero
 	var was_paused := skirmish.is_paused
 	skirmish.set_paused(true)
-	var dialog := HeroInfoDialog.open(get_tree(), hero, League.team_of(hero), get_parent())
+	var dialog := HeroInfoDialog.open(get_tree(), hero, League.team_of(hero), get_parent(), skirmish.match_line(entity))
 	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
 	_speed_controls.set_process_unhandled_key_input(false)
 	dialog.tree_exiting.connect(func() -> void:
@@ -279,24 +294,55 @@ func _inspect(hero: Hero) -> void:
 		skirmish.set_paused(was_paused))
 
 
-## A benched hero: portrait and name.
-static func _bench_chip(entity: SkirmishEntity) -> Control:
-	var config := entity.entity_config
-	var h := UIStyle.hbox(8)
-	h.add_child(UIStyle.portrait(config.hero, 32))
-	var name := UIStyle.label(config.entity_name, 17, UIStyle.TEXT, 600)
-	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(name)
-	var p := PanelContainer.new()
-	var s := UIStyle.box(Color(UIStyle.PANEL_RAISED, 0.9), 8, UIStyle.BORDER, 1)
-	s.content_margin_left = 5
-	s.content_margin_right = 12
-	s.content_margin_top = 4
-	s.content_margin_bottom = 4
-	p.add_theme_stylebox_override("panel", s)
-	p.add_child(h)
-	UIStyle.ignore_mouse(p)
-	return p
+## One of the hero's moves: its name, filling up as it recharges and
+## outlined in the side's colour when it's ready.
+class MoveChip extends PanelContainer:
+	var ability: Ability
+	## 0 just after the move was used, 1 when it can be used again.
+	var charge := -1.0:
+		set(value):
+			# Exact, not approximate: 0.99999 to 1.0 is the step that makes it
+			# ready, and skipping it left a full chip grayed out.
+			if value == charge:
+				return
+			var was_ready := charge >= 1.0
+			var first := charge < 0.0
+			charge = value
+			if first or was_ready != (charge >= 1.0):
+				_restyle()
+			queue_redraw()
+	var _side: Skirmish.Side
+	var _color: Color
+	var _label: Label
+
+	static func create(ability_: Ability, side: Skirmish.Side) -> MoveChip:
+		var chip := MoveChip.new()
+		chip.ability = ability_
+		chip._side = side
+		chip._color = UIStyle.PLAYER if side == Skirmish.Side.A else UIStyle.OPPONENT
+		chip.custom_minimum_size.y = MOVE_CHIP_HEIGHT
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip._label = UIStyle.label(ability_.ability_name, 16, UIStyle.TEXT, 600)
+		chip._label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		chip.add_child(chip._label)
+		chip.charge = 1.0
+		return chip
+
+	func _restyle() -> void:
+		var ready_now := charge >= 1.0
+		add_theme_stylebox_override("panel", UIStyle.box(UIStyle.PANEL_RAISED if ready_now else UIStyle.PANEL, 8,
+			_color if ready_now else UIStyle.BORDER, 1))
+		_label.add_theme_color_override("font_color", UIStyle.TEXT if ready_now else UIStyle.MUTED)
+
+	func _draw() -> void:
+		if charge >= 1.0 or charge <= 0.0:
+			return
+		# Fills the same way as the side's bars
+		var fill := UIStyle.box(Color(_color, 0.26), 7, _color, 0)
+		var width := (size.x - 2.0) * charge
+		var x := 1.0 if _side == Skirmish.Side.A else size.x - 1.0 - width
+		draw_style_box(fill, Rect2(x, 1, width, size.y - 2))
 
 
 func _update_round() -> void:
@@ -351,128 +397,143 @@ class RoundDots extends Control:
 
 # ----- bottom -----
 
-func _build_bottom() -> void:
-	var panel := PanelContainer.new()
-	var s := UIStyle.box(Color(UIStyle.PANEL, 0.96))
-	s.content_margin_left = 20
-	s.content_margin_right = 20
-	s.content_margin_top = 14
-	s.content_margin_bottom = 14
-	panel.add_theme_stylebox_override("panel", s)
-	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	panel.offset_left = MARGIN
-	panel.offset_right = -MARGIN
-	panel.offset_bottom = -24
-	panel.offset_top = -24 - BOTTOM_HEIGHT
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(panel)
-	_bottom = panel
-
-	var row := UIStyle.hbox(20)
-	panel.add_child(row)
-	var assists := UIStyle.vbox(8)
-	assists.add_child(UIStyle.heading("Assist", UIStyle.PLAYER))
-	var cards := UIStyle.hbox(12)
-	for entity in skirmish.team_for(Skirmish.Side.A):
-		if entity != skirmish.active_for(Skirmish.Side.A) and entity.entity_config.assist_move != null:
-			cards.add_child(_assist_card(entity))
-	assists.add_child(cards)
-	row.add_child(assists)
-	row.add_child(UIStyle.spacer())
-	var line := ColorRect.new()
-	line.color = UIStyle.BORDER
-	line.custom_minimum_size.x = 1
-	row.add_child(line)
-	var super_box := UIStyle.vbox(8)
-	super_box.add_child(UIStyle.heading("Super", UIStyle.GOLD))
-	super_box.add_child(_build_super_card())
-	row.add_child(super_box)
-	_super_parts = [line, super_box]
+## A row of `side`'s benched heroes in its bottom corner. Support 1 is
+## nearest the edge of the screen on both sides.
+func _build_assist_row(side: Skirmish.Side) -> void:
+	var row := UIStyle.hbox(12)
+	for entity in skirmish.team_for(side):
+		if entity != skirmish.active_for(side) and entity.entity_config.assist_move != null:
+			row.add_child(_assist_tile(entity))
+			if side == Skirmish.Side.B:
+				row.move_child(row.get_child(-1), 0)
+	if side == Skirmish.Side.A:
+		row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		row.offset_left = MARGIN
+	else:
+		row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		row.offset_right = -MARGIN
+		row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.offset_bottom = -BOTTOM_MARGIN
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(row)
+	_assist_rows.append(row)
 
 
-## A benched hero: portrait, name and assist move. Clicking it calls the
-## assist. A ring shows the assist recharging, and a small one the reaction.
-func _assist_card(entity: SkirmishEntity) -> Control:
+## A benched hero: portrait and assist name, with a ring for the assist
+## recharging and a small one for Support 1's reaction. Clicking one of the
+## player's calls the assist, and right-clicking it opens the hero's info.
+## Clicking one of the opponent's opens the hero's info.
+func _assist_tile(entity: SkirmishEntity) -> Control:
 	var config := entity.entity_config
-	var card := PanelContainer.new()
-	card.custom_minimum_size = ASSIST_CARD_SIZE
-	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var tips: Array[String] = ["Assist: %s" % config.assist_move.ability_name]
-	if config.reaction != null:
-		tips.append("%s. %s" % [config.reaction.reaction_name, config.reaction.get_description()])
-	card.tooltip_text = "\n".join(tips)
-	var h := UIStyle.hbox(12)
-	h.add_child(UIStyle.portrait(config.hero, 52))
-	var v := UIStyle.vbox(0)
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(UIStyle.label(config.entity_name, 18, UIStyle.TEXT, 700))
-	v.add_child(UIStyle.label(config.assist_move.ability_name, 14, UIStyle.MUTED))
-	h.add_child(v)
-	var reactions := {}
-	if config.reaction != null:
-		var small := _ring_icon("guard_boost", 0.6, reactions, config.reaction)
-		small.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(small)
-	var assist_icons := {}
-	h.add_child(_ring_icon("strike_boost", 1.0, assist_icons, "assist"))
-	card.add_child(h)
-	UIStyle.ignore_mouse(h)
-	card.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			skirmish.request_assist(Skirmish.Side.A, entity))
-	_assist_cards.append({"entity": entity, "card": card, "icon": assist_icons["assist"], "reactions": reactions, "ready": null})
-	return card
+	var is_player := entity.side == Skirmish.Side.A
+	var tile := Panel.new()
+	tile.custom_minimum_size = ASSIST_TILE_SIZE
+	var portrait := UIStyle.portrait(config.hero, ASSIST_PORTRAIT_SIZE)
+	portrait.position = Vector2((ASSIST_TILE_SIZE.x - ASSIST_PORTRAIT_SIZE) * 0.5, 8)
+	tile.add_child(portrait)
+	var assist_name := UIStyle.label(config.assist_move.ability_name, 13, UIStyle.TEXT, 600)
+	assist_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	assist_name.position = Vector2(0, 80)
+	assist_name.size = Vector2(ASSIST_TILE_SIZE.x, 18)
+	tile.add_child(assist_name)
+	var reaction := config.reaction if skirmish.team_for(entity.side).find(entity) == Skirmish.REACTION_SLOT else null
+	var reaction_icon: BoostIcon = null
+	if reaction != null:
+		reaction_icon = _ring_icon(tile, "guard_boost", Vector2(22, 62), 0.74)
+	var boost := config.assist_move as BoostAssist
+	var icon := _ring_icon(tile, boost.boost_name if boost != null else "strike_boost", Vector2(83, 61), 1.0)
+	UIStyle.ignore_mouse(tile)
+	if config.hero != null:
+		_make_inspectable(tile, entity, MOUSE_BUTTON_RIGHT if is_player else MOUSE_BUTTON_LEFT)
+	if is_player:
+		tile.mouse_filter = Control.MOUSE_FILTER_STOP
+		tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tile.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+				skirmish.request_assist(Skirmish.Side.A, entity))
+	if is_player and config.hero != null:
+		tile.add_child(_info_icon(entity))
+	_assist_tiles.append({"entity": entity, "tile": tile, "name": assist_name, "icon": icon,
+		"reaction": reaction, "reaction_icon": reaction_icon, "ready": null})
+	return tile
 
 
-## A BoostIcon of `style` at `scale_`, in a holder sized to fit, stored in
-## `icons` under `key`.
-static func _ring_icon(style: String, scale_: float, icons: Dictionary, key: Variant) -> Control:
-	var size := (BoostIcon.RADIUS + BoostIcon.RING_WIDTH) * 2.0 * scale_ + 4.0
-	var holder := Control.new()
-	holder.custom_minimum_size = Vector2(size, size)
-	holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+## The ⓘ on the player's tiles. Its tooltip says how to open the hero's info;
+## left-clicking it does nothing.
+func _info_icon(entity: SkirmishEntity) -> Control:
+	var label := UIStyle.label("ⓘ", 18, UIStyle.MUTED)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = INFO_SIZE
+	label.position = Vector2(ASSIST_TILE_SIZE.x - INFO_SIZE.x, 0)
+	_make_inspectable(label, entity, MOUSE_BUTTON_RIGHT)
+	label.mouse_default_cursor_shape = Control.CURSOR_HELP
+	label.tooltip_text = "Right-click to show stats"
+	return label
+
+
+static func _ring_icon(tile: Control, style: String, at: Vector2, scale_: float) -> BoostIcon:
 	var icon := BoostIcon.new()
 	icon.boost_name = style
+	icon.position = at
 	icon.scale = Vector2(scale_, scale_)
-	icon.position = Vector2(size, size) * 0.5
-	holder.add_child(icon)
-	icons[key] = icon
-	return holder
+	tile.add_child(icon)
+	return icon
 
 
-func _update_assist_cards() -> void:
-	for entry in _assist_cards:
+func _update_assist_tiles(delta: float) -> void:
+	var fighters := _fighter_rects()
+	for entry in _assist_tiles:
 		var entity: SkirmishEntity = entry["entity"]
-		var card: PanelContainer = entry["card"]
-		card.visible = is_instance_valid(entity) and not entity.is_dead
-		if not card.visible:
+		var tile: Panel = entry["tile"]
+		tile.visible = is_instance_valid(entity) and not entity.is_dead
+		if not tile.visible:
 			continue
-		var charge := skirmish.assist_charge(entity)
-		var icon: BoostIcon = entry["icon"]
-		if not is_equal_approx(icon.fraction, charge):
-			icon.fraction = charge
-		var reactions: Dictionary = entry["reactions"]
-		for reaction: ReactionAbility in reactions:
-			var reaction_icon: BoostIcon = reactions[reaction]
-			var reaction_charge := skirmish.reaction_charge(entity, reaction)
-			if not is_equal_approx(reaction_icon.fraction, reaction_charge):
-				reaction_icon.fraction = reaction_charge
-			reaction_icon.modulate.a = 1.0 if reaction_charge >= 1.0 else 0.5
-		var ready := skirmish.can_assist(Skirmish.Side.A, entity)
+		var rect := tile.get_global_rect()
+		var hovered := rect.has_point(get_global_mouse_position())
+		var covering := fighters.any(func(fighter: Rect2) -> bool: return fighter.intersects(rect)) \
+			and not hovered
+		tile.modulate.a = move_toward(tile.modulate.a, COVERING_ALPHA if covering else 1.0, FADE_PER_SECOND * delta)
+		_set_charge(entry["icon"], skirmish.assist_charge(entity))
+		if entry["reaction"] != null:
+			var reaction_charge := skirmish.reaction_charge(entity, entry["reaction"])
+			_set_charge(entry["reaction_icon"], reaction_charge)
+			(entry["reaction_icon"] as BoostIcon).modulate.a = 1.0 if reaction_charge >= 1.0 else 0.55
+		var ready := skirmish.can_assist(entity.side, entity)
 		if ready == entry["ready"]:
 			continue
 		entry["ready"] = ready
-		var s := UIStyle.box(UIStyle.PANEL_RAISED if ready else UIStyle.PANEL, 10,
-			UIStyle.PLAYER.darkened(0.25) if ready else UIStyle.BORDER, 1)
-		s.set_content_margin_all(10)
-		card.add_theme_stylebox_override("panel", s)
-		icon.modulate.a = 1.0 if ready else 0.55
+		var color := UIStyle.PLAYER if entity.side == Skirmish.Side.A else UIStyle.OPPONENT
+		tile.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.PANEL_RAISED if ready else UIStyle.PANEL, 10,
+			color if ready else UIStyle.BORDER, 1))
+		(entry["name"] as Label).add_theme_color_override("font_color", UIStyle.TEXT if ready else UIStyle.MUTED)
+		(entry["icon"] as BoostIcon).modulate.a = 1.0 if ready else 0.55
 
 
-func _build_super_card() -> Control:
+static func _set_charge(icon: BoostIcon, charge: float) -> void:
+	if not is_equal_approx(icon.fraction, charge):
+		icon.fraction = charge
+
+
+## Where each fighter in the arena is on the screen.
+func _fighter_rects() -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	for side: Skirmish.Side in [Skirmish.Side.A, Skirmish.Side.B]:
+		for entity in skirmish.team_for(side):
+			if is_instance_valid(entity) and entity.is_active and not entity.is_dead:
+				rects.append(entity.rig.get_global_transform_with_canvas() * FIGHTER_RECT)
+	return rects
+
+
+func _build_super_card() -> void:
 	_super_card = PanelContainer.new()
 	_super_card.custom_minimum_size = SUPER_CARD_SIZE
+	_super_card.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_super_card.offset_left = -SUPER_CARD_SIZE.x * 0.5
+	_super_card.offset_right = SUPER_CARD_SIZE.x * 0.5
+	_super_card.offset_top = -BOTTOM_MARGIN - SUPER_CARD_SIZE.y
+	_super_card.offset_bottom = -BOTTOM_MARGIN
 	_super_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var s := UIStyle.box(UIStyle.PANEL_RAISED, 10, UIStyle.GOLD.darkened(0.55), 1)
 	s.set_content_margin_all(0)
@@ -500,36 +561,30 @@ func _build_super_card() -> Control:
 	_super_card.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			skirmish.request_super(Skirmish.Side.A))
-	return _super_card
+	add_child(_super_card)
 
 
 func _update_super() -> void:
 	var hero := skirmish.active_for(Skirmish.Side.A)
 	_super_name.text = hero.entity_config.super_name() if hero != null and is_instance_valid(hero) else ""
 	var meter := skirmish.meter_for(Skirmish.Side.A)
-	for part in _super_parts:
-		part.visible = meter != null
+	_super_card.visible = meter != null and not skirmish.is_finished()
 	if meter == null:
 		return
 	var fraction := meter.value / SuperMeter.MAX_VALUE
 	_super_fill.fraction = fraction
-	_super_card.visible = not skirmish.is_finished()
-	if skirmish.is_super_requested(Skirmish.Side.A):
-		_super_status.text = "Ready next"
-		_super_status.add_theme_color_override("font_color", UIStyle.GOLD)
-	elif meter.is_full():
+	# Full, but not while they're kneeling from a broken guard.
+	var ready_now := meter.is_full() and not (is_instance_valid(hero) and hero.is_kneeling())
+	if ready_now:
 		_super_status.text = "READY!"
 		_super_status.add_theme_color_override("font_color", UIStyle.GOLD.lightened(_pulse()))
 	else:
 		_super_status.text = "%d%%" % floori(fraction * 100.0)
 		_super_status.add_theme_color_override("font_color", UIStyle.TEXT.darkened(0.1))
-	# Dimmed while the hero is knocked down: no supers until they're up.
-	if skirmish.is_side_down(Skirmish.Side.A):
-		_super_card.modulate = Color(1, 1, 1, 0.55)
-	elif meter.is_full():
+	if ready_now:
 		_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5)
 	else:
-		_super_card.modulate = Color.WHITE
+		_super_card.modulate = Color(1, 1, 1, 0.5) if meter.is_full() else Color.WHITE
 
 
 ## The super card's charge: a gold wash filling from the left and a bright

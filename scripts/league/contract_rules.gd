@@ -17,9 +17,7 @@ const SALARY_ROUNDING := 1
 
 ## Salary per season for extending `hero` by `length` seasons.
 static func extension_salary(hero: Hero, length: int) -> int:
-	# A hero who won an award and asked for a raise wants at least that.
-	var market := maxi(LeagueGenerator.salary_for(hero), hero.raise_demand)
-	var raw := market * float(LENGTH_PRICE[length])
+	var raw := LeagueGenerator.salary_for(hero) * float(LENGTH_PRICE[length])
 	return roundi(raw / SALARY_ROUNDING) * SALARY_ROUNDING
 
 
@@ -41,18 +39,28 @@ static func extend_blocked_reason(hero: Hero) -> String:
 		return "No contract"
 	if hero.next_contract != null:
 		return "Already extended"
-	if hero.refused_raise:
-		return "Won't re-sign: you turned down their raise"
+	if League.money < 0:
+		return "You're in debt"
 	return ""
 
 
-## Why `hero` can't be waived, or "" if they can. A team keeps at least
-## enough heroes for a full fight.
+## What waiving `hero` costs: everything left on their contract, and on an
+## extension they've signed, from `season` on.
+static func waive_cost(hero: Hero, season: int) -> int:
+	var cost := 0
+	for contract: Contract in [hero.contract, hero.next_contract]:
+		if contract != null:
+			cost += contract.value_from(season)
+	return cost
+
+
+## Why the player can't waive `hero`, or "" if they can. A team keeps at
+## least enough heroes for a full fight.
 static func waive_blocked_reason(team: Team, hero: Hero) -> String:
 	if not team.roster.has(hero):
 		return "Not on the roster"
-	if team.roster_count() <= LeagueRules.FIGHT_SIZE:
-		return "You need at least %d heroes to field a team" % LeagueRules.FIGHT_SIZE
+	if team.roster_count() <= League.fight_size():
+		return "You need at least %d heroes to field a team" % League.fight_size()
 	return ""
 
 
@@ -79,12 +87,12 @@ const AI_EXTENSION_LENGTHS := Vector2i(1, 3)
 ## season. The rest are left to expire. Returns the heroes re-signed.
 static func ai_resign(team: Team, season: int, rng: RandomNumberGenerator) -> Array[Hero]:
 	var signed: Array[Hero] = []
-	var expiring := expiring_heroes(team, season).filter(func(h: Hero) -> bool: return not h.refused_raise)
+	var expiring := expiring_heroes(team, season)
 	expiring.sort_custom(func(a: Hero, b: Hero) -> bool: return a.outlook() > b.outlook())
 	var average := 0.0
 	for hero in team.roster:
 		average += hero.outlook() / team.roster_count()
-	var cap := LeagueRules.AI_PAYROLL_BUDGET
+	var cap := LeagueRules.ai_payroll_budget(League.tier)
 	for hero in expiring:
 		if hero.outlook() < average * AI_KEEP_RATING_SHARE or rng.randf() > AI_KEEP_CHANCE:
 			continue

@@ -5,7 +5,7 @@ enum Role {OPENER, COMBO}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
 ## What kind of attack a move is.
 enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE}
-## A hero's learn set: the moves they can get (see MoveRules).
+## A hero's type, which decides the moves they can have (see MoveRules).
 enum Archetype {AERIAL, WALL_SLAMMER, GRAPPLER, ZONER, COMBO}
 
 const ARCHETYPE_NAMES := {
@@ -19,8 +19,12 @@ const ARCHETYPE_NAMES := {
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
+## What an assist's tooltip says it does. Attacks are described from their
+## numbers instead (MoveInfo.for_ability).
+@export_multiline var description := ""
 @export var attack_type: AttackType = AttackType.STRIKE
-## The learn sets this move is in. Empty: a basic move any hero can learn.
+## The archetypes that can have this move. Empty: a basic move any hero can
+## have.
 @export var archetypes: Array[Archetype] = []
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
@@ -42,7 +46,7 @@ const GROUNDED_HEIGHT := 40.0
 func get_hit() -> HitConfig:
 	return null
 
-func learnable_by(archetype: Archetype) -> bool:
+func available_to(archetype: Archetype) -> bool:
 	return archetypes.is_empty() or archetypes.has(archetype)
 
 static func archetype_name(archetype: Archetype) -> String:
@@ -74,8 +78,12 @@ func get_description() -> String:
 		lines.append("%d%% knockdown chance." % roundi(hit.knockdown_chance * 100.0))
 	return "\n".join(lines)
 
+## How close and how far the move can be used from, for fighters of
+## SkirmishEntity.BODY_SCALE. Projectiles fly the same distance whatever
+## their size.
 func get_range_band() -> Vector2:
-	return Vector2(min_range, ability_range)
+	var band := Vector2(min_range, ability_range)
+	return band if self is ProjectileAbility else band * SkirmishEntity.BODY_SCALE
 
 # Determines whether this entity can use an ability, based on their current grounded or aerial state
 func can_use_from_state(user: SkirmishEntity) -> bool:

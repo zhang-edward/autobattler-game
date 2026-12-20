@@ -3,7 +3,8 @@ extends Control
 
 ## The post-match results (mockups 04, 05b): Victory or Defeat with the
 ## round score, EXP each of the player's heroes earned, and the box score
-## for both teams with the MVP. Level-ups open the Level Up dialog; the
+## for both teams with the MVP. Continue swaps the box score for the match
+## pay, then leaves. Level-ups open the Level Up dialog; the
 ## player picks every pending stat before moving on.
 
 signal continue_pressed
@@ -13,13 +14,21 @@ const MARGIN := 36.0
 
 const EXP_WIDTH := 560.0
 ## Box score columns after the hero name: header and width.
-const COLUMNS := [["Dmg dealt", 200.0], ["Dmg taken", 196.0], ["Healing", 196.0], ["Best combo", 196.0]]
+const COLUMNS := [["Dmg dealt", 150.0], ["Dmg taken", 150.0], ["Healing", 130.0], ["Best combo", 140.0],
+	["Knockouts", 118.0], ["Flawless", 100.0]]
+## Match pay columns after what it's for.
+const PAY_COLUMNS := [["Count", 150.0], ["Each", 150.0], ["Earned", 150.0]]
 
 var match_: LeagueMatch
 var player: Team
 var opponent: Team
 
 var _dialog_layer: Control
+var _body: HBoxContainer
+## The panel next to the EXP: the box score, then the match pay.
+var _detail: Control
+var _standings_button: Button
+var _showing_pay := false
 var _level_up_queue: Array[Hero] = []
 
 
@@ -48,11 +57,12 @@ func _ready() -> void:
 	var column := UIStyle.vbox(20)
 	margin.add_child(column)
 	column.add_child(_header())
-	var body := UIStyle.hbox(20)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(_exp_panel())
-	body.add_child(_box_score_panel())
-	column.add_child(body)
+	_body = UIStyle.hbox(20)
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(_exp_panel())
+	_detail = _box_score_panel()
+	_body.add_child(_detail)
+	column.add_child(_body)
 	column.add_child(_buttons())
 
 	_dialog_layer = Control.new()
@@ -61,7 +71,7 @@ func _ready() -> void:
 	add_child(_dialog_layer)
 
 	for award in _player_awards():
-		if award.hero.has_pending_picks():
+		if award.hero.pending_level_ups > 0:
 			_level_up_queue.append(award.hero)
 	# Give the screen a moment before the first level-up pops up.
 	if not _level_up_queue.is_empty():
@@ -92,14 +102,6 @@ func _header() -> Control:
 	score.add_child(rounds)
 	score.add_child(UIStyle.label(str(match_.rounds_won_by(opponent)), 30, UIStyle.OPPONENT, 700))
 	middle.add_child(score)
-	var earned := League.earnings_for(match_)
-	if not earned.is_empty():
-		var text := "%s match pay" % Finances.signed_money(earned["pay"])
-		if earned["bonus"] > 0:
-			text += "  ·  %s post-season bonus" % Finances.signed_money(earned["bonus"])
-		var pay := UIStyle.label(text, 19, UIStyle.GOLD, 700)
-		pay.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		middle.add_child(pay)
 	h.add_child(middle)
 	h.add_child(_team_title(opponent, false))
 	var panel := UIStyle.panel(h, 28)
@@ -112,7 +114,7 @@ func _team_title(team: Team, left: bool) -> Control:
 	var h := UIStyle.hbox(18)
 	h.custom_minimum_size.x = 520
 	h.alignment = BoxContainer.ALIGNMENT_BEGIN if left else BoxContainer.ALIGNMENT_END
-	var badge := TeamBadge.create(team, 88, UIStyle.PLAYER if left else UIStyle.OPPONENT)
+	var badge := TeamBadge.create(team, 88)
 	var v := UIStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var name := UIStyle.label(team.team_name, 32, UIStyle.TEXT, 700)
@@ -163,7 +165,7 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	lv.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(lv)
 	top.add_child(UIStyle.spacer())
-	var maxed := hero.is_max_level(LeagueRules.LEVEL_CAP)
+	var maxed := hero.is_max_level(League.level_cap())
 	if maxed and not leveled:
 		top.add_child(UIStyle.label("Max level", 17, UIStyle.MUTED, 700))
 	else:
@@ -173,8 +175,6 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	if leveled:
 		var pills := UIStyle.hbox(6)
 		pills.add_child(UIStyle.pill("LEVEL UP" if award.levels_gained() == 1 else "LEVEL UP ×%d" % award.levels_gained(), UIStyle.GOLD, true, 12))
-		if _reached_learn_level(award):
-			pills.add_child(UIStyle.pill("NEW MOVE", UIStyle.EXP, true, 12))
 		if maxed:
 			pills.add_child(UIStyle.pill("MAX LEVEL", UIStyle.MUTED, false, 12))
 		v.add_child(pills)
@@ -189,14 +189,6 @@ func _exp_card(award: ExpRules.Award) -> Control:
 	return panel
 
 
-## Whether the hero reached a level that earns a move pick (MoveRules).
-static func _reached_learn_level(award: ExpRules.Award) -> bool:
-	for level in range(award.level_before + 1, award.level_after + 1):
-		if MoveRules.learns_move_at(level):
-			return true
-	return false
-
-
 ## The EXP bar: what the hero had before in orange, what this match added in
 ## teal. A level-up fills the bar.
 class ExpBar extends Control:
@@ -209,7 +201,7 @@ class ExpBar extends Control:
 		bar.before = float(award.xp_before) / need_before
 		bar.after = 1.0 if award.levels_gained() > 0 else float(award.xp_after) / need_before
 		# Already at the level cap: a full bar, nothing gained.
-		if award.levels_gained() == 0 and award.hero.is_max_level(LeagueRules.LEVEL_CAP):
+		if award.levels_gained() == 0 and award.hero.is_max_level(League.level_cap()):
 			bar.before = 1.0
 			bar.after = 1.0
 		bar.custom_minimum_size.y = 10
@@ -233,7 +225,7 @@ func _box_score_panel() -> Control:
 	v.add_child(UIStyle.section_header("Box score"))
 	v.add_child(RosterScreen._gap(26))
 	_add_team_section(v, player, UIStyle.PLAYER)
-	v.add_child(RosterScreen._gap(34))
+	v.add_child(RosterScreen._gap(16))
 	_add_team_section(v, opponent, UIStyle.OPPONENT)
 	var panel := UIStyle.panel(v, 24)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -242,11 +234,41 @@ func _box_score_panel() -> Control:
 
 func _add_team_section(v: VBoxContainer, team: Team, color: Color) -> void:
 	var box := match_.box_score
+	_add_table_head(v, team, color, COLUMNS)
+	var totals := [0, 0, 0, 0, 0, 0]
+	for line in box.lines_for(team):
+		var is_mvp := line.hero == box.mvp
+		v.add_child(_hero_row(line, is_mvp))
+		v.add_child(RosterScreen._rule())
+		totals[0] += line.damage_dealt
+		totals[1] += line.damage_taken
+		totals[2] += line.healing
+		totals[3] = maxi(totals[3], line.best_combo)
+		totals[4] += line.knockouts
+		totals[5] += line.flawless
+	var total_row := UIStyle.hbox(0)
+	total_row.custom_minimum_size.y = 38
+	var label := UIStyle.label("Team total", 16, UIStyle.MUTED)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	total_row.add_child(_padded(label))
+	var values := [UIStyle.thousands(totals[0]), UIStyle.thousands(totals[1]),
+		UIStyle.thousands(totals[2]) if totals[2] > 0 else "—", _combo(totals[3]),
+		_count(totals[4]), _count(totals[5])]
+	for i in COLUMNS.size():
+		total_row.add_child(_cell(values[i], COLUMNS[i][1], 16, UIStyle.MUTED, 400))
+	for child in total_row.get_children():
+		(child as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(total_row)
+
+
+## A table's header row and the line under it: the team, then `columns`
+## ([text, width]).
+func _add_table_head(v: VBoxContainer, team: Team, color: Color, columns: Array) -> void:
 	var head := UIStyle.hbox(0)
-	var name := UIStyle.label(team.team_name, 17, color, 700)
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(name)
-	for column in COLUMNS:
+	var team_label := UIStyle.label(team.team_name, 17, color, 700)
+	team_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(team_label)
+	for column in columns:
 		var l := UIStyle.label(column[0], 14, UIStyle.MUTED)
 		l.custom_minimum_size.x = column[1]
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -258,32 +280,11 @@ func _add_team_section(v: VBoxContainer, team: Team, color: Color) -> void:
 	line_rect.custom_minimum_size.y = 2
 	v.add_child(line_rect)
 
-	var totals := [0, 0, 0, 0]
-	for line in box.lines_for(team):
-		var is_mvp := line.hero == box.mvp
-		v.add_child(_hero_row(line, is_mvp))
-		v.add_child(RosterScreen._rule())
-		totals[0] += line.damage_dealt
-		totals[1] += line.damage_taken
-		totals[2] += line.healing
-		totals[3] = maxi(totals[3], line.best_combo)
-	var total_row := UIStyle.hbox(0)
-	total_row.custom_minimum_size.y = 44
-	var label := UIStyle.label("Team total", 16, UIStyle.MUTED)
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	total_row.add_child(_padded(label))
-	var values := [UIStyle.thousands(totals[0]), UIStyle.thousands(totals[1]),
-		UIStyle.thousands(totals[2]) if totals[2] > 0 else "—", _combo(totals[3])]
-	for i in COLUMNS.size():
-		total_row.add_child(_cell(values[i], COLUMNS[i][1], 16, UIStyle.MUTED, 400))
-	for child in total_row.get_children():
-		(child as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_child(total_row)
-
 
 func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	var h := UIStyle.hbox(0)
-	h.custom_minimum_size.y = 58
+	# Four heroes a side (the Pro League) just fit the screen.
+	h.custom_minimum_size.y = 50
 	var name_box := UIStyle.hbox(10)
 	name_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var portrait := UIStyle.portrait(line.hero, 36)
@@ -310,7 +311,8 @@ func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	h.add_child(_padded(name_box))
 	var weight := 700 if is_mvp else 400
 	var values := [UIStyle.thousands(line.damage_dealt), UIStyle.thousands(line.damage_taken),
-		UIStyle.thousands(line.healing) if line.healing > 0 else "—", _combo(line.best_combo)]
+		UIStyle.thousands(line.healing) if line.healing > 0 else "—", _combo(line.best_combo),
+		_count(line.knockouts), _count(line.flawless)]
 	for i in COLUMNS.size():
 		h.add_child(_cell(values[i], COLUMNS[i][1], 19, UIStyle.TEXT, weight))
 	for child in h.get_children():
@@ -321,6 +323,10 @@ func _hero_row(line: BoxScore.Line, is_mvp: bool) -> Control:
 	highlight.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.GOLD.darkened(0.82), 0, UIStyle.GOLD, 0))
 	highlight.add_child(h)
 	return highlight
+
+
+static func _count(n: int) -> String:
+	return str(n) if n > 0 else "—"
 
 
 func _cell(text: String, width: float, size: int, color: Color, weight: int) -> Label:
@@ -342,20 +348,75 @@ static func _combo(hits: int) -> String:
 	return "—" if hits <= 0 else "%d hit%s" % [hits, "" if hits == 1 else "s"]
 
 
+# ----- match pay -----
+
+## What the player's team earned, as a table like the box score's.
+func _pay_panel() -> Control:
+	var v := UIStyle.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UIStyle.section_header("Match pay"))
+	v.add_child(RosterScreen._gap(26))
+	_add_table_head(v, player, UIStyle.PLAYER, PAY_COLUMNS)
+	var lines := League.earnings_for(match_)
+	for line in lines:
+		v.add_child(_pay_row(line.label, [str(line.count), UIStyle.money(line.each),
+			UIStyle.money(line.amount())], UIStyle.TEXT, 400))
+		v.add_child(RosterScreen._rule())
+	var total := PanelContainer.new()
+	total.add_theme_stylebox_override("panel", UIStyle.box(UIStyle.GOLD.darkened(0.82), 0, UIStyle.GOLD, 0))
+	total.add_child(_pay_row("Total", ["", "", UIStyle.money(Finances.total_pay(lines))], UIStyle.GOLD, 700))
+	v.add_child(total)
+	var panel := UIStyle.panel(v, 24)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return panel
+
+
+func _pay_row(text: String, values: Array, color: Color, weight: int) -> Control:
+	var h := UIStyle.hbox(0)
+	h.custom_minimum_size.y = 50
+	h.add_child(_padded(UIStyle.label(text, 19, color, maxi(weight, 600))))
+	for i in PAY_COLUMNS.size():
+		h.add_child(_cell(values[i], PAY_COLUMNS[i][1], 19, color, weight))
+	for child in h.get_children():
+		(child as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return h
+
+
+func _show_pay() -> void:
+	_showing_pay = true
+	_body.remove_child(_detail)
+	_detail.queue_free()
+	_detail = _pay_panel()
+	_body.add_child(_detail)
+	_standings_button.show()
+
+
 # ----- buttons and level-ups -----
 
 func _buttons() -> Control:
 	var h := UIStyle.hbox(16)
 	h.alignment = BoxContainer.ALIGNMENT_END
-	var standings := UIStyle.secondary_button("View standings", 19)
-	standings.custom_minimum_size = Vector2(190, 64)
-	standings.pressed.connect(_leave.bind(standings_pressed))
-	h.add_child(standings)
+	# Only on the last step, so it doesn't skip the match pay.
+	_standings_button = UIStyle.secondary_button("View standings", 19)
+	_standings_button.custom_minimum_size = Vector2(190, 64)
+	_standings_button.visible = League.earnings_for(match_).is_empty()
+	_standings_button.pressed.connect(_leave.bind(standings_pressed))
+	h.add_child(_standings_button)
 	var go := UIStyle.primary_button("CONTINUE", 26)
 	go.custom_minimum_size = Vector2(220, 64)
-	go.pressed.connect(_leave.bind(continue_pressed))
+	go.pressed.connect(_continue)
 	h.add_child(go)
 	return h
+
+
+## Box score, then match pay, then out.
+func _continue() -> void:
+	if _dialog_open():
+		return
+	if not _showing_pay and not League.earnings_for(match_).is_empty():
+		_show_pay()
+	else:
+		_leave(continue_pressed)
 
 
 ## Whether a Level Up dialog is open (one that's closing doesn't count).
@@ -371,7 +432,7 @@ func _leave(signal_: Signal) -> void:
 	if _dialog_open():
 		return
 	for award in _player_awards():
-		if award.hero.has_pending_picks():
+		if award.hero.pending_level_ups > 0:
 			_level_up_queue.append(award.hero)
 	if not _level_up_queue.is_empty():
 		_next_level_up()
@@ -383,7 +444,7 @@ func _next_level_up() -> void:
 	if _level_up_queue.is_empty() or _dialog_open():
 		return
 	var hero: Hero = _level_up_queue.pop_front()
-	if not hero.has_pending_picks():
+	if hero.pending_level_ups <= 0:
 		_next_level_up()
 		return
 	var dialog := LevelUpDialog.create(hero)

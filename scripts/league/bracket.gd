@@ -1,51 +1,67 @@
 class_name Bracket
 extends RefCounted
 
-## The post-season: 8 seeds, single elimination, no byes. Each pairing is
-## one best-of-5 match (LeagueMatch.POST_SEASON_ROUNDS_TO_WIN).
+## The post-season: 4 or 8 seeds (LeagueRules.playoff_teams), single
+## elimination, no byes. Each pairing is one best-of-5 match
+## (LeagueMatch.POST_SEASON_ROUNDS_TO_WIN).
 ##
-## Quarterfinals: 1v8, 4v5, 2v7, 3v6. The 1v8 and 4v5 winners meet in one
-## semifinal, the 2v7 and 3v6 winners in the other, so the top two seeds
-## can only meet in the final.
+## With 8 seeds the quarterfinals are 1v8, 4v5, 2v7, 3v6. The 1v8 and 4v5
+## winners meet in one semifinal, the 2v7 and 3v6 winners in the other, so
+## the top two seeds can only meet in the final. With 4 seeds it starts at
+## the semifinals.
 
-const SEED_COUNT := 8
+## Round names, counted back from the final.
 const ROUND_NAMES: Array[String] = ["Quarterfinals", "Semifinals", "Final"]
-## Seed pairings for the quarterfinals, in bracket order (1-based seeds).
-const QUARTERFINAL_SEEDS: Array[Vector2i] = [
-	Vector2i(1, 8), Vector2i(4, 5), Vector2i(2, 7), Vector2i(3, 6),
-]
+## Seed pairings for the first round by number of seeds, in bracket order
+## (1-based seeds).
+const FIRST_ROUND_SEEDS := {
+	4: [Vector2i(1, 4), Vector2i(2, 3)],
+	8: [Vector2i(1, 8), Vector2i(4, 5), Vector2i(2, 7), Vector2i(3, 6)],
+}
 
 ## seeds[0] is the 1 seed.
 var seeds: Array[Team] = []
-## rounds[0] is the quarterfinals. A round is only added once the one
+## rounds[0] is the first round. A round is only added once the one
 ## before it is finished.
 var rounds: Array[Array] = []
 ## Post-season matches are numbered on from the regular season's weeks.
 var first_week := 1
 
 
-## A bracket from the top 8 teams in rank order. `first_week` is the week
-## number to give the quarterfinals (the week after the regular season).
+## A bracket from the top teams in rank order. `first_week` is the week
+## number to give the first round (the week after the regular season).
 static func create(seeded_teams: Array[Team], first_week_: int) -> Bracket:
 	var bracket := Bracket.new()
-	if seeded_teams.size() != SEED_COUNT:
-		push_error("Bracket needs %d teams, got %d" % [SEED_COUNT, seeded_teams.size()])
+	if not FIRST_ROUND_SEEDS.has(seeded_teams.size()):
+		push_error("Bracket can't have %d teams" % seeded_teams.size())
 		return bracket
 	bracket.seeds = seeded_teams.duplicate()
 	bracket.first_week = first_week_
-	var quarterfinals: Array[LeagueMatch] = []
-	for pair in QUARTERFINAL_SEEDS:
-		quarterfinals.append(LeagueMatch.create(first_week_, bracket.team_at_seed(pair.x), bracket.team_at_seed(pair.y), LeagueMatch.POST_SEASON_ROUNDS_TO_WIN))
-	bracket.rounds.append(quarterfinals)
+	var first_round: Array[LeagueMatch] = []
+	for pair: Vector2i in FIRST_ROUND_SEEDS[seeded_teams.size()]:
+		first_round.append(LeagueMatch.create(first_week_, bracket.team_at_seed(pair.x), bracket.team_at_seed(pair.y), LeagueMatch.POST_SEASON_ROUNDS_TO_WIN))
+	bracket.rounds.append(first_round)
 	return bracket
 
 
-static func round_name(round_index: int) -> String:
-	return ROUND_NAMES[round_index] if round_index >= 0 and round_index < ROUND_NAMES.size() else ""
+## "Semifinals", by round index (0 is this bracket's first round).
+func round_name(round_index: int) -> String:
+	if round_index < 0 or round_index >= round_count():
+		return ""
+	return ROUND_NAMES[ROUND_NAMES.size() - round_count() + round_index]
 
 
 func round_count() -> int:
-	return ROUND_NAMES.size()
+	return rounds_for(seeds.size())
+
+
+## How many rounds a bracket with `seed_count` teams takes: 2 for 4, 3 for 8.
+static func rounds_for(seed_count: int) -> int:
+	var count := 0
+	while seed_count > 1:
+		seed_count >>= 1
+		count += 1
+	return count
 
 
 ## 1-based seed, or 0 if the team isn't in the post-season.
@@ -110,7 +126,7 @@ func runner_up() -> Team:
 
 
 ## How far a team went: the index of the round they lost in (0 for the
-## quarterfinals), round_count() for the champion, or -1 if they weren't in
+## first round), round_count() for the champion, or -1 if they weren't in
 ## the post-season or are still alive.
 func elimination_round(team: Team) -> int:
 	if not has_team(team):
@@ -130,7 +146,7 @@ func current_match_for(team: Team) -> LeagueMatch:
 	return null
 
 
-## Every post-season match, quarterfinals first.
+## Every post-season match, first round first.
 func all_matches() -> Array[LeagueMatch]:
 	var result: Array[LeagueMatch] = []
 	for round_matches in rounds:

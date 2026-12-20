@@ -4,9 +4,8 @@ extends RefCounted
 ## How heroes earn EXP from matches. Every hero in a match's box score gets
 ## EXP: more for a win, a bonus for the MVP, less if they never got into
 ## the fight. AI heroes left out of the lineup still get PRACTICE_XP, so AI
-## benches develop over a career; the player's bench gets nothing. AI teams take their level-ups (and move picks) straight away;
-## the player's wait in the Level Up dialog (Hero.pending_level_ups,
-## Hero.pending_move_picks).
+## benches develop over a career; the player's bench gets nothing. AI teams take their level-ups straight away;
+## the player's wait in the Level Up dialog (Hero.pending_level_ups).
 
 # TUNE: EXP per match. A level takes Hero.XP_PER_LEVEL x level, so early
 # levels come every couple of matches and later ones slow down.
@@ -69,8 +68,6 @@ static func _give(hero: Hero, team: Team, xp: int, max_level: int, rng: RandomNu
 	if not team.is_player:
 		while hero.pending_level_ups > 0:
 			hero.apply_level_up(rng)
-		while hero.pending_move_picks > 0:
-			MoveRules.ai_learn(hero, rng)
 	return award
 
 
@@ -78,6 +75,6 @@ static func xp_for(line: BoxScore.Line, won: bool, was_mvp: bool) -> int:
 	var xp := float(WIN_XP if won else LOSS_XP)
 	if was_mvp:
 		xp += MVP_BONUS
-	if line.damage_dealt == 0 and line.damage_taken == 0 and line.healing == 0:
+	if line.damage_dealt == 0 and line.damage_taken == 0 and line.healing == 0 and not line.assisted:
 		xp *= BENCH_SHARE
 	return roundi(xp)

@@ -131,7 +131,7 @@ func _refresh() -> void:
 	_change.add_child(UIStyle.label("%s a season" % UIStyle.money(salary), 20, UIStyle.TEXT, 700))
 	if change != 0:
 		_change.add_child(UIStyle.label("(%s)" % Finances.signed_money(change), 20, UIStyle.PLAYER if change > 0 else UIStyle.WIN))
-	_change.add_child(UIStyle.label("· through Season %d" % (_start() + _length - 1), 20, UIStyle.MUTED))
+	_change.add_child(UIStyle.label("· through %s" % League.season_text(_start() + _length - 1), 20, UIStyle.MUTED))
 	_confirm.text = "EXTEND FOR %s" % RosterScreen._seasons(_length).to_upper()
 
 

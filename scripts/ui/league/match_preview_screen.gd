@@ -10,7 +10,7 @@ extends VBoxContainer
 signal play_pressed
 ## Debug builds only: sim the match instead of playing it.
 signal quick_sim_pressed
-## Debug builds only: sim the whole rest of the season.
+## Debug builds only: sim the whole rest of the season (SimSeasonDialog).
 signal sim_season_pressed
 signal team_pressed(team: Team)
 
@@ -60,10 +60,10 @@ func _refresh() -> void:
 # ----- header -----
 
 func _show_header() -> void:
-	(%Badge as TeamBadge).setup(_player, UIStyle.PLAYER)
+	(%Badge as TeamBadge).setup(_player)
 	(%PlayerName as Label).text = _player.team_name
 	(%PlayerSub as Label).text = _team_subtitle(_player)
-	(%OpponentBadge as TeamBadge).setup(_opponent, UIStyle.OPPONENT)
+	(%OpponentBadge as TeamBadge).setup(_opponent)
 	(%OpponentName as Label).text = _opponent.team_name
 	(%OpponentSub as Label).text = _team_subtitle(_opponent)
 	(%OpponentTitle as Control).tooltip_text = "View %s" % _opponent.team_name
@@ -129,7 +129,7 @@ func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
 func _show_tag_ins(rows: VBoxContainer, lineup: Array[Hero], is_player: bool) -> void:
 	for child in rows.get_children():
 		child.queue_free()
-	for slot in range(1, mini(lineup.size(), LeagueRules.FIGHT_SIZE)):
+	for slot in range(1, mini(lineup.size(), League.fight_size())):
 		var row := TagInRow.create(lineup[slot], slot, is_player)
 		row.swap_pressed.connect(func(slot_: int, button: Button) -> void: _open_swap_menu(button, slot_))
 		rows.add_child(row)
@@ -155,7 +155,7 @@ func _open_swap_menu(button: Button, slot: int) -> void:
 		elif where == 0:
 			note = "  (lead, swaps)"
 		elif where > 0:
-			note = "  (bench, swaps)"
+			note = "  (support %d, swaps)" % where
 		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, hero.type_text(), note], _swap_choices.size())
 		_swap_menu.set_item_disabled(_swap_menu.item_count - 1, hurt)
 		_swap_choices.append(hero)

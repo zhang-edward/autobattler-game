@@ -8,7 +8,7 @@ extends PanelContainer
 signal tab_selected(tab: Tab)
 signal menu_pressed
 
-enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE }
+enum Tab { NEXT_MATCH, ROSTER, STANDINGS, NEWS, FREE_AGENTS, TRADE, DRAFT, HISTORY }
 
 const TAB_NAMES := {
 	Tab.NEXT_MATCH: "NEXT MATCH",
@@ -17,6 +17,8 @@ const TAB_NAMES := {
 	Tab.NEWS: "NEWS",
 	Tab.FREE_AGENTS: "FREE AGENTS",
 	Tab.TRADE: "TRADE",
+	Tab.DRAFT: "DRAFT",
+	Tab.HISTORY: "HISTORY",
 }
 
 const HEIGHT := 72.0
@@ -48,13 +50,14 @@ func _ready() -> void:
 	name_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_box.add_child(UIStyle.label(team.team_name, 19, UIStyle.TEXT, 700))
 	var row_data := standings.row_for(team)
-	name_box.add_child(UIStyle.label("%d–%d · %s" % [row_data.wins, row_data.losses, UIStyle.ordinal(standings.rank_of(team))], 14, UIStyle.MUTED))
+	name_box.add_child(UIStyle.label("%d–%d · %s · %s" % [row_data.wins, row_data.losses, UIStyle.ordinal(standings.rank_of(team)), League.league_name()], 14, UIStyle.MUTED))
 	team_box.add_child(name_box)
 	team_box.custom_minimum_size.x = 240
 	row.add_child(team_box)
 
 	for tab in Tab.values():
-		row.add_child(_make_tab(tab))
+		if not is_locked(tab):
+			row.add_child(_make_tab(tab))
 
 	row.add_child(UIStyle.spacer())
 
@@ -147,6 +150,17 @@ func _refresh_tabs() -> void:
 		b.add_theme_stylebox_override("normal", _tab_box(selected))
 		b.add_theme_stylebox_override("hover", _tab_box(selected))
 		b.add_theme_color_override("font_color", UIStyle.TEXT if selected else UIStyle.MUTED)
+
+
+## Whether `tab` isn't in the player's league yet. It's left out of the bar
+## until a promotion unlocks it (see TabUnlockDialog).
+static func is_locked(tab: Tab) -> bool:
+	match tab:
+		Tab.TRADE:
+			return not League.trading_unlocked()
+		Tab.FREE_AGENTS:
+			return not League.free_agents_unlocked()
+	return false
 
 
 ## The tab's label. Standings becomes Bracket once the post-season starts.

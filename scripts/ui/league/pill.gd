@@ -31,6 +31,13 @@ const SCENE := "res://prefabs/ui/league/pill.tscn"
 		text_color = value
 		_apply()
 
+## A move this pill names: hovering shows its MoveTooltip.
+var move: MoveInfo:
+	set(value):
+		move = value
+		# Needs some tooltip text for the custom tooltip to show.
+		tooltip_text = move.move_name if move != null else ""
+
 @onready var _label: Label = $Label
 
 
@@ -51,6 +58,11 @@ static func archetype(archetype_: Ability.Archetype, font_size_ := 13) -> Pill:
 
 func _ready() -> void:
 	_apply()
+
+
+## Null (a plain text tooltip) unless the pill names a move.
+func _make_custom_tooltip(_for_text: String) -> Object:
+	return MoveTooltip.create(move) if move != null else null
 
 
 func _apply() -> void:

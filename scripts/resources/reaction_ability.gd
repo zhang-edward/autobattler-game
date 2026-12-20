@@ -2,7 +2,8 @@ class_name ReactionAbility
 extends Resource
 
 ## A benched hero's automatic move, set off by something done to the
-## teammate on the field. Only a benched hero's reaction works, and it has its
+## teammate on the field. Only the first support's reaction works
+## (Skirmish.REACTION_SLOT), and it has its
 ## own cooldown. The benched hero dashes in, answers, and dashes back out (see
 ## ReactionState). They can't be hit while reacting. The answer cancels the
 ## hit that set it off (a wall slam isn't cancelled: the answer comes right
