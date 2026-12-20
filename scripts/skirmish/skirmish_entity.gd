@@ -13,6 +13,11 @@ signal damage_taken(damage: int)
 
 const GRAVITY := 1000.0
 
+# TUNE: how big fighters are. Moves and body sizes are authored at 1.0; this
+# scales the body, melee reach and forward speed, hitboxes, projectiles and
+# hit effects to match. Walking, lunges, knockback and launches stay the same.
+const BODY_SCALE := 1.5
+
 # Hits with no launch of their own still pop the target up by this much when it
 # has to be knocked down anyway (a killing blow, or a re-hit while ragdolling)
 const DEATH_LAUNCH := -260.0
@@ -48,7 +53,7 @@ const BOOST_GLOW := Color(1.35, 1.2, 0.7)
 # Stronger gold glow while a super move is playing
 const SUPER_GLOW := Color(1.8, 1.5, 0.5)
 # Boost icons sit above the head, spaced this far apart
-const BOOST_ICON_HEIGHT := -290.0
+const BOOST_ICON_HEIGHT := -210.0 * BODY_SCALE
 const BOOST_ICON_SPACING := 42.0
 
 enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
@@ -148,6 +153,10 @@ func is_airborne() -> bool:
 	return z < 0.0
 
 func _ready() -> void:
+	for part: Node2D in [rig, hurtbox, $RigWrapper/SpeedLines]:
+		part.position *= BODY_SCALE
+		part.scale *= BODY_SCALE
+	shadow.scale *= BODY_SCALE
 	_shadow_base_scale = shadow.scale
 	_rig_base_position = rig.position
 	damage_taken.connect(func(_damage: int): hit_shake = HitShake.ALL if is_airborne() else HitShake.HORIZONTAL)
@@ -181,7 +190,7 @@ func _on_state_transitioned(_state_name: String) -> void:
 func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1) -> Hitbox:
 	var hitbox = hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset, config.size, config.lifetime, self, config.hit, hit_smear_ramp, attack_type)
+	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type)
 	return hitbox
 
 func configure_from_entity_config(ec: EntityConfig) -> void:

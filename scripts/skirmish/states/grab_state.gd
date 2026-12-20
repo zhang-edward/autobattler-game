@@ -7,7 +7,7 @@ const HOLD_SECONDS := 0.3
 # Recovery left after the throw animation finishes, when combo moves can cancel in
 const CANCEL_WINDOW := 0.0
 # Where the held fighter sits: X ahead of the grabber's back fist, Y below it
-const HOLD_OFFSET := Vector2(20.0, 160.0)
+const HOLD_OFFSET := Vector2(20.0, 160.0) * SkirmishEntity.BODY_SCALE
 
 var _target: SkirmishEntity
 var _held: SkirmishEntity

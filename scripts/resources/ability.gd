@@ -78,8 +78,12 @@ func get_description() -> String:
 		lines.append("%d%% knockdown chance." % roundi(hit.knockdown_chance * 100.0))
 	return "\n".join(lines)
 
+## How close and how far the move can be used from, for fighters of
+## SkirmishEntity.BODY_SCALE. Projectiles fly the same distance whatever
+## their size.
 func get_range_band() -> Vector2:
-	return Vector2(min_range, ability_range)
+	var band := Vector2(min_range, ability_range)
+	return band if self is ProjectileAbility else band * SkirmishEntity.BODY_SCALE
 
 # Determines whether this entity can use an ability, based on their current grounded or aerial state
 func can_use_from_state(user: SkirmishEntity) -> bool:

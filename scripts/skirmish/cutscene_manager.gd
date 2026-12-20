@@ -83,7 +83,7 @@ func _init_speech(parent: Node2D, text: String) -> Label:
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 8)
 	label.size = Vector2(200.0, 40.0)
-	label.position = Vector2(-100.0, -300.0)
+	label.position = Vector2(-100.0, -220.0 * SkirmishEntity.BODY_SCALE)
 	label.z_index = 50
 	parent.add_child(label)
 	return label

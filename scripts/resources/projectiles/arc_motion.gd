@@ -16,5 +16,5 @@ func step(projectile: Projectile, delta: float) -> void:
 	projectile.position.x += projectile.direction * speed * delta
 	projectile.z += _z_velocity * delta
 	_z_velocity += gravity * delta
-	if _z_velocity > 0.0 and projectile.config.height + projectile.z >= 0.0:
+	if _z_velocity > 0.0 and projectile.height() >= 0.0:
 		projectile.end()

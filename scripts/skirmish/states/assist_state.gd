@@ -14,7 +14,7 @@ const BOOST_SECONDS := 0.4
 const DASH_OUT_SECONDS := 0.3
 const DASH_DISTANCE := 120.0
 ## How far behind the lead a hero stands to boost them.
-const BOOST_STAND_OFF := 80.0
+const BOOST_STAND_OFF := 80.0 * SkirmishEntity.BODY_SCALE
 
 enum Phase {DASH_IN, BOOST, DASH_OUT}
 
@@ -50,8 +50,9 @@ func enter(msg := {}) -> void:
 		_to = _clamped(e.skirmish.active_for(e.side).position + Vector2(side * BOOST_STAND_OFF, 0.0))
 		_from = _clamped(_to + Vector2(side * DASH_DISTANCE, 0.0))
 	else:
-		_to = _clamped(_target.position + Vector2(side * clampf(ability.ability_range * 0.8, ability.min_range, ability.ability_range), 0.0))
-		_from = _clamped(_target.position + Vector2(side * (ability.ability_range + DASH_DISTANCE), 0.0))
+		var band := ability.get_range_band()
+		_to = _clamped(_target.position + Vector2(side * clampf(band.y * 0.8, band.x, band.y), 0.0))
+		_from = _clamped(_target.position + Vector2(side * (band.y + DASH_DISTANCE), 0.0))
 	e.position = _from
 	e.z = 0.0
 	e.z_velocity = 0.0

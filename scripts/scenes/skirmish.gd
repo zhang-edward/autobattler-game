@@ -43,16 +43,18 @@ const AI_SUPER_RANGE := {
 	Hero.PowerType.PHYSICAL: 450.0,
 }
 const HEAL_COLOR := Color(0.35, 1.0, 0.45)
-const HEAL_POPUP_OFFSET := Vector2(0.0, -200.0)
+const HEAL_POPUP_OFFSET := Vector2(0.0, -200.0) * SkirmishEntity.BODY_SCALE
 
 # Wall layout, authored at this resolution and scaled to the current viewport
 const WALL_BASE_SIZE := Vector2(1920.0, 1080.0)
-const SIDE_WALL_THICKNESS := 80.0
+const SIDE_WALL_THICKNESS := 80.0 * SkirmishEntity.BODY_SCALE
 const BOTTOM_WALL_CENTER_Y := 1000.0
 const BOTTOM_WALL_HEIGHT := 136.375
-# The top wall's lower edge sits on the horizon (see Background/Ground band fractions)
+# The top wall's lower edge sits on the horizon (see Background/Ground band
+# fractions), and lower for bigger fighters, to keep their heads out of the
+# health bars. A fighter is about 184 pixels tall at a scale of 1.
 const TOP_WALL_CENTER_Y := 150.0
-const TOP_WALL_HEIGHT := 320.0
+const TOP_WALL_HEIGHT := 320.0 + 2.0 * 184.0 * (SkirmishEntity.BODY_SCALE - 1.0)
 const TOP_WALL_SIDE_INSET := 15.0
 # TUNE: how far from a wall a fighter's position is kept when it's placed
 # directly (reactions and assists), so their body doesn't poke past it.
@@ -639,8 +641,8 @@ func _play_super(side: Skirmish.Side) -> void:
 	meter_for(side).spend()
 	_cutscene_playing = true
 	hero.stand_ready()
-	await cutscene.darken_screen(hero.position + Vector2(0.0, -130.0), [hero])
-	cutscene.focus(hero.position + Vector2(0.0, -120.0), SUPER_CAMERA_ZOOM)
+	await cutscene.darken_screen(hero.position + Vector2(0.0, -130.0) * SkirmishEntity.BODY_SCALE, [hero])
+	cutscene.focus(hero.position + Vector2(0.0, -120.0) * SkirmishEntity.BODY_SCALE, SUPER_CAMERA_ZOOM)
 	_super_banner_title.text = hero.entity_config.super_name().to_upper() + "!"
 	_super_banner_hero.text = hero.entity_config.entity_name
 	_super_banner.show()

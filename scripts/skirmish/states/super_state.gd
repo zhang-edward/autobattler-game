@@ -98,7 +98,7 @@ func _nova_beam() -> void:
 	config.color = SUPER_COLOR
 	var beam := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(beam)
-	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x, 0.0), e.facing(), null)
+	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x * SkirmishEntity.BODY_SCALE, 0.0), e.facing(), null)
 	ScreenShake.shake_horizontal(10, 0.2, 12)
 
 
@@ -122,7 +122,7 @@ func _mind_surge(target: SkirmishEntity) -> void:
 	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 	if target.take_hit(hit, e):
 		var effect := EffectConfig.new()
-		effect.pos = target.global_position + Vector2(0.0, -110.0)
+		effect.pos = target.global_position + Vector2(0.0, -110.0) * SkirmishEntity.BODY_SCALE
 		effect.anim = HitEffectRegistry.HIT_NEW
 		effect.dir = Vector2(e.facing(), 0.0)
 		effect.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE

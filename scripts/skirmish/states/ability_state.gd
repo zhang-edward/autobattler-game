@@ -80,7 +80,8 @@ func _phase_anim() -> String:
 
 func _apply_velocity(velocity: Vector2) -> void:
 	if velocity.x != 0.0:
-		e.absolute_velocity = Vector2(e.facing() * velocity.x, 0.0)
+		# Covers the same share of their body at any size
+		e.absolute_velocity = Vector2(e.facing() * velocity.x * SkirmishEntity.BODY_SCALE, 0.0)
 	if velocity.y != 0.0:
 		e.z_velocity = velocity.y
 
@@ -94,6 +95,7 @@ func _spawn_hit_smear() -> void:
 	_hit_smear = HIT_SMEAR_EFFECT.instantiate() as HitSmearEffect
 	var lead_left := clampf(phase_timer, 0.0, HitSmearEffect.LEAD_SECONDS) if phase == Phase.STARTUP else 0.0
 	_hit_smear.init(e, ability.hit_smear_ramp, ability.hit_smear_texture, ability.hit_smear_flip, HitSmearEffect.LEAD_SECONDS - lead_left)
+	_hit_smear.scale.y *= SkirmishEntity.BODY_SCALE
 	e.rig_wrapper.add_child(_hit_smear)
 
 func _end_move() -> void:

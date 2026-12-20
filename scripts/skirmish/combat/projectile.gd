@@ -41,8 +41,8 @@ func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, dire
 	_life_left = config.lifespan
 	_delay_left = config.delay
 	_collision_shape.shape = RectangleShape2D.new()
-	_collision_shape.shape.size = config.size
-	_visual.scale = config.size / VISUAL_SIZE
+	_collision_shape.shape.size = config.size * SkirmishEntity.BODY_SCALE
+	_visual.scale = config.size * SkirmishEntity.BODY_SCALE / VISUAL_SIZE
 	_visual.color = config.color
 	motion.start(self)
 	_place_at_height()
@@ -112,9 +112,13 @@ func end() -> void:
 		behavior.on_end(self)
 	queue_free()
 
+## Its height above the floor (negative is up).
+func height() -> float:
+	return config.height * SkirmishEntity.BODY_SCALE + z
+
 func _place_at_height() -> void:
-	_collision_shape.position.y = config.height + z
-	_visual.position.y = config.height + z
+	_collision_shape.position.y = height()
+	_visual.position.y = height()
 
 func _reached_side_wall() -> bool:
 	if not is_instance_valid(source) or source.skirmish == null:

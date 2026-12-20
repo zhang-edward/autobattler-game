@@ -27,7 +27,7 @@ static func spawn_effect(config: EffectConfig) -> void:
 	effect.global_position = config.pos + Vector2(randf_range(-20, 20), randf_range(-20, 20))
 	effect.sprite_frames = config.anim
 	effect.rotation = config.dir.angle() + randf_range(-config.angle_range_rad / 2, config.angle_range_rad / 2)
-	effect.scale *= randf_range(0.9, 1.1)
+	effect.scale *= randf_range(0.9, 1.1) * SkirmishEntity.BODY_SCALE
 	effect.play()
 
 static func spawn_hit_marks(pos: Vector2, dir: Vector2, ramp: GradientTexture1D) -> void:
@@ -39,7 +39,7 @@ static func spawn_hit_marks(pos: Vector2, dir: Vector2, ramp: GradientTexture1D)
 		instance.add_child(hit_mark)
 		hit_mark.global_position = pos
 		hit_mark.rotation = dir.angle() - HIT_MARK_SPRAY_ANGLE + randf_range(-HIT_MARK_SPREAD / 2, HIT_MARK_SPREAD / 2)
-		hit_mark.scale *= randf_range(0.8, 1.5)
+		hit_mark.scale *= randf_range(0.8, 1.5) * SkirmishEntity.BODY_SCALE
 		hit_mark.speed_scale = randf_range(0.8, 1.2)
 
 static func spawn_hit_spark(pos: Vector2, dir: Vector2, ramp: GradientTexture1D) -> void:
@@ -50,6 +50,7 @@ static func spawn_hit_spark(pos: Vector2, dir: Vector2, ramp: GradientTexture1D)
 	instance.add_child(hit_spark)
 	hit_spark.global_position = pos
 	hit_spark.rotation = randf() * TAU
+	hit_spark.scale *= SkirmishEntity.BODY_SCALE
 
 static func spawn_dash_dust(pos: Vector2, direction: float) -> void:
 	if instance == null:
@@ -57,6 +58,7 @@ static func spawn_dash_dust(pos: Vector2, direction: float) -> void:
 	var dash_dust: Effect = _dash_dust_scene.instantiate()
 	instance.add_child(dash_dust)
 	dash_dust.global_position = pos
+	dash_dust.scale *= SkirmishEntity.BODY_SCALE
 	dash_dust.scale.x *= direction
 	dash_dust.play()
 

@@ -10,7 +10,7 @@ const ANSWER_SECONDS := 0.4
 const DASH_OUT_SECONDS := 0.3
 const DASH_DISTANCE := 120.0
 ## How far the reacting hero stands from the teammate, toward the threat.
-const STAND_OFF := 80.0
+const STAND_OFF := 80.0 * SkirmishEntity.BODY_SCALE
 
 enum Phase {DASH_IN, ANSWER, DASH_OUT}
 

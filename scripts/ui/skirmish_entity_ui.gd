@@ -2,7 +2,7 @@ class_name SkirmishEntityUI
 extends Node2D
 
 const DEFENDED_DAMAGE_NUMBER_COLOR := Color(0.6, 0.6, 0.6)
-const DAMAGE_NUMBER_OFFSET := Vector2(0.0, -160.0)
+const DAMAGE_NUMBER_OFFSET := Vector2(0.0, -160.0) * SkirmishEntity.BODY_SCALE
 const CHIP_NUMBER_OFFSET := Vector2(0.0, -30.0)
 
 @export var entity: SkirmishEntity
