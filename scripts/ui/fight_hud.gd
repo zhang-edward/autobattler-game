@@ -301,7 +301,9 @@ class MoveChip extends PanelContainer:
 	## 0 just after the move was used, 1 when it can be used again.
 	var charge := -1.0:
 		set(value):
-			if is_equal_approx(value, charge):
+			# Exact, not approximate: 0.99999 to 1.0 is the step that makes it
+			# ready, and skipping it left a full chip grayed out.
+			if value == charge:
 				return
 			var was_ready := charge >= 1.0
 			var first := charge < 0.0

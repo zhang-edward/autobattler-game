@@ -3,6 +3,9 @@ extends SkirmishState
 
 @export var move_state: MoveState
 
+## Speed kept per tick, like HurtState's.
+const HURT_FRICTION := 0.9
+
 func enter(_msg := {}) -> void:
 	if e.exhausted_time_left <= 0.0:
 		e.exhausted_time_left = e.exhausted_seconds
@@ -26,5 +29,8 @@ func exit() -> void:
 	e.rig.modulate = e.base_tint()
 
 func physics_update(_delta: float) -> void:
+	# A pull (Web Line, Web Pull) drags them a little way, then they stop,
+	# as in hitstun.
+	e.absolute_velocity *= HURT_FRICTION
 	if e.exhausted_time_left <= e.exhausted_slowed_seconds:
 		state_machine.transition_to(move_state)
