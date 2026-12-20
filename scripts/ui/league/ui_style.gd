@@ -351,7 +351,7 @@ static func portrait(hero: Hero, size := 48.0) -> Control:
 
 ## "$84", "$1,260" (salaries are in the tens to low hundreds).
 static func money(amount: int) -> String:
-	return "$" + thousands(amount)
+	return ("−" if amount < 0 else "") + "$" + thousands(absi(amount))
 
 
 ## ".857", "1.000"

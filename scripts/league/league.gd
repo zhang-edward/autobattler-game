@@ -35,17 +35,21 @@ var current_week := 1
 ## Created when the regular season ends.
 var bracket: Bracket
 ## The player's money (Finances): earned from matches, spent on salaries at
-## the end of the season and on free agents' signing fees. Can go below
-## zero only if payday leaves no heroes to release.
+## the end of the season, free agents' signing fees and waiving heroes. Only
+## waiving can take it below zero (and payday, if there's no one left to
+## waive).
 var money := 0
 ## Whether this season's salaries have been paid (payday, at the end of the
 ## season, before the offseason).
 var salaries_paid := false
-## What the player earned this season: match pay and post-season bonuses.
+## What the player earned this season: match pay and bonuses.
 var season_earnings := 0
+## Waiving costs charged at this season's payday. They don't count against
+## the salaries (payday_shortfall): they can go on as debt.
+var payday_waive_costs := 0
 ## Past seasons: champions, awards and records (the History tab).
 var history := LeagueHistory.new()
-## LeagueMatch -> {"pay": int, "bonus": int}, for the player's matches.
+## LeagueMatch -> Array[Finances.PayLine], for the player's matches.
 var _earnings := {}
 
 ## Heroes with no team: waived, let go when their contract ran out, or
@@ -101,8 +105,9 @@ var post_season_announcement_pending := false
 const STARTING_EXTRA_HEROES := 1
 ## The player's badge colour unless they pick another on the New Game screen.
 const DEFAULT_PLAYER_COLOR := Color("f5a04a")
-const STARTING_HERO_CONTRACT_SEASONS := 3
-const EXTRA_HERO_CONTRACT_SEASONS := 2
+# TUNE: every hero picked on the New Game screen starts on the same contract.
+const STARTING_SALARY := 20
+const STARTING_CONTRACT_SEASONS := 3
 
 
 ## Starts a new game. Pass a seed to reproduce a
@@ -123,9 +128,9 @@ func new_game(seed_: int = -1, player_index: int = 0, tier_ := LeagueRules.Tier.
 
 
 ## Starts a new game from the New Game screen: the player's team gets their
-## name, badge letters and colour, and a roster of `starting_hero` (on a
-## rookie deal) plus `extra_heroes`, the veterans picked to go with
-## them. Missing extras (up to STARTING_EXTRA_HEROES) are generated.
+## name, badge letters and colour, and a roster of `starting_hero` plus
+## `extra_heroes`, the others picked to go with them, all on the same
+## contract. Missing extras (up to STARTING_EXTRA_HEROES) are generated.
 func new_game_custom(team_name: String, abbreviation: String, color: Color, starting_hero: Hero,
 		extra_heroes: Array[Hero] = [], seed_: int = -1) -> void:
 	seed_value = seed_ if seed_ >= 0 else randi()
@@ -140,7 +145,7 @@ func new_game_custom(team_name: String, abbreviation: String, color: Color, star
 	team.abbreviation = abbreviation
 	team.color = color
 	team.roster.clear()
-	starting_hero.contract = Contract.create(Contract.Kind.ROOKIE, LeagueGenerator.salary_for(starting_hero), STARTING_HERO_CONTRACT_SEASONS, season)
+	starting_hero.contract = _starting_contract()
 	team.add_hero(starting_hero)
 	var used_names := {}
 	for other in teams:
@@ -149,12 +154,16 @@ func new_game_custom(team_name: String, abbreviation: String, color: Color, star
 	used_names[starting_hero.hero_name] = true
 	for i in STARTING_EXTRA_HEROES:
 		var extra: Hero = extra_heroes[i] if i < extra_heroes.size() else LeagueGenerator.generate_veteran(rng, used_names)
-		extra.contract = Contract.create(Contract.Kind.STANDARD, LeagueGenerator.salary_for(extra), EXTRA_HERO_CONTRACT_SEASONS, season)
+		extra.contract = _starting_contract()
 		team.add_hero(extra)
 	# The chosen star leads.
 	_player_lineup = team.roster.duplicate()
 	_seed_free_agents()
 	_start_season()
+
+
+func _starting_contract() -> Contract:
+	return Contract.create(Contract.Kind.STANDARD, STARTING_SALARY, STARTING_CONTRACT_SEASONS, season)
 
 
 func _reset_feeds() -> void:
@@ -176,6 +185,7 @@ func _start_season() -> void:
 	_ai_lineups.clear()
 	salaries_paid = false
 	season_earnings = 0
+	payday_waive_costs = 0
 	_earnings.clear()
 	# Picks from drafts that are over are gone.
 	for pick: DraftPick in draft_pick_owner.keys():
@@ -380,13 +390,23 @@ func extend_contract(hero: Hero, length: int) -> bool:
 	return true
 
 
-## Waives a player hero: they leave the team and become a free agent, and
-## their salary comes off the payroll. Returns false if not allowed
+## What waiving a player hero costs now (ContractRules.waive_cost). Once this
+## season's salaries are paid, only later seasons are left to pay.
+func waive_cost(hero: Hero) -> int:
+	return ContractRules.waive_cost(hero, season + 1 if salaries_paid else season)
+
+
+## Waives a player hero: the player pays out the rest of their contract, going
+## into debt if they have to, and they become a free agent. Returns false if not allowed
 ## (ContractRules.waive_blocked_reason).
 func waive(hero: Hero) -> bool:
 	var team := player_team()
 	if ContractRules.waive_blocked_reason(team, hero) != "":
 		return false
+	var cost := waive_cost(hero)
+	money -= cost
+	if phase == Phase.SEASON_OVER and not salaries_paid:
+		payday_waive_costs += cost
 	team.remove_hero(hero)
 	_player_lineup.erase(hero)
 	make_free_agent(hero, team)
@@ -1937,24 +1957,26 @@ func decline_trade_offer() -> void:
 
 # ----- money -----
 
-## Pays the player for a match they played: match pay by result, plus a
-## bonus for a post-season win.
+## Pays the player for a match they played: match pay and its bonuses, plus
+## one for a post-season win.
 func _pay_player_for(match_: LeagueMatch) -> void:
 	var player := player_team()
 	if not match_.involves(player) or _earnings.has(match_):
 		return
-	var pay := Finances.match_pay(match_.rounds_won_by(player), match_.rounds_lost_by(player))
-	var bonus := 0
+	var pay := Finances.match_pay(match_, player)
 	if phase == Phase.POST_SEASON and match_.winner() == player:
-		bonus = Finances.post_season_bonus(bracket.current_round_index(), bracket.round_count())
-	_earnings[match_] = {"pay": pay, "bonus": bonus}
-	money += pay + bonus
-	season_earnings += pay + bonus
+		pay.append(Finances.PayLine.create("Post-season win", 1,
+			Finances.post_season_bonus(bracket.current_round_index(), bracket.round_count())))
+	_earnings[match_] = pay
+	var total := Finances.total_pay(pay)
+	money += total
+	season_earnings += total
 
 
-## {"pay", "bonus"} the player earned for a match (empty if not theirs).
-func earnings_for(match_: LeagueMatch) -> Dictionary:
-	return _earnings.get(match_, {})
+## What the player earned for a match (empty if not theirs).
+func earnings_for(match_: LeagueMatch) -> Array[Finances.PayLine]:
+	var none: Array[Finances.PayLine] = []
+	return _earnings.get(match_, none)
 
 
 ## The salaries the player owes at this season's payday: every hero on the
@@ -1970,16 +1992,20 @@ func next_salaries() -> int:
 	return salaries_due()
 
 
-## Whether payday has to wait for the player to release heroes: they're
-## short, and can still waive someone.
-func payday_needs_release() -> bool:
-	if salaries_paid or money >= salaries_due():
-		return false
-	return player_team().roster_count() > fight_size()
+## How much the salaries of the heroes still on the roster are over what the
+## player had going into payday.
+func payday_shortfall() -> int:
+	return maxi(salaries_due() - (money + payday_waive_costs), 0)
 
 
-## Payday: pays this season's salaries. If the player is still short with
-## no one left to release, the balance goes below zero.
+## Whether payday has to wait for the player to waive heroes: they're short,
+## and have more than a full fight's worth.
+func payday_needs_waive() -> bool:
+	return not salaries_paid and payday_shortfall() > 0 and player_team().roster_count() > fight_size()
+
+
+## Payday: pays this season's salaries. If the player is still short with no
+## one left to waive, the rest is debt.
 func pay_salaries() -> void:
 	if salaries_paid:
 		return

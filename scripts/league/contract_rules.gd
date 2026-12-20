@@ -39,11 +39,23 @@ static func extend_blocked_reason(hero: Hero) -> String:
 		return "No contract"
 	if hero.next_contract != null:
 		return "Already extended"
+	if League.money < 0:
+		return "You're in debt"
 	return ""
 
 
-## Why `hero` can't be waived, or "" if they can. A team keeps at least
-## enough heroes for a full fight.
+## What waiving `hero` costs: everything left on their contract, and on an
+## extension they've signed, from `season` on.
+static func waive_cost(hero: Hero, season: int) -> int:
+	var cost := 0
+	for contract: Contract in [hero.contract, hero.next_contract]:
+		if contract != null:
+			cost += contract.value_from(season)
+	return cost
+
+
+## Why the player can't waive `hero`, or "" if they can. A team keeps at
+## least enough heroes for a full fight.
 static func waive_blocked_reason(team: Team, hero: Hero) -> String:
 	if not team.roster.has(hero):
 		return "Not on the roster"

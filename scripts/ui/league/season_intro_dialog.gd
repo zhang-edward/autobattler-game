@@ -42,11 +42,11 @@ func _panel() -> Control:
 	var size := League.fight_size()
 	v.add_child(UIStyle.tile_grid([
 		["Teams", str(League.teams.size())],
-		["Season", "%d matches, one against each team" % (League.teams.size() - 1)],
-		["Fights", "%dv%d, best of %d rounds" % [size, size, LeagueMatch.ROUNDS_TO_WIN * 2 - 1]],
+		["Season", "%d matches" % (League.teams.size() - 1)],
+		["Fights", "%dv%d" % [size, size]],
 		["Post-season", "Top %d teams" % League.playoff_teams()],
 		["Level limit", str(League.level_cap())],
-		["Match pay", "%s a win · %s a loss" % [UIStyle.money(Finances.match_pay(2, 1)), UIStyle.money(Finances.match_pay(1, 2))]],
+		["Match pay", "%s + bonuses" % UIStyle.money(Finances.base_pay())],
 	], 2, 19))
 
 	var bottom := UIStyle.hbox(0)

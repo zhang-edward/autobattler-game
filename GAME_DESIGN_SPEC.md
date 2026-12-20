@@ -24,7 +24,7 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. The roster grows through the draft, and later trades and free agency (see Leagues).
+1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. They all start on the same contract: $20 a season for 3 seasons. The roster grows through the draft, and later trades and free agency (see Leagues).
 2. Play through the regular season: one match per week, one against every other team.
    1. Before each match, the player sees a match preview and picks their lead hero and supports.
    2. After each match, heroes gain EXP. On a level-up, every stat rises.
@@ -194,7 +194,7 @@ Power Up shows an icon over the hero with a ring that empties as the boost runs 
 
 ### After a match
 
-The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
+The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Continue swaps the box score for a match pay table: what the team earned, line by line, and the total. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
 
 - Every hero who played in a match gets EXP: more for a win, a bonus for the MVP, and half if they were in the lineup but never tagged in. AI heroes left out of the lineup get a little practice EXP; the player's bench gets none.
 - AI teams' heroes gain EXP the same way and pick their own stats, weighted toward their highest potential.
@@ -204,15 +204,16 @@ The results screen shows the winner, the round score, a box score for each hero 
 ### Roster and money
 
 - A roster holds up to 6 heroes.
-- There's no salary cap. The team earns money from every match: more for a win than a loss, more for a sweep. Each post-season win pays a bonus on top (bigger in later rounds).
-- Every hero's salary is paid at the end of the season (payday, before the offseason). If the team can't cover it, the player must release heroes until it can. If they're already down to a full fight's worth of heroes, the rest goes on the books and the team starts next season in the red.
+- There's no salary cap. Every match pays a base rate, win or lose ($20 in the Rookie League), plus bonuses: $5 for winning the match, $3 per round won, $2 per knockout and $3 per flawless round. Each post-season win pays a bigger bonus (more in later rounds). Stronger leagues multiply all of it (1.5x, then 2x).
+- Every hero's salary is paid at the end of the season (payday, before the offseason). If the team can't cover it, the player must waive heroes until the rest of the salaries fit. If they're already down to a full fight's worth of heroes, what's still missing becomes debt.
 - AI teams don't track money.
 
 ### Contracts
 
 - Each hero has a contract with a salary per season and a length in seasons.
 - Drafted prospects sign rookie contracts.
-- The player can extend a contract at a fixed price, or waive the hero.
+- The player can extend a contract at a fixed price, or waive the hero. Waiving costs everything left on the contract, including this season and any extension, paid right away.
+- Waiving is the only choice that can put the team in debt (money below zero), when the player can't afford the cost. At payday, waiving costs don't use up the money for salaries; they go on as debt instead. A team in debt can't extend contracts or sign free agents until it's earned its way out.
 
 ### Draft
 

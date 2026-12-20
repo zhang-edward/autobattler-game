@@ -435,19 +435,11 @@ func _build_detail() -> void:
 
 
 func _contract_box(hero: Hero) -> Control:
-	var v := UIStyle.vbox(4)
-	var top := UIStyle.hbox(8)
-	top.add_child(UIStyle.label("Rookie contract", 17, UIStyle.TEXT.darkened(0.05)))
-	top.add_child(UIStyle.spacer())
-	top.add_child(UIStyle.label("%s · %d seasons" % [UIStyle.money(draft.rookie_salary(hero)), Draft.ROOKIE_CONTRACT_SEASONS], 18, UIStyle.TEXT, 700))
-	v.add_child(top)
-	var bottom := UIStyle.hbox(8)
-	bottom.add_child(UIStyle.label("Salaries next season after signing", 15, UIStyle.MUTED))
-	bottom.add_child(UIStyle.spacer())
-	var after := ContractRules.payroll_in_season(_player, League.season + 1) + draft.rookie_salary(hero)
-	bottom.add_child(UIStyle.label(UIStyle.money(after), 15, UIStyle.TEXT.darkened(0.08)))
-	v.add_child(bottom)
-	return UIStyle.panel(v, 14, UIStyle.PANEL_RAISED)
+	var h := UIStyle.hbox(8)
+	h.add_child(UIStyle.label("Rookie contract", 17, UIStyle.TEXT.darkened(0.05)))
+	h.add_child(UIStyle.spacer())
+	h.add_child(UIStyle.label("%s · %d seasons" % [UIStyle.money(draft.rookie_salary(hero)), Draft.ROOKIE_CONTRACT_SEASONS], 18, UIStyle.TEXT, 700))
+	return UIStyle.panel(h, 14, UIStyle.PANEL_RAISED)
 
 
 func _after_player_pick() -> void:

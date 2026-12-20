@@ -271,7 +271,7 @@ func _contract_panel(hero: Hero) -> Control:
 	extend.pressed.connect(_open_extend.bind(hero))
 	v.add_child(extend)
 	v.add_child(_gap(10))
-	var waive := UIStyle.secondary_button("Waive hero", 17)
+	var waive := UIStyle.secondary_button("Waive hero · %s" % UIStyle.money(League.waive_cost(hero)), 17)
 	waive.custom_minimum_size.y = 52
 	var blocked := ContractRules.waive_blocked_reason(_team, hero)
 	waive.disabled = blocked != ""
@@ -338,9 +338,11 @@ func _open_extend(hero: Hero) -> void:
 
 
 func _confirm_waive(hero: Hero) -> void:
-	var dialog := ConfirmDialog.create("Waive %s?" % hero.hero_name,
-		"%s leaves the team and becomes a free agent. Their %s salary comes off your payroll." % [hero.hero_name, UIStyle.money(hero.contract.salary)],
-		"WAIVE", true)
+	var cost := League.waive_cost(hero)
+	var text := "%s becomes a free agent, and you pay the %s left on their contract." % [hero.hero_name, UIStyle.money(cost)]
+	if cost > League.money:
+		text += " You'll be %s in debt." % UIStyle.money(cost - League.money)
+	var dialog := ConfirmDialog.create("Waive %s?" % hero.hero_name, text, "WAIVE", true)
 	dialog.confirmed.connect(func() -> void:
 		if League.waive(hero):
 			selected = null
