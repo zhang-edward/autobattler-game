@@ -105,6 +105,12 @@ func _boost(assist: BoostAssist) -> void:
 	_phase = Phase.BOOST
 	_t = 0.0
 	e.rig.play_animation(assist.anim)
+	apply_boost(assist)
+
+
+## Heals, refreshes or boosts the lead. Skirmish.request_assist calls it
+## straight from the bench: boost assists don't come onto the field.
+func apply_boost(assist: BoostAssist) -> void:
 	if e.skirmish == null or e.skirmish.is_finished():
 		return
 	if assist.heal > 0.0:

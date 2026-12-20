@@ -522,6 +522,11 @@ func request_assist(side: Skirmish.Side, entity: SkirmishEntity) -> void:
 		return
 	_assist_cooldowns[entity] = entity.entity_config.assist_move.cooldown
 	entity.entity_config.assisted = true
+	# A boost (heal, refresh, damage, speed, invulnerability) works from the
+	# bench: only attack assists come onto the field.
+	if entity.entity_config.assist_move is BoostAssist:
+		entity.assist_state.apply_boost(entity.entity_config.assist_move as BoostAssist)
+		return
 	entity.set_active(true)
 	entity.state_machine.transition_to(entity.assist_state, {"target": active_for(other_side(side))})
 

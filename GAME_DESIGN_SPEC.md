@@ -106,9 +106,9 @@ There are no dodges. Defense is blocking, plus Support 1's reaction.
 
 ### Assists
 
-Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random when the hero is created (any archetype can have any assist), and never changes. The player calls it from the bench: the hero dashes in, does that one move, and dashes back out. They can't be hit while assisting. Each assist has its own cooldown, which starts when it's called.
+Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random when the hero is created (any archetype can have any assist), and never changes. The player calls it from the bench. An attack assist dashes in, does that one move, and dashes back out; they can't be hit while assisting. A boost assist works from the bench: the hero doesn't come onto the field. Each assist has its own cooldown, which starts when it's called.
 
-Boost assists help the lead. The hero dashes in behind them. Different boosts stack; the same one again restarts its timer. The AI saves Heal until the team has lost at least as much health as it heals, and Refresh until at least 2 of the lead's moves are on cooldown.
+Boost assists help the lead, straight from the bench. Different boosts stack; the same one again restarts its timer. The AI saves Heal until the team has lost at least as much health as it heals, and Refresh until at least 2 of the lead's moves are on cooldown.
 
 | Assist | What it does | Cooldown |
 |---|---|---|
