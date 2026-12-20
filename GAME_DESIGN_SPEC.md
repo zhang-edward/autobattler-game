@@ -68,7 +68,7 @@ An example run:
 - The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick (or the league they're moving up to).
 - A hero gets a Knockout for landing the hit that empties the other team's health (from the bench too), and a Flawless for leading a round their team wins with its health full. Both are counted per round. A round decided while both teams still have health left has no knockout. They're shown in the match results, the end-of-season screen and a hero's season stats.
 - Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Defender of the Year (least damage taken per fight as the lead, at least 5 fights led), Attacker of the Year (most damage), Assister of the Year (most assist utility), and Manager of the Year (best regular-season record).
-- Assist utility measures how much a hero helped from the bench, in points of damage. It adds up the damage of their own assist and reaction hits, the extra damage their boost got out of the lead (half of it under Damage Boost, a third under Speed Boost), the damage the lead adds to a combo they set up, the damage they stopped with Invulnerability or a reaction, 20 for each combo a reaction ends (the lead had taken 2 or more hits), and the health they healed. Damage to poise counts for a quarter, as poise refills by itself.
+- Assist utility measures how much a hero helped from the bench, in points of damage. It adds up the damage of their own assist and reaction hits, the extra damage their boost got out of the lead (half of it under Damage Boost, a third under Speed Boost), the damage the lead adds to a combo they set up, the damage they stopped with Invulnerability or a reaction, 20 for each combo a reaction ends (the lead had taken 2 or more hits), the health they healed, and 2 for each second of cooldown Refresh takes off. Damage to poise counts for a quarter, as poise refills by itself.
 - The History tab keeps every finished season. My team shows the player's Pro League titles as banners, the Intermediate and Rookie League trophies, and everyone who has won MVP or an "of the Year" award. In the Pro League it also has a League page: past champions, the record book (most damage, knockouts, match MVPs, assist utility and flawless rounds in a season, least damage taken per fight, longest combo, best record, longest win streak, most titles in a row), and every team's titles, awards and record. Clicking a team opens its own history.
 - The Pro League's history starts empty, with the player's first season there. Only Pro League teams and seasons count on the League page. Awards from the earlier leagues stay on the My team page, marked with their league.
 
@@ -89,9 +89,9 @@ Matches use fighting game mechanics, and play out as an autobattler.
 Fights play out on their own. The player has two controls:
 
 - **Call an assist** by tapping a benched hero's tile at the bottom left, once it has recharged (see Assists).
-- **Trigger a super move** when the team's super meter is full. It fires right away, whatever the hero on the field is doing: it cuts off their attack, or gets them out of a combo or a knockdown. After a guard break they still can't block until the bar has refilled.
+- **Trigger a super move** when the team's super meter is full. It fires right away, whatever the hero on the field is doing: it cuts off their attack, or gets them out of a combo or a knockdown. The one exception: it can't be used while that hero is down on one knee from a broken guard. Once they're back up (slowed), it works again.
 
-The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal also waits until it's needed) and supers on its own.
+The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal or a refresh also waits until it's needed) and supers on its own.
 
 Everything that recharges is shown for both teams. The four moves of the hero on the field are under their team's bars. Each benched hero has a tile along the bottom (the player's on the left, the opponent's on the right) with a ring for the assist's cooldown, and Support 1's has a small ring for their reaction. A tile fades while a fighter is behind it. Any hero's info can be opened mid-fight, which pauses it: click a lead's portrait or an opponent's tile, or right-click one of the player's tiles (the ⓘ on them has a tooltip saying so). It shows their moves and their damage dealt, damage taken and poise breaks in the match so far, instead of their stats and contract. The super button is at the bottom middle.
 
@@ -101,14 +101,14 @@ There are no dodges. Defense is blocking, plus Support 1's reaction.
 
 - Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once poise breaks.
 - Each hero has their own poise bar, in 3 segments. Its size comes from Defense. A blocked hit does no health damage (Aerial moves still chip). Instead it drains the bar.
-- A blocked hit on an empty bar exhausts the hero: knocked down for a moment, then slowed, and they can be hit freely until the bar has refilled completely.
+- A blocked hit on an empty bar exhausts the hero: knocked down for a moment (kneeling, grayed out), then slowed, and they can be hit freely until the bar has refilled completely. A hit while they kneel doesn't get them up. A cracked-shield icon over their head shows until the bar is full.
 - The bar recovers a couple of seconds after the last blocked hit, but only to the top of its current segment (an empty bar recovers its first segment). A benched hero's bar keeps recovering.
 
 ### Assists
 
 Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random when the hero is created (any archetype can have any assist), and never changes. The player calls it from the bench: the hero dashes in, does that one move, and dashes back out. They can't be hit while assisting. Each assist has its own cooldown, which starts when it's called.
 
-Boost assists help the lead. The hero dashes in behind them. Different boosts stack; the same one again restarts its timer. The AI saves Heal until the team has lost at least as much health as it heals.
+Boost assists help the lead. The hero dashes in behind them. Different boosts stack; the same one again restarts its timer. The AI saves Heal until the team has lost at least as much health as it heals, and Refresh until at least 2 of the lead's moves are on cooldown.
 
 | Assist | What it does | Cooldown |
 |---|---|---|
@@ -116,8 +116,9 @@ Boost assists help the lead. The hero dashes in behind them. Different boosts st
 | Damage Boost | +100% damage (health and poise) for 6s | 12s |
 | Speed Boost | +50% move speed, attack speed and dash distance for 6s | 9s |
 | Invulnerability | Hits do nothing to the lead for 3s: no damage, poise damage or knockback, even from grabs and supers | 20s |
+| Refresh | Takes all of the lead's moves off cooldown | 12s |
 
-Attack assists are rarer: each is a third as likely as a boost, so about 1 hero in 4 has one. They're built to set up other archetypes' game plans. The hero dashes in within reach of the opponent, on the lead's side. Their hits can be blocked, and set off no reactions. They hit hard, so they recharge slower than the damage and speed boosts.
+Attack assists are rarer: each is a third as likely as a boost, so about 1 hero in 5 has one. They're built to set up other archetypes' game plans. The hero dashes in within reach of the opponent, on the lead's side. Their hits can be blocked, and set off no reactions. They hit hard, so they recharge slower than the damage and speed boosts.
 
 | Assist | What it does | Helps | Cooldown |
 |---|---|---|---|
@@ -173,8 +174,8 @@ Movement (dashing) and blocking are built in for every hero, so they aren't move
 
 ### Super meter
 
-- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking. It goes by the share of the health or poise bar, so supers charge as fast at every level.
-- When it's full, the player can trigger their hero's super. The meter empties.
+- Each team has a super meter that fills from damage dealt and damage taken (so a team that's behind still gets its super), and a little from blocking. It goes by the share of the health or poise bar, so supers charge as fast at every level. A super's own hits (and reactions' hits) don't fill the meter of the side that dealt them, so a super can't pay for the next one; the side taking them still gains meter.
+- When it's full, the player can trigger their hero's super, unless the hero is kneeling from a broken guard. The meter empties.
 - The hero has super armor during a super: hits still deal damage but don't interrupt it.
 - Supers can be blocked, but they're clearly announced (the screen darkens, the camera zooms in and the super's name appears), and a blocked super shows "BLOCKED!".
 

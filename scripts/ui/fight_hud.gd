@@ -571,13 +571,18 @@ func _update_super() -> void:
 		return
 	var fraction := meter.value / SuperMeter.MAX_VALUE
 	_super_fill.fraction = fraction
-	if meter.is_full():
+	# Full, but not while they're kneeling from a broken guard.
+	var ready_now := meter.is_full() and not (is_instance_valid(hero) and hero.is_kneeling())
+	if ready_now:
 		_super_status.text = "READY!"
 		_super_status.add_theme_color_override("font_color", UIStyle.GOLD.lightened(_pulse()))
 	else:
 		_super_status.text = "%d%%" % floori(fraction * 100.0)
 		_super_status.add_theme_color_override("font_color", UIStyle.TEXT.darkened(0.1))
-	_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5) if meter.is_full() else Color.WHITE
+	if ready_now:
+		_super_card.modulate = Color(1, 1, 1).lightened(_pulse() * 0.5)
+	else:
+		_super_card.modulate = Color(1, 1, 1, 0.5) if meter.is_full() else Color.WHITE
 
 
 ## The super card's charge: a gold wash filling from the left and a bright

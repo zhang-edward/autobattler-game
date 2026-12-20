@@ -1,8 +1,13 @@
 class_name BoostAssist
 extends Ability
 
-## An assist that helps the lead instead of attacking: heals the team, or
-## gives the lead a timed boost (EntityConfig.add_boost). The benched hero
+# TUNE: the AI saves a refresh until this many of the lead's moves are on
+# cooldown.
+const REFRESH_MIN_MOVES := 2
+
+## An assist that helps the lead instead of attacking: heals the team, resets
+## the lead's cooldowns, or gives the lead a timed boost
+## (EntityConfig.add_boost). The benched hero
 ## dashes in beside the lead, does it, and dashes back out (see AssistState).
 
 ## Names the boost, and picks its icon (BoostIcon.STYLES).
@@ -17,6 +22,8 @@ extends Ability
 @export var speed := 1.0
 ## Hits do nothing to the lead: no damage, poise damage or knockback.
 @export var invulnerable := false
+## Takes all the lead's moves off cooldown.
+@export var refresh := false
 
 
 func get_description() -> String:
@@ -28,6 +35,8 @@ func power_text() -> String:
 	var parts: Array[String] = []
 	if heal > 0.0:
 		parts.append("Heals %d%%" % roundi(heal * 100.0))
+	if refresh:
+		parts.append("Resets cooldowns")
 	if damage != 1.0:
 		parts.append("+%d%% dmg" % roundi((damage - 1.0) * 100.0))
 	if speed != 1.0:
@@ -38,8 +47,11 @@ func power_text() -> String:
 
 
 ## Whether it's worth calling now: a heal waits until none of it would be
-## wasted. Used by the AI and the paper fight.
-func is_useful(health: TeamHealth) -> bool:
+## wasted, and a refresh until enough of the lead's moves (`cooling`) are on
+## cooldown. Used by the AI and the paper fight.
+func is_useful(health: TeamHealth, cooling: int) -> bool:
+	if refresh and cooling < REFRESH_MIN_MOVES:
+		return false
 	return heal <= 0.0 or health.fraction() <= 1.0 - heal
 
 

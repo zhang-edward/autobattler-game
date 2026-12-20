@@ -14,6 +14,8 @@ const STYLES := {
 	"heal": {"color": Color(0.25, 0.75, 0.35), "icon": "cross"},
 	"damage_boost": {"color": Color(0.85, 0.2, 0.25), "icon": "sword"},
 	"speed_boost": {"color": Color(0.85, 0.65, 0.1), "icon": "chevrons"},
+	"poise_break": {"color": Color(0.85, 0.25, 0.2), "icon": "broken_shield"},
+	"refresh": {"color": Color(0.1, 0.6, 0.65), "icon": "refresh"},
 	"invulnerability": {"color": Color(0.55, 0.35, 0.85), "icon": "shield"},
 }
 
@@ -39,6 +41,10 @@ func _draw() -> void:
 			_draw_cross()
 		"chevrons":
 			_draw_chevrons()
+		"refresh":
+			_draw_refresh()
+		"broken_shield":
+			_draw_broken_shield()
 		_:
 			_draw_star()
 
@@ -54,6 +60,12 @@ func _draw_shield() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-8, -9), Vector2(8, -9), Vector2(8, 1), Vector2(0, 10), Vector2(-8, 1)]), Color.WHITE)
 
 
+func _draw_broken_shield() -> void:
+	# A shield split by a crack: two halves, pushed apart
+	draw_colored_polygon(PackedVector2Array([Vector2(-9, -9), Vector2(-1, -9), Vector2(-3, -3), Vector2(0, 1), Vector2(-2, 9), Vector2(-9, 1)]), Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([Vector2(2, -9), Vector2(9, -9), Vector2(9, 1), Vector2(1, 10), Vector2(3, 2), Vector2(0, -3)]), Color.WHITE)
+
+
 func _draw_cross() -> void:
 	draw_rect(Rect2(-2.5, -9, 5, 18), Color.WHITE)
 	draw_rect(Rect2(-9, -2.5, 18, 5), Color.WHITE)
@@ -62,6 +74,12 @@ func _draw_cross() -> void:
 func _draw_chevrons() -> void:
 	for x in [-7.0, 1.0]:
 		draw_polyline(PackedVector2Array([Vector2(x, -8), Vector2(x + 7, 0), Vector2(x, 8)]), Color.WHITE, 3.5, true)
+
+
+func _draw_refresh() -> void:
+	# A circling arrow
+	draw_arc(Vector2.ZERO, 7.5, -PI * 0.25, PI * 1.3, 24, Color.WHITE, 3.0, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(1, -11), Vector2(9.5, -9), Vector2(8, -0.5)]), Color.WHITE)
 
 
 func _draw_star() -> void:

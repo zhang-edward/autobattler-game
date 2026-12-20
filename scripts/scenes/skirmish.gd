@@ -43,6 +43,7 @@ const AI_SUPER_RANGE := {
 	Hero.PowerType.PHYSICAL: 450.0,
 }
 const HEAL_COLOR := Color(0.35, 1.0, 0.45)
+const REFRESH_COLOR := Color(0.4, 0.95, 1.0)
 const HEAL_POPUP_OFFSET := Vector2(0.0, -200.0) * SkirmishEntity.BODY_SCALE
 
 # Wall layout, authored at this resolution and scaled to the current viewport
@@ -429,6 +430,10 @@ func _total_health(team: Array[SkirmishEntity]) -> int:
 
 # ----- reactions and assists -----
 
+func show_refresh(lead: SkirmishEntity) -> void:
+	EffectManager.spawn_popup(lead.global_position + Vector2(0.0, lead.z) + HEAL_POPUP_OFFSET, "REFRESH", REFRESH_COLOR)
+
+
 # TUNE: the AI calls a ready assist after a random wait in this range.
 const AI_ASSIST_WAIT := Vector2(5.0, 15.0)
 
@@ -522,7 +527,7 @@ func request_assist(side: Skirmish.Side, entity: SkirmishEntity) -> void:
 
 
 ## AI sides call each benched hero's assist a random while after it's ready.
-## A heal waits until the team is hurt enough (BoostAssist.is_useful).
+## A heal or a refresh waits until it's needed (BoostAssist.is_useful).
 func _process_ai_assists(delta: float) -> void:
 	for side: Skirmish.Side in _ai_sides:
 		for e in team_for(side):
@@ -532,7 +537,7 @@ func _process_ai_assists(delta: float) -> void:
 				_ai_assist_waits[e] = randf_range(AI_ASSIST_WAIT.x, AI_ASSIST_WAIT.y)
 			_ai_assist_waits[e] -= delta
 			var boost := e.entity_config.assist_move as BoostAssist
-			if _ai_assist_waits[e] <= 0.0 and (boost == null or boost.is_useful(health_for(side))):
+			if _ai_assist_waits[e] <= 0.0 and (boost == null or boost.is_useful(health_for(side), active_for(side).moves_on_cooldown())):
 				_ai_assist_waits.erase(e)
 				request_assist(side, e)
 
@@ -585,14 +590,15 @@ func add_meter(side: Skirmish.Side, amount: float) -> void:
 
 
 ## Whether `side` can fire its super right now: the meter is full and
-## nothing else is playing. It doesn't matter what the hero on the field is
-## doing: the super interrupts it, even being hit or knocked down.
+## nothing else is playing, and the hero on the field isn't kneeling from a
+## broken guard. Otherwise it doesn't matter what they're doing: the super interrupts it,
+## even being hit or knocked down.
 func can_super(side: Skirmish.Side) -> bool:
 	if _finished or _super_playing or _cutscene_playing or not meter_for(side).is_full():
 		return false
 	var hero := active_for(side)
 	return hero != null and is_instance_valid(hero) and hero.is_active and not hero.is_dead \
-		and hero.state_machine.state != hero.super_state
+		and hero.state_machine.state != hero.super_state and not hero.is_kneeling()
 
 
 ## The player asks for a super. It fires on the next physics tick.

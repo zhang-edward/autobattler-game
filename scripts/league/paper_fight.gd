@@ -480,7 +480,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	_count(att.side, "hits")
 	def.combo = def.combo + 1 if in_combo else 1
 	att.best_combo = maxi(att.best_combo, def.combo)
-	_lose_health(def, damage, att)
+	_lose_health(def, damage, att, hit.kind != HitConfig.Kind.SUPER)
 	if _finished:
 		return true
 	if knocks_down or airborne:
@@ -661,13 +661,14 @@ func _flight(vx: float, up: float, slides: bool, wall: float) -> Vector2:
 	return Vector2(dist, impact)
 
 
-func _lose_health(f: Fighter, amount: int, source: Fighter) -> void:
+func _lose_health(f: Fighter, amount: int, source: Fighter, builds_meter := true) -> void:
 	if amount <= 0 or _finished:
 		return
 	f.taken += amount
 	var share := float(amount) / _squads[f.side].health.max_value
 	_add_meter(f.side, share * SuperMeter.PER_HEALTH_BAR_TAKEN)
-	if source != null:
+	# A super's own hits don't refill the meter that paid for it.
+	if source != null and builds_meter:
 		_add_meter(source.side, share * SuperMeter.PER_HEALTH_BAR_DEALT)
 	var emptied := _squads[f.side].health.take(amount)
 	if emptied and source != null:
@@ -701,13 +702,13 @@ func _dealt_scale(f: Fighter) -> float:
 
 # ----- supers -----
 
-## AI sides fire their super as soon as the meter's full, whatever their
-## hero is doing (Skirmish._process_supers): it puts them on their feet
+## AI sides fire their super as soon as the meter's full and their hero
+## isn't kneeling from a broken guard, whatever else they're doing (Skirmish._process_supers): it puts them on their feet
 ## (SkirmishEntity.stand_ready). The cutscene pauses the clock.
 func _try_super(squad: Squad) -> bool:
-	if not squad.meter.is_full():
-		return false
 	var hero := squad.active
+	if not squad.meter.is_full() or _t < hero.downed_until:
+		return false
 	var foe := _foe_squad(squad.side).active
 	if _t < hero.air_until:
 		# They stop where they are instead of flying on.
@@ -740,6 +741,10 @@ func _try_super(squad: Squad) -> bool:
 
 # ----- assists -----
 
+func _moves_on_cooldown(f: Fighter) -> int:
+	return f.moves.filter(func(m: Ability) -> bool: return f.ready_at.get(m, 0.0) > _t).size()
+
+
 ## A support whose wait is up comes in for their assist (Skirmish._process_ai_assists).
 func _try_assist(squad: Squad) -> bool:
 	for f in squad.fighters:
@@ -747,7 +752,7 @@ func _try_assist(squad: Squad) -> bool:
 		if f.is_active or move == null or _t < f.assist_at:
 			continue
 		var boost := move as BoostAssist
-		if boost != null and not boost.is_useful(squad.health):
+		if boost != null and not boost.is_useful(squad.health, _moves_on_cooldown(squad.active)):
 			continue
 		f.assist_at = _t + move.cooldown + _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
 		f.played = true
@@ -758,6 +763,10 @@ func _try_assist(squad: Squad) -> bool:
 			squad.health.heal(roundi(squad.health.max_value * boost.heal))
 			f.healing += squad.health.value - before
 			f.config.assist_utility += squad.health.value - before
+			if boost.refresh:
+				for ability in squad.active.ready_at:
+					f.config.assist_utility += maxf(squad.active.ready_at[ability] - _t, 0.0) * EntityConfig.REFRESH_UTILITY
+				squad.active.ready_at.clear()
 			boost.boost(squad.active.config, f.config)
 			return true
 		var foe := _foe_squad(squad.side).active

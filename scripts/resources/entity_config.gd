@@ -191,6 +191,7 @@ func block_drain_multiplier() -> float:
 #   - damage they stopped (Invulnerability, reactions), plus
 #     COMBO_BREAK_UTILITY for ending a combo
 #   - health they healed
+#   - the cooldowns they reset (Refresh)
 # Skirmish and PaperFight both add it up with these.
 
 # TUNE: what ending a combo is worth on top of the hit it stopped: about
@@ -199,6 +200,8 @@ const COMBO_BREAK_UTILITY := 20.0
 # TUNE: what a point of poise damage is worth. Less than health, as poise
 # refills by itself.
 const POISE_UTILITY := 0.25
+# TUNE: what each second of cooldown taken off the lead's moves is worth.
+const REFRESH_UTILITY := 2.0
 ## Hits the lead must have taken already for a reaction to count as ending
 ## a combo.
 const COMBO_BREAK_HITS := 2
