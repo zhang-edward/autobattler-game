@@ -43,7 +43,8 @@ An example run:
 | Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | 20 |
 
 - The player starts in the Rookie League. Winning a league's title moves them up to the next one; there's no relegation.
-- A promoted team keeps its heroes, contracts and money, and joins a newly made league with stronger teams and new free agents. It skips its old league's draft. Future picks it traded carry over: ones it gave away belong to one of the new teams, and ones it got become one of the new teams' picks. If it's short of the new fight size, new heroes join to fill out the team.
+- A promoted team keeps its heroes, contracts and money, and joins a newly made league with stronger teams and new free agents. The old league's news stays behind. It skips its old league's draft. Future picks it traded carry over: ones it gave away belong to one of the new teams, and ones it got become one of the new teams' picks. If it's short of the new fight size, new heroes join to fill out the team.
+- Every league has its own teams: no AI team is in two of them. Each league counts its seasons from 1, so the player's first season in it is Season 1.
 - AI champions stay in their league.
 - Stronger leagues pay more per match, and their draft prospects and free agents are higher level.
 - The draft and contract extensions are open from the start. Trading unlocks in the Intermediate League (AI teams don't trade before it either), and free agents in the Pro League. Until then their tabs aren't in the nav bar, and the news leaves out trade stock and free agents. The promotion that adds one shows a popup saying what it's for, with a button that opens it.
@@ -69,7 +70,7 @@ An example run:
 - Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Defender of the Year (least damage taken per fight as the lead, at least 5 fights led), Attacker of the Year (most damage), Assister of the Year (most assist utility), and Manager of the Year (best regular-season record).
 - Assist utility measures how much a hero helped from the bench, in points of damage. It adds up the damage of their own assist and reaction hits, the extra damage their boost got out of the lead (half of it under Damage Boost, a third under Speed Boost), the damage the lead adds to a combo they set up, the damage they stopped with Invulnerability or a reaction, 20 for each combo a reaction ends (the lead had taken 2 or more hits), and the health they healed. Damage to poise counts for a quarter, as poise refills by itself.
 - The History tab keeps every finished season. My team shows the player's Pro League titles as banners, the Intermediate and Rookie League trophies, and everyone who has won MVP or an "of the Year" award. In the Pro League it also has a League page: past champions, the record book (most damage, knockouts, match MVPs, assist utility and flawless rounds in a season, least damage taken per fight, longest combo, best record, longest win streak, most titles in a row), and every team's titles, awards and record. Clicking a team opens its own history.
-- The Pro League arrives with a made-up past: a champion, standings, awards and records for each season played before the player joined. Its records are a little under what real seasons produce, so they can be beaten, and no team in it went undefeated.
+- The Pro League's history starts empty, with the player's first season there. Only Pro League teams and seasons count on the League page. Awards from the earlier leagues stay on the My team page, marked with their league.
 
 ## Matches
 

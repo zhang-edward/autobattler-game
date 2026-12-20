@@ -219,7 +219,10 @@ static func _win_row(team: Team, win: LeagueHistory.Win) -> Control:
 	var text := UIStyle.vbox(0)
 	text.alignment = BoxContainer.ALIGNMENT_CENTER
 	text.add_child(UIStyle.label(win.hero.hero_name if win.hero != null else "%s record" % _record_text(win.record), 17, UIStyle.TEXT, 700))
-	text.add_child(UIStyle.label("Season %d" % win.season, 14, UIStyle.MUTED))
+	var season := "Season %d" % win.season
+	if win.tier != LeagueRules.Tier.PRO:
+		season = "%s · %s" % [LeagueRules.display_name(win.tier), season]
+	text.add_child(UIStyle.label(season, 14, UIStyle.MUTED))
 	h.add_child(text)
 	var row := PanelContainer.new()
 	var s := UIStyle.box(UIStyle.PANEL_RAISED, 8, UIStyle.BORDER, 0)
@@ -244,6 +247,8 @@ func _league_page() -> Control:
 func _champions_panel() -> Control:
 	var v := UIStyle.vbox(8)
 	v.add_child(UIStyle.section_header("Champions"))
+	if League.history.pro_seasons().is_empty():
+		v.add_child(UIStyle.label("No champions yet", 16, UIStyle.MUTED))
 	var list := UIStyle.vbox(0)
 	for past in League.history.pro_seasons():
 		var h := UIStyle.hbox(14)
@@ -265,6 +270,8 @@ func _records_panel() -> Control:
 	# All ten just fit the screen.
 	var v := UIStyle.vbox(4)
 	v.add_child(UIStyle.section_header("Records"))
+	if League.history.records.is_empty():
+		v.add_child(UIStyle.label("No records yet", 16, UIStyle.MUTED))
 	for key in LeagueHistory.RECORDS:
 		if not League.history.records.has(key):
 			continue

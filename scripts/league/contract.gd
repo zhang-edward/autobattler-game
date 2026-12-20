@@ -15,6 +15,7 @@ var length := 1
 var signed_season := 1
 ## Draft info, for rookie contracts. 0 means not drafted.
 var drafted_season := 0
+var drafted_tier: LeagueRules.Tier = LeagueRules.Tier.ROOKIE
 var drafted_pick := 0
 
 

@@ -261,7 +261,7 @@ func _next_season_panel() -> Control:
 	for hero in _team.roster:
 		if hero.contract_for_season(next_season) != null:
 			staying.append(hero)
-	v.add_child(UIStyle.section_header("Season %d" % next_season, "%d / %d heroes" % [staying.size(), Team.MAX_ROSTER]))
+	v.add_child(UIStyle.section_header(League.season_text(next_season), "%d / %d heroes" % [staying.size(), Team.MAX_ROSTER]))
 	var payroll := ContractRules.payroll_in_season(_team, next_season)
 	var money_row := UIStyle.hbox(8)
 	money_row.add_child(UIStyle.label("Money", 17, UIStyle.TEXT.darkened(0.05)))
@@ -270,7 +270,7 @@ func _next_season_panel() -> Control:
 		UIStyle.GOLD if League.money >= 0 else UIStyle.LOSS, 700))
 	v.add_child(money_row)
 	var payroll_row := UIStyle.hbox(8)
-	payroll_row.add_child(UIStyle.label("Salaries due at the end of Season %d" % next_season, 17, UIStyle.TEXT.darkened(0.05)))
+	payroll_row.add_child(UIStyle.label("Salaries due at season's end", 17, UIStyle.TEXT.darkened(0.05)))
 	payroll_row.add_child(UIStyle.spacer())
 	payroll_row.add_child(UIStyle.label(UIStyle.money(payroll), 17, UIStyle.TEXT, 700))
 	v.add_child(payroll_row)
@@ -320,7 +320,7 @@ func _footer() -> Control:
 			note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(note)
 	var go := UIStyle.primary_button(_continue_text(), 24)
-	go.custom_minimum_size = Vector2(340, 66)
+	go.custom_minimum_size = Vector2(410, 66)
 	go.pressed.connect(_continue)
 	h.add_child(go)
 	return h
@@ -332,6 +332,8 @@ func _continue_text() -> String:
 	var next := steps.find(League.offseason_step) + 1
 	if next < steps.size():
 		return "CONTINUE TO %s" % STEP_NAMES[steps[next]].to_upper()
+	if League.player_promoted():
+		return "START %s" % LeagueRules.display_name(League.next_season_tier()).to_upper()
 	return "START SEASON %d" % (League.season + 1)
 
 

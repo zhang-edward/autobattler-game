@@ -23,6 +23,7 @@ enum OffseasonStep { CONTRACTS, DRAFT }
 var rng := RandomNumberGenerator.new()
 ## The seed the current game was started with.
 var seed_value := 0
+## Counted from 1 in each league: a promotion starts it again.
 var season := 1
 ## Which league the player is in. LeagueRules has what changes with it.
 var tier: LeagueRules.Tier = LeagueRules.Tier.ROOKIE
@@ -718,13 +719,10 @@ func start_next_season() -> void:
 
 
 ## Moves the player up a league: their team, with its heroes, contracts and
-## money, joins a newly made league of the next tier. The old league's
-## teams and free agents stay behind.
+## money, joins a newly made league of the next tier, in its first season.
+## The old league's teams, free agents and news stay behind.
 func _join_next_league() -> void:
 	var player := player_team()
-	var met := {}
-	for team in teams:
-		met[team.team_name] = true
 	var used_names := {}
 	for hero in player.roster:
 		used_names[hero.hero_name] = true
@@ -739,13 +737,22 @@ func _join_next_league() -> void:
 			elif original != player and owner_ == player:
 				received.append(season_)
 
+	# The new league counts its seasons from 1, so anything dated by season
+	# moves with it.
+	var seasons_gone := season - 1
+	season = 1
+	for hero in player.roster:
+		for contract: Contract in [hero.contract, hero.next_contract]:
+			if contract != null:
+				contract.signed_season -= seasons_gone
+
 	tier = LeagueRules.next_tier(tier)
-	teams = LeagueGenerator.generate_league_teams(rng, 0, season, used_names, met)
+	teams = LeagueGenerator.generate_league_teams(rng, 0, season, used_names)
 	teams[0] = player
-	if tier == LeagueRules.Tier.PRO:
-		history.invent_past(teams, season, rng)
 	free_agents.clear()
+	news.clear()
 	_stock_news.clear()
+	_generational_drafts.clear()
 	_seed_free_agents()
 	draft_pick_owner.clear()
 	_draft_picks.clear()
@@ -758,9 +765,9 @@ func _join_next_league() -> void:
 	var others := teams.slice(1)
 	Draft._shuffle(others, rng)
 	for season_ in sent:
-		draft_pick_owner[draft_pick(season_, player)] = others[0]
+		draft_pick_owner[draft_pick(season_ - seasons_gone, player)] = others[0]
 	for i in mini(received.size(), others.size()):
-		draft_pick_owner[draft_pick(received[i], others[i])] = player
+		draft_pick_owner[draft_pick(received[i] - seasons_gone, others[i])] = player
 
 
 # Heroes who leave in the offseason can leave AI teams short. Each AI team
@@ -1254,6 +1261,14 @@ func fight_stat(hero: Hero, stat: Hero.Stat) -> int:
 ## next during the offseason.
 func signing_start() -> int:
 	return season + 1 if phase == Phase.SEASON_OVER else season
+
+
+## "Season 4". A promoted player's next season is their new league's first:
+## "Pro League Season 1".
+func season_text(season_: int) -> String:
+	if player_promoted() and season_ > season:
+		return "%s Season %d" % [LeagueRules.display_name(next_season_tier()), season_ - season]
+	return "Season %d" % season_
 
 
 ## The one-time fee to sign a free agent now (Finances.signing_fee).

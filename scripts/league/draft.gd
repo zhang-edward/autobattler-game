@@ -234,6 +234,7 @@ func make_pick(hero: Hero) -> bool:
 			return false
 		hero.contract = Contract.create(Contract.Kind.ROOKIE, rookie_salary(hero), ROOKIE_CONTRACT_SEASONS, season + 1)
 		hero.contract.drafted_season = season
+		hero.contract.drafted_tier = League.tier
 		hero.contract.drafted_pick = current_pick_number()
 		team.add_hero(hero)
 	picks.append(hero)

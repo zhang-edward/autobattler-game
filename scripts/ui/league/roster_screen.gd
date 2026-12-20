@@ -300,10 +300,12 @@ static func contract_facts(hero: Hero) -> VBoxContainer:
 	v.add_child(_gap(18))
 	var remaining := contract.seasons_remaining(League.season)
 	var drafted := "Season %d · Pick %d" % [contract.drafted_season, contract.drafted_pick] if contract.drafted_season > 0 else "—"
+	if contract.drafted_season > 0 and contract.drafted_tier != League.tier:
+		drafted = "%s · Pick %d" % [LeagueRules.display_name(contract.drafted_tier), contract.drafted_pick]
 	var rows := [
 		["Length", _seasons(contract.length)],
 		["Remaining", "Final season" if remaining <= 1 else _seasons(remaining)],
-		["Expires", "End of Season %d" % contract.final_season()],
+		["Expires", "End of %s" % League.season_text(contract.final_season())],
 	]
 	if hero.next_contract != null:
 		var next := hero.next_contract

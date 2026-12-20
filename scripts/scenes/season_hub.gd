@@ -50,8 +50,8 @@ func _ready() -> void:
 		var intro := SeasonIntroDialog.new()
 		intro.finished.connect(func() -> void:
 			League.intro_pending = false
-			# Only a promotion starts a new league after season 1.
-			if League.season > 1:
+			# A new league with seasons behind the player: they were promoted.
+			if not League.history.seasons.is_empty():
 				for tab in TabUnlockDialog.unlocked_by(League.tier):
 					var unlock := TabUnlockDialog.create(tab)
 					unlock.open_pressed.connect(show_tab)

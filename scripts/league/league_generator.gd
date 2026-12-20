@@ -5,28 +5,54 @@ extends RefCounted
 ## RandomNumberGenerator, so a seed reproduces the same league.
 ## (Portraits use the global RNG and aren't reproduced. They're cosmetic.)
 
-## The 16 teams from the standings mockup: name, badge abbreviation and badge
-## colour. The colours are picked to look different from each other and from
-## the ones on offer for the player's team (NewGameScreen.COLORS).
-## Smaller leagues use some of them.
-const TEAM_IDENTITIES: Array[Array] = [
-	["Bayside Bolts", "BB", Color("f5a04a")],
-	["Gale Riders", "GR", Color("1fa99a")],
-	["Iron Harbor Titans", "IH", Color("7389a8")],
-	["Skyline Strikers", "SS", Color("5cb4ff")],
-	["Ember City Wardens", "EC", Color("ff5310")],
-	["Crimson Comets", "CC", Color("e0335f")],
-	["Northgate Owls", "NO", Color("8d5cf6")],
-	["Redwood Rangers", "RW", Color("3f9447")],
-	["Steel Valley Sentinels", "SV", Color("c3cad6")],
-	["Cobalt Coast Kings", "CK", Color("4a78ff")],
-	["Dustbowl Drifters", "DD", Color("e3c98c")],
-	["Frostpeak Yetis", "FY", Color("b9f1fa")],
-	["Granite Peak Golems", "GP", Color("9c7b5e")],
-	["Neon Harbor Hex", "NH", Color("f23fc4")],
-	["Thunder Bay Ravens", "TB", Color("ffe03a")],
-	["Rustwater Rams", "RR", Color("b5562f")],
-]
+## The player's team until they name their own (the New Game screen).
+const PLAYER_IDENTITY := ["Bayside Bolts", "BB", Color("f5a04a")]
+## Each league's AI teams: name, badge abbreviation and badge colour. No
+## team is in two leagues. A league's colours are picked to look different
+## from each other and from the ones on offer for the player's team
+## (NewGameScreen.COLORS). There must be one fewer than
+## LeagueRules.TEAM_COUNT.
+const TEAM_IDENTITIES := {
+	LeagueRules.Tier.ROOKIE: [
+		["Millbrook Mules", "MM", Color("9c7b5e")],
+		["Cedar Creek Otters", "CO", Color("3f9447")],
+		["Sandy Point Pelicans", "SP", Color("e3c98c")],
+		["Copper Canyon Coyotes", "CY", Color("ff5310")],
+		["Willow Bend Foxes", "WF", Color("e0335f")],
+		["Lakeside Lynx", "LL", Color("5cb4ff")],
+		["Harvest Hill Hornets", "HH", Color("ffe03a")],
+	],
+	LeagueRules.Tier.INTERMEDIATE: [
+		["Stonebridge Stallions", "ST", Color("c3cad6")],
+		["Silver Lake Sharks", "SL", Color("7389a8")],
+		["Blackwood Bears", "BW", Color("9c7b5e")],
+		["Riverside Rhinos", "RH", Color("4a78ff")],
+		["Highland Falcons", "HF", Color("3f9447")],
+		["Coral Bay Krakens", "KB", Color("f23fc4")],
+		["Ashford Vipers", "AV", Color("1fa99a")],
+		["Mesa Verde Bison", "MV", Color("e3c98c")],
+		["Windmere Wolves", "WM", Color("8d5cf6")],
+		["Ironwood Elks", "IE", Color("b5562f")],
+		["Sunport Scorpions", "SU", Color("ffe03a")],
+	],
+	LeagueRules.Tier.PRO: [
+		["Gale Riders", "GR", Color("1fa99a")],
+		["Iron Harbor Titans", "IH", Color("7389a8")],
+		["Skyline Strikers", "SS", Color("5cb4ff")],
+		["Ember City Wardens", "EC", Color("ff5310")],
+		["Crimson Comets", "CC", Color("e0335f")],
+		["Northgate Owls", "NO", Color("8d5cf6")],
+		["Redwood Rangers", "RW", Color("3f9447")],
+		["Steel Valley Sentinels", "SV", Color("c3cad6")],
+		["Cobalt Coast Kings", "CK", Color("4a78ff")],
+		["Dustbowl Drifters", "DD", Color("e3c98c")],
+		["Frostpeak Yetis", "FY", Color("b9f1fa")],
+		["Granite Peak Golems", "GP", Color("9c7b5e")],
+		["Neon Harbor Hex", "NH", Color("f23fc4")],
+		["Thunder Bay Ravens", "TB", Color("ffe03a")],
+		["Rustwater Rams", "RR", Color("b5562f")],
+	],
+}
 
 # TUNE: the player's starting roster size (the roster mockups show 4 of 6
 # spots filled). AI teams vary (LeagueRules.ai_roster_size).
@@ -261,9 +287,8 @@ static func salary_for(hero: Hero) -> int:
 ## A team with `roster_size` heroes on standard contracts that fit the AI
 ## payroll budget. The team gets a level, and its heroes are spread around
 ## it (TEAM_LEVEL_SPREAD).
-static func generate_team(rng: RandomNumberGenerator, identity_index: int,
+static func generate_team(rng: RandomNumberGenerator, identity: Array,
 		season: int = 1, used_names: Dictionary = {}, roster_size: int = STARTING_ROSTER_SIZE) -> Team:
-	var identity: Array = TEAM_IDENTITIES[identity_index]
 	var team := Team.create(identity[0], identity[1], identity[2])
 	var levels := LeagueRules.team_level_range(League.tier)
 	var center := rng.randi_range(levels.x, levels.y)
@@ -281,25 +306,18 @@ static func team_hero_level(rng: RandomNumberGenerator, center: int) -> int:
 	return clampi(center + rng.randi_range(-TEAM_LEVEL_SPREAD, TEAM_LEVEL_SPREAD), 1, League.level_cap())
 
 
-## All the teams in a league of League.tier. The team at `player_index` is
-## the player's; it starts with STARTING_ROSTER_SIZE heroes, and AI teams
-## with a size rolled from LeagueRules.ai_roster_size. `used_names` are hero
-## names already taken. Teams named in `met` (the player's last league) are
-## only used once the others run out.
+## All the teams in a league of League.tier: its own (TEAM_IDENTITIES, in a
+## random order) and the player's at `player_index`. The player's starts with
+## STARTING_ROSTER_SIZE heroes, and AI teams with a size rolled from
+## LeagueRules.ai_roster_size. `used_names` are hero names already taken.
 static func generate_league_teams(rng: RandomNumberGenerator, player_index: int = 0, season: int = 1,
-		used_names: Dictionary = {}, met: Dictionary = {}) -> Array[Team]:
-	var fresh: Array[int] = []
-	var seen: Array[int] = []
-	for i in TEAM_IDENTITIES.size():
-		if i != player_index:
-			(seen if met.has(TEAM_IDENTITIES[i][0]) else fresh).append(i)
-	Draft._shuffle(fresh, rng)
-	Draft._shuffle(seen, rng)
-	var identities := fresh + seen
+		used_names: Dictionary = {}) -> Array[Team]:
+	var identities: Array = TEAM_IDENTITIES[League.tier].duplicate()
+	Draft._shuffle(identities, rng)
 	var teams: Array[Team] = []
 	var sizes := LeagueRules.ai_roster_size(League.tier)
 	for i in LeagueRules.team_count(League.tier):
-		var identity: int = player_index if i == player_index else identities.pop_front()
+		var identity: Array = PLAYER_IDENTITY if i == player_index else identities.pop_front()
 		var size := STARTING_ROSTER_SIZE if i == player_index else rng.randi_range(sizes.x, sizes.y)
 		var team := generate_team(rng, identity, season, used_names, size)
 		team.is_player = i == player_index
