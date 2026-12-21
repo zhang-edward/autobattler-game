@@ -307,7 +307,7 @@ Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the po
 
 | Screen | Purpose |
 |---|---|
-| Next Match | Match preview: both teams, lead heroes with stars and ranked moves, bench |
+| Next Match | Match preview: both teams; each lead's attacks with their ranks, and the super, assist and reaction the side brings (each support's assist and Support 1's reaction, marked "From" them); the bench; Play Match |
 | Roster | Hero list with stars; the selected hero's attacks and their super, assist and reaction, each with its rank and progress; season stats; contract |
 | Standings | League table, last week's results, league leaders |
 | News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available). Clicking an item opens the prospect or hero it's about |

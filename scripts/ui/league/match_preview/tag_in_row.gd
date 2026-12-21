@@ -1,8 +1,9 @@
 class_name TagInRow
 extends PanelContainer
 
-## One support on the match preview: name, stars and archetype, their
-## assist move, and for Support 1 their reaction. The player's rows have a ⇅ button to change who it is.
+## One support on the match preview's bench: name and archetype, and their
+## assist and reaction. The player's rows have a ⇅ button to change who it
+## is.
 
 signal swap_pressed(slot: int, button: Button)
 
@@ -29,17 +30,17 @@ func setup(hero: Hero, slot_: int, is_player: bool) -> void:
 	var injured := %Injured as Control
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
-		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% of their stats" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_STAT_MULTIPLIER * 100)]
-	(%Info as Label).text = "%s · %s" % [UIStyle.star_text(hero.stars), hero.type_text()]
+		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% health and damage" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_MULTIPLIER * 100)]
+	(%Info as Label).text = hero.type_text()
 	var config := EntityConfig.from_hero(hero)
 	var assist := %Assist as Pill
 	assist.visible = hero.assist_move != null
-	if hero.assist_move != null:
-		assist.text = hero.assist_move.ability_name
+	if assist.visible:
+		assist.text = Mastery.label(hero.assist_move.ability_name, config.rank_of(Mastery.ASSIST))
 		assist.move = MoveInfo.for_assist(hero.assist_move, config)
 	var reaction := %Reaction as Pill
-	reaction.visible = hero.reaction != null and slot == Skirmish.REACTION_SLOT
+	reaction.visible = hero.reaction != null
 	if reaction.visible:
-		reaction.text = hero.reaction.reaction_name
+		reaction.text = Mastery.label(hero.reaction.reaction_name, config.rank_of(Mastery.REACTION))
 		reaction.move = MoveInfo.for_reaction(hero.reaction, config)
 	(%Swap as Control).visible = is_player

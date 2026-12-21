@@ -31,7 +31,7 @@ text = "Hero Name"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "Support 1 · Lv 1 · Zoner"
+text = "Zoner"
 
 [node name="Injured" parent="HBox" instance=ExtResource("3_pill")]
 unique_name_in_owner = true

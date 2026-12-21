@@ -3,8 +3,9 @@ extends VBoxContainer
 
 ## The Next Match tab (mockups 01, 01b), laid out in
 ## scenes/match_preview_screen.tscn, with its parts in
-## prefabs/ui/league/match_preview/: both teams, each lead's moves and
-## their ranks, and the bench. The player picks their lead and bench here
+## prefabs/ui/league/match_preview/: both teams, each lead's attacks with
+## their ranks and the super, assist and reaction their side brings, and
+## the bench. The player picks their lead and bench here
 ## with the ⇅ buttons. Post-season matches get a "win or go home" header.
 
 signal play_pressed
@@ -50,10 +51,18 @@ func _ready() -> void:
 func _refresh() -> void:
 	var player_lineup := League.lineup_for(_player)
 	var opponent_lineup := League.lineup_for(_opponent)
-	(%PlayerLead as LeadCard).setup(player_lineup[0], true)
-	(%OpponentLead as LeadCard).setup(opponent_lineup[0], false)
+	(%PlayerLead as LeadCard).setup(player_lineup[0], true, _supports(player_lineup))
+	(%OpponentLead as LeadCard).setup(opponent_lineup[0], false, _supports(opponent_lineup))
 	_show_tag_ins(%PlayerTagIns, player_lineup, true)
 	_show_tag_ins(%OpponentTagIns, opponent_lineup, false)
+
+
+## The heroes in `lineup` who fight from the bench, Support 1 first.
+static func _supports(lineup: Array[Hero]) -> Array[Hero]:
+	var supports: Array[Hero] = []
+	for slot in range(1, mini(lineup.size(), League.fight_size())):
+		supports.append(lineup[slot])
+	return supports
 
 
 # ----- header -----

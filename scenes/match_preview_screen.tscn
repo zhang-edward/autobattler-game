@@ -5,8 +5,6 @@
 [ext_resource type="PackedScene" path="res://prefabs/ui/league/team_badge.tscn" id="3_badge"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="4_pill"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/league/match_preview/lead_card.tscn" id="5_lead"]
-[ext_resource type="Script" path="res://scripts/ui/league/stick_figure.gd" id="6_stick"]
-[ext_resource type="SystemFont" path="res://themes/fonts/ui_bold_italic.tres" id="7_bold_italic"]
 
 [node name="MatchPreviewScreen" type="VBoxContainer"]
 size_flags_vertical = 3
@@ -128,7 +126,6 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TagIns" type="PanelContainer" parent="Body/PlayerSide"]
-custom_minimum_size = Vector2(0, 166)
 layout_mode = 2
 theme_type_variation = &"CardCompact"
 
@@ -147,83 +144,6 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Center" type="VBoxContainer" parent="Body"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 0
-
-[node name="VS" type="HBoxContainer" parent="Body/Center"]
-layout_mode = 2
-theme_override_constants/separation = 30
-alignment = 1
-
-[node name="PlayerFigure" type="Control" parent="Body/Center/VS"]
-custom_minimum_size = Vector2(110, 175)
-layout_mode = 2
-script = ExtResource("6_stick")
-color = Color(0.9608, 0.6275, 0.2902, 1)
-
-[node name="VSLabel" type="Label" parent="Body/Center/VS"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.949, 0.7882, 0.298, 1)
-theme_override_fonts/font = ExtResource("7_bold_italic")
-theme_override_font_sizes/font_size = 76
-text = "VS"
-
-[node name="OpponentFigure" type="Control" parent="Body/Center/VS"]
-custom_minimum_size = Vector2(110, 175)
-layout_mode = 2
-script = ExtResource("6_stick")
-color = Color(0.3529, 0.6588, 0.9608, 1)
-
-[node name="Gap" type="Control" parent="Body/Center"]
-custom_minimum_size = Vector2(0, 24)
-layout_mode = 2
-
-[node name="Filler" type="Control" parent="Body/Center"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="Debug" type="VBoxContainer" parent="Body/Center"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="Buttons" type="HBoxContainer" parent="Body/Center/Debug"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="QuickSim" type="Button" parent="Body/Center/Debug/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"SecondaryButton"
-theme_override_font_sizes/font_size = 16
-text = "Quick Sim (debug)"
-
-[node name="SimSeason" type="Button" parent="Body/Center/Debug/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-tooltip_text = "Sim the rest of the season, post-season included, and go to the end of the season"
-theme_type_variation = &"SecondaryButton"
-theme_override_font_sizes/font_size = 16
-text = "Sim Season (debug)"
-
-[node name="Gap" type="Control" parent="Body/Center/Debug"]
-layout_mode = 2
-
-[node name="Play" type="Button" parent="Body/Center"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 90)
-layout_mode = 2
-theme_type_variation = &"PrimaryButton"
-theme_override_font_sizes/font_size = 34
-text = "PLAY MATCH"
-
 [node name="OpponentSide" type="VBoxContainer" parent="Body"]
 custom_minimum_size = Vector2(604, 0)
 layout_mode = 2
@@ -235,7 +155,6 @@ unique_name_in_owner = true
 layout_mode = 2
 
 [node name="TagIns" type="PanelContainer" parent="Body/OpponentSide"]
-custom_minimum_size = Vector2(0, 166)
 layout_mode = 2
 theme_type_variation = &"CardCompact"
 
@@ -253,6 +172,44 @@ text = "BENCH"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="Footer" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Spacer" type="Control" parent="Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Debug" type="HBoxContainer" parent="Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="QuickSim" type="Button" parent="Footer/Debug"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 16
+text = "Quick Sim (debug)"
+
+[node name="SimSeason" type="Button" parent="Footer/Debug"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+tooltip_text = "Sim the rest of the season, post-season included, and go to the end of the season"
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 16
+text = "Sim Season (debug)"
+
+[node name="Play" type="Button" parent="Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 68)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 24
+text = "PLAY MATCH"
 
 [node name="SwapMenu" type="PopupMenu" parent="."]
 unique_name_in_owner = true
