@@ -1,20 +1,12 @@
 class_name Hero
 extends RefCounted
 
-## A hero in the league: identity, stats, potential, progression, contract
-## and season stats. Fights read it through EntityConfig.from_hero().
+## A hero in the league: identity, stars, kit and its mastery ranks,
+## contract and season stats. Fights read it through
+## EntityConfig.from_hero(); their health and poise come from the archetype
+## (CombatStats).
 
-## What each stat does in a fight is in CombatStats.
-enum Stat { VITALITY, DEFENSE, STRENGTH, PRESSURE, SPEED }
 enum PowerType { ELEMENTAL, PHYSICAL, PSYCHIC, TRANSFORMATION }
-
-const STAT_NAMES := {
-	Stat.VITALITY: "Vitality",
-	Stat.DEFENSE: "Defense",
-	Stat.STRENGTH: "Strength",
-	Stat.PRESSURE: "Pressure",
-	Stat.SPEED: "Speed",
-}
 
 ## Each power type has one super move. What they do is in SuperState.
 const SUPER_NAMES := {
@@ -24,21 +16,18 @@ const SUPER_NAMES := {
 	PowerType.TRANSFORMATION: "Power Up",
 }
 
-const MIN_POTENTIAL := 1
-const MAX_POTENTIAL := 5
+const MIN_STARS := 1
+const MAX_STARS := 5
 
-# TUNE: how much each stat rises on a level-up: a random roll in this
-# range (inclusive), indexed by that stat's potential in stars (index 0
-# unused). Higher potential rolls higher.
-const GAIN_RANGE_BY_POTENTIAL: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1, 2), Vector2i(1, 2), Vector2i(1, 3), Vector2i(2, 3), Vector2i(2, 4)]
-
-# TUNE: XP needed to reach the next level is this times the current level.
-# Matches the roster mockup (500 XP at Lv 5).
-const XP_PER_LEVEL := 100
-
-# TUNE: how teams judge a hero's future (outlook): their average stat plus
-# this much per potential star, scaled by how many levels they have left.
-const OUTLOOK_PER_STAR := 1.0
+# TUNE: how good a hero is now (overall_rating): RATING_BASE, plus
+# RATING_PER_RANK for each rank their kit averages above I, plus
+# RATING_PER_STAR for each star above one.
+const RATING_BASE := 5.0
+const RATING_PER_RANK := 25.0
+const RATING_PER_STAR := 2.0
+# TUNE: how teams judge a hero's future (outlook): their rating plus this
+# much per star, scaled by how much of their kit still has ranks to gain.
+const OUTLOOK_PER_STAR := 6.0
 # TUNE: recent form is judged on this many of the hero's latest fights.
 const FORM_FIGHTS := 5
 # TUNE: form this far from 0 shows as their trade value rising or falling.
@@ -55,15 +44,8 @@ var power_type: PowerType = PowerType.PHYSICAL
 var archetype: Ability.Archetype = Ability.Archetype.AERIAL
 var gender: EntityConfig.Gender = EntityConfig.Gender.MALE
 var portrait_config: PortraitConfig
-var level := 1
-## XP toward the next level.
-var xp := 0
-## Level-ups earned but not yet confirmed (Level Up dialog).
-var pending_level_ups := 0
-var stats: Dictionary[Stat, int] = {}
-var potential: Dictionary[Stat, int] = {}
-## Attacks: always MoveRules.ATTACK_COUNT, openers first. Rolled when the
-## hero is created and never change. The super comes
+## Attacks, openers first. A hero starts with MoveRules.STARTING_ATTACKS
+## and learns more on rank-ups, up to attack_limit(). Never replaced. The super comes
 ## from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []
 ## What the hero does on their own for the teammate on the field while
@@ -86,8 +68,12 @@ var recent_form: Array[float] = []
 var injured_until_day := 0
 ## The match day the injury happened on.
 var injured_on_day := 0
-## A generational draft prospect: five-star potential in every stat.
+## A generational draft prospect: always five stars.
 var generational := false
+## Talent, 1 to 5 stars, set when the hero is created and fixed for life:
+## how fast their moves gain mastery (Mastery.STAR_RATE) and, at 5 stars,
+## rank IV attacks.
+var stars := MIN_STARS
 ## Mastery rank of each move (Mastery.MIN_RANK to MAX_RANK), keyed by
 ## Mastery.move_key, Mastery.ASSIST, REACTION and SUPER. Missing means rank I.
 var ranks: Dictionary[String, int] = {}
@@ -98,13 +84,6 @@ var mastery_points: Dictionary[String, int] = {}
 func _init() -> void:
 	id = _next_id
 	_next_id += 1
-	for stat in Stat.values():
-		stats[stat] = 0
-		potential[stat] = MIN_POTENTIAL
-
-
-static func stat_name(stat: Stat) -> String:
-	return STAT_NAMES[stat]
 
 
 func type_text() -> String:
@@ -132,16 +111,54 @@ func add_mastery(key: String, points: int, rank_cap: int) -> int:
 
 
 ## Re-ranks every move for a league's `rank_cap` (after a promotion, points
-## banked past the old cap count).
-func refresh_ranks(rank_cap: int) -> void:
+## banked past the old cap count). Returns how many rank-ups that made.
+func refresh_ranks(rank_cap: int) -> int:
+	var ups := 0
 	for key in mastery_points:
-		_rerank(key, rank_cap)
+		var before := rank_of(key)
+		ups += _rerank(key, rank_cap) - before
+	return ups
+
+
+## How many attacks the hero can know (MoveRules.ATTACKS_BY_STARS).
+func attack_limit() -> int:
+	return MoveRules.attack_limit(stars)
+
+
+## Learns a random attack they don't know (MoveRules.roll_new_attack), if
+## they have room. Returns it, or null.
+func learn_attack(rng: RandomNumberGenerator) -> Ability:
+	if moves.size() >= attack_limit():
+		return null
+	var ability := MoveRules.roll_new_attack(archetype, moves, rng)
+	if ability == null:
+		return null
+	moves.append(ability)
+	MoveRules.sort_attacks(moves)
+	return ability
+
+
+## A learned attack for each of `rank_ups`, while there's room. Returns the
+## attacks learned.
+func learn_attacks(rank_ups: int, rng: RandomNumberGenerator) -> Array[Ability]:
+	var learned: Array[Ability] = []
+	for i in rank_ups:
+		var ability := learn_attack(rng)
+		if ability == null:
+			break
+		learned.append(ability)
+	return learned
 
 
 func _rerank(key: String, rank_cap: int) -> int:
-	var rank := maxi(rank_of(key), Mastery.rank_for_points(points_of(key), mini(Mastery.max_rank_for(key), rank_cap)))
+	var rank := maxi(rank_of(key), Mastery.rank_for_points(points_of(key), mini(max_rank_for(key), rank_cap)))
 	ranks[key] = rank
 	return rank
+
+
+## The highest rank the move under `key` can ever reach for this hero.
+func max_rank_for(key: String) -> int:
+	return Mastery.max_rank_for(key, stars)
 
 
 ## The name of the move under `key`: an attack's, the assist's, the
@@ -174,80 +191,6 @@ func mastery_keys() -> Array[String]:
 	return keys
 
 
-func get_stat(stat: Stat) -> int:
-	return stats[stat]
-
-
-func get_potential(stat: Stat) -> int:
-	return potential[stat]
-
-
-## How much `stat` can rise on a level-up (min, max).
-func stat_gain_range(stat: Stat) -> Vector2i:
-	return GAIN_RANGE_BY_POTENTIAL[potential[stat]]
-
-
-## Rolls how much `stat` rises on a level-up.
-func roll_stat_gain(stat: Stat, rng: RandomNumberGenerator) -> int:
-	var range_ := stat_gain_range(stat)
-	return rng.randi_range(range_.x, range_.y)
-
-
-func xp_to_next_level() -> int:
-	return XP_PER_LEVEL * level
-
-
-## Adds XP and levels up as many times as it covers, up to `max_level`
-## (the league's cap, League.level_cap; 0 means no cap). XP earned at
-## the cap is lost. Each level-up waits to be confirmed (apply_level_up).
-## Returns the number of levels gained.
-func add_xp(amount: int, max_level := 0) -> int:
-	if is_max_level(max_level):
-		xp = 0
-		return 0
-	xp += amount
-	var gained := 0
-	while xp >= xp_to_next_level():
-		xp -= xp_to_next_level()
-		level += 1
-		gained += 1
-		if is_max_level(max_level):
-			xp = 0
-			break
-	pending_level_ups += gained
-	return gained
-
-
-## Whether the hero has reached `max_level` (0 means no cap).
-func is_max_level(max_level: int) -> bool:
-	return max_level > 0 and level >= max_level
-
-
-## Spends one pending level-up: every stat rises by a roll from its
-## potential. Returns each stat's rise, or nothing if there was no pending
-## level-up.
-func apply_level_up(rng: RandomNumberGenerator) -> Dictionary:
-	if pending_level_ups <= 0:
-		return {}
-	pending_level_ups -= 1
-	return _raise_stats(rng)
-
-
-## Levels up immediately, without XP. Used when generating heroes who start
-## above level 1.
-func grant_level(rng: RandomNumberGenerator) -> void:
-	level += 1
-	_raise_stats(rng)
-
-
-func _raise_stats(rng: RandomNumberGenerator) -> Dictionary:
-	var gains := {}
-	for stat in Stat.values():
-		gains[stat] = roll_stat_gain(stat, rng)
-		stats[stat] += gains[stat]
-	return gains
-
-
 # ----- contracts -----
 
 ## The contract covering `season`: the current one, or the extension once
@@ -273,12 +216,24 @@ func roll_assist_move(rng: RandomNumberGenerator) -> void:
 	assist_move = MoveRules.roll_assist(rng)
 
 
-## How good the hero is likely to become: their average stat, plus
-## OUTLOOK_PER_STAR per potential star for the levels they have left. AI
-## teams re-sign, release, sign and trade by it.
+## How good the hero is likely to become: their rating, plus
+## OUTLOOK_PER_STAR per star for the share of their kit still to rank up.
+## AI teams re-sign, release, sign and trade by it.
 func outlook() -> float:
-	var left := 1.0 - float(level - 1) / (LeagueRules.MAX_LEVEL - 1)
-	return overall_rating() + OUTLOOK_PER_STAR * overall_potential() * clampf(left, 0.0, 1.0)
+	return overall_rating() + OUTLOOK_PER_STAR * stars * room_to_grow()
+
+
+## How much of their kit still has ranks to gain: 1 with every move at
+## rank I, 0 with every move at its highest rank.
+func room_to_grow() -> float:
+	var keys := mastery_keys()
+	if keys.is_empty():
+		return 0.0
+	var left := 0.0
+	for key in keys:
+		var top := max_rank_for(key)
+		left += float(top - rank_of(key)) / (top - Mastery.MIN_RANK)
+	return left / keys.size()
 
 
 func record_form(score: float) -> void:
@@ -302,28 +257,31 @@ func form_trend() -> int:
 	return int(signf(form())) if absf(form()) >= FORM_TREND_THRESHOLD else 0
 
 
-## Average of the stats.
+## The average mastery rank of their kit (attacks, super, assist and
+## reaction), 1 to 4.
+func average_rank() -> float:
+	var keys := mastery_keys()
+	if keys.is_empty():
+		return float(Mastery.MIN_RANK)
+	var total := 0
+	for key in keys:
+		total += rank_of(key)
+	return float(total) / keys.size()
+
+
+## How good the hero is now, mostly from their ranks (RATING_*): about 5
+## for a fresh 1-star hero, 60 for a Pro League star.
 func overall_rating() -> float:
+	return RATING_BASE + RATING_PER_RANK * (average_rank() - Mastery.MIN_RANK) + RATING_PER_STAR * (stars - MIN_STARS)
+
+
+## The average mastery points of their kit, before their star rate: how
+## seasoned they are. Used to make heroes like them.
+func seasoning() -> float:
+	var keys := mastery_keys()
+	if keys.is_empty():
+		return 0.0
 	var total := 0
-	for stat in Stat.values():
-		total += stats[stat]
-	return float(total) / Stat.size()
-
-
-## Average potential, rounded to the nearest half star (the draft board
-## shows half stars).
-func overall_potential() -> float:
-	var total := 0
-	for stat in Stat.values():
-		total += potential[stat]
-	return snappedf(float(total) / Stat.size(), 0.5)
-
-
-## The stat with the highest potential. Ties go to the higher current value.
-func best_stat() -> Stat:
-	var best: Stat = Stat.VITALITY
-	for stat in Stat.values():
-		if potential[stat] > potential[best] \
-				or (potential[stat] == potential[best] and stats[stat] > stats[best]):
-			best = stat
-	return best
+	for key in keys:
+		total += points_of(key)
+	return total / Mastery.star_rate(stars) / keys.size()

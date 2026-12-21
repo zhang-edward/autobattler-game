@@ -47,19 +47,13 @@ font_size = 14
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Lv" type="Label" parent="VBox/Top"]
-layout_mode = 2
-size_flags_vertical = 8
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 18
-text = "Lv"
-
-[node name="Level" type="Label" parent="VBox/Top"]
+[node name="Stars" type="Label" parent="VBox/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"BoldLabel"
-theme_override_font_sizes/font_size = 28
-text = "1"
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.94902, 0.788235, 0.298039, 1)
+theme_override_font_sizes/font_size = 22
+text = "★"
 
 [node name="Swap" parent="VBox/Top" instance=ExtResource("4_swap")]
 unique_name_in_owner = true

@@ -2,7 +2,7 @@ class_name EntityConfig
 extends RefCounted
 
 ## A fighter's state for one skirmish. League heroes are converted with
-## from_hero(), which snapshots their stats and kit so the league Hero is
+## from_hero(), which snapshots their kit and ranks so the league Hero is
 ## never changed mid-fight. Standalone skirmish testing builds these directly.
 
 enum EntityType {
@@ -23,8 +23,11 @@ var entity_type: EntityType
 
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
-## CombatStats.AVERAGE_STAT each unless set.
-var stats: Dictionary[Hero.Stat, int] = {}
+## Sets their health and poise (CombatStats).
+var archetype: Ability.Archetype = Ability.Archetype.COMBO
+## An injured hero who has to play: deals and brings League.INJURY_MULTIPLIER
+## of their damage and health.
+var injured := false
 
 var abilities: Array[Ability] = []
 ## Used from the bench (see ReactionAbility).
@@ -64,20 +67,14 @@ var assist_utility := 0.0
 var _boosts := {}
 
 
-func _init() -> void:
-	for stat in Hero.Stat.values():
-		stats[stat] = CombatStats.AVERAGE_STAT
-
-
 static func from_hero(hero_: Hero) -> EntityConfig:
 	var config := EntityConfig.new()
 	config.hero = hero_
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
-	# Injured heroes who have to play fight with nerfed stats.
-	for stat in Hero.Stat.values():
-		config.stats[stat] = League.fight_stat(hero_, stat)
+	config.archetype = hero_.archetype
+	config.injured = League.is_injured(hero_)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.reaction = hero_.reaction
@@ -102,7 +99,16 @@ func reset_all_in_round_vars() -> void:
 
 
 func get_max_health() -> int:
-	return CombatStats.max_health(stats[Hero.Stat.VITALITY])
+	return roundi(CombatStats.max_health(archetype) * _injury_scale())
+
+
+## The size of their poise bar as the lead.
+func max_poise() -> float:
+	return CombatStats.max_poise(archetype)
+
+
+func _injury_scale() -> float:
+	return League.INJURY_MULTIPLIER if injured else 1.0
 
 
 func super_name() -> String:
@@ -202,12 +208,12 @@ func has_armor() -> bool:
 
 
 func damage_multiplier() -> float:
-	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.STRENGTH])
+	return boost_damage_multiplier() * _injury_scale()
 
 
 ## For poise damage (blocked hits).
 func pressure_multiplier() -> float:
-	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.PRESSURE])
+	return boost_damage_multiplier() * _injury_scale()
 
 
 func boost_damage_multiplier() -> float:

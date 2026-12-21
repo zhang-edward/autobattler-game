@@ -5,7 +5,7 @@ extends HBoxContainer
 ## agency step. The unsigned heroes (League.free_agents), best first, on
 ## the left; the selected one on the right with a contract length to pick
 ## and Sign. Signing costs a one-time fee now (League.free_agent_fee, steep
-## for high potential), then their salary (League.free_agent_salary) at the
+## for many stars), then their salary (League.free_agent_salary) at the
 ## end of every season of the deal. In the offseason the deal starts next
 ## season.
 
@@ -14,8 +14,7 @@ signal signed(hero: Hero)
 
 const DETAIL_WIDTH := 500.0
 const ROW_HEIGHT := 58.0
-const STAT_WIDTH := 52.0
-const COLUMNS := [["Lv", 56.0], ["Type", 128.0], ["Potential", 104.0]]
+const COLUMNS := [["Type", 140.0], ["Stars", 120.0], ["Rank", 90.0]]
 const ASKING_WIDTH := 110.0
 const FEE_WIDTH := 110.0
 
@@ -79,10 +78,6 @@ func _table_header() -> Control:
 	h.add_child(name)
 	for column in COLUMNS:
 		h.add_child(_cell(column[0], column[1], 14, UIStyle.MUTED))
-	for stat in Hero.Stat.values():
-		var c := _cell(UIStyle.STAT_SHORT_NAMES[stat], STAT_WIDTH, 14, UIStyle.MUTED)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.add_child(c)
 	var fee := _cell("Signing fee", FEE_WIDTH, 14, UIStyle.MUTED)
 	fee.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(fee)
@@ -135,16 +130,16 @@ func _row(hero: Hero) -> Control:
 	if League.is_injured(hero):
 		who.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	h.add_child(who)
-	h.add_child(_cell(str(hero.level), COLUMNS[0][1], 17, UIStyle.TEXT))
-	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[1][1], 16, UIStyle.TEXT.darkened(0.08)))
-	var stars := UIStyle.stars(roundi(hero.overall_potential()), 15)
-	stars.custom_minimum_size.x = COLUMNS[2][1]
+	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[0][1], 16, UIStyle.TEXT.darkened(0.08)))
+	var stars := UIStyle.stars(hero.stars, 15)
+	stars.custom_minimum_size.x = COLUMNS[1][1]
 	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(stars)
-	for stat in Hero.Stat.values():
-		var c := _cell(str(hero.get_stat(stat)), STAT_WIDTH, 18, UIStyle.TEXT, 700)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.add_child(c)
+	# Their kit's average rank, rounded.
+	var rank := HBoxContainer.new()
+	rank.custom_minimum_size.x = COLUMNS[2][1]
+	rank.add_child(UIStyle.rank_badge(roundi(hero.average_rank())))
+	h.add_child(rank)
 	var fee_amount := League.free_agent_fee(hero)
 	var fee := _cell(UIStyle.money(fee_amount), FEE_WIDTH, 17, UIStyle.LOSS if fee_amount > League.money else UIStyle.GOLD, 700)
 	fee.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -185,24 +180,12 @@ func _build_detail() -> void:
 	title.add_child(UIStyle.label(hero.hero_name, 30, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(8)
 	sub.add_child(UIStyle.archetype_pill(hero.archetype, 14))
-	sub.add_child(UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
+	sub.add_child(UIStyle.stars(hero.stars, 16))
 	if League.is_injured(hero):
 		sub.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 12))
 	title.add_child(sub)
 	top.add_child(title)
 	v.add_child(top)
-
-	v.add_child(UIStyle.section_header("Stats", "Now · Potential"))
-	for stat in Hero.Stat.values():
-		var row := UIStyle.hbox(8)
-		var label := UIStyle.label(Hero.stat_name(stat), 17, UIStyle.TEXT.darkened(0.05))
-		label.custom_minimum_size.x = 110
-		row.add_child(label)
-		var value := UIStyle.label(str(hero.get_stat(stat)), 18, UIStyle.TEXT, 700)
-		value.custom_minimum_size.x = 40
-		row.add_child(value)
-		row.add_child(UIStyle.stars(hero.get_potential(stat), 16))
-		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 
 	v.add_child(UIStyle.heading("Moves"))
 	for info in MoveInfo.moveset(hero):

@@ -48,15 +48,6 @@ const ARCHETYPE_COLORS := {
 	Ability.Archetype.ZONER: PSYCHIC,
 	Ability.Archetype.COMBO: WIN,
 }
-const STAT_SHORT_NAMES := {
-	Hero.Stat.VITALITY: "VIT",
-	Hero.Stat.DEFENSE: "DEF",
-	Hero.Stat.STRENGTH: "STR",
-	Hero.Stat.PRESSURE: "PRS",
-	Hero.Stat.SPEED: "SPD",
-}
-## Stat bars are full at this value (stats reach about 30-65 by level 20).
-const STAT_BAR_MAX := 60.0
 
 const RADIUS := 12
 
@@ -211,10 +202,15 @@ static func tile_grid(entries: Array, columns: int, value_size := 19) -> GridCon
 	return grid
 
 
+## "★★★": a hero's stars as text, for one-line sublines.
+static func star_text(count: int) -> String:
+	return "★".repeat(count)
+
+
 ## `filled` of 5 stars: gold ones drawn over a row of dim ones.
 static func stars(filled: int, size := 18) -> Label:
 	var l := Label.new()
-	l.text = "★".repeat(Hero.MAX_POTENTIAL)
+	l.text = "★".repeat(Hero.MAX_STARS)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", DIM)
 	var lit := Label.new()
@@ -225,7 +221,7 @@ static func stars(filled: int, size := 18) -> Label:
 	return l
 
 
-## A thin progress bar, e.g. a stat or EXP bar.
+## A thin progress bar, e.g. a mastery bar.
 static func thin_bar(fraction: float, color: Color, height := 6.0) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
@@ -257,7 +253,7 @@ class DashedBox extends Control:
 			draw_dashed_line(corners[i], corners[(i + 1) % 4], UIStyle.BORDER.lightened(0.15), 1.5, 6.0)
 
 
-## A panel's title row, e.g. "STATS" with "Growth potential" on the right.
+## A panel's title row, e.g. "SEASON MATCH STATS" with "Season 2" on the right.
 static func section_header(title: String, right_text := "", right: Control = null) -> HBoxContainer:
 	var h := hbox(8)
 	h.add_child(label(title.to_upper(), 19, TEXT, 800))
@@ -290,7 +286,7 @@ static func primary_button(text: String, size := 22) -> Button:
 	return b
 
 
-## The gold button for level-ups.
+## The gold button, for the big moments.
 static func gold_button(text: String, size := 20) -> Button:
 	var b := primary_button(text, size)
 	b.add_theme_stylebox_override("normal", box(GOLD, 10, GOLD, 0))

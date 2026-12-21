@@ -24,10 +24,10 @@ An example run:
 
 ## Gameplay loop
 
-1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four high-potential level-1 prospects (each a different archetype) and four veterans. The first pick leads. They all start on the same contract: $20 a season for 3 seasons. The roster grows through the draft, and later trades and free agency (see Leagues).
+1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four fresh, high-star prospects (each a different archetype) and four veterans with some mastery already. The first pick leads. They all start on the same contract: $20 a season for 3 seasons. The roster grows through the draft, and later trades and free agency (see Leagues).
 2. Play through the regular season: one match per week, one against every other team.
    1. Before each match, the player sees a match preview and picks their lead hero and supports.
-   2. After each match, heroes gain EXP. On a level-up, every stat rises.
+   2. After each match, the moves each hero used earn mastery and rank up.
 3. If the team finishes high enough (top 4 or top 8, by league), it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
 5. Repeat, building towards a championship. Winning it moves the team up to the next league.
@@ -36,17 +36,17 @@ An example run:
 
 ### Leagues
 
-| League | Fights | Teams | Regular season | Post-season | Level limit |
+| League | Fights | Teams | Regular season | Post-season | Rank limit |
 |---|---|---|---|---|---|
-| Rookie League | 2v2 (lead + 1 support) | 8 | 7 matches | Top 4, 2 rounds | 10 |
-| Intermediate League | 3v3 (lead + 2 supports) | 12 | 11 matches | Top 8, 3 rounds | 15 |
-| Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | 20 |
+| Rookie League | 2v2 (lead + 1 support) | 8 | 7 matches | Top 4, 2 rounds | II |
+| Intermediate League | 3v3 (lead + 2 supports) | 12 | 11 matches | Top 8, 3 rounds | III |
+| Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | IV |
 
 - The player starts in the Rookie League. Winning a league's title moves them up to the next one; there's no relegation.
 - A promoted team keeps its heroes, contracts and money, and joins a newly made league with stronger teams and new free agents. The old league's news stays behind. It skips its old league's draft. Future picks it traded carry over: ones it gave away belong to one of the new teams, and ones it got become one of the new teams' picks. If it's short of the new fight size, new heroes join to fill out the team.
 - Every league has its own teams: no AI team is in two of them. Each league counts its seasons from 1, so the player's first season in it is Season 1.
 - AI champions stay in their league.
-- Stronger leagues pay more per match, and their draft prospects and free agents are higher level.
+- Stronger leagues pay more per match, and their draft prospects and free agents come with more mastery.
 - The draft and contract extensions are open from the start. Trading unlocks in the Intermediate League (AI teams don't trade before it either), and free agents in the Pro League. Until then their tabs aren't in the nav bar, and the news leaves out trade stock and free agents. The promotion that adds one shows a popup saying what it's for, with a button that opens it.
 
 ### Regular season
@@ -67,7 +67,7 @@ An example run:
 
 - The end-of-season screen shows how the player's season ended (promoted, champions, eliminated, or missed the post-season), the season awards, the player's heroes, and the player's draft pick (or the league they're moving up to).
 - A hero gets a Knockout for landing the hit that empties the other team's health (from the bench too), and a Flawless for leading a round their team wins with its health full. Both are counted per round. A round decided while both teams still have health left has no knockout. They're shown in the match results, the end-of-season screen and a hero's season stats.
-- Season awards are league-wide: League MVP (most match MVPs), Most Improved (most levels gained), Defender of the Year (least damage taken per fight as the lead, at least 5 fights led), Attacker of the Year (most damage), Assister of the Year (most assist utility), and Manager of the Year (best regular-season record).
+- Season awards are league-wide: League MVP (most match MVPs), Most Improved (biggest rise in damage dealt plus healing per fight on the hero's previous season, at least 5 fights), Defender of the Year (least damage taken per fight as the lead, at least 5 fights led), Attacker of the Year (most damage), Assister of the Year (most assist utility), and Manager of the Year (best regular-season record).
 - Assist utility measures how much a hero helped from the bench, in points of damage. It adds up the damage of their own assist and reaction hits, the extra damage their boost got out of the lead (half of it under Damage Boost, a third under Speed Boost), the damage the lead adds to a combo they set up, the damage they stopped with Invulnerability or a reaction, 20 for each combo a reaction ends (the lead had taken 2 or more hits), the health they healed, and 2 for each second of cooldown Refresh takes off. Damage to poise counts for a quarter, as poise refills by itself.
 - The History tab keeps every finished season. My team shows the player's Pro League titles as banners, the Intermediate and Rookie League trophies, and everyone who has won MVP or an "of the Year" award. In the Pro League it also has a League page: past champions, the record book (most damage, knockouts, match MVPs, assist utility and flawless rounds in a season, least damage taken per fight, longest combo, best record, longest win streak, most titles in a row), and every team's titles, awards and record. Clicking a team opens its own history.
 - The Pro League's history starts empty, with the player's first season there. Only Pro League teams and seasons count on the League page. Awards from the earlier leagues stay on the My team page, marked with their league.
@@ -93,20 +93,20 @@ Fights play out on their own. The player has two controls:
 
 The opposing team uses assists (at a random time, 5–15 seconds after one is ready; a heal or a refresh also waits until it's needed) and supers on its own.
 
-Everything that recharges is shown for both teams. The four moves of the hero on the field are under their team's bars. Each benched hero has a tile along the bottom (the player's on the left, the opponent's on the right) with a ring for the assist's cooldown, and Support 1's has a small ring for their reaction. A tile fades while a fighter is behind it. Any hero's info can be opened mid-fight, which pauses it: click a lead's portrait or an opponent's tile, or right-click one of the player's tiles (the ⓘ on them has a tooltip saying so). It shows their moves and their damage dealt, damage taken and poise breaks in the match so far, instead of their stats and contract. The super button is at the bottom middle.
+Everything that recharges is shown for both teams. The attacks of the hero on the field are under their team's bars. Each benched hero has a tile along the bottom (the player's on the left, the opponent's on the right) with a ring for the assist's cooldown, and Support 1's has a small ring for their reaction. A tile fades while a fighter is behind it. Any hero's info can be opened mid-fight, which pauses it: click a lead's portrait or an opponent's tile, or right-click one of the player's tiles (the ⓘ on them has a tooltip saying so). It shows their moves and their damage dealt, damage taken and poise breaks in the match so far, instead of their season stats and contract. The super button is at the bottom middle.
 
 ### Blocking
 
 There are no dodges. Defense is blocking, plus Support 1's reaction.
 
 - Heroes block every hit automatically, except supers, grabs and wall slams that roll a knockdown, and except while they're in the air, knocked down, mid-super or exhausted. A hero in hitstun still blocks, so ground combos only happen once poise breaks.
-- Each hero has their own poise bar, in 3 segments. Its size comes from Defense. A blocked hit does no health damage (Aerial moves still chip). Instead it drains the bar.
+- Each hero has their own poise bar, in 3 segments. Its size comes from the hero's archetype (see Health and poise). A blocked hit does no health damage (Aerial moves still chip). Instead it drains the bar.
 - A blocked hit on an empty bar exhausts the hero: knocked down for a moment (kneeling, grayed out), then slowed, and they can be hit freely until the bar has refilled completely. A hit while they kneel doesn't get them up. A cracked-shield icon over their head shows until the bar is full.
 - The bar recovers a couple of seconds after the last blocked hit, but only to the top of its current segment (an empty bar recovers its first segment). A benched hero's bar keeps recovering.
 
 ### Assists
 
-Each hero's assist is its own move, separate from their 4 attacks. It's rolled at random when the hero is created (any archetype can have any assist), and never changes. The player calls it from the bench. An attack assist dashes in, does that one move, and dashes back out; they can't be hit while assisting. A boost assist works from the bench: the hero doesn't come onto the field. Each assist has its own cooldown, which starts when it's called.
+Each hero's assist is its own move, separate from their attacks. It's rolled at random when the hero is created (any archetype can have any assist), and never changes. The player calls it from the bench. An attack assist dashes in, does that one move, and dashes back out; they can't be hit while assisting. A boost assist works from the bench: the hero doesn't come onto the field. Each assist has its own cooldown, which starts when it's called.
 
 Boost assists help the lead, straight from the bench. Different boosts stack; the same one again restarts its timer. The AI saves Heal until the team has lost at least as much health as it heals, and Refresh until at least 2 of the lead's moves are on cooldown.
 
@@ -142,7 +142,7 @@ Each hero has one reaction, rolled at random. It only works while the hero is Su
 
 ### Archetypes
 
-Each hero has one archetype for life. Their 4 attacks are rolled when they're created, from the archetype's moves plus the basic moves any hero can have, and never change. Archetype moves are three times as likely as basic ones.
+Each hero has one archetype for life. Their attacks come from the archetype's moves plus the basic moves any hero can have; archetype moves are three times as likely as basic ones. Every hero starts with 2 attacks: an opener (never a projectile) and a combo move. Each time any of their moves ranks up, they learn a random attack they don't know, until they know as many as their stars allow. Known attacks are never replaced, and the player can't choose or swap them: to get a moveset that fits the team, draft, trade for or sign a hero who has it.
 
 | Archetype | Moves |
 |---|---|
@@ -195,10 +195,9 @@ Power Up shows an icon over the hero with a ring that empties as the boost runs 
 
 ### After a match
 
-The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Continue swaps the box score for the mastery each of the player's heroes' moves earned (rank, progress to the next rank, points gained), then for a match pay table: what the team earned, line by line, and the total. Leaving the mastery step shows a Rank Up pop-up for each hero whose moves ranked up, with each move's power and cooldown before and after. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
+The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP. Continue swaps the box score for the mastery each of the player's heroes' moves earned (rank, progress to the next rank, points gained), then for a match pay table: what the team earned, line by line, and the total. Leaving the mastery step shows a Rank Up pop-up for each hero whose moves ranked up, with each move's power and cooldown before and after, and any attack they learned.
 
-- Every hero who played in a match gets EXP: more for a win, a bonus for the MVP, and half if they were in the lineup but never tagged in. AI heroes left out of the lineup get a little practice EXP; the player's bench gets none.
-- AI teams' heroes gain EXP the same way and pick their own stats, weighted toward their highest potential.
+
 
 ## Team management
 
@@ -221,23 +220,37 @@ The results screen shows the winner, the round score, a box score for each hero 
 - The draft is one round. Each team gets one pick. A team that was just promoted skips it.
 - Teams that missed the post-season pick first, worst record first.
 - Post-season teams pick next, in order of how far they went: teams knocked out in the first round up to the runner-up, then the champion.
-- Every prospect has an archetype, current stats, a potential rating, and moves.
-- Scouting reveals prospect information that is hidden by default. The prospects can be looked over and scouted all season, with the same 3 scout points as the draft.
-- Generational prospects are rare (about one every few drafts): five-star potential in every stat. The news hypes them and the draft board marks them.
+- Every prospect has an archetype, stars and moves. Most come in fresh; some have a little mastery, more in stronger leagues. Every rookie deal pays the league minimum ($20), so the price gives nothing away.
+- An unscouted prospect shows only their name and archetype: stars, attacks, super, assist and reaction are "?" until scouted. The prospects can be looked over and scouted all season, with the same 3 scout points as the draft.
+- Generational prospects are rare (about one every few drafts): five stars. The news hypes them, and the board marks them once scouted.
 - Some drafts (about 1 in 7) are generational classes: a few generational prospects and a deeper class overall. It's known 2 seasons ahead (the pick shows "Generational class"), and the news announces it when that season starts.
 
 ### Trades and free agency
 
-- Signing a free agent costs a one-time fee, steep for low-level heroes with high potential (about 4–5× their salary for a low-level 5-star; potential stops counting by level 15), plus their market salary each season; the player signs them on the Free Agents tab, from the Pro League on. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
-- Trades are open from the Intermediate League on, except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their stats, potential and levels left, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
+- Signing a free agent costs a one-time fee, steep for many stars with ranks still to gain (about 4–5× their salary for a fresh 5-star; stars stop counting once their moves are maxed), plus their market salary each season; the player signs them on the Free Agents tab, from the Pro League on. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
+- Trades are open from the Intermediate League on, except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their ranks, their stars and the ranks they still have to gain, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
 - 
 ## Progression
 
-Heroes level up after gaining enough EXP, up to their league's level limit (10, 15 or 20).
+Heroes grow through their moves' mastery ranks. There are no stats, levels or EXP.
+
+### Stars
+
+Every hero has a star rating from 1 to 5, set when they're created and fixed for life. Stars set how many attacks they can know, how fast their moves earn mastery, and only 5-star heroes' attacks can reach rank IV.
+
+| Stars | Share of heroes | Attacks | Mastery rate |
+|---|---|---|---|
+| 1★ | 30% | 2 | 0.6x |
+| 2★ | 35% | 3 | 0.8x |
+| 3★ | 22% | 4 | 1.0x |
+| 4★ | 11% | 5 | 1.25x |
+| 5★ | 2% | 5 | 1.5x |
+
+- A draft prospect's stars are hidden until they're scouted, and nothing else on the board or in the news gives them away. Generational prospects are 5-star.
 
 ### Mastery ranks
 
-Every attack, assist, reaction and super has a mastery rank, from I to III (attacks can reach IV). Every move starts at rank I. Rank shows after the move's name from II, such as "Big Punch II". Ranks stack with stats for now.
+Every attack, assist, reaction and super has a mastery rank, from I to III (attacks can reach IV). Every move starts at rank I. Rank shows after the move's name from II, such as "Big Punch II".
 
 | Rank | Damage | Cooldown |
 |---|---|---|
@@ -250,7 +263,7 @@ Every attack, assist, reaction and super has a mastery rank, from I to III (atta
 - Boost assists grow instead: heals and durations go 6% → 8% → 10% and 6s → 8s → 10s, with 0.85x cooldown at III. Refresh's cooldown goes 12s → 10s → 8s.
 - Supers keep their meter cost. Nova Beam and Rush Combo hit 1.25x / 1.5x; Mind Surge heals and hits 1.25x / 1.5x; Power Up lasts 1.25x / 1.5x as long.
 
-Moves earn mastery points by being used: 1 each time an attack lands (hit or blocked, once per use), 3 when the assist is called, 3 when the reaction fires and 5 when the super is used. Simulated matches earn them the same way. Heroes left out of the lineup earn none.
+Moves earn mastery points by being used, times the hero's mastery rate: 1 each time an attack lands (hit or blocked, once per use), 3 when the assist is called, 3 when the reaction fires and 5 when the super is used. Simulated matches earn them the same way. AI heroes left out of the lineup get 4 practice points per move (times their rate); the player's bench earns none. A rank-up from a promotion's higher cap teaches an attack too. Generated heroes learned theirs along the way: each rank-up from their starting mastery teaches one, with half the mastery of their other moves.
 
 | Rank | Total points |
 |---|---|
@@ -261,24 +274,30 @@ Moves earn mastery points by being used: 1 each time an attack lands (hit or blo
 - A lead's most-used attack earns about 30 points a match, an average attack about 18, and assists, reactions and supers about 20.
 - Each league caps ranks: Rookie League II, Intermediate League III, Pro League IV. Points keep building past the cap, and the rank catches up on promotion.
 
-### Stats
+### Ratings and salaries
+
+A hero's rating is mostly their ranks: 5, plus 25 for each rank their kit averages above I, plus 2 per star above one. It sets their market salary ($20 for a fresh 1-star up to $180 for a seasoned 5-star in the Pro League), AI lineups and the simulated odds. Teams judge a hero's future by their rating plus their stars times the share of their kit still to rank up.
+
+Generated heroes come with mastery points on each move as if they'd played a while, scaled by their stars: AI teams in the Rookie League about 20–160 per move, Intermediate 250–700, Pro 700–1,400.
+
+### Health and poise
 
 Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
 
-Each hero has five stats. At 20, about the league average, moves do what they list.
+A hero's health (added to the team's bar) and their poise bar as the lead come from their archetype. Close-range archetypes walk into hits, so they get more of both.
 
-| Stat | What it does | 5 | 20 | 40 | 60 | Counts for |
-|---|---|---|---|---|---|---|
-| Vitality | Health added to the team | 80 | 110 | 150 | 190 | Everyone |
-| Defense | Size of the poise bar | 34 | 45 | 60 | 75 | Lead |
-| Strength | Damage to health | 0.75x | 1x | 1.33x | 1.67x | Everyone |
-| Pressure | Damage to poise | 0.75x | 1x | 1.33x | 1.67x | Everyone (blocked assists from the bench) |
-| Speed | How far a hero can lunge into a move | 0.72x | 1x | 1.38x | 1.75x | Lead |
+| Archetype | Health | Poise |
+|---|---|---|
+| Grappler | 120 | 55 |
+| Wall Slammer | 115 | 50 |
+| Rushdown | 110 | 40 |
+| Aerialist | 105 | 45 |
+| Zoner | 100 | 35 |
 
-- Each stat has its own potential, shown as 1 to 5 stars.
-- On a level-up, every stat rises. Each rise is a random roll, higher for higher potential: 1-2 stars +1–2, 3 stars +1–3, 4 stars +2–3, 5 stars +2–4. The cards show the ranges, then the rolls.
-- Hitstun isn't a stat: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
-- A hit only makes a hero flinch once enough stagger builds up (from damage before Strength, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
+- Moves do what they list, times their rank's damage. Every lead lunges into moves at the same speed.
+- Injured heroes who have to play fight at 70% health and damage.
+- Hitstun: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
+- A hit only makes a hero flinch once enough stagger builds up (from its damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 
 ## Screens and navigation
 
@@ -288,8 +307,8 @@ Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the po
 
 | Screen | Purpose |
 |---|---|
-| Next Match | Match preview: both teams, lead heroes, moves, stat comparison, bench |
-| Roster | Hero list, stats with potential, moveset, season stats, contract |
+| Next Match | Match preview: both teams, lead heroes with stars and ranked moves, bench |
+| Roster | Hero list with stars; the selected hero's attacks and their super, assist and reaction, each with its rank and progress; season stats; contract |
 | Standings | League table, last week's results, league leaders |
 | News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available). Clicking an item opens the prospect or hero it's about |
 | Free Agents | Sign unsigned heroes (Pro League) |

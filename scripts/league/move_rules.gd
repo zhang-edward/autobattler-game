@@ -1,19 +1,23 @@
 class_name MoveRules
 extends RefCounted
 
-## Rolls a hero's attacks when they're created. They keep them for life, like
-## their super, assist and reaction. Moves come from the hero's archetype
+## Rolls a hero's attacks. Moves come from the hero's archetype
 ## (Ability.archetypes) plus the basic moves any hero can have, with their
 ## archetype's moves more likely.
 ##
-## Every hero has exactly ATTACK_COUNT attacks, so no hero is stronger just
-## for having more moves.
+## Every hero starts with STARTING_ATTACKS. Each time one of their moves
+## ranks up they learn a random new one (Hero.learn_attack), until they know
+## as many as their stars allow (ATTACKS_BY_STARS). Known attacks are never
+## replaced, and the player can't choose them.
 ##
 ## Every move is an opener (starts an attack from neutral), a combo (only
 ## follows up a hit) or both (Ability.roles). A hero always has at least
 ## one opener, or they'd never start an attack.
 
-const ATTACK_COUNT := 4
+const STARTING_ATTACKS := 2
+## How many attacks a hero can know, by stars (index 0 unused). A 5-star's
+## edge is rank IV, not a sixth attack.
+const ATTACKS_BY_STARS: Array[int] = [0, 2, 3, 4, 5, 5]
 
 # TUNE: how much likelier a hero is to get one of their archetype's moves
 # than a basic move.
@@ -33,12 +37,17 @@ static func weight_for(archetype: Ability.Archetype, ability: Ability) -> float:
 	return ARCHETYPE_MOVE_WEIGHT if ability.archetypes.has(archetype) else 1.0
 
 
-## ATTACK_COUNT different moves for a hero of `archetype`: an opener,
-## a combo (if one is left), then any. The opener is never a projectile, so
-## every hero has a reliable way in.
-static func roll_attacks(archetype: Ability.Archetype, rng: RandomNumberGenerator) -> Array[Ability]:
+## How many attacks a hero with `stars` can know.
+static func attack_limit(stars: int) -> int:
+	return ATTACKS_BY_STARS[clampi(stars, 1, ATTACKS_BY_STARS.size() - 1)]
+
+
+## `count` different moves for a hero of `archetype`: an opener, a combo
+## (if one is left), then any. The opener is never a projectile, so every
+## hero has a reliable way in.
+static func roll_attacks(archetype: Ability.Archetype, rng: RandomNumberGenerator, count := STARTING_ATTACKS) -> Array[Ability]:
 	var moves: Array[Ability] = []
-	for i in ATTACK_COUNT:
+	for i in count:
 		var pool := LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool:
 			if moves.has(a):
 				return false
@@ -50,10 +59,23 @@ static func roll_attacks(archetype: Ability.Archetype, rng: RandomNumberGenerato
 			pick = _pick_weighted(LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool: return not moves.has(a)), archetype, rng)
 		if pick != null:
 			moves.append(pick)
-	# Openers first, then combo-only moves.
-	moves.sort_custom(func(a: Ability, b: Ability) -> bool:
-		return a.roles.has(Ability.Role.OPENER) and not b.roles.has(Ability.Role.OPENER))
+	sort_attacks(moves)
 	return moves
+
+
+## A random move for a hero of `archetype` that isn't in `known`, or null
+## if there's none left.
+static func roll_new_attack(archetype: Ability.Archetype, known: Array[Ability], rng: RandomNumberGenerator) -> Ability:
+	return _pick_weighted(LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool: return not known.has(a)), archetype, rng)
+
+
+## Openers first, then combo-only moves; otherwise in the order learned.
+static func sort_attacks(moves: Array[Ability]) -> void:
+	var openers := moves.filter(func(a: Ability) -> bool: return a.roles.has(Ability.Role.OPENER))
+	var rest := moves.filter(func(a: Ability) -> bool: return not a.roles.has(Ability.Role.OPENER))
+	moves.clear()
+	moves.append_array(openers)
+	moves.append_array(rest)
 
 
 ## A random assist. Any archetype can have any assist.

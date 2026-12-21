@@ -181,11 +181,6 @@ color = Color(0.3529, 0.6588, 0.9608, 1)
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 
-[node name="Stats" type="VBoxContainer" parent="Body/Center"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 0
-
 [node name="Filler" type="Control" parent="Body/Center"]
 layout_mode = 2
 size_flags_vertical = 3

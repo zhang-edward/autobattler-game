@@ -6,7 +6,7 @@ extends VBoxContainer
 ## right with Scout and Draft. AI teams pick one after another (a short beat
 ## each) until the player is on the clock.
 ##
-## Unscouted prospects show only a couple of stats and no potential ("?").
+## Unscouted prospects show "?" for their stars and moves.
 ## The board isn't ranked: a buzz icon next to a prospect's name (🔥 the
 ## scouts like them, ❄ they're cooling on them; the stories on hover) says
 ## what the news has said, and the scouts are mostly right.
@@ -26,9 +26,8 @@ const ORDER_WIDTH := 330.0
 const DETAIL_WIDTH := 480.0
 const ROW_HEIGHT := 58.0
 const AI_PICK_SECONDS := 0.35
-const STAT_WIDTH := 44.0
 ## Prospects table columns after the name: header and width.
-const COLUMNS := [["Lv", 32.0], ["Type", 112.0], ["Potential", 88.0]]
+const COLUMNS := [["Type", 130.0], ["Stars", 110.0], ["Attacks", 90.0], ["Reaction", 170.0]]
 const STATUS_WIDTH := 150.0
 
 ## Stays selected between visits.
@@ -231,10 +230,6 @@ func _table_header() -> Control:
 	h.add_child(name)
 	for column in COLUMNS:
 		h.add_child(_cell(column[0], column[1], 14, UIStyle.MUTED))
-	for stat in Hero.Stat.values():
-		var c := _cell(UIStyle.STAT_SHORT_NAMES[stat], STAT_WIDTH, 14, UIStyle.MUTED)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.add_child(c)
 	if draft.has_started():
 		var status := _cell("Status", STATUS_WIDTH, 14, UIStyle.MUTED)
 		status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -297,28 +292,26 @@ func _row_content(hero: Hero) -> Control:
 	var name := UIStyle.label(hero.hero_name, 18, dim if taken else UIStyle.TEXT, 700)
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	who.add_child(name)
-	if hero.generational:
+	# Scouting is the only way to tell a prospect's stars.
+	if hero.generational and draft.is_scouted(hero):
 		var tag := UIStyle.pill("GENERATIONAL", UIStyle.GOLD, true, 11)
 		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		who.add_child(tag)
 	who.add_child(UIStyle.spacer())
 	var buzz_icon := _buzz_icon(hero)
 	h.add_child(who)
-	h.add_child(_cell(str(hero.level), COLUMNS[0][1], 17, dim if taken else UIStyle.TEXT))
-	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[1][1], 16, dim if taken else UIStyle.TEXT.darkened(0.08)))
+	var text_color := dim if taken else UIStyle.TEXT.darkened(0.08)
+	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[0][1], 16, text_color))
 	if draft.is_scouted(hero):
-		var stars := UIStyle.stars(roundi(hero.overall_potential()), 15)
-		stars.custom_minimum_size.x = COLUMNS[2][1]
+		var stars := UIStyle.stars(hero.stars, 15)
+		stars.custom_minimum_size.x = COLUMNS[1][1]
 		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(stars)
+		h.add_child(_cell(str(hero.moves.size()), COLUMNS[2][1], 16, text_color))
+		h.add_child(_cell(hero.reaction.reaction_name if hero.reaction != null else "—", COLUMNS[3][1], 15, text_color))
 	else:
-		h.add_child(_cell("?", COLUMNS[2][1], 17, UIStyle.MUTED))
-	for stat in Hero.Stat.values():
-		var visible := draft.is_stat_visible(hero, stat)
-		var c := _cell(str(hero.get_stat(stat)) if visible else "?", STAT_WIDTH, 18,
-			(dim if taken else UIStyle.TEXT) if visible else UIStyle.MUTED, 700 if visible else 400)
-		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.add_child(c)
+		for i in range(1, COLUMNS.size()):
+			h.add_child(_cell("?", COLUMNS[i][1], 17, UIStyle.MUTED))
 	var status_text := "Available"
 	var status_color := UIStyle.WIN
 	if taken:
@@ -375,32 +368,26 @@ func _build_detail() -> void:
 	title.add_child(UIStyle.label(hero.hero_name, 30, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(8)
 	sub.add_child(UIStyle.archetype_pill(hero.archetype, 14))
-	sub.add_child(UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1)))
-	if hero.generational:
+	if draft.is_scouted(hero):
+		sub.add_child(UIStyle.stars(hero.stars, 16))
+	else:
+		sub.add_child(UIStyle.label("★ ?", 16, UIStyle.MUTED))
+	if hero.generational and draft.is_scouted(hero):
 		sub.add_child(UIStyle.pill("GENERATIONAL", UIStyle.GOLD, true, 12))
 	title.add_child(sub)
 	top.add_child(title)
 	v.add_child(top)
 
-	v.add_child(UIStyle.section_header("Stats", "Now · Potential"))
-	for stat in Hero.Stat.values():
-		var row := UIStyle.hbox(8)
-		var label := UIStyle.label(Hero.stat_name(stat), 17, UIStyle.TEXT.darkened(0.05))
-		label.custom_minimum_size.x = 110
-		row.add_child(label)
-		var visible := draft.is_stat_visible(hero, stat)
-		var value := UIStyle.label(str(hero.get_stat(stat)) if visible else "?", 18, UIStyle.TEXT if visible else UIStyle.MUTED, 700)
-		value.custom_minimum_size.x = 40
-		row.add_child(value)
-		if draft.is_scouted(hero):
-			row.add_child(UIStyle.stars(hero.get_potential(stat), 16))
-		else:
-			row.add_child(UIStyle.label("?", 17, UIStyle.MUTED))
-		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat) if visible else -1))
-
 	v.add_child(UIStyle.heading("Moves"))
-	for info in MoveInfo.moveset(hero):
-		v.add_child(MoveRow.create(info, true))
+	if draft.is_scouted(hero):
+		for info in MoveInfo.moveset(hero):
+			v.add_child(MoveRow.create(info, true))
+	else:
+		v.add_child(_hidden_move("", UIStyle.TEXT))
+		for kind in [MoveInfo.Kind.SUPER, MoveInfo.Kind.ASSIST, MoveInfo.Kind.REACTION]:
+			var info := MoveInfo.new()
+			info.kind = kind
+			v.add_child(_hidden_move(info.tag(), info.tag_color()))
 
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -411,7 +398,7 @@ func _build_detail() -> void:
 	var scout := UIStyle.secondary_button("Scouted" if draft.is_scouted(hero) else "Scout · %d left" % draft.scout_points, 17)
 	scout.custom_minimum_size = Vector2(150, 56)
 	scout.disabled = draft.is_scouted(hero) or draft.scout_points <= 0 or not draft.is_available(hero) or draft.is_complete()
-	scout.tooltip_text = "Reveal all of this prospect's stats and potential"
+	scout.tooltip_text = "Reveal this prospect's stars and moves"
 	scout.pressed.connect(func() -> void:
 		draft.scout(hero)
 		_refresh())
@@ -432,6 +419,15 @@ func _build_detail() -> void:
 		if draft.make_pick(hero):
 			_after_player_pick())
 	buttons.add_child(pick)
+
+
+## A move the player can't see until they scout: its tag, if any, and "?".
+static func _hidden_move(tag: String, color: Color) -> Control:
+	var h := UIStyle.hbox(10)
+	if tag != "":
+		h.add_child(UIStyle.pill(tag, color, true, 10))
+	h.add_child(UIStyle.label("?", 16, UIStyle.MUTED, 700))
+	return UIStyle.panel(h, 12, UIStyle.PANEL_RAISED)
 
 
 func _contract_box(hero: Hero) -> Control:

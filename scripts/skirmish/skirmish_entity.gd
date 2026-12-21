@@ -198,7 +198,7 @@ func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attac
 func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
-	poise = PoiseBar.create(CombatStats.max_poise(ec.stats[Hero.Stat.DEFENSE]), POISE_RECOVERY_RATE)
+	poise = PoiseBar.create(ec.max_poise(), POISE_RECOVERY_RATE)
 	exhausted_seconds = EXHAUSTED_SECONDS
 	exhausted_slowed_seconds = EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX

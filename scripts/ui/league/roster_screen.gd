@@ -2,8 +2,8 @@ class_name RosterScreen
 extends HBoxContainer
 
 ## The player's roster (mockup 06): the hero list down the left, and the
-## selected hero's details: header with level and EXP, season stats, stats
-## with potential, moveset and contract.
+## selected hero's details: header with stars, season stats, attacks with
+## their mastery ranks, the super, assist and reaction, and contract.
 ##
 ## The contract panel extends (ExtendContractDialog) or waives the hero.
 ##
@@ -67,7 +67,11 @@ func _refresh() -> void:
 
 	var bottom := UIStyle.hbox(20)
 	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for panel in [stats_panel(selected), moveset_panel(selected), _contract_panel(selected)]:
+	var attacks := attacks_panel(selected)
+	attacks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	attacks.size_flags_stretch_ratio = 1.25
+	bottom.add_child(attacks)
+	for panel in [support_panel(selected), _contract_panel(selected)]:
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(panel)
 	_details.add_child(bottom)
@@ -100,12 +104,13 @@ static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := 
 	name_row.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
 	if tag != "":
 		name_row.add_child(UIStyle.pill(tag, accent, false, 11))
-	if mine and hero.pending_level_ups > 0:
-		name_row.add_child(UIStyle.pill(_pending_text(hero, false), UIStyle.GOLD, true, 11))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	left.add_child(name_row)
-	left.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
+	var sub := UIStyle.hbox(6)
+	sub.add_child(UIStyle.stars(hero.stars, 13))
+	sub.add_child(UIStyle.label(hero.type_text(), 14, UIStyle.MUTED))
+	left.add_child(sub)
 	h.add_child(left)
 	var right := UIStyle.vbox(2)
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -138,32 +143,12 @@ func _header_panel(hero: Hero) -> Control:
 	var name_row := UIStyle.hbox(14)
 	name_row.add_child(UIStyle.label(hero.hero_name, 44, UIStyle.TEXT, 800))
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
+	var stars := UIStyle.stars(hero.stars, 22)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_row.add_child(stars)
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
-	if hero.pending_level_ups > 0:
-		name_row.add_child(UIStyle.spacer())
-		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
-		level_up.custom_minimum_size = Vector2(170, 46)
-		level_up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		level_up.pressed.connect(_open_level_up.bind(hero))
-		name_row.add_child(level_up)
 	v.add_child(name_row)
-	var level_row := UIStyle.hbox(10)
-	var level := UIStyle.hbox(4)
-	var lv := UIStyle.label("Lv", 18, UIStyle.MUTED)
-	lv.size_flags_vertical = Control.SIZE_SHRINK_END
-	level.add_child(lv)
-	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
-	level_row.add_child(level)
-	var maxed := hero.is_max_level(League.level_cap())
-	var bar := UIStyle.thin_bar(1.0 if maxed else float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	level_row.add_child(bar)
-	var xp := UIStyle.label("Max level" if maxed else "%d / %d EXP" % [hero.xp, hero.xp_to_next_level()], 15, UIStyle.MUTED)
-	xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	level_row.add_child(xp)
-	v.add_child(level_row)
 	if League.trading_unlocked():
 		v.add_child(trade_value_row(hero))
 	h.add_child(v)
@@ -189,21 +174,6 @@ static func trade_value_row(hero: Hero) -> Control:
 	return row
 
 
-## "LEVEL UP" (×2 for two). `button` adds the button's "!".
-static func _pending_text(hero: Hero, button: bool) -> String:
-	var text := "LEVEL UP!" if button else "LEVEL UP"
-	if hero.pending_level_ups > 1:
-		text += " ×%d" % hero.pending_level_ups
-	return text
-
-
-## Level-ups the player hasn't picked yet (e.g. from a quick-simmed match).
-func _open_level_up(hero: Hero) -> void:
-	var dialog := LevelUpDialog.create(hero)
-	dialog.finished.connect(_refresh, CONNECT_DEFERRED)
-	get_tree().current_scene.add_child(dialog)
-
-
 static func season_panel(hero: Hero) -> Control:
 	var v := UIStyle.vbox(12)
 	v.add_child(UIStyle.section_header("Season match stats", "Season %d" % League.season))
@@ -227,32 +197,24 @@ static func season_tiles(stats: HeroSeasonStats) -> Array:
 	]
 
 
-static func stats_panel(hero: Hero, bar_color := UIStyle.PLAYER) -> Control:
-	var v := UIStyle.vbox(0)
-	v.add_child(UIStyle.section_header("Stats", "Growth potential"))
-	v.add_child(_gap(10))
-	for stat in Hero.Stat.values():
-		var row := UIStyle.vbox(6)
-		var top := UIStyle.hbox(8)
-		top.add_child(UIStyle.label(Hero.stat_name(stat), 17))
-		top.add_child(UIStyle.label(str(hero.get_stat(stat)), 17, UIStyle.TEXT, 700))
-		top.add_child(UIStyle.spacer())
-		top.add_child(UIStyle.stars(hero.get_potential(stat), 17))
-		row.add_child(top)
-		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, bar_color, 5))
-		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
-		v.add_child(_gap(12))
-		v.add_child(_rule())
-		v.add_child(_gap(12))
-	return UIStyle.panel(v, 20)
+## The hero's attacks, each with its rank and progress (MasteryRow).
+static func attacks_panel(hero: Hero) -> Control:
+	return _moves_panel(hero, "Attacks", func(info: MoveInfo) -> bool: return info.kind == MoveInfo.Kind.ATTACK,
+		"%d of %d" % [hero.moves.size(), hero.attack_limit()])
 
 
-static func moveset_panel(hero: Hero) -> Control:
+## The super, assist and reaction, each with its rank and progress.
+static func support_panel(hero: Hero) -> Control:
+	return _moves_panel(hero, "Super, assist, reaction", func(info: MoveInfo) -> bool: return info.kind != MoveInfo.Kind.ATTACK)
+
+
+static func _moves_panel(hero: Hero, title: String, include: Callable, right_text := "") -> Control:
 	var v := UIStyle.vbox(10)
-	v.add_child(UIStyle.section_header("Moveset"))
+	v.add_child(UIStyle.section_header(title, right_text))
 	v.add_child(_gap(2))
 	for info in MoveInfo.moveset(hero):
-		v.add_child(MoveRow.create(info))
+		if include.call(info):
+			v.add_child(MasteryRow.create(hero, info))
 	return UIStyle.panel(v, 20)
 
 

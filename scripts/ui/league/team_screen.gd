@@ -75,8 +75,11 @@ func _refresh() -> void:
 
 	var bottom := UIStyle.hbox(20)
 	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for panel: Control in [RosterScreen.stats_panel(_selected, UIStyle.OPPONENT), RosterScreen.moveset_panel(_selected),
-			UIStyle.panel(RosterScreen.contract_facts(_selected), 20)]:
+	var attacks := RosterScreen.attacks_panel(_selected)
+	attacks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	attacks.size_flags_stretch_ratio = 1.25
+	bottom.add_child(attacks)
+	for panel: Control in [RosterScreen.support_panel(_selected), UIStyle.panel(RosterScreen.contract_facts(_selected), 20)]:
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(panel)
 	_details.add_child(bottom)
@@ -158,7 +161,7 @@ static func _divider() -> Control:
 
 # ----- selected hero -----
 
-## Name, type, level and trade value.
+## Name, type, stars and trade value.
 static func _hero_header(hero: Hero) -> Control:
 	var h := UIStyle.hbox(24)
 	h.add_child(UIStyle.portrait(hero, 120))
@@ -169,13 +172,10 @@ static func _hero_header(hero: Hero) -> Control:
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
+	var stars := UIStyle.stars(hero.stars, 22)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_row.add_child(stars)
 	v.add_child(name_row)
-	var level := UIStyle.hbox(4)
-	var lv := UIStyle.label("Lv", 18, UIStyle.MUTED)
-	lv.size_flags_vertical = Control.SIZE_SHRINK_END
-	level.add_child(lv)
-	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
-	v.add_child(level)
 	if League.trading_unlocked():
 		v.add_child(RosterScreen.trade_value_row(hero))
 	h.add_child(v)

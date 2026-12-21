@@ -2,9 +2,9 @@ class_name HeroInfoDialog
 extends Control
 
 ## A quick look at a hero over the current screen: name, Overall, type and
-## contract, their stats with growth potential, and their moveset. Opened
+## contract, their season so far, and their moveset with ranks. Opened
 ## from the Trade screen's ⓘ buttons. During a fight it shows what they've
-## done in the match instead of their stats and contract. Closes with Close,
+## done in the match instead of their season and contract. Closes with Close,
 ## Esc, or a click outside.
 
 const PANEL_WIDTH := 880.0
@@ -71,6 +71,9 @@ func _content() -> Control:
 	name_row.add_child(UIStyle.label(hero.hero_name, 34, UIStyle.TEXT, 800))
 	var pill := UIStyle.archetype_pill(hero.archetype, 14)
 	name_row.add_child(pill)
+	var stars := UIStyle.stars(hero.stars, 20)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	name_row.add_child(stars)
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 13))
 	title.add_child(name_row)
@@ -94,9 +97,9 @@ func _content() -> Control:
 	return v
 
 
-## "Lv 5 · Rustwater Rams · $34 a season, 2 seasons left"
+## "Zoner · Rustwater Rams · $34 a season, 2 seasons left"
 func _subtitle() -> String:
-	var parts: Array[String] = ["Lv %d" % hero.level]
+	var parts: Array[String] = [hero.type_text()]
 	var where := League.team_of(hero)
 	if where != null:
 		parts.append(where.team_name)
@@ -111,21 +114,11 @@ func _subtitle() -> String:
 	return " · ".join(parts)
 
 
+## Their season so far (RosterScreen.season_tiles).
 func _stats() -> Control:
-	var v := UIStyle.vbox(0)
-	v.add_child(UIStyle.section_header("Stats", "Growth potential"))
-	v.add_child(RosterScreen._gap(12))
-	for stat in Hero.Stat.values():
-		var row := UIStyle.vbox(6)
-		var line := UIStyle.hbox(8)
-		line.add_child(UIStyle.label(Hero.stat_name(stat), 17))
-		line.add_child(UIStyle.label(str(hero.get_stat(stat)), 17, UIStyle.TEXT, 700))
-		line.add_child(UIStyle.spacer())
-		line.add_child(UIStyle.stars(hero.get_potential(stat), 17))
-		row.add_child(line)
-		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, UIStyle.PLAYER, 5))
-		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
-		v.add_child(RosterScreen._gap(14))
+	var v := UIStyle.vbox(12)
+	v.add_child(UIStyle.section_header("Season match stats", "Season %d" % League.season))
+	v.add_child(UIStyle.tile_grid(RosterScreen.season_tiles(hero.season_stats), 2))
 	return UIStyle.panel(v, 20, UIStyle.PANEL_RAISED)
 
 

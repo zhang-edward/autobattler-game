@@ -2,7 +2,7 @@ class_name MoveInfo
 extends RefCounted
 
 ## What the UI says about a hero's moves: the name, a muted line under it,
-## a description and the move's power with this hero's stats. Movesets list
+## a description and the move's power at this hero's ranks. Movesets list
 ## attacks, then the super, the assist and the reaction, which get a tag.
 
 enum Kind { ATTACK, SUPER, ASSIST, REACTION }
@@ -22,6 +22,8 @@ var kind: Kind
 var move_name := ""
 ## Mastery rank (Mastery). Shown after the name from rank II.
 var rank := Mastery.MIN_RANK
+## The move's rank key (Mastery).
+var key := ""
 ## Under the name: an attack's roles ("Opener · Combo"), a reaction's trigger.
 var subline := ""
 var description := ""
@@ -88,6 +90,7 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	var role := role_text(ability)
 	var hit := ability.get_hit()
 	info.kind = Kind.ATTACK
+	info.key = Mastery.move_key(ability)
 	info.rank = config.rank_for(ability) if config != null else Mastery.MIN_RANK
 	var scale := Mastery.damage_scale(info.rank)
 	info.subline = roles_text(ability)
@@ -155,6 +158,7 @@ static func for_super(hero: Hero, config: EntityConfig) -> MoveInfo:
 	var info := MoveInfo.new()
 	info.kind = Kind.SUPER
 	info.move_name = hero.super_name()
+	info.key = Mastery.SUPER
 	info.rank = config.rank_of(Mastery.SUPER)
 	var scale := config.super_power()
 	info.description = SUPER_DESCRIPTIONS[hero.power_type] + " Uses a full super meter."
@@ -181,6 +185,7 @@ static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
 		info.power = (ability as BoostAssist).power_text() if ability is BoostAssist else _damage_text(ability.get_hit(), config)
 		info.cooldown = ability.cooldown
 		return info
+	info.key = Mastery.ASSIST
 	info.rank = config.rank_of(Mastery.ASSIST)
 	info.power = (ability as BoostAssist).power_text(config.boost_strength()) if ability is BoostAssist \
 		else _damage_text(ability.get_hit(), config, config.power_of(ability))
@@ -198,6 +203,7 @@ static func for_reaction(reaction: ReactionAbility, config: EntityConfig) -> Mov
 		info.power = _damage_text(reaction.hit, config)
 		info.cooldown = reaction.cooldown
 		return info
+	info.key = Mastery.REACTION
 	info.rank = config.rank_of(Mastery.REACTION)
 	info.power = _damage_text(reaction.hit, config, config.reaction_power())
 	info.cooldown = config.reaction_cooldown()

@@ -5,7 +5,7 @@ extends RefCounted
 ## a base rate for every match it plays, plus bonuses for winning it, rounds
 ## won, knockouts, flawless rounds and post-season wins, and pays every hero's salary in one
 ## go at the end of the season (payday, before the offseason). Signing a free
-## agent costs a one-time fee on top of their salary, steep for high potential.
+## agent costs a one-time fee on top of their salary, steep for many stars.
 ## Stronger leagues pay more (LeagueRules.PAY_MULTIPLIER).
 ## AI teams don't track money.
 
@@ -22,15 +22,13 @@ const FLAWLESS_BONUS := 3
 # of the match pay.
 const POST_SEASON_WIN_BONUS: Array[int] = [30, 50, 100]
 # TUNE: a free agent's signing fee is their market salary times
-# FEE_BASE + FEE_PER_STAR × (potential stars − 1)^FEE_CURVE: under half a
-# salary for 1-2 stars, ~1.2× for 3 stars, ~2.5× for 4, ~4.5× for 5.
-# Potential only counts while the hero still has levelling to do: it fades
-# out from level FEE_POTENTIAL_FADE_LEVEL.x to .y (a level-15 5-star is
-# priced like a 1-star).
+# FEE_BASE + FEE_PER_STAR × (stars − 1)^FEE_CURVE: under half a salary for
+# 1-2 stars, ~1.2× for 3 stars, ~2.5× for 4, ~4.5× for 5. Stars only count
+# for the ranks the hero still has to gain (Hero.room_to_grow): a 5-star
+# with every move maxed is priced like a 1-star.
 const FEE_BASE := 0.3
 const FEE_PER_STAR := 0.2
 const FEE_CURVE := 2.2
-const FEE_POTENTIAL_FADE_LEVEL := Vector2i(5, 15)
 const ROUNDING := 1
 
 
@@ -102,8 +100,7 @@ static func post_season_bonus(round_index: int, round_count: int) -> int:
 
 ## The one-time fee to sign a free agent.
 static func signing_fee(hero: Hero) -> int:
-	var fade := inverse_lerp(FEE_POTENTIAL_FADE_LEVEL.x, FEE_POTENTIAL_FADE_LEVEL.y, hero.level)
-	var stars := maxf(hero.overall_potential() - 1.0, 0.0) * (1.0 - clampf(fade, 0.0, 1.0))
+	var stars := (hero.stars - Hero.MIN_STARS) * hero.room_to_grow()
 	var multiple := FEE_BASE + FEE_PER_STAR * pow(stars, FEE_CURVE)
 	return _rounded(LeagueGenerator.salary_for(hero) * multiple)
 

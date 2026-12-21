@@ -202,12 +202,13 @@ func _start_season() -> void:
 	trade_offer = {}
 	for team in teams:
 		for hero in team.roster:
+			var last := hero.season_stats
 			hero.season_stats = HeroSeasonStats.new()
-			hero.season_stats.start_level = hero.level
+			hero.season_stats.last_impact = last.impact_per_fight() if last.fights > 0 else -1.0
 			# Everyone's healed over the offseason.
 			hero.injured_until_day = 0
 			# A promotion unlocks ranks banked past the old league's cap.
-			hero.refresh_ranks(rank_cap())
+			hero.learn_attacks(hero.refresh_ranks(rank_cap()), rng)
 	intro_pending = true
 	_make_draft_class()
 	# Seasons come into view as the future picks teams can trade.
@@ -221,11 +222,6 @@ func _start_season() -> void:
 ## Heroes per side in a fight.
 func fight_size() -> int:
 	return LeagueRules.fight_size(tier)
-
-
-## The highest level heroes can reach in this league.
-func level_cap() -> int:
-	return LeagueRules.level_cap(tier)
 
 
 ## The highest mastery rank moves can use in this league.
@@ -582,7 +578,7 @@ func _sim_unplayed(matches: Array[LeagueMatch]) -> void:
 
 
 # Adds a finished match's box score to every hero's season stats, and gives
-# out EXP (ExpRules).
+# out mastery (MasteryRules).
 func _apply_box_score(match_: LeagueMatch) -> void:
 	var box := match_.box_score
 	if box == null:
@@ -595,8 +591,7 @@ func _apply_box_score(match_: LeagueMatch) -> void:
 	for line in box.lines:
 		line.hero.season_stats.record(line, line.team == winner, line.hero == box.mvp)
 		line.hero.record_form(_form_score(line, line.team == winner, line.hero == box.mvp, average_impact))
-	ExpRules.award_match(match_, rng, level_cap())
-	MasteryRules.award_match(match_, rank_cap())
+	MasteryRules.award_match(match_, rank_cap(), rng)
 	_roll_injuries(box)
 	_pay_player_for(match_)
 
@@ -808,27 +803,27 @@ func _fill_ai_rosters() -> void:
 		for hero in other.roster:
 			used_names[hero.hero_name] = true
 	var sizes := LeagueRules.ai_roster_size(tier)
-	var levels_range := LeagueRules.team_level_range(tier)
+	var seasoning_range := LeagueRules.team_seasoning_range(tier)
 	var cap := LeagueRules.ai_payroll_budget(tier)
 	for team in teams:
 		if team.is_player:
 			continue
 		var target := rng.randi_range(sizes.x, sizes.y)
-		var center_level := rng.randi_range(levels_range.x, levels_range.y)
+		var center := rng.randi_range(seasoning_range.x, seasoning_range.y)
 		var min_rating := 0.0
 		if not team.roster.is_empty():
 			min_rating = team.overall_rating() - AI_FREE_AGENT_RATING_GAP
-			var levels := 0
+			var total := 0.0
 			for hero in team.roster:
-				levels += hero.level
-			center_level = roundi(float(levels) / team.roster_count())
+				total += hero.seasoning()
+			center = roundi(total / team.roster_count())
 		while team.roster_count() < target and team.has_roster_space():
 			var hero := _ai_free_agent_pick(team, min_rating, cap)
 			var from_pool := hero != null
 			if from_pool:
 				free_agents.erase(hero)
 			else:
-				hero = LeagueGenerator.generate_hero_at_level(rng, LeagueGenerator.team_hero_level(rng, center_level), used_names)
+				hero = LeagueGenerator.generate_seasoned_hero(rng, LeagueGenerator.team_hero_seasoning(rng, center), used_names)
 			var salary := mini(LeagueGenerator.salary_for(hero), maxi(cap - team.payroll(), 0))
 			hero.contract = Contract.create(Contract.Kind.STANDARD, salary, rng.randi_range(1, 3), season)
 			team.add_hero(hero)
@@ -927,9 +922,9 @@ func _fill_player_roster_to_fight_size() -> void:
 	for other in teams:
 		for hero in other.roster:
 			used_names[hero.hero_name] = true
-	var levels := LeagueRules.fill_in_level_range(tier)
+	var seasoning := LeagueRules.fill_in_seasoning_range(tier)
 	while team.roster_count() < fight_size() and team.has_roster_space():
-		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(levels.x, levels.y), used_names)
+		var hero := LeagueGenerator.generate_seasoned_hero(rng, rng.randi_range(seasoning.x, seasoning.y), used_names)
 		hero.contract = Contract.create(Contract.Kind.STANDARD, LeagueGenerator.salary_for(hero), 2, season)
 		team.add_hero(hero)
 
@@ -959,7 +954,8 @@ func elimination_match(team: Team) -> LeagueMatch:
 ## {hero, team, value} (manager awards: {team, value}). Missing if nobody
 ## qualifies.
 ##   mvp            most match MVPs (damage breaks ties)
-##   most_improved  most levels gained this season
+##   most_improved  biggest rise in impact per fight on last season
+##                  (HeroSeasonStats.improvement, MIN_FIGHTS_FOR_AWARDS+)
 ##   defender       least damage taken per fight as the lead (MIN_FIGHTS_FOR_AWARDS+)
 ##   assister       most assist utility (EntityConfig.assist_utility)
 ##   attacker       most damage dealt
@@ -985,8 +981,9 @@ func season_awards() -> Dictionary:
 	var mvp: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.mvps * 1_000_000.0 + s.damage_dealt, any)
 	if not mvp.is_empty() and mvp["stats"].fights > 0:
 		awards["mvp"] = {"hero": mvp["hero"], "team": mvp["team"]}
-	var improved: Dictionary = pick.call(func(h: Hero, s: HeroSeasonStats) -> float: return h.level - s.start_level, any)
-	if not improved.is_empty() and improved["hero"].level > improved["stats"].start_level:
+	var improved: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return s.improvement(),
+		func(s: HeroSeasonStats) -> bool: return s.fights >= MIN_FIGHTS_FOR_AWARDS and s.last_impact >= 0.0)
+	if not improved.is_empty() and improved["stats"].improvement() > 0.0:
 		awards["most_improved"] = {"hero": improved["hero"], "team": improved["team"]}
 	var defender: Dictionary = pick.call(func(_h: Hero, s: HeroSeasonStats) -> float: return -s.avg_damage_taken_as_lead(),
 		func(s: HeroSeasonStats) -> bool: return s.lead_fights >= MIN_FIGHTS_FOR_AWARDS)
@@ -1112,7 +1109,7 @@ func _roll_injuries(box: BoxScore) -> void:
 		var hero := line.hero
 		if is_injured(hero):
 			continue
-		var health := float(CombatStats.max_health(fight_stat(hero, Hero.Stat.VITALITY)))
+		var health := float(CombatStats.max_health(hero.archetype))
 		var chance := minf(INJURY_BASE_CHANCE + INJURY_CHANCE_PER_HEALTH * line.damage_taken / health, INJURY_MAX_CHANCE)
 		if rng.randf() >= chance:
 			continue
@@ -1155,13 +1152,10 @@ func _make_draft_class() -> void:
 	var hyped := draft.prospects.duplicate()
 	hyped.sort_custom(func(a: Hero, b: Hero) -> bool: return draft_hype[a] > draft_hype[b])
 
-	# Before week 1: any generational talents, and the top three of the rest.
+	# Before week 1: the top three. Nothing names a prospect's stars:
+	# only scouting shows them.
 	if generational:
 		_post_news(NewsKind.DRAFT_BUZZ, "Scouts say this season's draft class is a generational one, the deepest in years.")
-	for hero in draft.prospects:
-		if hero.generational:
-			_post_news(NewsKind.DRAFT_BUZZ, "Scouts are calling %s a generational talent: five-star potential across the board." % _hero_text(hero), hero)
-			hyped.erase(hero)
 	_post_news(NewsKind.DRAFT_BUZZ, "Scouts call %s the prize of the class." % _hero_text(hyped[0]), hyped[0])
 	for hero: Hero in hyped.slice(1, 3):
 		_post_news(NewsKind.DRAFT_BUZZ, "%s is expected to go early in the draft." % _hero_text(hero), hero)
@@ -1253,15 +1247,15 @@ func _post_stock_news() -> void:
 				ValueGems.text(hero_gems(hero))], hero, team_of(hero), trend > 0)
 
 
-## "Nova Fist (Lv 8 Zoner)"
+## "Nova Fist (Zoner)"
 static func _hero_text(hero: Hero) -> String:
-	return "%s (Lv %d %s)" % [hero.hero_name, hero.level, hero.type_text()]
+	return "%s (%s)" % [hero.hero_name, hero.type_text()]
 
 
 # ----- free agency -----
 
-# TUNE: a new league starts with this many unsigned heroes (levels in
-# LeagueRules.free_agent_level_range), so the Free Agents list isn't empty.
+# TUNE: a new league starts with this many unsigned heroes (seasoning in
+# LeagueRules.free_agent_seasoning_range), so the Free Agents list isn't empty.
 # Each new season tops the pool back up to this many if AI teams emptied it.
 const FREE_AGENT_SEED_COUNT := 10
 # TUNE: the pool keeps its best this many heroes between seasons; the rest
@@ -1271,18 +1265,9 @@ const FREE_AGENT_POOL_MAX := 30
 # afford rated at most this far below its heroes' average rating, rather
 # than a new hero.
 const AI_FREE_AGENT_RATING_GAP := 1.5
-## The injured play on at this share of their stats (rounded, at least 1).
-const INJURY_STAT_MULTIPLIER := 0.6
-
-
-## A stat as the hero fights with it: nerfed while injured (an injured hero
-## only plays when the team has nobody else). Every fight reads stats
-## through this: real matches (EntityConfig.from_hero) and the quick-sim.
-func fight_stat(hero: Hero, stat: Hero.Stat) -> int:
-	var value := hero.get_stat(stat)
-	if not is_injured(hero):
-		return value
-	return maxi(roundi(value * INJURY_STAT_MULTIPLIER), 1)
+# TUNE: the injured (who only play when the team has nobody else) fight
+# with this share of their health and damage (EntityConfig.injured).
+const INJURY_MULTIPLIER := 0.7
 
 
 ## The season a free agent signed now starts playing: this one, or the
@@ -1375,9 +1360,9 @@ func _seed_free_agents(count := FREE_AGENT_SEED_COUNT) -> void:
 			used_names[hero.hero_name] = true
 	for hero in free_agents:
 		used_names[hero.hero_name] = true
-	var levels := LeagueRules.free_agent_level_range(tier)
+	var seasoning := LeagueRules.free_agent_seasoning_range(tier)
 	for i in count:
-		var hero := LeagueGenerator.generate_hero_at_level(rng, rng.randi_range(levels.x, levels.y), used_names)
+		var hero := LeagueGenerator.generate_seasoned_hero(rng, rng.randi_range(seasoning.x, seasoning.y), used_names)
 		make_free_agent(hero)
 
 

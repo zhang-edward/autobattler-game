@@ -12,13 +12,8 @@ const ABILITIES_PATH := "res://abilities/"
 @onready var _reaction: OptionButton = %Reaction
 @onready var _assist: OptionButton = %Assist
 @onready var _archetype: OptionButton = %Archetype
-@onready var _stats: Dictionary[Hero.Stat, SpinBox] = {
-	Hero.Stat.VITALITY: %Vitality,
-	Hero.Stat.DEFENSE: %Defense,
-	Hero.Stat.STRENGTH: %Strength,
-	Hero.Stat.PRESSURE: %Pressure,
-	Hero.Stat.SPEED: %Speed,
-}
+## Every move's mastery rank (Mastery), for testing how ranks play.
+@onready var _rank: SpinBox = %Rank
 
 var _move_toggles: Dictionary[Ability, CheckBox] = {}
 
@@ -38,12 +33,17 @@ func has_moves() -> bool:
 func build_config() -> EntityConfig:
 	var config: EntityConfig = EntityGenerator.generate_random_entity_configs(1, entity_type)[0]
 	config.entity_name = _build_name()
-	for stat in _stats:
-		config.stats[stat] = int(_stats[stat].value)
+	if _archetype.selected > 0:
+		config.archetype = (_archetype.selected - 1) as Ability.Archetype
 	config.curr_health = config.get_max_health()
 	config.abilities = _selected_abilities()
 	config.reaction = _picked_reaction()
 	config.assist_move = LeagueGenerator.all_assists()[_assist.selected - 1] if _assist.selected > 0 else null
+	var rank := int(_rank.value)
+	for ability in config.abilities:
+		config.ranks[Mastery.move_key(ability)] = rank
+	for key in [Mastery.ASSIST, Mastery.REACTION, Mastery.SUPER]:
+		config.ranks[key] = mini(rank, Mastery.MAX_SUPPORT_RANK)
 	return config
 
 func _build_move_toggles() -> void:

@@ -129,7 +129,7 @@ class HowToPlayDialog extends Control:
 			["Bench", "Tap a support to call their assist: they dash in, use their assist move, and dash out. Support 1 also has a reaction that fires on its own when something happens to your lead. Both recharge after use."],
 			["Supers", "Your team's super meter fills from dealing and taking damage. When it's full, tap Super. Supers can be blocked."],
 			["Blocking", "Heroes block on their own. Blocked hits drain the hero's poise bar; when it's empty, the guard breaks and the hero is open to hits."],
-			["Your heroes", "Pick your lead and supports on the match preview. Heroes earn EXP from matches; on a level-up, every stat rises. Higher potential means a bigger boost. Every hero has 4 attacks, and keeps them for life."],
+			["Your heroes", "Pick your lead and supports on the match preview. Every move a hero uses in a match earns mastery, and ranks up from I to IV, hitting harder and recharging faster. More stars means faster mastery, and only 5-star heroes' attacks reach rank IV. Each league caps how high ranks go. Every rank-up also teaches a random new attack, until the hero knows as many as their stars allow (2 at 1★ up to 5)."],
 		]
 
 	func _ready() -> void:

@@ -11,7 +11,7 @@ extends RefCounted
 ##   - each move's hitstun and attack type
 ##   - the shared team health and super meter, the lead's poise bar,
 ##     supers by power type, the 90 second clock and overtime
-##   - hero stats (CombatStats)
+##   - health and poise by archetype (CombatStats)
 ##   - the supports' assists, and the first support's reaction
 ## What it leaves out is movement: spacing, walking in, whiffs, the AI's
 ## positioning. Those are folded into the knobs marked TUNE, set by
@@ -209,7 +209,7 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		var f := Fighter.new()
 		f.hero = hero
 		f.config = EntityConfig.from_hero(hero)
-		f.poise = PoiseBar.create(CombatStats.max_poise(f.config.stats[Hero.Stat.DEFENSE]), SkirmishEntity.POISE_RECOVERY_RATE)
+		f.poise = PoiseBar.create(f.config.max_poise(), SkirmishEntity.POISE_RECOVERY_RATE)
 		f.assist_at = _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
 		f.side = side
 		f.order = i
@@ -820,7 +820,7 @@ func _lead_time_fixed(m: Ability) -> float:
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
 	var boost := f.config.move_speed_multiplier() * (SuperState.POWER_UP_SPEED if _t < f.power_up_until else 1.0)
-	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * boost * MagnetState.SECONDS
+	return CombatStats.LUNGE_SPEED * boost * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:

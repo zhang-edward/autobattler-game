@@ -165,7 +165,7 @@ func _awards_panel() -> Control:
 	var rows := UIStyle.vbox(10)
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var specs := [
-		["most_improved", "Most improved", func(hero: Hero) -> String: return "Lv %d → %d" % [hero.season_stats.start_level, hero.level]],
+		["most_improved", "Most improved", func(hero: Hero) -> String: return "+%d per fight" % roundi(hero.season_stats.improvement())],
 		["defender", "Defender of the year", func(hero: Hero) -> String: return "%s dmg taken per fight" % UIStyle.thousands(hero.season_stats.avg_damage_taken_as_lead())],
 		["assister", "Assister of the year", func(hero: Hero) -> String: return "%s assist utility" % UIStyle.thousands(roundi(hero.season_stats.assist_utility))],
 		["attacker", "Attacker of the year", func(hero: Hero) -> String: return "%s dmg" % UIStyle.thousands(hero.season_stats.damage_dealt)],
@@ -333,7 +333,7 @@ func _heroes_panel() -> Control:
 		who.add_child(UIStyle.portrait(hero, 34))
 		var names := UIStyle.vbox(0)
 		names.add_child(UIStyle.label(hero.hero_name, 17, UIStyle.TEXT, 700))
-		names.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 13, UIStyle.TEXT.darkened(0.15)))
+		names.add_child(UIStyle.label(hero.type_text(), 13, UIStyle.TEXT.darkened(0.15)))
 		who.add_child(names)
 		row.add_child(who)
 		var none := s.fights == 0
@@ -391,7 +391,7 @@ func _promotion_card() -> Control:
 	left.add_child(UIStyle.label(LeagueRules.display_name(next), 30, UIStyle.GOLD, 700))
 	h.add_child(left)
 	h.add_child(UIStyle.spacer())
-	var text := "%dv%d fights\n%d teams\nLevel limit %d" % [size, size, LeagueRules.team_count(next), LeagueRules.level_cap(next)]
+	var text := "%dv%d fights\n%d teams\nRank limit %s" % [size, size, LeagueRules.team_count(next), Mastery.numeral(LeagueRules.rank_cap(next))]
 	if next == LeagueRules.TRADING_UNLOCKS_IN:
 		text += "\nTrading unlocked"
 	if next == LeagueRules.FREE_AGENTS_UNLOCK_IN:

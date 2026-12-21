@@ -1,7 +1,7 @@
 class_name LeadCard
 extends PanelContainer
 
-## A match preview side's lead (mockup 01): name, power type and level, the
+## A match preview side's lead (mockup 01): name, power type and stars, the
 ## super box, then the rest of the moveset with each move's power. The
 ## player's card has a ⇅ button to change the lead.
 
@@ -26,11 +26,11 @@ func setup(hero: Hero, is_player: bool) -> void:
 	var injured := %Injured as Control
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
-		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% of their stats" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_STAT_MULTIPLIER * 100)]
+		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% health and damage" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_MULTIPLIER * 100)]
 	var archetype := %ArchetypePill as Pill
 	archetype.text = hero.type_text()
 	archetype.color = UIStyle.ARCHETYPE_COLORS[hero.archetype]
-	(%Level as Label).text = str(hero.level)
+	(%Stars as Label).text = UIStyle.star_text(hero.stars)
 	(%Swap as Control).visible = is_player
 	var moves := %Moves as VBoxContainer
 	for child in moves.get_children():

@@ -214,7 +214,7 @@ func _expiring_row(hero: Hero) -> Control:
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(UIStyle.label(hero.hero_name, 21, UIStyle.TEXT, 700))
-	who.add_child(UIStyle.label("%s · %s · %s now" % ["Lv %d" % hero.level, hero.type_text(), UIStyle.money(hero.contract.salary)], 15, UIStyle.MUTED))
+	who.add_child(UIStyle.label("%s · %s · %s now" % [UIStyle.star_text(hero.stars), hero.type_text(), UIStyle.money(hero.contract.salary)], 15, UIStyle.MUTED))
 	h.add_child(who)
 	var status := UIStyle.vbox(2)
 	status.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -288,7 +288,7 @@ func _next_season_panel() -> Control:
 		v.add_child(row)
 	var short := LeagueRules.fight_size(League.next_season_tier()) - staying.size()
 	if short > 0:
-		var note := UIStyle.label("%d hero%s short of a full team. Level-matched heroes join so you can field one." % [short, "" if short == 1 else "es"], 15, UIStyle.PLAYER)
+		var note := UIStyle.label("%d hero%s short of a full team. League-level heroes join so you can field one." % [short, "" if short == 1 else "es"], 15, UIStyle.PLAYER)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(note)
 	return UIStyle.panel(v, 22)

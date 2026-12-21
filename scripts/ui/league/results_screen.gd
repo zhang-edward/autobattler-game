@@ -2,19 +2,16 @@ class_name ResultsScreen
 extends Control
 
 ## The post-match results (mockups 04, 05b): Victory or Defeat with the
-## round score, EXP each of the player's heroes earned, and the box score
-## for both teams with the MVP. Continue steps the box score on to the
-## mastery the player's heroes' moves earned, then the match pay, then
-## leaves. Moves that ranked up open the Rank Up dialog on the way out of
-## the mastery step. Level-ups open the Level Up dialog; the player picks
-## every pending stat before moving on.
+## round score and the box score for both teams with the MVP. Continue
+## steps the box score on to the mastery the player's heroes' moves earned,
+## then the match pay, then leaves. Moves that ranked up open the Rank Up
+## dialog on the way out of the mastery step.
 
 signal continue_pressed
 signal standings_pressed
 
 const MARGIN := 36.0
 
-const EXP_WIDTH := 560.0
 ## Box score columns after the hero name: header and width.
 const COLUMNS := [["Dmg dealt", 150.0], ["Dmg taken", 150.0], ["Healing", 130.0], ["Best combo", 140.0],
 	["Knockouts", 118.0], ["Flawless", 100.0]]
@@ -30,13 +27,12 @@ var opponent: Team
 
 var _dialog_layer: Control
 var _body: HBoxContainer
-## The panel next to the EXP: the box score, then mastery, then the match pay.
+## The panel under the header: the box score, then mastery, then the match pay.
 var _detail: Control
 var _standings_button: Button
 ## The steps this match has (Step), and which one is showing.
 var _steps: Array[Step] = []
 var _step_index := 0
-var _level_up_queue: Array[Hero] = []
 ## Heroes whose moves ranked up, still to show in the Rank Up dialog.
 var _rank_up_queue: Array[Hero] = []
 var _rank_ups_shown := false
@@ -74,7 +70,6 @@ func _ready() -> void:
 	column.add_child(_header())
 	_body = UIStyle.hbox(20)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(_exp_panel())
 	_detail = _box_score_panel()
 	_body.add_child(_detail)
 	column.add_child(_body)
@@ -84,13 +79,6 @@ func _ready() -> void:
 	_dialog_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dialog_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dialog_layer)
-
-	for award in _player_awards():
-		if award.hero.pending_level_ups > 0:
-			_level_up_queue.append(award.hero)
-	# Give the screen a moment before the first level-up pops up.
-	if not _level_up_queue.is_empty():
-		get_tree().create_timer(0.6).timeout.connect(_next_level_up)
 
 
 func _won() -> bool:
@@ -147,89 +135,6 @@ func _team_title(team: Team, left: bool) -> Control:
 		h.add_child(v)
 		h.add_child(badge)
 	return h
-
-
-# ----- EXP -----
-
-func _player_awards() -> Array:
-	return match_.xp_awards.filter(func(a: ExpRules.Award) -> bool: return League.team_of(a.hero) == player)
-
-
-func _exp_panel() -> Control:
-	var v := UIStyle.vbox(14)
-	v.add_child(UIStyle.section_header("EXP gained"))
-	v.add_child(RosterScreen._gap(2))
-	for award in _player_awards():
-		v.add_child(_exp_card(award))
-	var panel := UIStyle.panel(v, 22)
-	panel.custom_minimum_size.x = EXP_WIDTH
-	return panel
-
-
-func _exp_card(award: ExpRules.Award) -> Control:
-	var leveled: bool = award.levels_gained() > 0
-	var hero: Hero = award.hero
-	var h := UIStyle.hbox(14)
-	h.add_child(UIStyle.portrait(hero, 64))
-	var v := UIStyle.vbox(6)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UIStyle.hbox(6)
-	top.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
-	var level_text := "Lv %d → %d" % [award.level_before, award.level_after] if leveled else "Lv %d" % award.level_after
-	var lv := UIStyle.label(level_text, 15, UIStyle.MUTED)
-	lv.size_flags_vertical = Control.SIZE_SHRINK_END
-	top.add_child(lv)
-	top.add_child(UIStyle.spacer())
-	var maxed := hero.is_max_level(League.level_cap())
-	if maxed and not leveled:
-		top.add_child(UIStyle.label("Max level", 17, UIStyle.MUTED, 700))
-	else:
-		top.add_child(UIStyle.label("+%d EXP" % award.xp, 19, UIStyle.WIN, 700))
-	v.add_child(top)
-	v.add_child(ExpBar.create(award))
-	if leveled:
-		var pills := UIStyle.hbox(6)
-		pills.add_child(UIStyle.pill("LEVEL UP" if award.levels_gained() == 1 else "LEVEL UP ×%d" % award.levels_gained(), UIStyle.GOLD, true, 12))
-		if maxed:
-			pills.add_child(UIStyle.pill("MAX LEVEL", UIStyle.MUTED, false, 12))
-		v.add_child(pills)
-	elif not maxed:
-		v.add_child(UIStyle.label("%d EXP to Lv %d" % [hero.xp_to_next_level() - hero.xp, hero.level + 1], 14, UIStyle.MUTED))
-	h.add_child(v)
-	var panel := PanelContainer.new()
-	var s := UIStyle.box(UIStyle.PANEL_RAISED, 10, UIStyle.GOLD.darkened(0.2) if leveled else UIStyle.BORDER, 1)
-	s.set_content_margin_all(12)
-	panel.add_theme_stylebox_override("panel", s)
-	panel.add_child(h)
-	return panel
-
-
-## The EXP bar: what the hero had before in orange, what this match added in
-## teal. A level-up fills the bar.
-class ExpBar extends Control:
-	var before := 0.0
-	var after := 0.0
-
-	static func create(award: ExpRules.Award) -> ExpBar:
-		var bar := ExpBar.new()
-		var need_before := Hero.XP_PER_LEVEL * award.level_before
-		bar.before = float(award.xp_before) / need_before
-		bar.after = 1.0 if award.levels_gained() > 0 else float(award.xp_after) / need_before
-		# Already at the level cap: a full bar, nothing gained.
-		if award.levels_gained() == 0 and award.hero.is_max_level(League.level_cap()):
-			bar.before = 1.0
-			bar.after = 1.0
-		bar.custom_minimum_size.y = 10
-		return bar
-
-	func _draw() -> void:
-		var r := size.y * 0.5
-		draw_rect(Rect2(Vector2.ZERO, size), UIStyle.BG)
-		var gained := Rect2(Vector2.ZERO, Vector2(size.x * clampf(after, 0.0, 1.0), size.y))
-		draw_rect(gained, UIStyle.EXP)
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(before, 0.0, 1.0), size.y)), UIStyle.PLAYER)
-		# Rounded ends
-		draw_circle(Vector2(r, r), r, UIStyle.PLAYER if before > 0.0 else (UIStyle.EXP if after > 0.0 else UIStyle.BG))
 
 
 # ----- box score -----
@@ -397,7 +302,7 @@ func _pay_row(text: String, values: Array, color: Color, weight: int) -> Control
 	return h
 
 
-## Swaps the panel next to the EXP for the next step's.
+## Swaps the panel for the next step's.
 func _next_step() -> void:
 	_step_index += 1
 	_body.remove_child(_detail)
@@ -470,7 +375,9 @@ func _mastery_table(hero: Hero) -> Control:
 
 func _mastery_row(award: MasteryRules.Award) -> Control:
 	var hero := award.hero
-	var cap := mini(Mastery.max_rank_for(award.key), League.rank_cap())
+	# Points past the league's cap are banked toward the next rank, so the
+	# bar and count keep going until the move's own top rank.
+	var cap := hero.max_rank_for(award.key)
 	var maxed := award.rank_after >= cap
 	var h := UIStyle.hbox(14)
 	h.custom_minimum_size.y = 44
@@ -510,7 +417,7 @@ class MasteryBar extends Control:
 		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(before, 0.0, 1.0), size.y)), UIStyle.EXP.darkened(0.5))
 
 
-# ----- buttons and level-ups -----
+# ----- buttons and rank-ups -----
 
 func _buttons() -> Control:
 	var h := UIStyle.hbox(16)
@@ -562,12 +469,12 @@ func _next_rank_up() -> void:
 		return
 	var hero: Hero = _rank_up_queue.pop_front()
 	var awards := MasteryRules.awards_for(match_, hero).filter(func(a: MasteryRules.Award) -> bool: return a.ranked_up())
-	var dialog := RankUpDialog.create(hero, awards)
+	var dialog := RankUpDialog.create(hero, awards, MasteryRules.learned_for(match_, hero))
 	dialog.finished.connect(_next_rank_up, CONNECT_DEFERRED)
 	_dialog_layer.add_child(dialog)
 
 
-## Whether a Level Up dialog is open (one that's closing doesn't count).
+## Whether a Rank Up dialog is open (one that's closing doesn't count).
 func _dialog_open() -> bool:
 	for child in _dialog_layer.get_children():
 		if not child.is_queued_for_deletion():
@@ -575,26 +482,7 @@ func _dialog_open() -> bool:
 	return false
 
 
-## Leaving waits until every level-up has been picked.
 func _leave(signal_: Signal) -> void:
 	if _dialog_open():
 		return
-	for award in _player_awards():
-		if award.hero.pending_level_ups > 0:
-			_level_up_queue.append(award.hero)
-	if not _level_up_queue.is_empty():
-		_next_level_up()
-		return
 	signal_.emit()
-
-
-func _next_level_up() -> void:
-	if _level_up_queue.is_empty() or _dialog_open():
-		return
-	var hero: Hero = _level_up_queue.pop_front()
-	if hero.pending_level_ups <= 0:
-		_next_level_up()
-		return
-	var dialog := LevelUpDialog.create(hero)
-	dialog.finished.connect(_next_level_up, CONNECT_DEFERRED)
-	_dialog_layer.add_child(dialog)

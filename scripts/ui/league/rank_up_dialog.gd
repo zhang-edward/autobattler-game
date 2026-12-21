@@ -3,7 +3,8 @@ extends Control
 
 ## The Rank Up pop-up after a match: one hero's moves that ranked up (from
 ## MasteryRules), each with its rank before and after and what the new
-## rank changed. Emits `finished` and closes.
+## rank changed, then any attack the rank-ups taught them. Emits `finished`
+## and closes.
 
 signal finished
 
@@ -11,13 +12,16 @@ const PANEL_WIDTH := 640.0
 
 var hero: Hero
 var _awards: Array = []
+var _learned: Array = []
 
 
-## `awards_` are `hero_`'s MasteryRules.Award that ranked up.
-static func create(hero_: Hero, awards_: Array) -> RankUpDialog:
+## `awards_` are `hero_`'s MasteryRules.Award that ranked up, `learned_` the
+## attacks they learned.
+static func create(hero_: Hero, awards_: Array, learned_: Array = []) -> RankUpDialog:
 	var dialog := RankUpDialog.new()
 	dialog.hero = hero_
 	dialog._awards = awards_
+	dialog._learned = learned_
 	return dialog
 
 
@@ -53,12 +57,17 @@ func _content() -> Control:
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	title.add_child(UIStyle.label("RANK UP", 12, UIStyle.GOLD, 800))
 	title.add_child(UIStyle.label(hero.hero_name, 28, UIStyle.TEXT, 800))
-	title.add_child(UIStyle.label(hero.type_text(), 13, UIStyle.MUTED))
+	var sub := UIStyle.hbox(6)
+	sub.add_child(UIStyle.stars(hero.stars, 13))
+	sub.add_child(UIStyle.label(hero.type_text(), 13, UIStyle.MUTED))
+	title.add_child(sub)
 	top.add_child(title)
 	v.add_child(top)
 	var cards := UIStyle.vbox(12)
 	for award in _awards:
 		cards.add_child(_move_card(award))
+	if not _learned.is_empty():
+		cards.add_child(_learned_card())
 	v.add_child(cards)
 	var bottom := UIStyle.hbox(0)
 	bottom.add_child(UIStyle.spacer())
@@ -94,6 +103,32 @@ func _move_card(award: MasteryRules.Award) -> Control:
 	if after.cooldown > 0.0:
 		tiles.add_child(_change_tile("Cooldown", _seconds(before.cooldown), _seconds(after.cooldown)))
 	v.add_child(tiles)
+	var panel := PanelContainer.new()
+	var s := UIStyle.box(UIStyle.PANEL_RAISED, 10, UIStyle.BORDER, 1)
+	s.set_content_margin_all(18)
+	panel.add_theme_stylebox_override("panel", s)
+	panel.add_child(v)
+	return panel
+
+
+## "LEARNED A NEW ATTACK" (or attacks): each one's name, roles and power.
+func _learned_card() -> Control:
+	var config := EntityConfig.from_hero(hero)
+	var v := UIStyle.vbox(10)
+	v.add_child(UIStyle.label("LEARNED A NEW ATTACK" if _learned.size() == 1 else "LEARNED NEW ATTACKS", 12, UIStyle.EXP, 800))
+	for ability: Ability in _learned:
+		var info := MoveInfo.for_ability(ability, config)
+		var row := UIStyle.hbox(12)
+		row.add_child(UIStyle.label(info.move_name, 20, UIStyle.TEXT, 800))
+		if info.subline != "":
+			var roles := UIStyle.label(info.subline, 13, UIStyle.MUTED)
+			roles.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(roles)
+		row.add_child(UIStyle.spacer())
+		var power := UIStyle.label(info.power, 14, UIStyle.MUTED)
+		power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(power)
+		v.add_child(row)
 	var panel := PanelContainer.new()
 	var s := UIStyle.box(UIStyle.PANEL_RAISED, 10, UIStyle.BORDER, 1)
 	s.set_content_margin_all(18)

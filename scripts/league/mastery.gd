@@ -12,8 +12,8 @@ extends RefCounted
 ## league caps the rank (LeagueRules.rank_cap); points keep building past
 ## the cap and the rank catches up on promotion.
 ##
-## Only attacks reach rank IV (and only for 5-star heroes, once stars are
-## in). Assists, reactions and supers top out at rank III.
+## Only 5-star heroes' attacks reach rank IV. Assists, reactions and supers
+## top out at rank III.
 
 const MIN_RANK := 1
 const MAX_RANK := 4
@@ -37,6 +37,11 @@ const ATTACK_POINTS := 1
 const ASSIST_POINTS := 3
 const REACTION_POINTS := 3
 const SUPER_POINTS := 5
+# TUNE: mastery rate by stars (index = stars): a hero's mastery points are
+# multiplied by this, so higher-star heroes rank up faster.
+const STAR_RATE: Array[float] = [1.0, 0.6, 0.8, 1.0, 1.25, 1.5]
+## Stars a hero needs for rank IV attacks.
+const RANK_IV_STARS := 5
 # TUNE: total points needed for each rank (index = rank). A lead's most
 # used attack earns about 30 a match and an average one about 18, so it
 # reaches II in its first season and III in about three; assists,
@@ -83,10 +88,15 @@ static func progress(points: int, rank: int, max_rank: int) -> float:
 	return clampf(float(points - from) / (RANK_POINTS[rank + 1] - from), 0.0, 1.0)
 
 
-## The highest rank the move under `key` can ever reach.
-static func max_rank_for(key: String) -> int:
-	# Rank IV comes with 5-star heroes (stars aren't in yet).
-	return MAX_SUPPORT_RANK
+## The highest rank the move under `key` can ever reach for a hero of
+## `stars`: rank IV is for 5-star heroes' attacks.
+static func max_rank_for(key: String, stars: int) -> int:
+	return MAX_RANK if stars >= RANK_IV_STARS and key.begins_with("move:") else MAX_SUPPORT_RANK
+
+
+## How much of the mastery a use earns a hero of `stars` gets (STAR_RATE).
+static func star_rate(stars: int) -> float:
+	return STAR_RATE[clampi(stars, 1, 5)]
 
 
 static func metal(rank: int) -> Color:
