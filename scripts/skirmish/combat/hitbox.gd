@@ -13,6 +13,8 @@ var _hit: HitConfig
 var _hit_smear_ramp: GradientTexture1D
 ## The move's Ability.AttackType, or -1 for none (supers).
 var _attack_type := -1
+## Multiplies the hit's damage: the mastery rank of the move it came from.
+var _power := 1.0
 
 # [hitbox, area] contacts from this tick. The physics engine reports them in an order
 # that changes from run to run, so a skirmish resolves them sorted by fighter name.
@@ -20,7 +22,7 @@ static var _pending: Array = []
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 
-func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1):
+func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0):
 	position = pos
 	_collision_shape.shape = RectangleShape2D.new()
 	_collision_shape.shape.size = size
@@ -29,6 +31,7 @@ func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, 
 	_hit = hit
 	_hit_smear_ramp = hit_smear_ramp
 	_attack_type = attack_type
+	_power = power
 	area_entered.connect(_handle_area_entered)
 
 func _physics_process(delta):
@@ -83,7 +86,7 @@ func _resolve(body: Area2D) -> void:
 		return
 
 	# The target owns the outcome, including whether it warrants hitstop or shake
-	if target.take_hit(_hit, _source, _attack_type):
+	if target.take_hit(_hit, _source, _attack_type, _power):
 		var hurt_shape := (body as Hurtbox).collision_shape
 		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
 		var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()

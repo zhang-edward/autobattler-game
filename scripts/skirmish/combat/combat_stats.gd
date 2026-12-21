@@ -26,8 +26,9 @@ const STAGGER_THRESHOLD := 15.0
 const STAGGER_DECAY_PER_SECOND := 10.0
 
 
-static func hit_damage(hit: HitConfig, attacker: EntityConfig) -> int:
-	return maxi(roundi(hit.damage * attacker.damage_multiplier()), 1)
+## `power` is the mastery rank's damage multiplier (Mastery).
+static func hit_damage(hit: HitConfig, attacker: EntityConfig, power := 1.0) -> int:
+	return maxi(roundi(hit.damage * power * attacker.damage_multiplier()), 1)
 
 
 static func max_health(vitality: int) -> int:

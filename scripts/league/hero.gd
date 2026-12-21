@@ -88,6 +88,11 @@ var injured_until_day := 0
 var injured_on_day := 0
 ## A generational draft prospect: five-star potential in every stat.
 var generational := false
+## Mastery rank of each move (Mastery.MIN_RANK to MAX_RANK), keyed by
+## Mastery.move_key, Mastery.ASSIST, REACTION and SUPER. Missing means rank I.
+var ranks: Dictionary[String, int] = {}
+## Mastery points earned by each move, under the same keys as `ranks`.
+var mastery_points: Dictionary[String, int] = {}
 
 
 func _init() -> void:
@@ -108,6 +113,65 @@ func type_text() -> String:
 
 func super_name() -> String:
 	return SUPER_NAMES[power_type]
+
+
+## The mastery rank kept under `key` (Mastery).
+func rank_of(key: String) -> int:
+	return ranks.get(key, Mastery.MIN_RANK)
+
+
+func points_of(key: String) -> int:
+	return mastery_points.get(key, 0)
+
+
+## Adds mastery points to the move under `key` and ranks it up as far as
+## they reach, up to the league's `rank_cap`. Returns the new rank.
+func add_mastery(key: String, points: int, rank_cap: int) -> int:
+	mastery_points[key] = points_of(key) + points
+	return _rerank(key, rank_cap)
+
+
+## Re-ranks every move for a league's `rank_cap` (after a promotion, points
+## banked past the old cap count).
+func refresh_ranks(rank_cap: int) -> void:
+	for key in mastery_points:
+		_rerank(key, rank_cap)
+
+
+func _rerank(key: String, rank_cap: int) -> int:
+	var rank := maxi(rank_of(key), Mastery.rank_for_points(points_of(key), mini(Mastery.max_rank_for(key), rank_cap)))
+	ranks[key] = rank
+	return rank
+
+
+## The name of the move under `key`: an attack's, the assist's, the
+## reaction's or the super's.
+func move_name_for(key: String) -> String:
+	match key:
+		Mastery.ASSIST:
+			return assist_move.ability_name if assist_move != null else ""
+		Mastery.REACTION:
+			return reaction.reaction_name if reaction != null else ""
+		Mastery.SUPER:
+			return super_name()
+	for ability in moves:
+		if ability != null and Mastery.move_key(ability) == key:
+			return ability.ability_name
+	return ""
+
+
+## Every rank key the hero has, attacks first, then super, assist, reaction.
+func mastery_keys() -> Array[String]:
+	var keys: Array[String] = []
+	for ability in moves:
+		if ability != null:
+			keys.append(Mastery.move_key(ability))
+	keys.append(Mastery.SUPER)
+	if assist_move != null:
+		keys.append(Mastery.ASSIST)
+	if reaction != null:
+		keys.append(Mastery.REACTION)
+	return keys
 
 
 func get_stat(stat: Stat) -> int:

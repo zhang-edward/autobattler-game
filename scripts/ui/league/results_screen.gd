@@ -3,9 +3,11 @@ extends Control
 
 ## The post-match results (mockups 04, 05b): Victory or Defeat with the
 ## round score, EXP each of the player's heroes earned, and the box score
-## for both teams with the MVP. Continue swaps the box score for the match
-## pay, then leaves. Level-ups open the Level Up dialog; the
-## player picks every pending stat before moving on.
+## for both teams with the MVP. Continue steps the box score on to the
+## mastery the player's heroes' moves earned, then the match pay, then
+## leaves. Moves that ranked up open the Rank Up dialog on the way out of
+## the mastery step. Level-ups open the Level Up dialog; the player picks
+## every pending stat before moving on.
 
 signal continue_pressed
 signal standings_pressed
@@ -19,17 +21,25 @@ const COLUMNS := [["Dmg dealt", 150.0], ["Dmg taken", 150.0], ["Healing", 130.0]
 ## Match pay columns after what it's for.
 const PAY_COLUMNS := [["Count", 150.0], ["Each", 150.0], ["Earned", 150.0]]
 
+## The panels Continue steps through, in order.
+enum Step { BOX_SCORE, MASTERY, PAY }
+
 var match_: LeagueMatch
 var player: Team
 var opponent: Team
 
 var _dialog_layer: Control
 var _body: HBoxContainer
-## The panel next to the EXP: the box score, then the match pay.
+## The panel next to the EXP: the box score, then mastery, then the match pay.
 var _detail: Control
 var _standings_button: Button
-var _showing_pay := false
+## The steps this match has (Step), and which one is showing.
+var _steps: Array[Step] = []
+var _step_index := 0
 var _level_up_queue: Array[Hero] = []
+## Heroes whose moves ranked up, still to show in the Rank Up dialog.
+var _rank_up_queue: Array[Hero] = []
+var _rank_ups_shown := false
 
 
 static func create(match__: LeagueMatch) -> ResultsScreen:
@@ -43,6 +53,11 @@ func _ready() -> void:
 	theme = UIStyle.theme()
 	player = League.player_team()
 	opponent = match_.opponent_of(player)
+	_steps = [Step.BOX_SCORE]
+	if not _player_mastery().is_empty():
+		_steps.append(Step.MASTERY)
+	if not League.earnings_for(match_).is_empty():
+		_steps.append(Step.PAY)
 
 	var bg := ColorRect.new()
 	bg.color = UIStyle.BG
@@ -382,13 +397,117 @@ func _pay_row(text: String, values: Array, color: Color, weight: int) -> Control
 	return h
 
 
-func _show_pay() -> void:
-	_showing_pay = true
+## Swaps the panel next to the EXP for the next step's.
+func _next_step() -> void:
+	_step_index += 1
 	_body.remove_child(_detail)
 	_detail.queue_free()
-	_detail = _pay_panel()
+	_detail = _pay_panel() if _steps[_step_index] == Step.PAY else _mastery_panel()
 	_body.add_child(_detail)
-	_standings_button.show()
+	_standings_button.visible = _on_last_step()
+
+
+func _on_last_step() -> bool:
+	return _step_index >= _steps.size() - 1
+
+
+# ----- mastery -----
+
+## The player's heroes' mastery awards (MasteryRules.Award).
+func _player_mastery() -> Array:
+	return match_.mastery_awards.filter(func(a: MasteryRules.Award) -> bool: return League.team_of(a.hero) == player)
+
+
+## What each of the player's heroes' moves earned: two heroes a row, a
+## table each like the box score's.
+func _mastery_panel() -> Control:
+	var v := UIStyle.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UIStyle.section_header("Mastery gained"))
+	v.add_child(RosterScreen._gap(26))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 40)
+	grid.add_theme_constant_override("v_separation", 24)
+	var heroes: Array[Hero] = []
+	for award in _player_mastery():
+		if not heroes.has(award.hero):
+			heroes.append(award.hero)
+	for hero in heroes:
+		grid.add_child(_mastery_table(hero))
+	v.add_child(grid)
+	var panel := UIStyle.panel(v, 24)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return panel
+
+
+func _mastery_table(hero: Hero) -> Control:
+	var v := UIStyle.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := UIStyle.hbox(10)
+	head.add_child(UIStyle.portrait(hero, 30))
+	var name := UIStyle.label(hero.hero_name, 17, UIStyle.PLAYER, 700)
+	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(name)
+	var type := UIStyle.label(hero.type_text(), 13, UIStyle.MUTED)
+	type.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(type)
+	head.add_child(UIStyle.spacer())
+	var gained := UIStyle.label("Gained", 13, UIStyle.MUTED)
+	gained.size_flags_vertical = Control.SIZE_SHRINK_END
+	head.add_child(gained)
+	v.add_child(head)
+	v.add_child(RosterScreen._gap(6))
+	var line_rect := ColorRect.new()
+	line_rect.color = UIStyle.PLAYER
+	line_rect.custom_minimum_size.y = 2
+	v.add_child(line_rect)
+	for award in MasteryRules.awards_for(match_, hero):
+		v.add_child(_mastery_row(award))
+		v.add_child(RosterScreen._rule())
+	return v
+
+
+func _mastery_row(award: MasteryRules.Award) -> Control:
+	var hero := award.hero
+	var cap := mini(Mastery.max_rank_for(award.key), League.rank_cap())
+	var maxed := award.rank_after >= cap
+	var h := UIStyle.hbox(14)
+	h.custom_minimum_size.y = 44
+	var name := UIStyle.label(hero.move_name_for(award.key), 17)
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(_padded(name))
+	var rank_box := CenterContainer.new()
+	rank_box.custom_minimum_size.x = 44
+	rank_box.add_child(UIStyle.rank_badge(award.rank_after))
+	h.add_child(rank_box)
+	var bar := MasteryBar.new()
+	if award.ranked_up() or maxed:
+		bar.before = Mastery.progress(award.points_before, award.rank_before, cap) if award.ranked_up() else 1.0
+		bar.after = 1.0
+	else:
+		bar.before = Mastery.progress(award.points_before, award.rank_after, cap)
+		bar.after = Mastery.progress(award.points_after(), award.rank_after, cap)
+	bar.custom_minimum_size = Vector2(140, 8)
+	h.add_child(bar)
+	var points := "Max" if maxed else "%d / %d" % [award.points_after(), Mastery.points_for_next(award.rank_after)]
+	h.add_child(_cell(points, 90, 15, UIStyle.MUTED, 400))
+	h.add_child(_cell("+%d" % award.gained, 54, 18, UIStyle.GOLD if award.ranked_up() else UIStyle.EXP, 700))
+	for child in h.get_children():
+		(child as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return h
+
+
+## A move's progress to its next rank: what it had before in dark teal,
+## what this match added in teal.
+class MasteryBar extends Control:
+	var before := 0.0
+	var after := 0.0
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), UIStyle.BG)
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(after, 0.0, 1.0), size.y)), UIStyle.EXP)
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(before, 0.0, 1.0), size.y)), UIStyle.EXP.darkened(0.5))
 
 
 # ----- buttons and level-ups -----
@@ -399,7 +518,7 @@ func _buttons() -> Control:
 	# Only on the last step, so it doesn't skip the match pay.
 	_standings_button = UIStyle.secondary_button("View standings", 19)
 	_standings_button.custom_minimum_size = Vector2(190, 64)
-	_standings_button.visible = League.earnings_for(match_).is_empty()
+	_standings_button.visible = _steps.size() == 1
 	_standings_button.pressed.connect(_leave.bind(standings_pressed))
 	h.add_child(_standings_button)
 	var go := UIStyle.primary_button("CONTINUE", 26)
@@ -409,14 +528,43 @@ func _buttons() -> Control:
 	return h
 
 
-## Box score, then match pay, then out.
+## Box score, then mastery, then match pay, then out. Leaving the mastery
+## step shows the moves that ranked up first.
 func _continue() -> void:
 	if _dialog_open():
 		return
-	if not _showing_pay and not League.earnings_for(match_).is_empty():
-		_show_pay()
+	if _steps[_step_index] == Step.MASTERY and _queue_rank_ups():
+		_next_rank_up()
+		return
+	if not _on_last_step():
+		_next_step()
 	else:
 		_leave(continue_pressed)
+
+
+## Queues the heroes whose moves ranked up (once). True if there are any.
+func _queue_rank_ups() -> bool:
+	if not _rank_up_queue.is_empty() or _rank_ups_shown:
+		return not _rank_up_queue.is_empty()
+	_rank_ups_shown = true
+	for award in _player_mastery():
+		if award.ranked_up() and not _rank_up_queue.has(award.hero):
+			_rank_up_queue.append(award.hero)
+	return not _rank_up_queue.is_empty()
+
+
+## The next hero's Rank Up dialog; after the last, Continue's next step.
+func _next_rank_up() -> void:
+	if _dialog_open():
+		return
+	if _rank_up_queue.is_empty():
+		_continue()
+		return
+	var hero: Hero = _rank_up_queue.pop_front()
+	var awards := MasteryRules.awards_for(match_, hero).filter(func(a: MasteryRules.Award) -> bool: return a.ranked_up())
+	var dialog := RankUpDialog.create(hero, awards)
+	dialog.finished.connect(_next_rank_up, CONNECT_DEFERRED)
+	_dialog_layer.add_child(dialog)
 
 
 ## Whether a Level Up dialog is open (one that's closing doesn't count).

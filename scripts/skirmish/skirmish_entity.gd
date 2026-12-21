@@ -188,10 +188,11 @@ func _on_state_transitioned(_state_name: String) -> void:
 	combo_hits = 0
 	combo_ended.emit()
 
-func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1) -> Hitbox:
+## `power` multiplies the hit's damage (the move's mastery rank, Mastery).
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0) -> Hitbox:
 	var hitbox = hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type)
+	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type, power)
 	return hitbox
 
 func configure_from_entity_config(ec: EntityConfig) -> void:
@@ -211,9 +212,10 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 ## How ready `ability` is: 0 just after it was used, 1 once its cooldown has
 ## passed.
 func ability_charge(ability: Ability) -> float:
-	if ability.cooldown <= 0.0:
+	var cooldown := entity_config.cooldown_of(ability)
+	if cooldown <= 0.0:
 		return 1.0
-	return 1.0 - clampf(ability_cooldowns.get(ability, 0.0) / ability.cooldown, 0.0, 1.0)
+	return 1.0 - clampf(ability_cooldowns.get(ability, 0.0) / cooldown, 0.0, 1.0)
 
 ## How many of this hero's moves are on cooldown.
 func moves_on_cooldown() -> int:
@@ -373,8 +375,9 @@ func _flinch() -> void:
 	rig.play_animation("male-rig/hurt")
 
 
-## `attack_type` is the move's Ability.AttackType (-1 for none).
-func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool:
+## `attack_type` is the move's Ability.AttackType (-1 for none). `power`
+## multiplies its damage, for the mastery rank of the move it came from.
+func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0) -> bool:
 	if is_dead or not is_active:
 		return false
 	# If hitbox owner somehow transitioned into a state which invalidates its hitbox, we don't need to process this hit anymore
@@ -386,11 +389,11 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1) -> bool
 			return false
 
 	if entity_config.negates_hits():
-		entity_config.credit_guards(hit_value(hit, source, attack_type, hit.knockdown_chance >= 1.0))
+		entity_config.credit_guards(hit_value(hit, source, attack_type, hit.knockdown_chance >= 1.0, power))
 		hit_defended.emit(0, 0)
 		return false
 
-	var base_damage := hit.damage * entity_config.damage_taken_multiplier()
+	var base_damage := hit.damage * power * entity_config.damage_taken_multiplier()
 	var damage := roundi(base_damage * source.entity_config.damage_multiplier())
 	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
 	var knocks_down := hit.rolls_knockdown()
@@ -517,12 +520,12 @@ func credit_wall_slam(launched_by: SkirmishEntity, damage: int) -> void:
 
 ## The damage `hit` would do if nothing stopped it: to poise if this fighter
 ## would block it, otherwise to health. Leaves out boosts on damage taken.
-func hit_value(hit: HitConfig, source: SkirmishEntity, attack_type: int, knocks_down: bool) -> float:
+func hit_value(hit: HitConfig, source: SkirmishEntity, attack_type: int, knocks_down: bool, power := 1.0) -> float:
 	var unblockable := hit.kind == HitConfig.Kind.SUPER or hit.kind == HitConfig.Kind.GRAB \
 		or (knocks_down and attack_type == Ability.AttackType.WALL_SLAM)
 	if unblockable or not can_block() or is_airborne() or state_machine.state == ragdoll_state or state_machine.state == super_state:
-		return roundi(hit.damage * source.entity_config.damage_multiplier())
-	return hit.damage * source.entity_config.pressure_multiplier() * EntityConfig.POISE_UTILITY
+		return roundi(hit.damage * power * source.entity_config.damage_multiplier())
+	return hit.damage * power * source.entity_config.pressure_multiplier() * EntityConfig.POISE_UTILITY
 
 ## Takes `amount` off this fighter's team health (their own health outside
 ## a skirmish), and fills both teams' super meters. A super's own hits

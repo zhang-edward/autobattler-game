@@ -33,6 +33,8 @@ var reaction: ReactionAbility
 var assist_move: Ability
 var portrait_config: PortraitConfig
 var power_type: Hero.PowerType = Hero.PowerType.PHYSICAL
+## Mastery ranks, a snapshot of Hero.ranks (see Mastery). Missing means rank I.
+var ranks: Dictionary[String, int] = {}
 
 # In-round state
 var curr_health := 0
@@ -49,6 +51,8 @@ var flawless := false
 var best_combo := 0
 ## Whether this fighter came in for an assist.
 var assisted := false
+## Mastery points earned this round, by rank key (Mastery).
+var mastery_points := {}
 ## What their assists and reactions were worth, in points of damage (see
 ## the assist utility section).
 var assist_utility := 0.0
@@ -78,6 +82,7 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.power_type = hero_.power_type
 	config.reaction = hero_.reaction
 	config.assist_move = hero_.assist_move
+	config.ranks = hero_.ranks.duplicate()
 	config.curr_health = config.get_max_health()
 	return config
 
@@ -91,6 +96,7 @@ func reset_all_in_round_vars() -> void:
 	flawless = false
 	best_combo = 0
 	assisted = false
+	mastery_points.clear()
 	assist_utility = 0.0
 	_boosts.clear()
 
@@ -101,6 +107,54 @@ func get_max_health() -> int:
 
 func super_name() -> String:
 	return Hero.SUPER_NAMES[power_type]
+
+
+# ----- mastery -----
+
+## Counts a use of the move under `key` toward its mastery (Mastery.*_POINTS).
+func add_mastery(key: String, points: int) -> void:
+	mastery_points[key] = mastery_points.get(key, 0) + points
+
+func rank_of(key: String) -> int:
+	return ranks.get(key, Mastery.MIN_RANK)
+
+
+## The rank key for `ability`: their assist's, or one of their attacks'.
+func key_for(ability: Ability) -> String:
+	return Mastery.ASSIST if ability != null and ability == assist_move else Mastery.move_key(ability)
+
+
+## The rank of `ability` (an attack or their assist).
+func rank_for(ability: Ability) -> int:
+	return rank_of(key_for(ability))
+
+
+## How much harder `ability`'s hits land for its rank.
+func power_of(ability: Ability) -> float:
+	return Mastery.damage_scale(rank_for(ability)) if ability != null else 1.0
+
+
+## `ability`'s cooldown at its rank.
+func cooldown_of(ability: Ability) -> float:
+	return ability.cooldown * Mastery.cooldown_scale_for(ability, rank_for(ability))
+
+
+## A boost assist's heal and duration multiplier for its rank.
+func boost_strength() -> float:
+	return Mastery.boost_strength(rank_of(Mastery.ASSIST))
+
+
+func reaction_power() -> float:
+	return Mastery.damage_scale(rank_of(Mastery.REACTION))
+
+
+func reaction_cooldown() -> float:
+	return reaction.cooldown * Mastery.cooldown_scale(rank_of(Mastery.REACTION)) if reaction != null else 0.0
+
+
+## How much harder (or longer, or more healing) their super is for its rank.
+func super_power() -> float:
+	return Mastery.damage_scale(rank_of(Mastery.SUPER))
 
 
 # ----- boosts -----

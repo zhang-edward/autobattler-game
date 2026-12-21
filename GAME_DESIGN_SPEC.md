@@ -195,7 +195,7 @@ Power Up shows an icon over the hero with a ring that empties as the boost runs 
 
 ### After a match
 
-The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Continue swaps the box score for a match pay table: what the team earned, line by line, and the total. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
+The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP, and the EXP each of the player's heroes gained. Continue swaps the box score for the mastery each of the player's heroes' moves earned (rank, progress to the next rank, points gained), then for a match pay table: what the team earned, line by line, and the total. Leaving the mastery step shows a Rank Up pop-up for each hero whose moves ranked up, with each move's power and cooldown before and after. Level-ups are handled on this screen: the player picks a stat for each one before moving on. A level-up the player hasn't picked yet (for example from a simulated match) can also be picked from the Roster.
 
 - Every hero who played in a match gets EXP: more for a win, a bonus for the MVP, and half if they were in the lineup but never tagged in. AI heroes left out of the lineup get a little practice EXP; the player's bench gets none.
 - AI teams' heroes gain EXP the same way and pick their own stats, weighted toward their highest potential.
@@ -234,6 +234,32 @@ The results screen shows the winner, the round score, a box score for each hero 
 ## Progression
 
 Heroes level up after gaining enough EXP, up to their league's level limit (10, 15 or 20).
+
+### Mastery ranks
+
+Every attack, assist, reaction and super has a mastery rank, from I to III (attacks can reach IV). Every move starts at rank I. Rank shows after the move's name from II, such as "Big Punch II". Ranks stack with stats for now.
+
+| Rank | Damage | Cooldown |
+|---|---|---|
+| I | 1x | 1x |
+| II | 1.25x | 0.85x |
+| III | 1.5x | 0.7x |
+| IV (attacks only) | 1.75x | 0.6x |
+
+- Damage covers every hit the move deals, to health and poise.
+- Boost assists grow instead: heals and durations go 6% → 8% → 10% and 6s → 8s → 10s, with 0.85x cooldown at III. Refresh's cooldown goes 12s → 10s → 8s.
+- Supers keep their meter cost. Nova Beam and Rush Combo hit 1.25x / 1.5x; Mind Surge heals and hits 1.25x / 1.5x; Power Up lasts 1.25x / 1.5x as long.
+
+Moves earn mastery points by being used: 1 each time an attack lands (hit or blocked, once per use), 3 when the assist is called, 3 when the reaction fires and 5 when the super is used. Simulated matches earn them the same way. Heroes left out of the lineup earn none.
+
+| Rank | Total points |
+|---|---|
+| II | 150 |
+| III | 700 |
+| IV | 1,800 |
+
+- A lead's most-used attack earns about 30 points a match, an average attack about 18, and assists, reactions and supers about 20.
+- Each league caps ranks: Rookie League II, Intermediate League III, Pro League IV. Points keep building past the cap, and the rank catches up on promotion.
 
 ### Stats
 

@@ -20,6 +20,8 @@ const SUPER_DESCRIPTIONS := {
 
 var kind: Kind
 var move_name := ""
+## Mastery rank (Mastery). Shown after the name from rank II.
+var rank := Mastery.MIN_RANK
 ## Under the name: an attack's roles ("Opener · Combo"), a reaction's trigger.
 var subline := ""
 var description := ""
@@ -29,13 +31,18 @@ var power := ""
 var cooldown := 0.0
 
 
+## The name with its rank, e.g. "Big Punch II".
+func display_name() -> String:
+	return Mastery.label(move_name, rank)
+
+
 ## A shorter power for tight spaces (match preview rows): just the headline
 ## numbers, e.g. "+100% dmg · +50% speed · 8s" instead of the full Power Up
 ## line.
 func short_power() -> String:
 	if kind == Kind.SUPER and move_name == Hero.SUPER_NAMES[Hero.PowerType.TRANSFORMATION]:
 		return "+%d%% dmg · +%d%% speed · %ds" % [roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
-			roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), SuperState.POWER_UP_SECONDS]
+			roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), roundi(SuperState.POWER_UP_SECONDS * Mastery.damage_scale(rank))]
 	return power
 
 
@@ -81,14 +88,16 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 	var role := role_text(ability)
 	var hit := ability.get_hit()
 	info.kind = Kind.ATTACK
+	info.rank = config.rank_for(ability) if config != null else Mastery.MIN_RANK
+	var scale := Mastery.damage_scale(info.rank)
 	info.subline = roles_text(ability)
 	if ability is RapidJabAbility:
 		info.description = "%s flurry of %d quick jabs. Once the first lands, the rest follow." % [role, ability.get_hit_count()]
 		if hit != null:
-			info.power = "%d × %d dmg" % [ability.get_hit_count(), _hit_damage(hit, config)]
+			info.power = "%d × %d dmg" % [ability.get_hit_count(), _hit_damage(hit, config, scale)]
 	elif ability is ProjectileAbility:
 		info.description = "%s projectile." % role
-		info.power = _damage_text(hit, config)
+		info.power = _damage_text(hit, config, scale)
 	else:
 		info.description = "%s %s." % [role, type_noun(ability)]
 		if ability is MeleeAbility:
@@ -99,7 +108,7 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 				info.description += " Steps back while striking."
 		if hit != null and hit.knockdown_chance > 0.0:
 			info.description += " %d%% chance to knock the opponent down." % roundi(hit.knockdown_chance * 100.0)
-		info.power = _damage_text(hit, config)
+		info.power = _damage_text(hit, config, scale)
 	if ability.super_armor:
 		info.description += " Can't be interrupted."
 	return info
@@ -146,17 +155,19 @@ static func for_super(hero: Hero, config: EntityConfig) -> MoveInfo:
 	var info := MoveInfo.new()
 	info.kind = Kind.SUPER
 	info.move_name = hero.super_name()
+	info.rank = config.rank_of(Mastery.SUPER)
+	var scale := config.super_power()
 	info.description = SUPER_DESCRIPTIONS[hero.power_type] + " Uses a full super meter."
 	match hero.power_type:
 		Hero.PowerType.ELEMENTAL:
-			info.power = "%d dmg" % _super_damage(SuperState.NOVA_BEAM_DAMAGE, config)
+			info.power = "%d dmg" % _super_damage(SuperState.NOVA_BEAM_DAMAGE, config, scale)
 		Hero.PowerType.PHYSICAL:
-			info.power = "%d dmg" % _super_damage(SuperState.RUSH_DAMAGE, config)
+			info.power = "%d dmg" % _super_damage(SuperState.RUSH_DAMAGE, config, scale)
 		Hero.PowerType.PSYCHIC:
-			info.power = "%d dmg · heals %d%%" % [_super_damage(SuperState.MIND_SURGE_DAMAGE, config), roundi(SuperState.MIND_SURGE_HEAL * 100)]
+			info.power = "%d dmg · heals %d%%" % [_super_damage(SuperState.MIND_SURGE_DAMAGE, config, scale), roundi(SuperState.MIND_SURGE_HEAL * scale * 100)]
 		Hero.PowerType.TRANSFORMATION:
 			info.power = "%ds of +%d%% dmg, +%d%% speed, −%d%% dmg taken" % [
-				SuperState.POWER_UP_SECONDS, roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
+				roundi(SuperState.POWER_UP_SECONDS * scale), roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
 				roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), roundi((1.0 - SuperState.POWER_UP_DAMAGE_TAKEN) * 100)]
 	return info
 
@@ -166,8 +177,14 @@ static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
 	info.kind = Kind.ASSIST
 	info.move_name = ability.ability_name
 	info.description = ability.description
-	info.power = (ability as BoostAssist).power_text() if ability is BoostAssist else _damage_text(ability.get_hit(), config)
-	info.cooldown = ability.cooldown
+	if config == null:
+		info.power = (ability as BoostAssist).power_text() if ability is BoostAssist else _damage_text(ability.get_hit(), config)
+		info.cooldown = ability.cooldown
+		return info
+	info.rank = config.rank_of(Mastery.ASSIST)
+	info.power = (ability as BoostAssist).power_text(config.boost_strength()) if ability is BoostAssist \
+		else _damage_text(ability.get_hit(), config, config.power_of(ability))
+	info.cooldown = config.cooldown_of(ability)
 	return info
 
 
@@ -177,19 +194,24 @@ static func for_reaction(reaction: ReactionAbility, config: EntityConfig) -> Mov
 	info.move_name = reaction.reaction_name
 	info.subline = reaction.trigger_text()
 	info.description = reaction.get_description()
-	info.power = _damage_text(reaction.hit, config)
-	info.cooldown = reaction.cooldown
+	if config == null:
+		info.power = _damage_text(reaction.hit, config)
+		info.cooldown = reaction.cooldown
+		return info
+	info.rank = config.rank_of(Mastery.REACTION)
+	info.power = _damage_text(reaction.hit, config, config.reaction_power())
+	info.cooldown = config.reaction_cooldown()
 	return info
 
 
-static func _damage_text(hit: HitConfig, config: EntityConfig) -> String:
-	return "%d dmg" % _hit_damage(hit, config) if hit != null else ""
+static func _damage_text(hit: HitConfig, config: EntityConfig, scale := 1.0) -> String:
+	return "%d dmg" % _hit_damage(hit, config, scale) if hit != null else ""
 
 
 ## With no hero (`config` is null), what the move lists.
-static func _hit_damage(hit: HitConfig, config: EntityConfig) -> int:
-	return CombatStats.hit_damage(hit, config) if config != null else hit.damage
+static func _hit_damage(hit: HitConfig, config: EntityConfig, scale := 1.0) -> int:
+	return CombatStats.hit_damage(hit, config, scale) if config != null else hit.damage
 
 
-static func _super_damage(base: int, config: EntityConfig) -> int:
-	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, 1.0, 0.1, HitConfig.Kind.SUPER), config)
+static func _super_damage(base: int, config: EntityConfig, scale := 1.0) -> int:
+	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, 1.0, 0.1, HitConfig.Kind.SUPER), config, scale)

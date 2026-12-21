@@ -30,11 +30,12 @@ func get_description() -> String:
 	return description
 
 
-## e.g. "Heals 6%" or "+30% dmg · 6s".
-func power_text() -> String:
+## e.g. "Heals 6%" or "+30% dmg · 6s". `strength` is the rank's heal and
+## duration multiplier (Mastery.boost_strength).
+func power_text(strength := 1.0) -> String:
 	var parts: Array[String] = []
 	if heal > 0.0:
-		parts.append("Heals %d%%" % roundi(heal * 100.0))
+		parts.append("Heals %d%%" % roundi(heal * strength * 100.0))
 	if refresh:
 		parts.append("Resets cooldowns")
 	if damage != 1.0:
@@ -42,7 +43,7 @@ func power_text() -> String:
 	if speed != 1.0:
 		parts.append("+%d%% speed" % roundi((speed - 1.0) * 100.0))
 	if seconds > 0.0:
-		parts.append("%ds" % roundi(seconds))
+		parts.append("%ds" % roundi(seconds * strength))
 	return " · ".join(parts)
 
 
@@ -55,8 +56,14 @@ func is_useful(health: TeamHealth, cooling: int) -> bool:
 	return heal <= 0.0 or health.fraction() <= 1.0 - heal
 
 
-## Gives `lead` the boost, if there is one, from the benched hero `by`. The
-## heal is up to the caller.
+## Gives `lead` the boost, if there is one, from the benched hero `by`, for
+## as long as `by`'s rank makes it last. The heal is up to the caller
+## (heal_amount).
 func boost(lead: EntityConfig, by: EntityConfig) -> void:
 	if seconds > 0.0:
-		lead.add_boost(boost_name, seconds, damage, speed, 0.0 if invulnerable else 1.0, 1.0, false, speed, by)
+		lead.add_boost(boost_name, seconds * by.boost_strength(), damage, speed, 0.0 if invulnerable else 1.0, 1.0, false, speed, by)
+
+
+## The share of the team's max health `by`'s heal restores at their rank.
+func heal_share(by: EntityConfig) -> float:
+	return heal * by.boost_strength()

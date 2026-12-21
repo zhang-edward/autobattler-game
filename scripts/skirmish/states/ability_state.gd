@@ -106,9 +106,13 @@ func _end_move() -> void:
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 
 func _spawn_hitbox(config: HitboxConfig) -> void:
-	e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type).hit_connected.connect(_handle_hit_connected)
+	e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, e.entity_config.power_of(ability)).hit_connected.connect(_handle_hit_connected)
 
 func _handle_hit_connected() -> void:
+	# A move earns its mastery once per use, on its first hit. An assist
+	# earns it when it's called (Skirmish.request_assist).
+	if not hit_connected and not e.is_helping:
+		e.entity_config.add_mastery(Mastery.move_key(ability), Mastery.ATTACK_POINTS)
 	hit_connected = true
 
 func _active_entered() -> void:

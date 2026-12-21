@@ -159,6 +159,23 @@ static func pill(text: String, color: Color, filled := false, size := 12, min_wi
 	return Pill.create(text, color, filled, size, min_width)
 
 
+## A mastery rank (Mastery) as a small metal badge: bronze I, silver II,
+## gold III, diamond IV.
+static func rank_badge(rank: int, size := 13) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := box(Mastery.metal(rank), 4, Mastery.metal(rank), 0)
+	s.content_margin_left = 7
+	s.content_margin_right = 7
+	s.content_margin_top = 1
+	s.content_margin_bottom = 1
+	p.add_theme_stylebox_override("panel", s)
+	var l := label(Mastery.numeral(rank), size, DARK_TEXT, 800)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return p
+
+
 ## A filled pill in the hero's archetype colour, e.g. "Zoner".
 static func archetype_pill(archetype: Ability.Archetype, size := 13) -> Pill:
 	return Pill.archetype(archetype, size)

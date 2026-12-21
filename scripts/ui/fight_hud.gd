@@ -264,7 +264,7 @@ func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 	if active != null:
 		for ability in active.entity_config.abilities:
 			if ability != null:
-				var chip := MoveChip.create(ability, side)
+				var chip := MoveChip.create(ability, side, active.entity_config.rank_for(ability))
 				chips.append(chip)
 				move_row.add_child(chip)
 	view["moves"] = chips
@@ -315,7 +315,8 @@ class MoveChip extends PanelContainer:
 	var _color: Color
 	var _label: Label
 
-	static func create(ability_: Ability, side: Skirmish.Side) -> MoveChip:
+	## `rank` is the move's mastery rank (Mastery), shown from II.
+	static func create(ability_: Ability, side: Skirmish.Side, rank := Mastery.MIN_RANK) -> MoveChip:
 		var chip := MoveChip.new()
 		chip.ability = ability_
 		chip._side = side
@@ -323,7 +324,7 @@ class MoveChip extends PanelContainer:
 		chip.custom_minimum_size.y = MOVE_CHIP_HEIGHT
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip._label = UIStyle.label(ability_.ability_name, 16, UIStyle.TEXT, 600)
+		chip._label = UIStyle.label(Mastery.label(ability_.ability_name, rank), 16, UIStyle.TEXT, 600)
 		chip._label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(chip._label)
 		chip.charge = 1.0
@@ -432,7 +433,7 @@ func _assist_tile(entity: SkirmishEntity) -> Control:
 	var portrait := UIStyle.portrait(config.hero, ASSIST_PORTRAIT_SIZE)
 	portrait.position = Vector2((ASSIST_TILE_SIZE.x - ASSIST_PORTRAIT_SIZE) * 0.5, 8)
 	tile.add_child(portrait)
-	var assist_name := UIStyle.label(config.assist_move.ability_name, 13, UIStyle.TEXT, 600)
+	var assist_name := UIStyle.label(Mastery.label(config.assist_move.ability_name, config.rank_of(Mastery.ASSIST)), 13, UIStyle.TEXT, 600)
 	assist_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	assist_name.position = Vector2(0, 80)
 	assist_name.size = Vector2(ASSIST_TILE_SIZE.x, 18)

@@ -97,7 +97,7 @@ func _answer() -> void:
 		return
 	var hit := _reaction.hit.duplicate() as HitConfig
 	hit.kind = HitConfig.Kind.SUPER
-	if not _target.take_hit(hit, e):
+	if not _target.take_hit(hit, e, -1, e.entity_config.reaction_power()):
 		return
 	ScreenShake.shake_horizontal(12, 0.1, 12)
 	if _reaction.answer == ReactionAbility.Answer.STUN and _target.state_machine.state != _target.ragdoll_state \

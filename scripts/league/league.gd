@@ -206,6 +206,8 @@ func _start_season() -> void:
 			hero.season_stats.start_level = hero.level
 			# Everyone's healed over the offseason.
 			hero.injured_until_day = 0
+			# A promotion unlocks ranks banked past the old league's cap.
+			hero.refresh_ranks(rank_cap())
 	intro_pending = true
 	_make_draft_class()
 	# Seasons come into view as the future picks teams can trade.
@@ -224,6 +226,11 @@ func fight_size() -> int:
 ## The highest level heroes can reach in this league.
 func level_cap() -> int:
 	return LeagueRules.level_cap(tier)
+
+
+## The highest mastery rank moves can use in this league.
+func rank_cap() -> int:
+	return LeagueRules.rank_cap(tier)
 
 
 ## How many teams make the post-season.
@@ -589,6 +596,7 @@ func _apply_box_score(match_: LeagueMatch) -> void:
 		line.hero.season_stats.record(line, line.team == winner, line.hero == box.mvp)
 		line.hero.record_form(_form_score(line, line.team == winner, line.hero == box.mvp, average_impact))
 	ExpRules.award_match(match_, rng, level_cap())
+	MasteryRules.award_match(match_, rank_cap())
 	_roll_injuries(box)
 	_pay_player_for(match_)
 

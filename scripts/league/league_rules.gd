@@ -48,6 +48,14 @@ const LEVEL_CAP := {
 ## The highest level there is, in the top league.
 const MAX_LEVEL := 20
 
+## The highest mastery rank a move can use while its hero's team plays in
+## the league (Mastery). Rank IV only exists for 5-star attacks.
+const RANK_CAP := {
+	Tier.ROOKIE: 2,
+	Tier.INTERMEDIATE: 3,
+	Tier.PRO: 4,
+}
+
 # TUNE: each AI team gets a level in this range, and its heroes are within
 # LeagueGenerator.TEAM_LEVEL_SPREAD levels of it, so some teams are
 # veteran-heavy and others young.
@@ -120,6 +128,10 @@ static func fight_size(tier: Tier) -> int:
 
 static func level_cap(tier: Tier) -> int:
 	return LEVEL_CAP[tier]
+
+
+static func rank_cap(tier: Tier) -> int:
+	return RANK_CAP[tier]
 
 
 static func team_level_range(tier: Tier) -> Vector2i:

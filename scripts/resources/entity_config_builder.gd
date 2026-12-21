@@ -39,6 +39,7 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.abilities = source.abilities.duplicate()
 	copy.reaction = source.reaction
 	copy.assist_move = source.assist_move
+	copy.ranks = source.ranks.duplicate()
 	copy.portrait_config = source.portrait_config
 	copy.curr_health = source.curr_health
 	copy.damage_dealt = source.damage_dealt

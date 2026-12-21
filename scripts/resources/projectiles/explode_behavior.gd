@@ -18,4 +18,4 @@ func on_end(projectile: Projectile) -> void:
 			continue
 		if absf(target.position.x - projectile.position.x) <= radius * SkirmishEntity.BODY_SCALE \
 				and absf(target.position.y - projectile.position.y) <= IsometryUtils.Y_AXIS_HIT_RANGE:
-			target.take_hit(hit, source, projectile.attack_type)
+			target.take_hit(hit, source, projectile.attack_type, projectile.power)

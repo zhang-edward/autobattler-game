@@ -14,7 +14,7 @@ static func create(info: MoveInfo) -> MoveTooltip:
 	(tip.get_node("%Tag") as Pill).text = info.tag()
 	(tip.get_node("%Tag") as Pill).color = info.tag_color()
 	(tip.get_node("%Tag") as Pill).visible = info.tag() != ""
-	(tip.get_node("%Name") as Label).text = info.move_name
+	(tip.get_node("%Name") as Label).text = info.display_name()
 	(tip.get_node("%Description") as Label).text = info.description
 	(tip.get_node("%Power") as Label).text = info.power
 	(tip.get_node("%PowerRow") as Control).visible = info.power != ""
