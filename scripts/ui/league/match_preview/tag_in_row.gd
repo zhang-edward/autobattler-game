@@ -30,17 +30,18 @@ func setup(hero: Hero, slot_: int, is_player: bool) -> void:
 	var injured := %Injured as Control
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
-		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% health and damage" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_MULTIPLIER * 100)]
+		injured.tooltip_text = "Injured (%s): fights at %d%% health and damage, and their assist and reaction are weaker and recharge slower" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_MULTIPLIER * 100)]
 	(%Info as Label).text = "Lv %d · Age %d · %s" % [hero.level, hero.age, hero.type_text()]
 	var config := EntityConfig.from_hero(hero)
 	var assist := %Assist as Pill
 	assist.visible = hero.assist_move != null
 	if assist.visible:
-		assist.text = Mastery.label(hero.assist_move.ability_name, config.rank_of(Mastery.ASSIST))
+		# The mastery shows in the tooltip (MoveTooltip).
+		assist.text = hero.assist_move.ability_name
 		assist.move = MoveInfo.for_assist(hero.assist_move, config)
 	var reaction := %Reaction as Pill
 	reaction.visible = hero.reaction != null
 	if reaction.visible:
-		reaction.text = Mastery.label(hero.reaction.reaction_name, config.rank_of(Mastery.REACTION))
+		reaction.text = hero.reaction.reaction_name
 		reaction.move = MoveInfo.for_reaction(hero.reaction, config)
 	(%Swap as Control).visible = is_player

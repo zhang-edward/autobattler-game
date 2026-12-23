@@ -1179,6 +1179,12 @@ func player_draft_picks() -> Array[int]:
 # ----- season stats -----
 
 ## The team a hero plays for, or null.
+## Whether the player sees `hero`'s EXP and mastery progress: only for
+## their own heroes.
+func shows_progress(hero: Hero) -> bool:
+	return team_of(hero) == player_team()
+
+
 func team_of(hero: Hero) -> Team:
 	for team in teams:
 		if team.roster.has(hero):

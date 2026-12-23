@@ -9,7 +9,7 @@
 [node name="MatchPreviewScreen" type="VBoxContainer"]
 size_flags_vertical = 3
 theme = ExtResource("2_theme")
-theme_override_constants/separation = 20
+theme_override_constants/separation = 14
 script = ExtResource("1_screen")
 
 [node name="Header" type="PanelContainer" parent="."]
@@ -26,7 +26,7 @@ theme_override_constants/separation = 18
 
 [node name="Badge" parent="Header/HBox/PlayerTitle" instance=ExtResource("3_badge")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(78, 78)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 
 [node name="Text" type="VBoxContainer" parent="Header/HBox/PlayerTitle"]
@@ -107,7 +107,7 @@ horizontal_alignment = 2
 
 [node name="OpponentBadge" parent="Header/HBox/OpponentTitle" instance=ExtResource("3_badge")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(78, 78)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 
 [node name="Body" type="HBoxContainer" parent="."]
@@ -119,7 +119,7 @@ theme_override_constants/separation = 20
 custom_minimum_size = Vector2(604, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="PlayerLead" parent="Body/PlayerSide" instance=ExtResource("5_lead")]
 unique_name_in_owner = true
@@ -148,7 +148,7 @@ theme_override_constants/separation = 6
 custom_minimum_size = Vector2(604, 0)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="OpponentLead" parent="Body/OpponentSide" instance=ExtResource("5_lead")]
 unique_name_in_owner = true

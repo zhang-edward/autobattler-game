@@ -75,7 +75,11 @@ func is_useful(health: TeamHealth, cooling: int) -> bool:
 func boost(lead: EntityConfig, by: EntityConfig) -> void:
 	if seconds > 0.0:
 		var rank := by.rank_of(Mastery.ASSIST)
-		lead.add_boost(boost_name, seconds_at(rank), damage_at(rank), speed_at(rank), 0.0 if invulnerable else 1.0, 1.0, false, speed_at(rank), by)
+		# An injured hero's boost is weaker (EntityConfig.support_scale).
+		var weak := by.support_scale()
+		var dmg := 1.0 + (damage_at(rank) - 1.0) * weak
+		var spd := 1.0 + (speed_at(rank) - 1.0) * weak
+		lead.add_boost(boost_name, seconds_at(rank) * (weak if invulnerable else 1.0), dmg, spd, 0.0 if invulnerable else 1.0, 1.0, false, spd, by)
 
 
 ## The share of the team's max health `by`'s heal restores at their rank.

@@ -47,7 +47,7 @@ An example run:
 - Every league has its own teams: no AI team is in two of them. Each league counts its seasons from 1, so the player's first season in it is Season 1.
 - AI champions stay in their league.
 - Stronger leagues pay more per match, and their draft prospects and free agents come with more mastery.
-- The draft and contract extensions are open from the start. Trading unlocks in the Intermediate League (AI teams don't trade before it either), and free agents in the Pro League. Until then their tabs aren't in the nav bar, and the news leaves out trade stock and free agents. The promotion that adds one shows a popup saying what it's for, with a button that opens it.
+- The draft and contract extensions are open from the start. Free agents unlock in the Intermediate League, and trading in the Pro League (AI teams don't trade before it either). Until then their tabs aren't in the nav bar, and the news leaves out trade stock and free agents. The promotion that adds one shows a popup saying what it's for, with a button that opens it.
 
 ### Regular season
 
@@ -237,8 +237,8 @@ The results screen shows the winner and the round score. On the left, the EXP ea
 
 ### Trades and free agency
 
-- Signing a free agent costs a one-time fee, steep for many stars with mastery and levels still to gain (about 4–5× their salary for a fresh 5-star; stars stop counting once their moves are maxed), plus their market salary each season; the player signs them on the Free Agents tab, from the Pro League on. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
-- Trades are open from the Intermediate League on, except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their mastery and level, their stars and how much they still have to gain, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
+- Signing a free agent costs a one-time fee, steep for many stars with mastery and levels still to gain (about 4–5× their salary for a fresh 5-star; stars stop counting once their moves are maxed), plus their market salary each season; the player signs them on the Free Agents tab, from the Intermediate League on. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
+- Trades are open from the Pro League on, except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their mastery and level, their stars and how much they still have to gain, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
 - 
 ## Progression
 
@@ -251,6 +251,7 @@ Every match earns each hero EXP, times their star rate (the same as their master
 - Each level adds 8 health and 3 poise.
 - Levels 3, 6, 10 and 15 teach an attack (see Hero moveset).
 - Each league caps levels: Rookie League 8, Intermediate League 14, Pro League 20. EXP keeps building past the cap and the level catches up on promotion.
+- The player only sees EXP and mastery progress (bars, points to the next) for their own heroes; other teams' heroes show just their level and mastery, until the player gets them.
 - Generated heroes come with the EXP their seasoning would have earned (1.7 per point of seasoning, times their star rate), up to the league's cap.
 
 ### Stars
@@ -324,7 +325,7 @@ A hero's health (added to the team's bar) and their poise bar as the lead come f
 | Zoner | 100 | 35 |
 
 - Moves do what they list, times their mastery's damage. Every lead lunges into moves at the same speed.
-- Heroes can get injured in matches from the Intermediate League on (never in the Rookie League). Injured heroes who have to play fight at 70% health and damage.
+- Heroes can get injured in matches from the Intermediate League on (never in the Rookie League). Injured heroes who have to play fight at 70% health and damage; on the bench, their assist and reaction hit 70% as hard, recharge 1/0.7 times as slowly, and boosts are 70% as strong.
 - Hitstun: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
 - A hit only makes a hero flinch once enough stagger builds up (from its damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 
@@ -336,12 +337,12 @@ Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the po
 
 | Screen | Purpose |
 |---|---|
-| Next Match | Match preview: both teams; each lead's attacks with their mastery, and the lead's own super, assist and reaction; the bench, each with their assist and reaction; Play Match |
+| Next Match | Match preview: both teams; each lead's level, attacks with their mastery, and their own super, assist and reaction (assists' and reactions' mastery in the tooltip); the bench, each with their assist and reaction; Play Match |
 | Roster | Hero list with stars, level, age and type; the selected hero's level and EXP bar, health and poise, attacks and their super, assist and reaction, each with its mastery and progress; season stats; contract |
 | Standings | League table, last week's results, league leaders |
 | News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available). Clicking an item opens the prospect or hero it's about |
-| Free Agents | Sign unsigned heroes (Pro League) |
-| Trade | Build and send trade offers (Intermediate League and up) |
+| Free Agents | Sign unsigned heroes (Intermediate League and up) |
+| Trade | Build and send trade offers (Pro League) |
 | Draft | This season's draft prospects, to look over and scout before the draft |
 | History | The team's titles, trophies and award winners; in the Pro League, past champions, records and every team's history; the Hall of Fame |
 

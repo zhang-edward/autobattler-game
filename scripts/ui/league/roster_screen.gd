@@ -165,6 +165,9 @@ static func level_row(hero: Hero) -> Control:
 	var lv := UIStyle.label("Lv %d" % hero.level, 17, UIStyle.TEXT, 800)
 	lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lv)
+	# Other teams' heroes don't show their progress.
+	if not League.shows_progress(hero):
+		return row
 	var capped := hero.level >= League.level_cap()
 	var bar := UIStyle.thin_bar(1.0 if capped else LevelRules.progress(hero.xp, hero.level), UIStyle.DIM if capped else UIStyle.LEVEL, 6)
 	bar.custom_minimum_size.x = 220

@@ -13,12 +13,12 @@ const NAMES := {
 	Tier.PRO: "Pro League",
 }
 
-## The first league with trades (AI teams don't trade before it either), and
-## the first where the player can sign free agents.
-const TRADING_UNLOCKS_IN := Tier.INTERMEDIATE
+## The first league where the player can sign free agents, and the first
+## with trades (AI teams don't trade before it either).
+const FREE_AGENTS_UNLOCK_IN := Tier.INTERMEDIATE
+const TRADING_UNLOCKS_IN := Tier.PRO
 ## The first league where heroes get injured.
 const INJURIES_FROM := Tier.INTERMEDIATE
-const FREE_AGENTS_UNLOCK_IN := Tier.PRO
 
 const TEAM_COUNT := {
 	Tier.ROOKIE: 8,

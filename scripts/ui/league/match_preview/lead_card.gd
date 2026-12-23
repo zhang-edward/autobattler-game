@@ -12,7 +12,7 @@ signal swap_pressed(button: Button)
 ## Loaded on use: the scene uses this script, so a preload would be circular.
 const SCENE := "res://prefabs/ui/league/match_preview/lead_card.tscn"
 const SPECIALS_COLUMNS := 3
-const SPECIAL_MIN_HEIGHT := 116.0
+const SPECIAL_MIN_HEIGHT := 96.0
 const SUPER_BG := Color("2b2516")
 
 
@@ -36,7 +36,16 @@ func setup(hero: Hero, is_player: bool, _supports: Array[Hero] = []) -> void:
 	var archetype := %ArchetypePill as Pill
 	archetype.text = hero.type_text()
 	archetype.color = UIStyle.ARCHETYPE_COLORS[hero.archetype]
-	(%Stars as Label).text = UIStyle.star_text(hero.stars)
+	var stars := %Stars as Label
+	stars.text = UIStyle.star_text(hero.stars)
+	var level := stars.get_parent().get_node_or_null("Level") as Label
+	if level == null:
+		level = UIStyle.label("", 16, UIStyle.TEXT, 700)
+		level.name = "Level"
+		level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		stars.get_parent().add_child(level)
+		stars.get_parent().move_child(level, stars.get_index())
+	level.text = "Lv %d" % hero.level
 	(%Swap as Control).visible = is_player
 	var moves := %Moves as VBoxContainer
 	moves.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -79,7 +88,7 @@ class PreviewMove extends PanelContainer:
 	static func attack(info_: MoveInfo) -> PreviewMove:
 		var row := PreviewMove.new()
 		row.info = info_
-		row._style(UIStyle.PANEL_RAISED, UIStyle.BORDER, 8, 14, 10)
+		row._style(UIStyle.PANEL_RAISED, UIStyle.BORDER, 8, 14, 6)
 		var h := UIStyle.hbox(12)
 		var name := UIStyle.label(info_.move_name, 16, UIStyle.TEXT, 600)
 		name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -110,7 +119,9 @@ class PreviewMove extends PanelContainer:
 		var top := UIStyle.hbox(6)
 		top.add_child(UIStyle.pill(info_.tag(), info_.tag_color(), true, 10))
 		top.add_child(UIStyle.spacer())
-		top.add_child(UIStyle.rank_badge(info_.rank, 11))
+		# Assists' and reactions' mastery shows in the tooltip.
+		if is_super:
+			top.add_child(UIStyle.rank_badge(info_.rank, 11))
 		v.add_child(top)
 		var name := UIStyle.label(info_.move_name, 18, UIStyle.TEXT, 700)
 		name.clip_text = true

@@ -143,14 +143,23 @@ func power_of(ability: Ability) -> float:
 	return Mastery.damage_scale(rank_for(ability)) if ability != null else 1.0
 
 
-## `ability`'s cooldown at its rank.
+## `ability`'s cooldown at its rank. An injured hero's assist takes longer
+## to recharge (support_scale).
 func cooldown_of(ability: Ability) -> float:
-	return ability.cooldown * Mastery.cooldown_scale_for(ability, rank_for(ability))
+	var cooldown := ability.cooldown * Mastery.cooldown_scale_for(ability, rank_for(ability))
+	return cooldown / support_scale() if ability == assist_move else cooldown
 
 
-## A boost assist's heal and duration multiplier for its rank.
+## A boost assist's heal multiplier for its rank, less if injured.
 func boost_strength() -> float:
-	return Mastery.boost_strength(rank_of(Mastery.ASSIST))
+	return Mastery.boost_strength(rank_of(Mastery.ASSIST)) * support_scale()
+
+
+## How well an injured hero helps from the bench: their assist and reaction
+## recharge this much slower and boosts are this much weaker (their hits are
+## already weaker, damage_multiplier). 1 when healthy.
+func support_scale() -> float:
+	return _injury_scale()
 
 
 func reaction_power() -> float:
@@ -158,7 +167,7 @@ func reaction_power() -> float:
 
 
 func reaction_cooldown() -> float:
-	return reaction.cooldown * Mastery.cooldown_scale(rank_of(Mastery.REACTION)) if reaction != null else 0.0
+	return reaction.cooldown * Mastery.cooldown_scale(rank_of(Mastery.REACTION)) / support_scale() if reaction != null else 0.0
 
 
 ## How much harder (or longer, or more healing) their super is for its rank.

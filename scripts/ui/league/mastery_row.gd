@@ -38,6 +38,11 @@ static func create(hero: Hero, info_: MoveInfo) -> MasteryRow:
 	power.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(power)
 	v.add_child(top)
+	# Other teams' heroes don't show their progress (League.shows_progress).
+	if not League.shows_progress(hero):
+		row.add_child(v)
+		UIStyle.ignore_mouse(v)
+		return row
 
 	var bottom := UIStyle.hbox(12)
 	var top_rank := hero.max_rank_for(info_.key)
