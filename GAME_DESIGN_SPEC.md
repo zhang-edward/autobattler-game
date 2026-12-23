@@ -27,7 +27,7 @@ An example run:
 1. Start a new game in the Rookie League: name the team, pick its badge letters and colour, pick 2 heroes from one pool: four fresh, high-star prospects (each a different archetype) and four veterans with some mastery already. The first pick leads. They all start on the same contract: $20 a season for 3 seasons. The roster grows through the draft, and later trades and free agency (see Leagues).
 2. Play through the regular season: one match per week, one against every other team.
    1. Before each match, the player sees a match preview and picks their lead hero and supports.
-   2. After each match, the moves each hero used earn mastery and rank up.
+   2. After each match, heroes earn EXP and level up, and the moves they used earn mastery.
 3. If the team finishes high enough (top 4 or top 8, by league), it plays in the post-season.
 4. At the end of the season, handle contracts and draft new heroes.
 5. Repeat, building towards a championship. Winning it moves the team up to the next league.
@@ -36,11 +36,11 @@ An example run:
 
 ### Leagues
 
-| League | Fights | Teams | Regular season | Post-season | Rank limit |
-|---|---|---|---|---|---|
-| Rookie League | 2v2 (lead + 1 support) | 8 | 7 matches | Top 4, 2 rounds | II |
-| Intermediate League | 3v3 (lead + 2 supports) | 12 | 11 matches | Top 8, 3 rounds | III |
-| Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | IV |
+| League | Fights | Teams | Regular season | Post-season | Level limit | Mastery limit |
+|---|---|---|---|---|---|---|
+| Rookie League | 2v2 (lead + 1 support) | 8 | 7 matches | Top 4, 2 rounds | 8 | 2 |
+| Intermediate League | 3v3 (lead + 2 supports) | 12 | 11 matches | Top 8, 3 rounds | 14 | 3 |
+| Pro League | 4v4 (lead + 3 supports) | 16 | 15 matches | Top 8, 3 rounds | 20 | 4 |
 
 - The player starts in the Rookie League. Winning a league's title moves them up to the next one; there's no relegation.
 - A promoted team keeps its heroes, contracts and money, and joins a newly made league with stronger teams and new free agents. The old league's news stays behind. It skips its old league's draft. Future picks it traded carry over: ones it gave away belong to one of the new teams, and ones it got become one of the new teams' picks. If it's short of the new fight size, new heroes join to fill out the team.
@@ -114,7 +114,7 @@ Boost assists help the lead, straight from the bench. Different boosts stack; th
 |---|---|---|
 | Heal | Heals 6% of the team's max health | 20s |
 | Damage Boost | +100% damage (health and poise) for 6s | 12s |
-| Speed Boost | +50% move speed, attack speed and dash distance for 6s | 9s |
+| Speed Boost | +50% move speed, attack speed and dash distance, and moves recharge 50% faster, for 6s | 12s |
 | Invulnerability | Hits do nothing to the lead for 3s: no damage, poise damage or knockback, even from grabs and supers | 20s |
 | Refresh | Takes all of the lead's moves off cooldown | 12s |
 
@@ -142,7 +142,7 @@ Each hero has one reaction, rolled at random. It only works while the hero is Su
 
 ### Archetypes
 
-Each hero has one archetype for life. Their attacks come from the archetype's moves plus the basic moves any hero can have; archetype moves are three times as likely as basic ones. Every hero starts with 2 attacks: an opener (never a projectile) and a combo move. Each time any of their moves ranks up, they learn a random attack they don't know, until they know as many as their stars allow. Known attacks are never replaced, and the player can't choose or swap them: to get a moveset that fits the team, draft, trade for or sign a hero who has it.
+Each hero has one archetype for life. Their attacks come from the archetype's moves plus the basic moves any hero can have; archetype moves are three times as likely as basic ones. Every hero starts with 2 attacks: an opener (never a projectile) and a combo move. At levels 3, 6, 10 and 15 they learn another, from the same pool (archetype moves three times as likely), until they know as many as their stars allow: the player picks one of 3; AI teams' heroes get a random one. A combo-only move is only rolled or offered if something the hero knows can set it up: airborne-only combos (Air Jab, Air Punch, Air Finisher) need a move with at least a 30% knockdown chance, grounded-only combos a move that doesn't always knock down; projectiles set up anything. Known attacks are never replaced.
 
 | Archetype | Moves |
 |---|---|
@@ -189,13 +189,13 @@ Each hero has a random hidden power type that only picks their super. It isn't s
 | Elemental | Projectile-focused zoning | **Nova Beam:** a huge, fast energy beam that launches |
 | Physical | Strike-focused | **Rush Combo:** a lunging rush that launches on contact |
 | Psychic | Support-focused | **Mind Surge:** heals the team and blasts the opponent from anywhere |
-| Transformation | Meter-focused | **Power Up:** for 8 seconds, Damage Boost and Speed Boost combined (+100% damage, +50% move speed, attack speed and dash distance), plus −30% damage taken and super armor (hits don't stagger) |
+| Transformation | Meter-focused | **Power Up:** for 8 seconds, Damage Boost and Speed Boost combined (+100% damage, +50% move speed, attack speed and dash distance), plus −30% damage taken and super armor (hits don't stagger); like Speed Boost, moves recharge faster |
 
 Power Up shows an icon over the hero with a ring that empties as the boost runs out.
 
 ### After a match
 
-The results screen shows the winner, the round score, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP. Continue swaps the box score for the mastery each of the player's heroes' moves earned (rank, progress to the next rank, points gained), then for a match pay table: what the team earned, line by line, and the total. Leaving the mastery step shows a Rank Up pop-up for each hero whose moves ranked up, with each move's power and cooldown before and after, and any attack they learned.
+The results screen shows the winner and the round score. On the left, the EXP each of the player's heroes earned: their level (yellow if it went up), a bar, the EXP gained, and LEVEL UP / NEW ATTACK pills or the EXP to the next level. On the right, a box score for each hero (damage dealt and taken, healing, best combo) with the match MVP. Continue swaps the box score for the mastery each of the player's heroes' moves earned (mastery, progress to the next, points gained; a mastery that went up is yellow), then for a match pay table: what the team earned, line by line, and the total. Leaving the mastery step shows, for each hero, a Mastery Up pop-up (a table of the moves that went up: type, new mastery, power and cooldown with their change in yellow, and any mastery 4 effect), then a Level Up pop-up (new level, health and poise with their gains), which at a teaching level offers 3 attacks to pick from and a Learn button.
 
 
 
@@ -225,18 +225,37 @@ The results screen shows the winner, the round score, a box score for each hero 
 - Generational prospects are rare (about one every few drafts): five stars. The news hypes them, and the board marks them once scouted.
 - Some drafts (about 1 in 7) are generational classes: a few generational prospects and a deeper class overall. It's known 2 seasons ahead (the pick shows "Generational class"), and the news announces it when that season starts.
 
+### Age and retirement
+
+- Every hero has an age. Draft prospects are 18–21, new heroes in the Rookie League 19–22, veterans 24–29, and heroes generated with mastery are older the more they've earned (up to 33). Everyone ages a year when a new season starts.
+- Age shows on the roster (card and header), the team page, the match preview's bench, hero info, the draft board and the free agents list. Draft prospects' age shows before scouting.
+- Heroes retire at the end of the season they turn 35, before payday, so no final salary is paid. A hero's value (trade value, signing fee) drops in their last 3 seasons (40% / 60% / 80% of normal).
+- Contracts can't run past retirement: extensions, free-agent deals and AI contracts are capped at the seasons a hero has left. A retiring hero can't be extended or signed ("Retiring").
+- When one of the player's heroes retires, a pop-up offers: Delay a season (1.5× salary, at most twice per hero), Retire into Hall of Fame (1× salary), or Let them retire. AI teams' heroes just retire.
+- The Hall of Fame is a tab in History. Each hero's page shows their moveset, awards and career totals (seasons, fights, wins, knockouts, damage dealt, average damage per fight, longest combo, MVPs, flawless rounds). A Hall of Famer can be unretired once for 2× salary: they come back for one season on a 1-season contract at their market salary, then retire to the Hall again.
+- All fees have a $20 minimum.
+
 ### Trades and free agency
 
-- Signing a free agent costs a one-time fee, steep for many stars with ranks still to gain (about 4–5× their salary for a fresh 5-star; stars stop counting once their moves are maxed), plus their market salary each season; the player signs them on the Free Agents tab, from the Pro League on. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
-- Trades are open from the Intermediate League on, except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their ranks, their stars and the ranks they still have to gain, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
+- Signing a free agent costs a one-time fee, steep for many stars with mastery and levels still to gain (about 4–5× their salary for a fresh 5-star; stars stop counting once their moves are maxed), plus their market salary each season; the player signs them on the Free Agents tab, from the Pro League on. AI teams fill open roster spots from the free agents first, and swap their weakest hero for a clearly better free agent before each season. In the Pro League they also sign free agents during the season, about one every three weeks across the league.
+- Trades are open from the Intermediate League on, except during the post-season. They can include heroes and draft picks: the coming draft's picks until that draft starts, and picks for the next 2 drafts any time trades are open. Each hero and pick has a trade value in gems (0–5), judged against the rest of the league: the league's best hero is worth 5, the weakest hero or pick is worth ½, and stars are worth more than several lesser heroes together. A hero's value comes from their mastery and level, their stars and how much they still have to gain, their recent form (how they played in their last 5 fights), their contract, and any injury. A pick is worth the prospect expected at its slot, a little less for the risk; a future pick's slot is a guess that drifts toward the middle of the round, and it's worth a little less for every season away. Picks in a generational draft are worth more. The roster screen shows each hero's trade value, with an arrow when recent form is moving it. The other team accepts if the trade gains it value; otherwise it says whether the offer is close. Both teams must stay within the roster limits; salaries move with the heroes. A team's page has Propose trade, which opens the Trade tab with that team. AI teams also sometimes trade heroes and picks with each other, and now and then one offers the player a trade (one of their heroes for a hero and/or its draft pick); the player accepts or declines it.
 - 
 ## Progression
 
-Heroes grow through their moves' mastery ranks. There are no stats, levels or EXP.
+Heroes grow two ways: levels (from EXP) raise their health and poise and teach new attacks, and each move's mastery makes it hit harder and recharge faster. There are no stats.
+
+### Levels and EXP
+
+Every match earns each hero EXP, times their star rate (the same as their mastery rate): 20 for being in the lineup, +10 for a win and +10 for the match MVP; heroes out of the lineup get none. Going from level n to n + 1 takes 15 × n EXP, up to level 20; a lead earns about 30 a match.
+
+- Each level adds 8 health and 3 poise.
+- Levels 3, 6, 10 and 15 teach an attack (see Hero moveset).
+- Each league caps levels: Rookie League 8, Intermediate League 14, Pro League 20. EXP keeps building past the cap and the level catches up on promotion.
+- Generated heroes come with the EXP their seasoning would have earned (1.7 per point of seasoning, times their star rate), up to the league's cap.
 
 ### Stars
 
-Every hero has a star rating from 1 to 5, set when they're created and fixed for life. Stars set how many attacks they can know, how fast their moves earn mastery, and only 5-star heroes' attacks can reach rank IV.
+Every hero has a star rating from 1 to 5, set when they're created and fixed for life. Stars set how many attacks they can know, how fast they earn EXP and mastery, and only 5-star heroes' attacks can reach mastery 4.
 
 | Stars | Share of heroes | Attacks | Mastery rate |
 |---|---|---|---|
@@ -248,35 +267,45 @@ Every hero has a star rating from 1 to 5, set when they're created and fixed for
 
 - A draft prospect's stars are hidden until they're scouted, and nothing else on the board or in the news gives them away. Generational prospects are 5-star.
 
-### Mastery ranks
+### Mastery
 
-Every attack, assist, reaction and super has a mastery rank, from I to III (attacks can reach IV). Every move starts at rank I. Rank shows after the move's name from II, such as "Big Punch II".
+Every attack, assist, reaction and super has a mastery from 1 to 3 (attacks can reach 4). Every move starts at mastery 1. It shows as a plain badge, "Mastery 2" on the roster and "M2" where space is tight. The fight itself doesn't show it.
 
-| Rank | Damage | Cooldown |
+| Mastery | Damage | Cooldown |
 |---|---|---|
-| I | 1x | 1x |
-| II | 1.25x | 0.85x |
-| III | 1.5x | 0.7x |
-| IV (attacks only) | 1.75x | 0.6x |
+| 1 | 1x | 1x |
+| 2 | 1.5x | 0.85x |
+| 3 | 2x | 0.7x |
+| 4 (attacks only) | 2.5x | 0.6x |
 
 - Damage covers every hit the move deals, to health and poise.
-- Boost assists grow instead: heals and durations go 6% → 8% → 10% and 6s → 8s → 10s, with 0.85x cooldown at III. Refresh's cooldown goes 12s → 10s → 8s.
-- Supers keep their meter cost. Nova Beam and Rush Combo hit 1.25x / 1.5x; Mind Surge heals and hits 1.25x / 1.5x; Power Up lasts 1.25x / 1.5x as long.
+- Boost assists grow instead, with 0.85x cooldown at mastery 3: Heal heals 6% → 8% → 10%, Invulnerability lasts 3s → 4s → 5s, and Damage Boost and Speed Boost keep lasting 6s but get stronger (+100% → +125% → +150% damage, +50% → +62% → +75% speed), so they never cover their whole cooldown. Refresh's cooldown goes 12s → 10s → 8s.
+- Supers keep their meter cost. Nova Beam and Rush Combo hit 1.5x / 2x; Mind Surge hits 1.5x / 2x and heals 1.25x / 1.5x; Power Up lasts 1.25x / 1.5x as long.
 
-Moves earn mastery points by being used, times the hero's mastery rate: 1 each time an attack lands (hit or blocked, once per use), 3 when the assist is called, 3 when the reaction fires and 5 when the super is used. Simulated matches earn them the same way. AI heroes left out of the lineup get 4 practice points per move (times their rate); the player's bench earns none. A rank-up from a promotion's higher cap teaches an attack too. Generated heroes learned theirs along the way: each rank-up from their starting mastery teaches one, with half the mastery of their other moves.
+Moves earn mastery points by being used, times the hero's mastery rate: 1 each time an attack lands (hit or blocked, once per use), 3 when the assist is called, 3 when the reaction fires and 5 when the super is used. Simulated matches earn them the same way. AI heroes left out of the lineup get 4 practice points per move (times their rate); the player's bench earns none. The attacks generated heroes' levels taught them get half the mastery of their other moves.
 
-| Rank | Total points |
+| Mastery | Total points |
 |---|---|
-| II | 150 |
-| III | 700 |
-| IV | 1,800 |
+| 2 | 150 |
+| 3 | 700 |
+| 4 | 1,800 |
 
 - A lead's most-used attack earns about 30 points a match, an average attack about 18, and assists, reactions and supers about 20.
-- Each league caps ranks: Rookie League II, Intermediate League III, Pro League IV. Points keep building past the cap, and the rank catches up on promotion.
+- Each league caps mastery: Rookie League 2, Intermediate League 3, Pro League 4. Points keep building past the cap, and mastery catches up on promotion.
+
+At mastery 4 an attack also gains an effect from its attack type, listed in its description:
+
+| Type | Mastery 4 effect |
+|---|---|
+| Strike | +35% knockdown chance |
+| Aerial | Launches 35% harder |
+| Wall Slam | Always slams into the wall (always knocks down) |
+| Grab | Can't be broken by Grab Break |
+| Projectile | Flies 50% faster |
 
 ### Ratings and salaries
 
-A hero's rating is mostly their ranks: 5, plus 25 for each rank their kit averages above I, plus 2 per star above one. It sets their market salary ($20 for a fresh 1-star up to $180 for a seasoned 5-star in the Pro League), AI lineups and the simulated odds. Teams judge a hero's future by their rating plus their stars times the share of their kit still to rank up.
+A hero's rating is mostly their mastery and level: 5, plus 25 for each step their kit's mastery averages above 1, plus 1 per level above 1, plus 2 per star above one. It sets their market salary ($20 for a fresh 1-star up to $180 for a seasoned 5-star in the Pro League), AI lineups and the simulated odds. Teams judge a hero's future by their rating plus their stars times how much they still have to gain (mastery counting twice as much as levels).
 
 Generated heroes come with mastery points on each move as if they'd played a while, scaled by their stars: AI teams in the Rookie League about 20–160 per move, Intermediate 250–700, Pro 700–1,400.
 
@@ -284,7 +313,7 @@ Generated heroes come with mastery points on each move as if they'd played a whi
 
 Every move has one attack type: Strike, Aerial, Wall Slam, Grab or Projectile. Wall impact damage always counts as Wall Slam. Supers have no type. Grabs can't be blocked and throw the target toward the nearest wall.
 
-A hero's health (added to the team's bar) and their poise bar as the lead come from their archetype. Close-range archetypes walk into hits, so they get more of both.
+A hero's health (added to the team's bar) and their poise bar as the lead come from their archetype and level: the table is level 1, and each level adds 8 health and 3 poise. Close-range archetypes walk into hits, so they get more of both.
 
 | Archetype | Health | Poise |
 |---|---|---|
@@ -294,7 +323,7 @@ A hero's health (added to the team's bar) and their poise bar as the lead come f
 | Aerialist | 105 | 45 |
 | Zoner | 100 | 35 |
 
-- Moves do what they list, times their rank's damage. Every lead lunges into moves at the same speed.
+- Moves do what they list, times their mastery's damage. Every lead lunges into moves at the same speed.
 - Injured heroes who have to play fight at 70% health and damage.
 - Hitstun: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
 - A hit only makes a hero flinch once enough stagger builds up (from its damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
@@ -307,14 +336,14 @@ Season screens share a nav bar: Next Match, Roster, Standings (Bracket in the po
 
 | Screen | Purpose |
 |---|---|
-| Next Match | Match preview: both teams; each lead's attacks with their ranks, and the super, assist and reaction the side brings (each support's assist and Support 1's reaction, marked "From" them); the bench; Play Match |
-| Roster | Hero list with stars; the selected hero's attacks and their super, assist and reaction, each with its rank and progress; season stats; contract |
+| Next Match | Match preview: both teams; each lead's attacks with their mastery, and the lead's own super, assist and reaction; the bench, each with their assist and reaction; Play Match |
+| Roster | Hero list with stars, level, age and type; the selected hero's level and EXP bar, health and poise, attacks and their super, assist and reaction, each with its mastery and progress; season stats; contract |
 | Standings | League table, last week's results, league leaders |
 | News | Feed by week: draft buzz (what scouts say about the coming draft's prospects, all season), trade stock (heroes whose recent form is moving their trade value), and free agents (who's signed, and who's available). Clicking an item opens the prospect or hero it's about |
 | Free Agents | Sign unsigned heroes (Pro League) |
 | Trade | Build and send trade offers (Intermediate League and up) |
 | Draft | This season's draft prospects, to look over and scout before the draft |
-| History | The team's titles, trophies and award winners; in the Pro League, past champions, records and every team's history |
+| History | The team's titles, trophies and award winners; in the Pro League, past champions, records and every team's history; the Hall of Fame |
 
 ### Event screens
 

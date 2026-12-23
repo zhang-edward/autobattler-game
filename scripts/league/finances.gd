@@ -101,7 +101,7 @@ static func post_season_bonus(round_index: int, round_count: int) -> int:
 ## The one-time fee to sign a free agent.
 static func signing_fee(hero: Hero) -> int:
 	var stars := (hero.stars - Hero.MIN_STARS) * hero.room_to_grow()
-	var multiple := FEE_BASE + FEE_PER_STAR * pow(stars, FEE_CURVE)
+	var multiple := (FEE_BASE + FEE_PER_STAR * pow(stars, FEE_CURVE)) * RetirementRules.value_factor(hero)
 	return _rounded(LeagueGenerator.salary_for(hero) * multiple)
 
 

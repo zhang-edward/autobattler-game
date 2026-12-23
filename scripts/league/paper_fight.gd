@@ -280,7 +280,7 @@ func _exchange() -> void:
 	# has to recover.
 	if not _is_open(defender) and _rng.randf() < WHIFF_CHANCE:
 		var whiff: Ability = plan["move"]
-		attacker.ready_at[whiff] = _t + attacker.config.cooldown_of(whiff)
+		attacker.ready_at[whiff] = _t + attacker.config.cooldown_of(whiff) / _speed(attacker, _t)
 		_wait(plan["at"] - _t)
 		_count(attacker.side, "whiffs")
 		attacker.busy_until = _t + _active_after_hits(whiff) + _recovery(attacker, whiff, _t)
@@ -335,7 +335,8 @@ func _run_chain(att: Fighter, def: Fighter, opener: Ability, first_connect: floa
 	var first := true
 	while true:
 		var started := connect - _startup(att, move, _t) - (_lead_time_fixed(move) if first else 0.0)
-		att.ready_at[move] = maxf(started, _t) + att.config.cooldown_of(move)
+		# Speed boosts recharge moves faster too.
+		att.ready_at[move] = maxf(started, _t) + att.config.cooldown_of(move) / _speed(att, _t)
 		_wait(connect - _t)
 		if _finished:
 			return
@@ -412,7 +413,8 @@ func _pick_follow_up(att: Fighter, def: Fighter, current: Ability) -> Dictionary
 			continue
 		var lead := 0.0
 		if m is ProjectileAbility:
-			lead = (m as ProjectileAbility).flight_time(gap if gap > m.min_range else (m.min_range + m.ability_range) * 0.5)
+			lead = (m as ProjectileAbility).flight_time(gap if gap > m.min_range else (m.min_range + m.ability_range) * 0.5,
+				Mastery.projectile_speed(att.config.rank_for(m)))
 		elif gap < m.min_range or gap > m.ability_range:
 			var off := absf(gap - clampf(gap, m.min_range, m.ability_range))
 			if off > _max_travel(att):
@@ -434,6 +436,8 @@ func _pick_follow_up(att: Fighter, def: Fighter, current: Ability) -> Dictionary
 func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, power := -1.0) -> bool:
 	if hit == null:
 		return true
+	if move != null:
+		hit = Mastery.rank_iv_hit(hit, move.attack_type, att.config.rank_for(move))
 	if power < 0.0:
 		power = att.config.power_of(move)
 	if def.config.negates_hits():
@@ -450,7 +454,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, pow
 	var attack_type: int = move.attack_type if move != null else -1
 	if move is ProjectileAbility and _reacts(def, ReactionAbility.Trigger.PROJECTILE, att, _hit_value(att, def, hit, move, power), combo_before, hit, move, power):
 		return false
-	if hit.kind == HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.GRAB, att, damage, combo_before):
+	if hit.kind == HitConfig.Kind.GRAB and not hit.unbreakable and _reacts(def, ReactionAbility.Trigger.GRAB, att, damage, combo_before):
 		return false
 	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and not slams_through and _can_block(def):
@@ -479,7 +483,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, pow
 	if hit.kind != HitConfig.Kind.SUPER:
 		if attack_type == Ability.AttackType.AERIAL and _reacts(def, ReactionAbility.Trigger.AERIAL_HIT, att, damage, combo_before):
 			return false
-		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.LAUNCH, att, damage, combo_before):
+		if (knocks_down or airborne) and hit.kind != HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.LAUNCH, att, damage, combo_before):
 			return false
 		if in_combo and _reacts(def, ReactionAbility.Trigger.COMBO, att, damage, combo_before):
 			return false
@@ -738,11 +742,11 @@ func _try_super(squad: Squad) -> bool:
 			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PSYCHIC:
 			var before := squad.health.value
-			squad.health.heal(roundi(squad.health.max_value * SuperState.MIND_SURGE_HEAL * hero.config.super_power()))
+			squad.health.heal(roundi(squad.health.max_value * SuperState.MIND_SURGE_HEAL * hero.config.super_effect()))
 			hero.healing += squad.health.value - before
 			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.TRANSFORMATION:
-			hero.power_up_until = _t + SuperState.POWER_UP_SECONDS * hero.config.super_power()
+			hero.power_up_until = _t + SuperState.POWER_UP_SECONDS * hero.config.super_effect()
 	if hit != null and foe != null and _rng.randf() < SUPER_HIT_CHANCE.get(hero.power_type, 1.0):
 		_resolve_hit(hero, foe, hit, null, hero.config.super_power())
 	hero.busy_until = maxf(hero.busy_until, _t) + SuperState.DURATIONS[hero.power_type]
@@ -805,9 +809,10 @@ func _recovery(f: Fighter, m: Ability, at: float) -> float:
 
 ## Time from committing to the move to its startup: a lunge, or for a
 ## projectile, its flight.
-func _lead_time(_f: Fighter, m: Ability) -> float:
+func _lead_time(f: Fighter, m: Ability) -> float:
 	if m is ProjectileAbility:
-		return (m as ProjectileAbility).flight_time(_rng.randf_range(PROJECTILE_DISTANCE.x, PROJECTILE_DISTANCE.y))
+		return (m as ProjectileAbility).flight_time(_rng.randf_range(PROJECTILE_DISTANCE.x, PROJECTILE_DISTANCE.y),
+			Mastery.projectile_speed(f.config.rank_for(m)))
 	return MagnetState.SECONDS
 
 

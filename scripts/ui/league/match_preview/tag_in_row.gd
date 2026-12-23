@@ -31,7 +31,7 @@ func setup(hero: Hero, slot_: int, is_player: bool) -> void:
 	injured.visible = League.is_injured(hero)
 	if injured.visible:
 		injured.tooltip_text = "Injured (%s): has to play, so fights at %d%% health and damage" % [League.injury_text(hero).to_lower(), roundi(League.INJURY_MULTIPLIER * 100)]
-	(%Info as Label).text = hero.type_text()
+	(%Info as Label).text = "Lv %d · Age %d · %s" % [hero.level, hero.age, hero.type_text()]
 	var config := EntityConfig.from_hero(hero)
 	var assist := %Assist as Pill
 	assist.visible = hero.assist_move != null

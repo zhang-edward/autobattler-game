@@ -26,6 +26,8 @@ enum Kind {
 ## lag: the move's recovery plus a small edge that shrinks as damage grows
 ## (see balanced_hitstun), so a hit leaves the attacker just ahead.
 @export var hitstun: float = HurtState.HITSTUN_SECONDS
+## A grab that Grab Break can't answer (a rank IV Grab, Mastery).
+@export var unbreakable := false
 
 # TUNE: the edge a hit gives the attacker past their own recovery: this
 # much, less HITSTUN_EDGE_PER_DAMAGE per point of damage, within

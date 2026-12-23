@@ -109,7 +109,7 @@ static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := 
 	left.add_child(name_row)
 	var sub := UIStyle.hbox(6)
 	sub.add_child(UIStyle.stars(hero.stars, 13))
-	sub.add_child(UIStyle.label(hero.type_text(), 14, UIStyle.MUTED))
+	sub.add_child(UIStyle.label("Lv %d · %d · %s" % [hero.level, hero.age, hero.type_text()], 14, UIStyle.MUTED))
 	left.add_child(sub)
 	h.add_child(left)
 	var right := UIStyle.vbox(2)
@@ -123,6 +123,10 @@ static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := 
 		var term_text := "Final season" if final else "%d seasons left" % remaining
 		if hero.next_contract != null:
 			term_text = "Extended"
+		# A hero retiring when the season ends says so instead.
+		if hero.retires_this_season():
+			term_text = "Retiring"
+			final = true
 		var term := UIStyle.label(term_text, 13, UIStyle.PLAYER if final else UIStyle.MUTED, 700 if final else 400)
 		term.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		right.add_child(term)
@@ -143,16 +147,77 @@ func _header_panel(hero: Hero) -> Control:
 	var name_row := UIStyle.hbox(14)
 	name_row.add_child(UIStyle.label(hero.hero_name, 44, UIStyle.TEXT, 800))
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
-	var stars := UIStyle.stars(hero.stars, 22)
-	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name_row.add_child(stars)
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
 	v.add_child(name_row)
+	v.add_child(stars_age_row(hero))
+	v.add_child(level_row(hero))
 	if League.trading_unlocked():
 		v.add_child(trade_value_row(hero))
 	h.add_child(v)
+	h.add_child(body_tiles(hero))
 	return UIStyle.panel(h, 24)
+
+
+## "Lv 7", a bar to the next level and "87 / 140 EXP".
+static func level_row(hero: Hero) -> Control:
+	var row := UIStyle.hbox(12)
+	var lv := UIStyle.label("Lv %d" % hero.level, 17, UIStyle.TEXT, 800)
+	lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lv)
+	var capped := hero.level >= League.level_cap()
+	var bar := UIStyle.thin_bar(1.0 if capped else LevelRules.progress(hero.xp, hero.level), UIStyle.DIM if capped else UIStyle.LEVEL, 6)
+	bar.custom_minimum_size.x = 220
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	var text := "Max level"
+	if not capped:
+		var from := LevelRules.xp_to_reach(hero.level)
+		text = "%d / %d EXP" % [hero.xp - from, LevelRules.xp_to_reach(hero.level + 1) - from]
+	var progress := UIStyle.label(text, 14, UIStyle.MUTED)
+	progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(progress)
+	return row
+
+
+## Health and poise as two small tiles.
+static func body_tiles(hero: Hero) -> Control:
+	var h := UIStyle.hbox(10)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for pair in [["Health", str(hero.max_health())], ["Poise", str(roundi(hero.max_poise()))]]:
+		var v := UIStyle.vbox(0)
+		v.add_child(UIStyle.label(pair[0], 12, UIStyle.MUTED))
+		v.add_child(UIStyle.label(pair[1], 22, UIStyle.TEXT, 700))
+		var panel := PanelContainer.new()
+		var s := UIStyle.box(UIStyle.PANEL_RAISED, 6, UIStyle.PANEL_RAISED, 0)
+		s.content_margin_left = 14
+		s.content_margin_right = 14
+		s.content_margin_top = 8
+		s.content_margin_bottom = 8
+		panel.add_theme_stylebox_override("panel", s)
+		panel.custom_minimum_size.x = 84
+		panel.add_child(v)
+		h.add_child(panel)
+	return h
+
+
+## Stars and age, under the name.
+static func stars_age_row(hero: Hero) -> Control:
+	var row := UIStyle.hbox(16)
+	var stars := UIStyle.stars(hero.stars, 22)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(stars)
+	row.add_child(age_label(hero))
+	return row
+
+
+## "Age 24".
+static func age_label(hero: Hero) -> Control:
+	var h := UIStyle.hbox(5)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(UIStyle.label("Age", 16, UIStyle.MUTED))
+	h.add_child(UIStyle.label(str(hero.age), 16, UIStyle.TEXT, 700))
+	return h
 
 
 ## "Trade value ◆◆◆◇◇ 3", with an arrow when recent form is moving it.

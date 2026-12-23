@@ -199,6 +199,9 @@ func _hero_card(index: int) -> Control:
 	var stars := UIStyle.stars(hero.stars, 16)
 	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sub.add_child(stars)
+	var age := UIStyle.label("Age %d" % hero.age, 15, UIStyle.MUTED)
+	age.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub.add_child(age)
 	v.add_child(sub)
 
 	v.add_child(RosterScreen._gap(4))

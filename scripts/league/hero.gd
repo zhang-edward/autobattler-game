@@ -25,6 +25,7 @@ const MAX_STARS := 5
 const RATING_BASE := 5.0
 const RATING_PER_RANK := 25.0
 const RATING_PER_STAR := 2.0
+const RATING_PER_LEVEL := 1.0
 # TUNE: how teams judge a hero's future (outlook): their rating plus this
 # much per star, scaled by how much of their kit still has ranks to gain.
 const OUTLOOK_PER_STAR := 6.0
@@ -45,7 +46,7 @@ var archetype: Ability.Archetype = Ability.Archetype.AERIAL
 var gender: EntityConfig.Gender = EntityConfig.Gender.MALE
 var portrait_config: PortraitConfig
 ## Attacks, openers first. A hero starts with MoveRules.STARTING_ATTACKS
-## and learns more on rank-ups, up to attack_limit(). Never replaced. The super comes
+## and learns more at teaching levels (LevelRules), up to attack_limit(). Never replaced. The super comes
 ## from the power type (see SUPER_NAMES).
 var moves: Array[Ability] = []
 ## What the hero does on their own for the teammate on the field while
@@ -70,6 +71,19 @@ var injured_until_day := 0
 var injured_on_day := 0
 ## A generational draft prospect: always five stars.
 var generational := false
+## Years old. Everyone ages a year when a season starts, and retires at the
+## end of the season they reach retire_age() (RetirementRules).
+var age := 20
+## Seasons the player has paid to put off their retirement.
+var retirement_delays := 0
+## Whether they've come out of the Hall of Fame (they can once).
+var unretired := false
+## Seasons they've started on the player's team.
+var player_seasons := 0
+## Their totals over every finished season.
+var career := HeroCareer.new()
+## The season they retired in, e.g. "Season 3", or "" if they haven't.
+var retired_text := ""
 ## Talent, 1 to 5 stars, set when the hero is created and fixed for life:
 ## how fast their moves gain mastery (Mastery.STAR_RATE) and, at 5 stars,
 ## rank IV attacks.
@@ -79,6 +93,13 @@ var stars := MIN_STARS
 var ranks: Dictionary[String, int] = {}
 ## Mastery points earned by each move, under the same keys as `ranks`.
 var mastery_points: Dictionary[String, int] = {}
+## 1 to LevelRules.MAX_LEVEL. Sets health and poise (CombatStats).
+var level := 1
+## Total EXP earned (LevelRules.xp_to_reach).
+var xp := 0
+## Attacks a level-up has taught that the player hasn't picked yet
+## (LevelRules, the Level Up dialog).
+var pending_attack_picks := 0
 
 
 func _init() -> void:
@@ -133,21 +154,58 @@ func learn_attack(rng: RandomNumberGenerator) -> Ability:
 	var ability := MoveRules.roll_new_attack(archetype, moves, rng)
 	if ability == null:
 		return null
-	moves.append(ability)
-	MoveRules.sort_attacks(moves)
+	learn(ability)
 	return ability
 
 
-## A learned attack for each of `rank_ups`, while there's room. Returns the
-## attacks learned.
-func learn_attacks(rank_ups: int, rng: RandomNumberGenerator) -> Array[Ability]:
-	var learned: Array[Ability] = []
-	for i in rank_ups:
-		var ability := learn_attack(rng)
-		if ability == null:
-			break
-		learned.append(ability)
-	return learned
+## Adds `ability` to their attacks.
+func learn(ability: Ability) -> void:
+	if moves.has(ability) or moves.size() >= attack_limit():
+		return
+	moves.append(ability)
+	MoveRules.sort_attacks(moves)
+
+
+# ----- levels -----
+
+## Adds EXP and levels up as far as it reaches, up to `level_cap`. Each
+## teaching level reached queues an attack pick. Returns levels gained.
+func add_xp(amount: int, level_cap: int) -> int:
+	xp += amount
+	return refresh_level(level_cap)
+
+
+## Levels up as far as their EXP reaches under `level_cap` (after a
+## promotion, EXP banked past the old cap counts). Returns levels gained.
+func refresh_level(level_cap: int) -> int:
+	var before := level
+	level = maxi(level, LevelRules.level_for_xp(xp, level_cap))
+	var room := attack_limit() - moves.size() - pending_attack_picks
+	pending_attack_picks += mini(LevelRules.attacks_taught(before, level), maxi(room, 0))
+	return level - before
+
+
+## Picks every pending attack at random (AI teams, generated heroes).
+func learn_pending_attacks(rng: RandomNumberGenerator) -> void:
+	while pending_attack_picks > 0:
+		pending_attack_picks -= 1
+		learn_attack(rng)
+
+
+## Learns `ability` for one pending pick (the Level Up dialog).
+func pick_attack(ability: Ability) -> void:
+	if pending_attack_picks <= 0:
+		return
+	pending_attack_picks -= 1
+	learn(ability)
+
+
+func max_health() -> int:
+	return CombatStats.max_health(archetype, level)
+
+
+func max_poise() -> float:
+	return CombatStats.max_poise(archetype, level)
 
 
 func _rerank(key: String, rank_cap: int) -> int:
@@ -217,14 +275,39 @@ func roll_assist_move(rng: RandomNumberGenerator) -> void:
 
 
 ## How good the hero is likely to become: their rating, plus
-## OUTLOOK_PER_STAR per star for the share of their kit still to rank up.
-## AI teams re-sign, release, sign and trade by it.
+## OUTLOOK_PER_STAR per star for the share of their kit still to rank up,
+## less as they near retirement (RetirementRules.value_factor). AI teams
+## re-sign, release, sign and trade by it.
 func outlook() -> float:
-	return overall_rating() + OUTLOOK_PER_STAR * stars * room_to_grow()
+	return (overall_rating() + OUTLOOK_PER_STAR * stars * room_to_grow()) * RetirementRules.value_factor(self)
 
 
-## How much of their kit still has ranks to gain: 1 with every move at
-## rank I, 0 with every move at its highest rank.
+# ----- age and retirement -----
+
+## The age they retire at, later for each paid delay.
+func retire_age() -> int:
+	return RetirementRules.RETIRE_AGE + retirement_delays
+
+
+## Whether they retire when this season ends.
+func retires_this_season() -> bool:
+	return age >= retire_age()
+
+
+## Seasons they have left before retiring, counting this one.
+func seasons_left() -> int:
+	return maxi(retire_age() - age + 1, 0)
+
+
+## The longest contract they can sign that starts in `start_season`, when
+## it's `current_season` now: none runs past their retirement.
+func max_contract_seasons(start_season: int, current_season: int) -> int:
+	return maxi(seasons_left() - (start_season - current_season), 0)
+
+
+## How much they still have to gain: 1 at level 1 with every move at
+## mastery 1, 0 at the top level with every move maxed. Mastery counts
+## twice as much as levels.
 func room_to_grow() -> float:
 	var keys := mastery_keys()
 	if keys.is_empty():
@@ -233,7 +316,8 @@ func room_to_grow() -> float:
 	for key in keys:
 		var top := max_rank_for(key)
 		left += float(top - rank_of(key)) / (top - Mastery.MIN_RANK)
-	return left / keys.size()
+	var levels_left := float(LevelRules.MAX_LEVEL - level) / (LevelRules.MAX_LEVEL - 1)
+	return (2.0 * left / keys.size() + levels_left) / 3.0
 
 
 func record_form(score: float) -> void:
@@ -269,10 +353,11 @@ func average_rank() -> float:
 	return float(total) / keys.size()
 
 
-## How good the hero is now, mostly from their ranks (RATING_*): about 5
-## for a fresh 1-star hero, 60 for a Pro League star.
+## How good the hero is now, from their mastery and level (RATING_*):
+## about 5 for a fresh 1-star hero, 70 for a Pro League star.
 func overall_rating() -> float:
-	return RATING_BASE + RATING_PER_RANK * (average_rank() - Mastery.MIN_RANK) + RATING_PER_STAR * (stars - MIN_STARS)
+	return RATING_BASE + RATING_PER_RANK * (average_rank() - Mastery.MIN_RANK) + RATING_PER_LEVEL * (level - 1) \
+		+ RATING_PER_STAR * (stars - MIN_STARS)
 
 
 ## The average mastery points of their kit, before their star rate: how

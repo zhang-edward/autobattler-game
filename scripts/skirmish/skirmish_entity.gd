@@ -188,11 +188,12 @@ func _on_state_transitioned(_state_name: String) -> void:
 	combo_hits = 0
 	combo_ended.emit()
 
-## `power` multiplies the hit's damage (the move's mastery rank, Mastery).
-func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0) -> Hitbox:
+## `power` multiplies the hit's damage (the move's mastery rank, Mastery);
+## at `rank` IV the hit gets its attack type's effect (Mastery.rank_iv_hit).
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0, rank := Mastery.MIN_RANK) -> Hitbox:
 	var hitbox = hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type, power)
+	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, Mastery.rank_iv_hit(config.hit, attack_type, rank), hit_smear_ramp, attack_type, power)
 	return hitbox
 
 func configure_from_entity_config(ec: EntityConfig) -> void:
@@ -243,8 +244,10 @@ func _physics_process(delta: float) -> void:
 	rig_wrapper.position.y = z
 	if not is_active or brain == null:
 		return
+	# Speed boosts (Speed Boost, Power Up) recharge moves faster too.
+	var recharge := delta * hitstop_scale * (entity_config.speed_multiplier() if entity_config != null else 1.0)
 	for ability in ability_cooldowns:
-		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - delta * hitstop_scale, 0.0)
+		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - recharge, 0.0)
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
 	stagger = CombatStats.drain_stagger(stagger, delta * hitstop_scale)
@@ -414,7 +417,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	var source_ability := source.state_machine.state as AbilityState
 	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
-	if hit.kind == HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen, damage, in_combo):
+	if hit.kind == HitConfig.Kind.GRAB and not hit.unbreakable and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen, damage, in_combo):
 		return false
 
 	# Supers, grabs and wall slams that knock down can't be blocked, and neither
@@ -451,7 +454,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	if hit.kind != HitConfig.Kind.SUPER:
 		if attack_type == Ability.AttackType.AERIAL and _reacted(ReactionAbility.Trigger.AERIAL_HIT, source, hit, frozen, damage, in_combo):
 			return false
-		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.LAUNCH, source, hit, frozen, damage, in_combo):
+		# Launched: knocked down, or hit again while already in the air.
+		if (knocks_down or is_knocked_down) and hit.kind != HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.LAUNCH, source, hit, frozen, damage, in_combo):
 			return false
 		if in_combo and _reacted(ReactionAbility.Trigger.COMBO, source, hit, frozen, damage, in_combo):
 			return false

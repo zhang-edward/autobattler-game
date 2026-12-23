@@ -4,9 +4,10 @@ extends Control
 ## The end of a season (mockups 12, 12b, 12c): how the player's season
 ## ended (promoted, champions, eliminated or missed the post-season), the
 ## league's season awards, and the player's heroes with their draft pick, or
-## the league they're moving up to. The button opens payday (PaydayDialog:
-## the season's salaries are paid), then goes to the offseason
-## (OffseasonScreen), which starts the next season when it's done.
+## the league they're moving up to. The button first asks about each of
+## the player's heroes who's retiring (RetirementDialog), then opens payday
+## (PaydayDialog: the season's salaries are paid), then goes to the
+## offseason (OffseasonScreen), which starts the next season when it's done.
 
 const OFFSEASON_SCENE := "res://scenes/offseason.tscn"
 const MARGIN := 36.0
@@ -391,7 +392,7 @@ func _promotion_card() -> Control:
 	left.add_child(UIStyle.label(LeagueRules.display_name(next), 30, UIStyle.GOLD, 700))
 	h.add_child(left)
 	h.add_child(UIStyle.spacer())
-	var text := "%dv%d fights\n%d teams\nRank limit %s" % [size, size, LeagueRules.team_count(next), Mastery.numeral(LeagueRules.rank_cap(next))]
+	var text := "%dv%d fights\n%d teams\nLevel limit %d\nMastery limit %d" % [size, size, LeagueRules.team_count(next), LeagueRules.level_cap(next), LeagueRules.rank_cap(next)]
 	if next == LeagueRules.TRADING_UNLOCKS_IN:
 		text += "\nTrading unlocked"
 	if next == LeagueRules.FREE_AGENTS_UNLOCK_IN:
@@ -440,7 +441,22 @@ func _continue_button() -> Button:
 		if League.salaries_paid:
 			get_tree().change_scene_to_file(OFFSEASON_SCENE)
 			return
-		var payday := PaydayDialog.new()
-		payday.paid.connect(func() -> void: get_tree().change_scene_to_file(OFFSEASON_SCENE))
-		add_child(payday))
+		# Hall of Famers who came back for one more season go back to it.
+		for hero in League.retiring_heroes():
+			if League.hall_of_fame.has(hero):
+				League.retire_player_hero(hero, true)
+		_next_retirement())
 	return b
+
+
+## Asks about the next retiring hero, then opens payday once there are none.
+func _next_retirement() -> void:
+	var retiring := League.retiring_heroes()
+	if not retiring.is_empty():
+		var dialog := RetirementDialog.create(retiring[0])
+		dialog.finished.connect(_next_retirement, CONNECT_DEFERRED)
+		add_child(dialog)
+		return
+	var payday := PaydayDialog.new()
+	payday.paid.connect(func() -> void: get_tree().change_scene_to_file(OFFSEASON_SCENE))
+	add_child(payday)

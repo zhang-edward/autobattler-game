@@ -45,7 +45,8 @@ func _panel() -> Control:
 		["Season", "%d matches" % (League.teams.size() - 1)],
 		["Fights", "%dv%d" % [size, size]],
 		["Post-season", "Top %d teams" % League.playoff_teams()],
-		["Rank limit", Mastery.numeral(League.rank_cap())],
+		["Level limit", str(League.level_cap())],
+		["Mastery limit", str(League.rank_cap())],
 		["Match pay", "%s + bonuses" % UIStyle.money(Finances.base_pay())],
 	], 2, 19))
 

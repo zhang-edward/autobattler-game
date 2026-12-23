@@ -2,7 +2,7 @@ class_name MasteryRow
 extends PanelContainer
 
 ## One move on the Roster and team pages: its tag (super, assist,
-## reaction), name, rank badge, roles and power, and under it the bar to its
+## reaction), name, mastery badge, roles and power, and under it the bar to its
 ## next rank with "pts / next" or "Max". Hovering shows the move's
 ## description and power (MoveTooltip).
 
@@ -28,7 +28,7 @@ static func create(hero: Hero, info_: MoveInfo) -> MasteryRow:
 	var name := UIStyle.label(info_.move_name, 16, UIStyle.TEXT, 700)
 	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(name)
-	top.add_child(UIStyle.rank_badge(info_.rank, 12))
+	top.add_child(UIStyle.rank_badge(info_.rank, 12, true))
 	if info_.kind == MoveInfo.Kind.ATTACK and info_.subline != "":
 		var roles := UIStyle.label(info_.subline, 12, UIStyle.MUTED)
 		roles.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -93,15 +93,18 @@ static func generate_prospect(rng: RandomNumberGenerator, used_names: Dictionary
 	var bonus := LeagueRules.prospect_seasoning_bonus(League.tier)
 	var steps := rng.rand_weighted(PackedFloat32Array(PROSPECT_SEASONING_WEIGHTS))
 	var chance := GENERATIONAL_CLASS_CHANCE if generational_class else GENERATIONAL_CHANCE
+	var hero: Hero
 	if rng.randf() < chance:
-		var hero := LeagueGenerator.generate_seasoned_hero(rng, bonus, used_names, Hero.MAX_STARS)
+		hero = LeagueGenerator.generate_seasoned_hero(rng, bonus, used_names, Hero.MAX_STARS)
 		hero.generational = true
-		return hero
-	var grade := 0
-	if generational_class:
-		for i in GENERATIONAL_CLASS_GRADE_ROLLS:
-			grade = maxi(grade, LeagueGenerator.roll_grade(rng))
-	return LeagueGenerator.generate_seasoned_hero(rng, steps * PROSPECT_SEASONING_STEP + bonus, used_names, grade)
+	else:
+		var grade := 0
+		if generational_class:
+			for i in GENERATIONAL_CLASS_GRADE_ROLLS:
+				grade = maxi(grade, LeagueGenerator.roll_grade(rng))
+		hero = LeagueGenerator.generate_seasoned_hero(rng, steps * PROSPECT_SEASONING_STEP + bonus, used_names, grade)
+	hero.age = rng.randi_range(RetirementRules.PROSPECT_AGE.x, RetirementRules.PROSPECT_AGE.y)
+	return hero
 
 
 ## Fisher-Yates with `rng`, so a seed reproduces the board.

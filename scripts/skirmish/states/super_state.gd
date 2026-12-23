@@ -117,7 +117,7 @@ func _rush_combo() -> void:
 
 func _mind_surge(target: SkirmishEntity) -> void:
 	e.rig.play_animation("male-rig/frontarm_jab")
-	e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * MIND_SURGE_HEAL * e.entity_config.super_power()))
+	e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * MIND_SURGE_HEAL * e.entity_config.super_effect()))
 	if target == null:
 		return
 	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
@@ -132,5 +132,5 @@ func _mind_surge(target: SkirmishEntity) -> void:
 
 func _power_up() -> void:
 	e.rig.play_animation("male-rig/idle")
-	e.entity_config.add_boost("power_up", POWER_UP_SECONDS * e.entity_config.super_power(), POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true, POWER_UP_SPEED)
+	e.entity_config.add_boost("power_up", POWER_UP_SECONDS * e.entity_config.super_effect(), POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true, POWER_UP_SPEED)
 	ScreenShake.shake_horizontal(8, 0.3, 10)

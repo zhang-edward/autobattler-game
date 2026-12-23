@@ -30,21 +30,34 @@ func get_description() -> String:
 	return description
 
 
-## e.g. "Heals 6%" or "+30% dmg · 6s". `strength` is the rank's heal and
-## duration multiplier (Mastery.boost_strength).
-func power_text(strength := 1.0) -> String:
+## e.g. "Heals 6%" or "+100% dmg · 6s" at mastery `rank`.
+func power_text(rank := Mastery.MIN_RANK) -> String:
 	var parts: Array[String] = []
 	if heal > 0.0:
-		parts.append("Heals %d%%" % roundi(heal * strength * 100.0))
+		parts.append("Heals %d%%" % roundi(heal * Mastery.boost_strength(rank) * 100.0))
 	if refresh:
 		parts.append("Resets cooldowns")
 	if damage != 1.0:
-		parts.append("+%d%% dmg" % roundi((damage - 1.0) * 100.0))
+		parts.append("+%d%% dmg" % roundi((damage_at(rank) - 1.0) * 100.0))
 	if speed != 1.0:
-		parts.append("+%d%% speed" % roundi((speed - 1.0) * 100.0))
+		parts.append("+%d%% speed" % roundi((speed_at(rank) - 1.0) * 100.0))
 	if seconds > 0.0:
-		parts.append("%ds" % roundi(seconds * strength))
+		parts.append("%ds" % roundi(seconds_at(rank)))
 	return " · ".join(parts)
+
+
+## The damage multiplier at mastery `rank` (Mastery.boost_bonus).
+func damage_at(rank: int) -> float:
+	return 1.0 + (damage - 1.0) * Mastery.boost_bonus(rank)
+
+
+func speed_at(rank: int) -> float:
+	return 1.0 + (speed - 1.0) * Mastery.boost_bonus(rank)
+
+
+## How long it lasts: only Invulnerability gets longer with mastery.
+func seconds_at(rank: int) -> float:
+	return seconds * (Mastery.boost_strength(rank) if invulnerable else 1.0)
 
 
 ## Whether it's worth calling now: a heal waits until none of it would be
@@ -57,11 +70,12 @@ func is_useful(health: TeamHealth, cooling: int) -> bool:
 
 
 ## Gives `lead` the boost, if there is one, from the benched hero `by`, for
-## as long as `by`'s rank makes it last. The heal is up to the caller
+## as strong and long as `by`'s mastery makes it. The heal is up to the caller
 ## (heal_amount).
 func boost(lead: EntityConfig, by: EntityConfig) -> void:
 	if seconds > 0.0:
-		lead.add_boost(boost_name, seconds * by.boost_strength(), damage, speed, 0.0 if invulnerable else 1.0, 1.0, false, speed, by)
+		var rank := by.rank_of(Mastery.ASSIST)
+		lead.add_boost(boost_name, seconds_at(rank), damage_at(rank), speed_at(rank), 0.0 if invulnerable else 1.0, 1.0, false, speed_at(rank), by)
 
 
 ## The share of the team's max health `by`'s heal restores at their rank.

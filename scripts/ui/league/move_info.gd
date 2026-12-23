@@ -20,10 +20,12 @@ const SUPER_DESCRIPTIONS := {
 
 var kind: Kind
 var move_name := ""
-## Mastery rank (Mastery). Shown after the name from rank II.
+## Mastery (Mastery). Shown after the name from mastery 2.
 var rank := Mastery.MIN_RANK
 ## The move's rank key (Mastery).
 var key := ""
+## What mastery 4 adds to the attack, once it has it (Mastery.rank_iv_text).
+var rank_iv := ""
 ## Under the name: an attack's roles ("Opener · Combo"), a reaction's trigger.
 var subline := ""
 var description := ""
@@ -33,7 +35,7 @@ var power := ""
 var cooldown := 0.0
 
 
-## The name with its rank, e.g. "Big Punch II".
+## The name with its mastery, e.g. "Big Punch M2".
 func display_name() -> String:
 	return Mastery.label(move_name, rank)
 
@@ -44,7 +46,7 @@ func display_name() -> String:
 func short_power() -> String:
 	if kind == Kind.SUPER and move_name == Hero.SUPER_NAMES[Hero.PowerType.TRANSFORMATION]:
 		return "+%d%% dmg · +%d%% speed · %ds" % [roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
-			roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), roundi(SuperState.POWER_UP_SECONDS * Mastery.damage_scale(rank))]
+			roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), roundi(SuperState.POWER_UP_SECONDS * Mastery.super_effect_scale(rank))]
 	return power
 
 
@@ -114,6 +116,9 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 		info.power = _damage_text(hit, config, scale)
 	if ability.super_armor:
 		info.description += " Can't be interrupted."
+	if info.rank >= Mastery.MAX_RANK:
+		info.rank_iv = Mastery.rank_iv_text(ability.attack_type)
+		info.description += " Mastery 4: %s%s." % [info.rank_iv.left(1).to_lower(), info.rank_iv.substr(1)]
 	return info
 
 
@@ -168,10 +173,10 @@ static func for_super(hero: Hero, config: EntityConfig) -> MoveInfo:
 		Hero.PowerType.PHYSICAL:
 			info.power = "%d dmg" % _super_damage(SuperState.RUSH_DAMAGE, config, scale)
 		Hero.PowerType.PSYCHIC:
-			info.power = "%d dmg · heals %d%%" % [_super_damage(SuperState.MIND_SURGE_DAMAGE, config, scale), roundi(SuperState.MIND_SURGE_HEAL * scale * 100)]
+			info.power = "%d dmg · heals %d%%" % [_super_damage(SuperState.MIND_SURGE_DAMAGE, config, scale), roundi(SuperState.MIND_SURGE_HEAL * config.super_effect() * 100)]
 		Hero.PowerType.TRANSFORMATION:
 			info.power = "%ds of +%d%% dmg, +%d%% speed, −%d%% dmg taken" % [
-				roundi(SuperState.POWER_UP_SECONDS * scale), roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
+				roundi(SuperState.POWER_UP_SECONDS * config.super_effect()), roundi((SuperState.POWER_UP_DAMAGE - 1.0) * 100),
 				roundi((SuperState.POWER_UP_SPEED - 1.0) * 100), roundi((1.0 - SuperState.POWER_UP_DAMAGE_TAKEN) * 100)]
 	return info
 
@@ -187,7 +192,7 @@ static func for_assist(ability: Ability, config: EntityConfig) -> MoveInfo:
 		return info
 	info.key = Mastery.ASSIST
 	info.rank = config.rank_of(Mastery.ASSIST)
-	info.power = (ability as BoostAssist).power_text(config.boost_strength()) if ability is BoostAssist \
+	info.power = (ability as BoostAssist).power_text(config.rank_of(Mastery.ASSIST)) if ability is BoostAssist \
 		else _damage_text(ability.get_hit(), config, config.power_of(ability))
 	info.cooldown = config.cooldown_of(ability)
 	return info

@@ -48,6 +48,7 @@ func _release() -> void:
 		pos = _target.position if is_instance_valid(_target) else e.position + Vector2(e.facing() * ability.ability_range, 0.0)
 	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(projectile)
-	projectile.init(projectile_ability.projectile, e, pos, e.facing(), ability.hit_smear_ramp, ability.attack_type, e.entity_config.power_of(ability))
+	projectile.init(projectile_ability.projectile, e, pos, e.facing(), ability.hit_smear_ramp, ability.attack_type, e.entity_config.power_of(ability),
+		Mastery.projectile_speed(e.entity_config.rank_for(ability)))
 	if not e.is_helping:
 		projectile.mastery_key = Mastery.move_key(ability)

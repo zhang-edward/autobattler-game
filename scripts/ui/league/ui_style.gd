@@ -39,6 +39,10 @@ const OPPONENT_ROW := Color("182a45")
 const DARK_TEXT := Color("1a1407")
 const PSYCHIC := Color("b49cf5")
 const EXP := Color("6fd3c0")
+## Mastery badges.
+const BADGE := Color("2a3448")
+## Hero EXP bars.
+const LEVEL := Color("5aa8f5")
 
 ## Each archetype's colour (pills, accents).
 const ARCHETYPE_COLORS := {
@@ -150,17 +154,18 @@ static func pill(text: String, color: Color, filled := false, size := 12, min_wi
 	return Pill.create(text, color, filled, size, min_width)
 
 
-## A mastery rank (Mastery) as a small metal badge: bronze I, silver II,
-## gold III, diamond IV.
-static func rank_badge(rank: int, size := 13) -> PanelContainer:
+## A move's mastery (Mastery) as a small badge: "M2", or "Mastery 2" with
+## `long`. Yellow when `highlight` (it just went up).
+static func rank_badge(rank: int, size := 13, long := false, highlight := false) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(Mastery.metal(rank), 4, Mastery.metal(rank), 0)
+	var color := GOLD if highlight else BADGE
+	var s := box(color, 4, color, 0)
 	s.content_margin_left = 7
 	s.content_margin_right = 7
 	s.content_margin_top = 1
 	s.content_margin_bottom = 1
 	p.add_theme_stylebox_override("panel", s)
-	var l := label(Mastery.numeral(rank), size, DARK_TEXT, 800)
+	var l := label(Mastery.long_text(rank) if long else Mastery.short_text(rank), size, DARK_TEXT if highlight else TEXT, 700)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER

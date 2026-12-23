@@ -34,8 +34,20 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	center.add_child(_panel())
-	_length = ContractRules.EXTENSION_LENGTHS[ContractRules.EXTENSION_LENGTHS.size() - 1]
+	_length = _lengths()[-1]
 	_refresh()
+
+
+## The lengths on offer: none past the hero's retirement.
+func _lengths() -> Array[int]:
+	var max_length := ContractRules.max_extension(hero, League.season)
+	var lengths: Array[int] = []
+	for length in ContractRules.EXTENSION_LENGTHS:
+		if length <= max_length:
+			lengths.append(length)
+	if lengths.is_empty():
+		lengths.append(ContractRules.EXTENSION_LENGTHS[0])
+	return lengths
 
 
 func _start() -> int:
@@ -66,7 +78,7 @@ func _panel() -> Control:
 	v.add_child(top)
 
 	var cards := UIStyle.hbox(12)
-	for length in ContractRules.EXTENSION_LENGTHS:
+	for length in _lengths():
 		cards.add_child(_length_card(length))
 	v.add_child(cards)
 	_change = UIStyle.hbox(8)

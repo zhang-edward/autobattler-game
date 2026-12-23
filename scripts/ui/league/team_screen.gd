@@ -172,11 +172,12 @@ static func _hero_header(hero: Hero) -> Control:
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
-	var stars := UIStyle.stars(hero.stars, 22)
-	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name_row.add_child(stars)
 	v.add_child(name_row)
+	v.add_child(RosterScreen.stars_age_row(hero))
+	v.add_child(RosterScreen.level_row(hero))
 	if League.trading_unlocked():
 		v.add_child(RosterScreen.trade_value_row(hero))
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
+	h.add_child(RosterScreen.body_tiles(hero))
 	return UIStyle.panel(h, 24)

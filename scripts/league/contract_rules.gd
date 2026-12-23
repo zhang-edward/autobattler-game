@@ -29,6 +29,12 @@ static func extension_start(hero: Hero, current_season: int) -> int:
 	return hero.contract.final_season() + 1
 
 
+## The longest extension `hero` can sign in `season`: none runs past their
+## retirement.
+static func max_extension(hero: Hero, season: int) -> int:
+	return hero.max_contract_seasons(extension_start(hero, season), season)
+
+
 static func can_extend(hero: Hero) -> bool:
 	return extend_blocked_reason(hero) == ""
 
@@ -39,6 +45,8 @@ static func extend_blocked_reason(hero: Hero) -> String:
 		return "No contract"
 	if hero.next_contract != null:
 		return "Already extended"
+	if max_extension(hero, League.season) == 0:
+		return "Retiring"
 	if League.money < 0:
 		return "You're in debt"
 	return ""
@@ -96,7 +104,9 @@ static func ai_resign(team: Team, season: int, rng: RandomNumberGenerator) -> Ar
 	for hero in expiring:
 		if hero.outlook() < average * AI_KEEP_RATING_SHARE or rng.randf() > AI_KEEP_CHANCE:
 			continue
-		var length := rng.randi_range(AI_EXTENSION_LENGTHS.x, AI_EXTENSION_LENGTHS.y)
+		var length := mini(rng.randi_range(AI_EXTENSION_LENGTHS.x, AI_EXTENSION_LENGTHS.y), hero.max_contract_seasons(season + 1, season))
+		if length <= 0:
+			continue
 		var extension := Contract.create(Contract.Kind.STANDARD, extension_salary(hero, length), length, season + 1)
 		if payroll_in_season(team, season + 1, {hero: extension}) <= cap:
 			hero.next_contract = extension

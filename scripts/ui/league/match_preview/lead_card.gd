@@ -27,7 +27,7 @@ func _ready() -> void:
 
 
 ## `supports` is the rest of the lineup, Support 1 first.
-func setup(hero: Hero, is_player: bool, supports: Array[Hero] = []) -> void:
+func setup(hero: Hero, is_player: bool, _supports: Array[Hero] = []) -> void:
 	(%Name as Label).text = hero.hero_name
 	var injured := %Injured as Control
 	injured.visible = League.is_injured(hero)
@@ -45,21 +45,15 @@ func setup(hero: Hero, is_player: bool, supports: Array[Hero] = []) -> void:
 
 	moves.add_child(UIStyle.heading("ATTACKS"))
 	var specials: Array[Control] = []
+	# The lead's own super, assist and reaction (the supports' show on their
+	# bench rows).
 	for info in MoveInfo.moveset(hero):
 		if info.kind == MoveInfo.Kind.ATTACK:
 			moves.add_child(PreviewMove.attack(info))
 		elif info.kind == MoveInfo.Kind.SUPER:
 			specials.append(PreviewMove.special(info, info.short_power(), "Full meter"))
-	for i in supports.size():
-		var support := supports[i]
-		var support_config := EntityConfig.from_hero(support)
-		var from := "From %s" % support.hero_name
-		if support.assist_move != null:
-			var assist := MoveInfo.for_assist(support.assist_move, support_config)
-			specials.append(PreviewMove.special(assist, assist.short_power(), from))
-		if support.reaction != null and i + 1 == Skirmish.REACTION_SLOT:
-			var reaction := MoveInfo.for_reaction(support.reaction, support_config)
-			specials.append(PreviewMove.special(reaction, reaction.short_power(), from))
+		else:
+			specials.append(PreviewMove.special(info, info.short_power(), "%s cooldown" % RankUpDialog.seconds(info.cooldown) if info.cooldown > 0.0 else ""))
 	# The specials sit at the bottom, so both sides line up whatever their
 	# number of attacks.
 	var filler := Control.new()

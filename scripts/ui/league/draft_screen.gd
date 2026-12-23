@@ -27,7 +27,9 @@ const DETAIL_WIDTH := 480.0
 const ROW_HEIGHT := 58.0
 const AI_PICK_SECONDS := 0.35
 ## Prospects table columns after the name: header and width.
-const COLUMNS := [["Type", 130.0], ["Stars", 110.0], ["Attacks", 90.0], ["Reaction", 170.0]]
+const COLUMNS := [["Age", 70.0], ["Type", 130.0], ["Stars", 110.0], ["Attacks", 90.0], ["Reaction", 170.0]]
+## Columns shown before scouting (age and type); the rest are "?" until then.
+const OPEN_COLUMNS := 2
 const STATUS_WIDTH := 150.0
 
 ## Stays selected between visits.
@@ -301,16 +303,17 @@ func _row_content(hero: Hero) -> Control:
 	var buzz_icon := _buzz_icon(hero)
 	h.add_child(who)
 	var text_color := dim if taken else UIStyle.TEXT.darkened(0.08)
-	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[0][1], 16, text_color))
+	h.add_child(_cell(str(hero.age), COLUMNS[0][1], 16, text_color))
+	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[1][1], 16, text_color))
 	if draft.is_scouted(hero):
 		var stars := UIStyle.stars(hero.stars, 15)
-		stars.custom_minimum_size.x = COLUMNS[1][1]
+		stars.custom_minimum_size.x = COLUMNS[2][1]
 		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(stars)
-		h.add_child(_cell(str(hero.moves.size()), COLUMNS[2][1], 16, text_color))
-		h.add_child(_cell(hero.reaction.reaction_name if hero.reaction != null else "—", COLUMNS[3][1], 15, text_color))
+		h.add_child(_cell(str(hero.moves.size()), COLUMNS[3][1], 16, text_color))
+		h.add_child(_cell(hero.reaction.reaction_name if hero.reaction != null else "—", COLUMNS[4][1], 15, text_color))
 	else:
-		for i in range(1, COLUMNS.size()):
+		for i in range(OPEN_COLUMNS, COLUMNS.size()):
 			h.add_child(_cell("?", COLUMNS[i][1], 17, UIStyle.MUTED))
 	var status_text := "Available"
 	var status_color := UIStyle.WIN
@@ -372,6 +375,7 @@ func _build_detail() -> void:
 		sub.add_child(UIStyle.stars(hero.stars, 16))
 	else:
 		sub.add_child(UIStyle.label("★ ?", 16, UIStyle.MUTED))
+	sub.add_child(UIStyle.label("Age %d" % hero.age, 15, UIStyle.MUTED))
 	if hero.generational and draft.is_scouted(hero):
 		sub.add_child(UIStyle.pill("GENERATIONAL", UIStyle.GOLD, true, 12))
 	title.add_child(sub)

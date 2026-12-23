@@ -315,7 +315,7 @@ class MoveChip extends PanelContainer:
 	var _color: Color
 	var _label: Label
 
-	## `rank` is the move's mastery rank (Mastery), shown from II.
+	## `rank` is the move's mastery (Mastery); the fight doesn't show it.
 	static func create(ability_: Ability, side: Skirmish.Side, rank := Mastery.MIN_RANK) -> MoveChip:
 		var chip := MoveChip.new()
 		chip.ability = ability_
@@ -324,7 +324,7 @@ class MoveChip extends PanelContainer:
 		chip.custom_minimum_size.y = MOVE_CHIP_HEIGHT
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		chip._label = UIStyle.label(Mastery.label(ability_.ability_name, rank), 16, UIStyle.TEXT, 600)
+		chip._label = UIStyle.label(ability_.ability_name, 16, UIStyle.TEXT, 600)
 		chip._label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		chip.add_child(chip._label)
 		chip.charge = 1.0
@@ -433,7 +433,7 @@ func _assist_tile(entity: SkirmishEntity) -> Control:
 	var portrait := UIStyle.portrait(config.hero, ASSIST_PORTRAIT_SIZE)
 	portrait.position = Vector2((ASSIST_TILE_SIZE.x - ASSIST_PORTRAIT_SIZE) * 0.5, 8)
 	tile.add_child(portrait)
-	var assist_name := UIStyle.label(Mastery.label(config.assist_move.ability_name, config.rank_of(Mastery.ASSIST)), 13, UIStyle.TEXT, 600)
+	var assist_name := UIStyle.label(config.assist_move.ability_name, 13, UIStyle.TEXT, 600)
 	assist_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	assist_name.position = Vector2(0, 80)
 	assist_name.size = Vector2(ASSIST_TILE_SIZE.x, 18)
@@ -442,8 +442,11 @@ func _assist_tile(entity: SkirmishEntity) -> Control:
 	var reaction_icon: BoostIcon = null
 	if reaction != null:
 		reaction_icon = _ring_icon(tile, "guard_boost", Vector2(22, 62), 0.74)
+		# Coloured like the reaction tag elsewhere (MoveInfo.tag_color).
+		reaction_icon.color = UIStyle.PLAYER
 	var boost := config.assist_move as BoostAssist
 	var icon := _ring_icon(tile, boost.boost_name if boost != null else "strike_boost", Vector2(83, 61), 1.0)
+	icon.color = UIStyle.EXP
 	UIStyle.ignore_mouse(tile)
 	if config.hero != null:
 		_make_inspectable(tile, entity, MOUSE_BUTTON_RIGHT if is_player else MOUSE_BUTTON_LEFT)

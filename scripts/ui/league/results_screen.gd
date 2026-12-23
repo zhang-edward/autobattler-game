@@ -1,16 +1,19 @@
 class_name ResultsScreen
 extends Control
 
-## The post-match results (mockups 04, 05b): Victory or Defeat with the
-## round score and the box score for both teams with the MVP. Continue
-## steps the box score on to the mastery the player's heroes' moves earned,
-## then the match pay, then leaves. Moves that ranked up open the Rank Up
-## dialog on the way out of the mastery step.
+## The post-match results: Victory or Defeat with the round score, the EXP
+## each of the player's heroes earned on the left, and the box score for
+## both teams with the MVP on the right. Continue steps the box score on to
+## the mastery the player's heroes' moves earned, then the match pay, then
+## leaves. On the way out of the mastery step, each hero whose mastery went
+## up gets the Mastery Up dialog, then each who levelled up the Level Up
+## dialog (with an attack to pick at a teaching level).
 
 signal continue_pressed
 signal standings_pressed
 
 const MARGIN := 36.0
+const EXP_WIDTH := 500.0
 
 ## Box score columns after the hero name: header and width.
 const COLUMNS := [["Dmg dealt", 150.0], ["Dmg taken", 150.0], ["Healing", 130.0], ["Best combo", 140.0],
@@ -33,9 +36,13 @@ var _standings_button: Button
 ## The steps this match has (Step), and which one is showing.
 var _steps: Array[Step] = []
 var _step_index := 0
-## Heroes whose moves ranked up, still to show in the Rank Up dialog.
-var _rank_up_queue: Array[Hero] = []
-var _rank_ups_shown := false
+## The Mastery Up and Level Up dialogs still to show: callables that make
+## the next one, or return null to skip it (an attack pick rolls its choices
+## when it opens).
+var _popup_queue: Array[Callable] = []
+var _popups_shown := false
+## Where to go once the pop-ups are done, if View standings opened them.
+var _after_popups: Signal
 
 
 static func create(match__: LeagueMatch) -> ResultsScreen:
@@ -70,6 +77,7 @@ func _ready() -> void:
 	column.add_child(_header())
 	_body = UIStyle.hbox(20)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(_exp_panel())
 	_detail = _box_score_panel()
 	_body.add_child(_detail)
 	column.add_child(_body)
@@ -386,7 +394,7 @@ func _mastery_row(award: MasteryRules.Award) -> Control:
 	h.add_child(_padded(name))
 	var rank_box := CenterContainer.new()
 	rank_box.custom_minimum_size.x = 44
-	rank_box.add_child(UIStyle.rank_badge(award.rank_after))
+	rank_box.add_child(UIStyle.rank_badge(award.rank_after, 13, false, award.ranked_up()))
 	h.add_child(rank_box)
 	var bar := MasteryBar.new()
 	if award.ranked_up() or maxed:
@@ -410,11 +418,12 @@ func _mastery_row(award: MasteryRules.Award) -> Control:
 class MasteryBar extends Control:
 	var before := 0.0
 	var after := 0.0
+	var before_color := UIStyle.EXP.darkened(0.5)
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), UIStyle.BG)
 		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(after, 0.0, 1.0), size.y)), UIStyle.EXP)
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(before, 0.0, 1.0), size.y)), UIStyle.EXP.darkened(0.5))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(before, 0.0, 1.0), size.y)), before_color)
 
 
 # ----- buttons and rank-ups -----
@@ -436,12 +445,13 @@ func _buttons() -> Control:
 
 
 ## Box score, then mastery, then match pay, then out. Leaving the mastery
-## step shows the moves that ranked up first.
+## step (or the box score, if there's none) shows the pop-ups first.
 func _continue() -> void:
 	if _dialog_open():
 		return
-	if _steps[_step_index] == Step.MASTERY and _queue_rank_ups():
-		_next_rank_up()
+	var popup_step := Step.MASTERY if _steps.has(Step.MASTERY) else Step.BOX_SCORE
+	if _steps[_step_index] == popup_step and _queue_popups():
+		_next_popup()
 		return
 	if not _on_last_step():
 		_next_step()
@@ -449,29 +459,108 @@ func _continue() -> void:
 		_leave(continue_pressed)
 
 
-## Queues the heroes whose moves ranked up (once). True if there are any.
-func _queue_rank_ups() -> bool:
-	if not _rank_up_queue.is_empty() or _rank_ups_shown:
-		return not _rank_up_queue.is_empty()
-	_rank_ups_shown = true
-	for award in _player_mastery():
-		if award.ranked_up() and not _rank_up_queue.has(award.hero):
-			_rank_up_queue.append(award.hero)
-	return not _rank_up_queue.is_empty()
+## Queues the pop-ups (once): for each hero in roster order, Mastery Up,
+## then Level Up, then one attack pick each for any still pending. True if
+## there are any.
+func _queue_popups() -> bool:
+	if _popups_shown:
+		return not _popup_queue.is_empty()
+	_popups_shown = true
+	for hero in player.roster:
+		var ups := MasteryRules.awards_for(match_, hero).filter(func(a: MasteryRules.Award) -> bool: return a.ranked_up())
+		if not ups.is_empty():
+			_popup_queue.append(func() -> Control: return RankUpDialog.create(hero, ups))
+		var award := LevelRules.award_for(match_, hero)
+		var levels := award.level_after - award.level_before if award != null else 0
+		for i in hero.pending_attack_picks:
+			var gained := levels if i == 0 else 0
+			_popup_queue.append(func() -> Control:
+				var choices := MoveRules.attack_choices(hero.archetype, hero.moves, League.rng, LevelRules.CHOICES)
+				if choices.is_empty():
+					# Nothing left of their archetype's to learn.
+					hero.pending_attack_picks = 0
+					return LevelUpDialog.create(hero, gained) if gained > 0 else null
+				return LevelUpDialog.create(hero, gained, choices))
+		if levels > 0 and hero.pending_attack_picks == 0:
+			_popup_queue.append(func() -> Control: return LevelUpDialog.create(hero, levels))
+	return not _popup_queue.is_empty()
 
 
-## The next hero's Rank Up dialog; after the last, Continue's next step.
-func _next_rank_up() -> void:
+## The next pop-up; after the last, Continue's next step.
+func _next_popup() -> void:
 	if _dialog_open():
 		return
-	if _rank_up_queue.is_empty():
-		_continue()
+	if _popup_queue.is_empty():
+		if not _after_popups.is_null():
+			_after_popups.emit()
+		else:
+			_continue()
 		return
-	var hero: Hero = _rank_up_queue.pop_front()
-	var awards := MasteryRules.awards_for(match_, hero).filter(func(a: MasteryRules.Award) -> bool: return a.ranked_up())
-	var dialog := RankUpDialog.create(hero, awards, MasteryRules.learned_for(match_, hero))
-	dialog.finished.connect(_next_rank_up, CONNECT_DEFERRED)
+	var dialog: Control = _popup_queue.pop_front().call()
+	if dialog == null:
+		_next_popup()
+		return
+	dialog.finished.connect(_next_popup, CONNECT_DEFERRED)
 	_dialog_layer.add_child(dialog)
+
+
+# ----- EXP -----
+
+## Each of the player's heroes' EXP from the match, in roster order.
+func _exp_panel() -> Control:
+	var v := UIStyle.vbox(12)
+	v.add_child(UIStyle.section_header("EXP gained"))
+	v.add_child(RosterScreen._gap(4))
+	for hero in player.roster:
+		var award := LevelRules.award_for(match_, hero)
+		if award != null:
+			v.add_child(_exp_card(award))
+	var panel := UIStyle.panel(v, 22)
+	panel.custom_minimum_size.x = EXP_WIDTH
+	return panel
+
+
+func _exp_card(award: LevelRules.Award) -> Control:
+	var hero := award.hero
+	var leveled := award.leveled_up()
+	var h := UIStyle.hbox(14)
+	h.add_child(UIStyle.portrait(hero, 52))
+	var v := UIStyle.vbox(6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var top := UIStyle.hbox(8)
+	top.add_child(UIStyle.label(hero.hero_name, 17, UIStyle.TEXT, 700))
+	var lv := UIStyle.label("Lv %d" % award.level_after, 14, UIStyle.GOLD if leveled else UIStyle.MUTED, 800 if leveled else 400)
+	lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(lv)
+	top.add_child(UIStyle.spacer())
+	var maxed := award.level_after >= League.level_cap() and not leveled
+	top.add_child(UIStyle.label("Max level" if maxed else "+%d EXP" % award.xp, 16, UIStyle.MUTED if maxed else UIStyle.EXP, 700))
+	v.add_child(top)
+	var bar := MasteryBar.new()
+	bar.before_color = UIStyle.PLAYER
+	if leveled:
+		bar.before = 0.0
+	else:
+		bar.before = LevelRules.progress(award.xp_before, award.level_after)
+	bar.after = 1.0 if maxed else LevelRules.progress(hero.xp, award.level_after)
+	bar.custom_minimum_size = Vector2(0, 8)
+	v.add_child(bar)
+	if leveled:
+		var pills := UIStyle.hbox(6)
+		pills.add_child(UIStyle.pill("LEVEL UP", UIStyle.GOLD, true, 11))
+		if LevelRules.attacks_taught(award.level_before, award.level_after) > 0 and hero.pending_attack_picks > 0:
+			pills.add_child(UIStyle.pill("NEW ATTACK", UIStyle.GOLD, false, 11))
+		v.add_child(pills)
+	elif not maxed and award.level_after < LevelRules.MAX_LEVEL:
+		v.add_child(UIStyle.label("%d EXP to Lv %d" % [LevelRules.xp_to_reach(award.level_after + 1) - hero.xp, award.level_after + 1], 12, UIStyle.MUTED))
+	h.add_child(v)
+	var panel := PanelContainer.new()
+	var s := UIStyle.box(UIStyle.PANEL_RAISED, 10, UIStyle.GOLD.darkened(0.35) if leveled else UIStyle.BORDER, 1)
+	s.set_content_margin_all(12)
+	panel.add_theme_stylebox_override("panel", s)
+	panel.add_child(h)
+	return panel
 
 
 ## Whether a Rank Up dialog is open (one that's closing doesn't count).
@@ -484,5 +573,9 @@ func _dialog_open() -> bool:
 
 func _leave(signal_: Signal) -> void:
 	if _dialog_open():
+		return
+	if not _popups_shown and _queue_popups():
+		_after_popups = signal_
+		_next_popup()
 		return
 	signal_.emit()

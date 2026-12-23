@@ -46,6 +46,13 @@ const RANK_CAP := {
 	Tier.INTERMEDIATE: 3,
 	Tier.PRO: 4,
 }
+## The highest level a hero can reach while their team plays in the league
+## (LevelRules).
+const LEVEL_CAP := {
+	Tier.ROOKIE: 8,
+	Tier.INTERMEDIATE: 14,
+	Tier.PRO: 20,
+}
 
 # Seasoning: how much mastery a generated hero's moves already have, in
 # points per move before their star rate (LeagueGenerator.season_hero).
@@ -123,6 +130,10 @@ static func fight_size(tier: Tier) -> int:
 
 static func rank_cap(tier: Tier) -> int:
 	return RANK_CAP[tier]
+
+
+static func level_cap(tier: Tier) -> int:
+	return LEVEL_CAP[tier]
 
 
 static func team_seasoning_range(tier: Tier) -> Vector2i:

@@ -25,6 +25,8 @@ var entity_type: EntityType
 var hero: Hero
 ## Sets their health and poise (CombatStats).
 var archetype: Ability.Archetype = Ability.Archetype.COMBO
+## Sets health and poise with the archetype (CombatStats).
+var level := 1
 ## An injured hero who has to play: deals and brings League.INJURY_MULTIPLIER
 ## of their damage and health.
 var injured := false
@@ -74,6 +76,7 @@ static func from_hero(hero_: Hero) -> EntityConfig:
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
 	config.archetype = hero_.archetype
+	config.level = hero_.level
 	config.injured = League.is_injured(hero_)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
@@ -99,12 +102,12 @@ func reset_all_in_round_vars() -> void:
 
 
 func get_max_health() -> int:
-	return roundi(CombatStats.max_health(archetype) * _injury_scale())
+	return roundi(CombatStats.max_health(archetype, level) * _injury_scale())
 
 
 ## The size of their poise bar as the lead.
 func max_poise() -> float:
-	return CombatStats.max_poise(archetype)
+	return CombatStats.max_poise(archetype, level)
 
 
 func _injury_scale() -> float:
@@ -161,6 +164,11 @@ func reaction_cooldown() -> float:
 ## How much harder (or longer, or more healing) their super is for its rank.
 func super_power() -> float:
 	return Mastery.damage_scale(rank_of(Mastery.SUPER))
+
+
+## How much more their super heals or lasts for its mastery.
+func super_effect() -> float:
+	return Mastery.super_effect_scale(rank_of(Mastery.SUPER))
 
 
 # ----- boosts -----

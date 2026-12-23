@@ -33,7 +33,9 @@ var _ended := false
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _visual: Polygon2D = $Polygon2D
 
-func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0) -> void:
+## `speed_scale` multiplies how fast it flies (a rank IV projectile,
+## Mastery.projectile_speed).
+func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0, speed_scale := 1.0) -> void:
 	config = config_
 	source = source_
 	position = pos
@@ -42,6 +44,8 @@ func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, dire
 	attack_type = attack_type_
 	power = power_
 	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
+	if speed_scale != 1.0 and "speed" in motion:
+		motion.set("speed", motion.get("speed") * speed_scale)
 	for behavior in config.behaviors:
 		behaviors.append(behavior.duplicate())
 	_life_left = config.lifespan

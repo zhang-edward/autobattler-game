@@ -23,9 +23,8 @@ var is_played := false
 var box_score: BoxScore
 ## Mastery each move earned in the match (MasteryRules.Award), set when it's recorded.
 var mastery_awards: Array = []
-## Hero -> the attacks they learned from this match's rank-ups
-## (MasteryRules).
-var learned_attacks := {}
+## EXP each hero earned in the match (LevelRules.Award), set when it's recorded.
+var level_awards: Array = []
 
 
 static func create(week_: int, team_a_: Team, team_b_: Team, rounds_to_win_ := ROUNDS_TO_WIN) -> LeagueMatch:

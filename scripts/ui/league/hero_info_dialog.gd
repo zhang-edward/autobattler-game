@@ -71,13 +71,15 @@ func _content() -> Control:
 	name_row.add_child(UIStyle.label(hero.hero_name, 34, UIStyle.TEXT, 800))
 	var pill := UIStyle.archetype_pill(hero.archetype, 14)
 	name_row.add_child(pill)
-	var stars := UIStyle.stars(hero.stars, 20)
-	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	name_row.add_child(stars)
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 13))
 	title.add_child(name_row)
-	title.add_child(UIStyle.label(_subtitle(), 17, UIStyle.TEXT.darkened(0.1)))
+	var sub_row := UIStyle.hbox(14)
+	var stars := UIStyle.stars(hero.stars, 20)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub_row.add_child(stars)
+	sub_row.add_child(UIStyle.label(_subtitle(), 17, UIStyle.TEXT.darkened(0.1)))
+	title.add_child(sub_row)
 	top.add_child(title)
 	var close := UIStyle.secondary_button("Close", 18)
 	close.custom_minimum_size = Vector2(110, 48)
@@ -99,7 +101,7 @@ func _content() -> Control:
 
 ## "Zoner · Rustwater Rams · $34 a season, 2 seasons left"
 func _subtitle() -> String:
-	var parts: Array[String] = [hero.type_text()]
+	var parts: Array[String] = ["Lv %d" % hero.level, "Age %d" % hero.age, hero.type_text()]
 	var where := League.team_of(hero)
 	if where != null:
 		parts.append(where.team_name)

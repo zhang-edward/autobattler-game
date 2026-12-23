@@ -7,8 +7,9 @@ extends VBoxContainer
 ##   League   the Pro League's champions, record book and every team. A
 ##            team in the list opens its own history, laid out like the
 ##            player's. Only once the player is in the Pro League.
+##   Hall of Fame  the player's retired greats (HallOfFamePage).
 
-enum View { MY_TEAM, LEAGUE }
+enum View { MY_TEAM, LEAGUE, HALL_OF_FAME }
 
 const TITLES_HEIGHT := 340.0
 const COUNT_WIDTH := 300.0
@@ -41,23 +42,29 @@ func _build() -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	if not _league_unlocked():
+	if not _league_unlocked() and _view == View.LEAGUE:
 		_view = View.MY_TEAM
 	if _team != null:
 		add_child(_team_header())
 		_add_team_page(_team)
 		return
-	if _league_unlocked():
-		add_child(_switch())
-	if _view == View.LEAGUE:
-		add_child(_league_page())
-	else:
-		_add_team_page(League.player_team())
+	add_child(_switch())
+	match _view:
+		View.LEAGUE:
+			add_child(_league_page())
+		View.HALL_OF_FAME:
+			add_child(HallOfFamePage.new())
+		_:
+			_add_team_page(League.player_team())
 
 
 func _switch() -> Control:
 	var h := UIStyle.hbox(8)
-	for entry in [["My team", View.MY_TEAM], ["League", View.LEAGUE]]:
+	var entries := [["My team", View.MY_TEAM]]
+	if _league_unlocked():
+		entries.append(["League", View.LEAGUE])
+	entries.append(["Hall of Fame", View.HALL_OF_FAME])
+	for entry in entries:
 		var b := UIStyle.primary_button(entry[0], 17) if entry[1] == _view else UIStyle.secondary_button(entry[0], 17)
 		b.custom_minimum_size = Vector2(150, 44)
 		b.focus_mode = Control.FOCUS_NONE

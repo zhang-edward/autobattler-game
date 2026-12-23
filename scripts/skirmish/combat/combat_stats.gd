@@ -2,13 +2,14 @@ class_name CombatStats
 extends RefCounted
 
 ## Fight numbers shared by the skirmish and the paper fight. A hero's
-## health and poise come from their archetype; how hard their moves hit
+## health and poise come from their archetype and level (LevelRules); how hard their moves hit
 ## comes from the moves and their mastery ranks (Mastery).
 
 # TUNE: the health each archetype adds to their team, and the size of their
 # poise bar as the lead. Close-range archetypes walk into hits, so they get
 # more of both; Zoners keep their distance and break fastest when caught.
-# The averages are 110 health and 45 poise.
+# The averages at level 1 are 110 health and 45 poise; each level adds
+# LevelRules.HEALTH_PER_LEVEL and POISE_PER_LEVEL.
 const ARCHETYPE_HEALTH := {
 	Ability.Archetype.GRAPPLER: 120,
 	Ability.Archetype.WALL_SLAMMER: 115,
@@ -39,12 +40,12 @@ static func hit_damage(hit: HitConfig, attacker: EntityConfig, power := 1.0) -> 
 	return maxi(roundi(hit.damage * power * attacker.damage_multiplier()), 1)
 
 
-static func max_health(archetype: Ability.Archetype) -> int:
-	return ARCHETYPE_HEALTH[archetype]
+static func max_health(archetype: Ability.Archetype, level := 1) -> int:
+	return ARCHETYPE_HEALTH[archetype] + LevelRules.HEALTH_PER_LEVEL * (level - 1)
 
 
-static func max_poise(archetype: Ability.Archetype) -> float:
-	return ARCHETYPE_POISE[archetype]
+static func max_poise(archetype: Ability.Archetype, level := 1) -> float:
+	return ARCHETYPE_POISE[archetype] + LevelRules.POISE_PER_LEVEL * (level - 1)
 
 
 ## How much stagger a hit of `damage` adds.

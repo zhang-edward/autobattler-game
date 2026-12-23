@@ -14,7 +14,7 @@ signal signed(hero: Hero)
 
 const DETAIL_WIDTH := 500.0
 const ROW_HEIGHT := 58.0
-const COLUMNS := [["Type", 140.0], ["Stars", 120.0], ["Rank", 90.0]]
+const COLUMNS := [["Lv", 60.0], ["Age", 70.0], ["Type", 140.0], ["Stars", 120.0]]
 const ASKING_WIDTH := 110.0
 const FEE_WIDTH := 110.0
 
@@ -130,16 +130,13 @@ func _row(hero: Hero) -> Control:
 	if League.is_injured(hero):
 		who.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	h.add_child(who)
-	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[0][1], 16, UIStyle.TEXT.darkened(0.08)))
+	h.add_child(_cell(str(hero.level), COLUMNS[0][1], 16, UIStyle.TEXT.darkened(0.08)))
+	h.add_child(_cell(str(hero.age), COLUMNS[1][1], 16, UIStyle.TEXT.darkened(0.08)))
+	h.add_child(_cell(Ability.archetype_name(hero.archetype), COLUMNS[2][1], 16, UIStyle.TEXT.darkened(0.08)))
 	var stars := UIStyle.stars(hero.stars, 15)
-	stars.custom_minimum_size.x = COLUMNS[1][1]
+	stars.custom_minimum_size.x = COLUMNS[3][1]
 	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(stars)
-	# Their kit's average rank, rounded.
-	var rank := HBoxContainer.new()
-	rank.custom_minimum_size.x = COLUMNS[2][1]
-	rank.add_child(UIStyle.rank_badge(roundi(hero.average_rank())))
-	h.add_child(rank)
 	var fee_amount := League.free_agent_fee(hero)
 	var fee := _cell(UIStyle.money(fee_amount), FEE_WIDTH, 17, UIStyle.LOSS if fee_amount > League.money else UIStyle.GOLD, 700)
 	fee.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -181,6 +178,9 @@ func _build_detail() -> void:
 	var sub := UIStyle.hbox(8)
 	sub.add_child(UIStyle.archetype_pill(hero.archetype, 14))
 	sub.add_child(UIStyle.stars(hero.stars, 16))
+	var age := UIStyle.label("Lv %d · Age %d" % [hero.level, hero.age], 15, UIStyle.MUTED)
+	age.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub.add_child(age)
 	if League.is_injured(hero):
 		sub.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 12))
 	title.add_child(sub)
@@ -217,7 +217,12 @@ func _build_detail() -> void:
 func _contract_box(hero: Hero) -> Control:
 	var v := UIStyle.vbox(8)
 	var lengths := UIStyle.hbox(6)
+	# No contract runs past the hero's retirement.
+	var max_length := maxi(hero.max_contract_seasons(League.signing_start(), League.season), 1)
+	_length = mini(_length, max_length)
 	for length in ContractRules.EXTENSION_LENGTHS:
+		if length > max_length:
+			continue
 		var on := length == _length
 		var b := UIStyle.secondary_button("%d yr" % length, 16)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

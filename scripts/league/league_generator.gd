@@ -66,6 +66,9 @@ const SEASONING_MOVE_SPREAD := Vector2(0.6, 1.3)
 # TUNE: the share of a hero's seasoning that the attacks they learned along
 # the way get.
 const LEARNED_SEASONING := 0.5
+# TUNE: EXP per point of seasoning. A match earns a hero about 30 EXP and
+# an average move about 18 mastery points.
+const XP_PER_SEASONING := 1.7
 
 ## One-word hero names are a prefix plus a suffix ("Ironjaw", "Dustdevil").
 const NAME_PREFIXES: Array[String] = [
@@ -122,6 +125,7 @@ static func generate_hero(rng: RandomNumberGenerator, used_names: Dictionary = {
 	hero.gender = EntityConfig.Gender.MALE if rng.randf() < 0.5 else EntityConfig.Gender.FEMALE
 	hero.portrait_config = PortraitConfig.generate_random_portrait_config(hero.gender)
 	hero.stars = grade if grade > 0 else roll_grade(rng)
+	hero.age = rng.randi_range(RetirementRules.YOUNG_AGE.x, RetirementRules.YOUNG_AGE.y)
 	assign_moves(hero, rng)
 	return hero
 
@@ -204,22 +208,28 @@ static func generate_starting_hero_choices(rng: RandomNumberGenerator, used_name
 static func generate_seasoned_hero(rng: RandomNumberGenerator, seasoning: int, used_names: Dictionary = {}, grade := 0) -> Hero:
 	var hero := generate_hero(rng, used_names, grade)
 	season_hero(hero, seasoning, rng)
+	hero.age = RetirementRules.generated_age(seasoning, rng)
 	return hero
 
 
 ## Adds about `seasoning` mastery points to each of the hero's moves (times
 ## their star rate and a roll in SEASONING_MOVE_SPREAD), ranked up to the
-## league's cap. Each rank-up teaches an attack, as in a match; those were
-## learned along the way, so they get LEARNED_SEASONING of the points.
+## league's cap, and the EXP that much play earns (XP_PER_SEASONING), up to
+## the league's level cap. The attacks their levels taught were learned
+## along the way, so they get LEARNED_SEASONING of the points.
 static func season_hero(hero: Hero, seasoning: int, rng: RandomNumberGenerator) -> void:
 	if seasoning <= 0:
 		return
-	var ups := 0
 	for key in hero.mastery_keys():
 		var spread := rng.randf_range(SEASONING_MOVE_SPREAD.x, SEASONING_MOVE_SPREAD.y)
-		var before := hero.rank_of(key)
-		ups += hero.add_mastery(key, roundi(seasoning * spread * Mastery.star_rate(hero.stars)), League.rank_cap()) - before
-	for ability in hero.learn_attacks(ups, rng):
+		hero.add_mastery(key, roundi(seasoning * spread * Mastery.star_rate(hero.stars)), League.rank_cap())
+	var xp_spread := rng.randf_range(SEASONING_MOVE_SPREAD.x, SEASONING_MOVE_SPREAD.y)
+	hero.add_xp(roundi(seasoning * XP_PER_SEASONING * xp_spread * Mastery.star_rate(hero.stars)), League.level_cap())
+	var known := hero.moves.duplicate()
+	hero.learn_pending_attacks(rng)
+	for ability in hero.moves:
+		if known.has(ability):
+			continue
 		var spread := rng.randf_range(SEASONING_MOVE_SPREAD.x, SEASONING_MOVE_SPREAD.y)
 		hero.add_mastery(Mastery.move_key(ability), roundi(seasoning * LEARNED_SEASONING * spread * Mastery.star_rate(hero.stars)), League.rank_cap())
 
@@ -230,7 +240,9 @@ const VETERAN_SEASONING_RANGE := Vector2i(80, 180)
 
 
 static func generate_veteran(rng: RandomNumberGenerator, used_names: Dictionary = {}) -> Hero:
-	return generate_seasoned_hero(rng, rng.randi_range(VETERAN_SEASONING_RANGE.x, VETERAN_SEASONING_RANGE.y), used_names)
+	var hero := generate_seasoned_hero(rng, rng.randi_range(VETERAN_SEASONING_RANGE.x, VETERAN_SEASONING_RANGE.y), used_names)
+	hero.age = rng.randi_range(RetirementRules.VETERAN_AGE.x, RetirementRules.VETERAN_AGE.y)
+	return hero
 
 
 ## A name not already in `used_names`. Adds the new name to it.
@@ -268,7 +280,7 @@ static func generate_team(rng: RandomNumberGenerator, identity: Array,
 	var center := rng.randi_range(range_.x, range_.y)
 	for i in roster_size:
 		var hero := generate_seasoned_hero(rng, team_hero_seasoning(rng, center), used_names)
-		var length := rng.randi_range(CONTRACT_LENGTH_RANGE.x, CONTRACT_LENGTH_RANGE.y)
+		var length := mini(rng.randi_range(CONTRACT_LENGTH_RANGE.x, CONTRACT_LENGTH_RANGE.y), maxi(hero.max_contract_seasons(season, season), 1))
 		hero.contract = Contract.create(Contract.Kind.STANDARD, salary_for(hero), length, season)
 		team.add_hero(hero)
 	_fit_payroll_to_cap(team, LeagueRules.ai_payroll_budget(League.tier))
