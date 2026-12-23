@@ -16,6 +16,8 @@ const NAMES := {
 ## The first league with trades (AI teams don't trade before it either), and
 ## the first where the player can sign free agents.
 const TRADING_UNLOCKS_IN := Tier.INTERMEDIATE
+## The first league where heroes get injured.
+const INJURIES_FROM := Tier.INTERMEDIATE
 const FREE_AGENTS_UNLOCK_IN := Tier.PRO
 
 const TEAM_COUNT := {
@@ -62,7 +64,7 @@ const LEVEL_CAP := {
 # within LeagueGenerator.TEAM_SEASONING_SPREAD of it, so some teams are
 # veteran-heavy and others young.
 const TEAM_SEASONING_RANGE := {
-	Tier.ROOKIE: Vector2i(20, 160),
+	Tier.ROOKIE: Vector2i(0, 90),
 	Tier.INTERMEDIATE: Vector2i(250, 700),
 	Tier.PRO: Vector2i(700, 1400),
 }
@@ -162,6 +164,10 @@ static func ai_payroll_budget(tier: Tier) -> int:
 
 static func pay_multiplier(tier: Tier) -> float:
 	return PAY_MULTIPLIER[tier]
+
+
+static func has_injuries(tier: Tier) -> bool:
+	return tier >= INJURIES_FROM
 
 
 static func trading_unlocked(tier: Tier) -> bool:

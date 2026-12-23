@@ -65,7 +65,7 @@ const SUPER_EFFECT: Array[float] = [1.0, 1.0, 1.25, 1.5, 1.5]
 # and Invulnerability lasts longer (3s -> 4s -> 5s) by BOOST_STRENGTH;
 # Damage Boost and Speed Boost keep their length (so they never cover the
 # whole cooldown) and their bonus grows by BOOST_BONUS instead (+100% ->
-# +125% -> +150% damage, +50% -> +62% -> +75% speed). Only mastery 3
+# +125% -> +150% damage, +80% -> +100% -> +120% speed). Only mastery 3
 # shortens their cooldown.
 const BOOST_STRENGTH: Array[float] = [1.0, 1.0, 4.0 / 3.0, 5.0 / 3.0, 5.0 / 3.0]
 const BOOST_BONUS: Array[float] = [1.0, 1.0, 1.25, 1.5, 1.5]

@@ -114,7 +114,7 @@ Boost assists help the lead, straight from the bench. Different boosts stack; th
 |---|---|---|
 | Heal | Heals 6% of the team's max health | 20s |
 | Damage Boost | +100% damage (health and poise) for 6s | 12s |
-| Speed Boost | +50% move speed, attack speed and dash distance, and moves recharge 50% faster, for 6s | 12s |
+| Speed Boost | +80% move speed, attack speed and dash distance, and moves recharge 80% faster, for 7s | 12s |
 | Invulnerability | Hits do nothing to the lead for 3s: no damage, poise damage or knockback, even from grabs and supers | 20s |
 | Refresh | Takes all of the lead's moves off cooldown | 12s |
 
@@ -142,7 +142,7 @@ Each hero has one reaction, rolled at random. It only works while the hero is Su
 
 ### Archetypes
 
-Each hero has one archetype for life. Their attacks come from the archetype's moves plus the basic moves any hero can have; archetype moves are three times as likely as basic ones. Every hero starts with 2 attacks: an opener (never a projectile) and a combo move. At levels 3, 6, 10 and 15 they learn another, from the same pool (archetype moves three times as likely), until they know as many as their stars allow: the player picks one of 3; AI teams' heroes get a random one. A combo-only move is only rolled or offered if something the hero knows can set it up: airborne-only combos (Air Jab, Air Punch, Air Finisher) need a move with at least a 30% knockdown chance, grounded-only combos a move that doesn't always knock down; projectiles set up anything. Known attacks are never replaced.
+Each hero has one archetype for life. Their attacks come from the archetype's moves plus the basic moves any hero can have; archetype moves are three times as likely as basic ones. Every hero starts with 2 attacks: an opener (never a projectile) and a combo move, at least one of them their archetype's own (a Zoner, whose own moves are all projectile openers, gets one in place of the combo move). At levels 3, 6, 10 and 15 they learn another, from the same pool (archetype moves three times as likely), until they know as many as their stars allow: the player picks one of 3; AI teams' heroes get a random one. A combo-only move is only rolled or offered if something the hero knows can set it up: airborne-only combos (Air Jab, Air Punch, Air Finisher) need a move with at least a 30% knockdown chance, grounded-only combos a move that doesn't always knock down; projectiles set up anything. Known attacks are never replaced.
 
 | Archetype | Moves |
 |---|---|
@@ -279,7 +279,7 @@ Every attack, assist, reaction and super has a mastery from 1 to 3 (attacks can 
 | 4 (attacks only) | 2.5x | 0.6x |
 
 - Damage covers every hit the move deals, to health and poise.
-- Boost assists grow instead, with 0.85x cooldown at mastery 3: Heal heals 6% → 8% → 10%, Invulnerability lasts 3s → 4s → 5s, and Damage Boost and Speed Boost keep lasting 6s but get stronger (+100% → +125% → +150% damage, +50% → +62% → +75% speed), so they never cover their whole cooldown. Refresh's cooldown goes 12s → 10s → 8s.
+- Boost assists grow instead, with 0.85x cooldown at mastery 3: Heal heals 6% → 8% → 10%, Invulnerability lasts 3s → 4s → 5s, and Damage Boost and Speed Boost keep their length (6s and 7s) but get stronger (+100% → +125% → +150% damage, +80% → +100% → +120% speed), so they never cover their whole cooldown. Refresh's cooldown goes 12s → 10s → 8s.
 - Supers keep their meter cost. Nova Beam and Rush Combo hit 1.5x / 2x; Mind Surge hits 1.5x / 2x and heals 1.25x / 1.5x; Power Up lasts 1.25x / 1.5x as long.
 
 Moves earn mastery points by being used, times the hero's mastery rate: 1 each time an attack lands (hit or blocked, once per use), 3 when the assist is called, 3 when the reaction fires and 5 when the super is used. Simulated matches earn them the same way. AI heroes left out of the lineup get 4 practice points per move (times their rate); the player's bench earns none. The attacks generated heroes' levels taught them get half the mastery of their other moves.
@@ -307,7 +307,7 @@ At mastery 4 an attack also gains an effect from its attack type, listed in its 
 
 A hero's rating is mostly their mastery and level: 5, plus 25 for each step their kit's mastery averages above 1, plus 1 per level above 1, plus 2 per star above one. It sets their market salary ($20 for a fresh 1-star up to $180 for a seasoned 5-star in the Pro League), AI lineups and the simulated odds. Teams judge a hero's future by their rating plus their stars times how much they still have to gain (mastery counting twice as much as levels).
 
-Generated heroes come with mastery points on each move as if they'd played a while, scaled by their stars: AI teams in the Rookie League about 20–160 per move, Intermediate 250–700, Pro 700–1,400.
+Generated heroes come with mastery points on each move as if they'd played a while, scaled by their stars: AI teams in the Rookie League about 0–90 per move, Intermediate 250–700, Pro 700–1,400.
 
 ### Health and poise
 
@@ -324,7 +324,7 @@ A hero's health (added to the team's bar) and their poise bar as the lead come f
 | Zoner | 100 | 35 |
 
 - Moves do what they list, times their mastery's damage. Every lead lunges into moves at the same speed.
-- Injured heroes who have to play fight at 70% health and damage.
+- Heroes can get injured in matches from the Intermediate League on (never in the Rookie League). Injured heroes who have to play fight at 70% health and damage.
 - Hitstun: each move's hit stuns for a fixed time set on the move, its recovery plus a small edge that shrinks as damage grows, so a hit leaves the attacker just ahead.
 - A hit only makes a hero flinch once enough stagger builds up (from its damage, draining over time); a hero already in a combo always flinches, and a hit that rolls a knockdown always knocks down.
 

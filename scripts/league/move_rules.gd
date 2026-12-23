@@ -5,7 +5,8 @@ extends RefCounted
 ## (Ability.archetypes) plus the basic moves any hero can have, with their
 ## archetype's moves more likely.
 ##
-## Every hero starts with STARTING_ATTACKS. At teaching levels (LevelRules)
+## Every hero starts with STARTING_ATTACKS, at least one of them their
+## archetype's own. At teaching levels (LevelRules)
 ## they learn another, until they know as many as their stars allow
 ## (ATTACKS_BY_STARS): the player picks one of attack_choices, AI heroes
 ## get a random one (Hero.learn_attack). Known attacks are never replaced.
@@ -65,8 +66,29 @@ static func roll_attacks(archetype: Ability.Archetype, rng: RandomNumberGenerato
 			pick = _pick_weighted(LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool: return not moves.has(a)), archetype, rng)
 		if pick != null:
 			moves.append(pick)
+	_ensure_archetype_move(moves, archetype, rng)
 	sort_attacks(moves)
 	return moves
+
+
+## Swaps a starting move for one of the archetype's own if none of them is:
+## the combo slot first (any role if the archetype has no combo moves that
+## fit), else the opener (never a projectile).
+static func _ensure_archetype_move(moves: Array[Ability], archetype: Ability.Archetype, rng: RandomNumberGenerator) -> void:
+	if moves.is_empty() or moves.any(func(a: Ability) -> bool: return a.archetypes.has(archetype)):
+		return
+	var own := LeagueGenerator.all_abilities().filter(func(a: Ability) -> bool: return a.archetypes.has(archetype) and not moves.has(a))
+	if moves.size() >= 2:
+		var opener: Array[Ability] = [moves[0]]
+		var combos := own.filter(func(a: Ability) -> bool: return a.roles.has(Ability.Role.COMBO) and can_trigger(a, opener))
+		var pick := _pick_weighted(combos if not combos.is_empty() else own.filter(func(a: Ability) -> bool: return can_trigger(a, opener)), archetype, rng)
+		if pick != null:
+			moves[1] = pick
+			return
+	var pick := _pick_weighted(own.filter(func(a: Ability) -> bool:
+		return a.roles.has(Ability.Role.OPENER) and a.attack_type != Ability.AttackType.PROJECTILE), archetype, rng)
+	if pick != null:
+		moves[0] = pick
 
 
 ## A random move for a hero of `archetype` to learn (learnable), or null if

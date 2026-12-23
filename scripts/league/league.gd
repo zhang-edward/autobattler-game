@@ -1256,6 +1256,8 @@ func injury_text(hero: Hero) -> String:
 
 
 func _roll_injuries(box: BoxScore) -> void:
+	if not LeagueRules.has_injuries(tier):
+		return
 	for line in box.lines:
 		var hero := line.hero
 		if is_injured(hero):
