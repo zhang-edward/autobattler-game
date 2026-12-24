@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="5_xl7na"]
+[ext_resource type="Script" path="res://scripts/resources/ability_rules/not_after_type_rule.gd" id="rule"]
+[ext_resource type="Script" path="res://scripts/resources/ability_rules/ability_rule.gd" id="rule_base"]
 
 [sub_resource type="Resource" id="Resource_dashkick"]
 script = ExtResource("1_hitcfg")
@@ -27,6 +29,9 @@ friction = 0.15
 script = ExtResource("5_phase")
 duration = 0.15
 
+[sub_resource type="Resource" id="Resource_rule"]
+script = ExtResource("rule")
+
 [resource]
 script = ExtResource("2_kickab")
 hitbox = SubResource("Resource_hitbox")
@@ -41,3 +46,4 @@ anim = "male-rig/dash_kick"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 stamina_cost = 15.0
+rules = Array[ExtResource("rule_base")]([SubResource("Resource_rule")])

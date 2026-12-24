@@ -1,7 +1,10 @@
 class_name Fight
 extends Node2D
 
+const SETUP_SCENE := "res://scenes/sequence_setup.tscn"
+
 @export var hero: SkirmishEntity
+## Used when the fight is run on its own, without SequenceSetup
 @export var hero_abilities: Array[Ability] = []
 @export var villain_abilities: Array[Ability] = []
 # TUNE
@@ -20,7 +23,8 @@ var _finished := false
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
 	_update_walls()
-	var hero_config := _create_config(EntityConfig.EntityType.HERO, hero_abilities)
+	var sequence := hero_abilities if SequenceSetup.sequence.is_empty() else SequenceSetup.sequence.duplicate()
+	var hero_config := _create_config(EntityConfig.EntityType.HERO, sequence)
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
@@ -75,7 +79,7 @@ func _finish() -> void:
 		return
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file(SETUP_SCENE)
 
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
