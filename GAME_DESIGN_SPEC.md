@@ -1,5 +1,7 @@
 # Game Design Spec
 
+> This describes the old league game. The current direction is in `ROGUELIKE.md`.
+
 Working title: **Superhero Battle League**.
 
 This is the high-level guide for the game. It describes what the game should do, not how to code it. The mockups in `mockups/sports-sim/` show how each screen should look.

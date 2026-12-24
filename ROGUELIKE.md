@@ -1,0 +1,132 @@
+# Roguelike prototype
+
+As of December 2026, the game is changing direction. It was an auto-battler inside a league management sim. It is becoming a roguelike beat 'em up where the player controls the hero directly.
+
+This file covers the new direction. `GAME_DESIGN_SPEC.md` describes the old league game.
+
+## The idea
+
+- The player moves, jumps, blocks and attacks, like in a regular beat 'em up.
+- There is one attack button. The hero has an ordered sequence of moves, and each press does the next move, as in Stick It to the Stickman. After the last move it loops to the first.
+- The goal for now is a very simple prototype: a linear series of fights.
+
+## Status
+
+| Step | State |
+|---|---|
+| 1. Player control and the attack sequence | Done |
+| 2. Several enemies at once | Done |
+| 3. Move bar showing the sequence and the next move | Done |
+| 4. The run: series of fights, move rewards, win and death screens | Not started |
+| 5. Tuning | Not started |
+
+Run the project to play. It opens `scenes/fight.tscn`: the player against three enemies. The fight restarts when all the enemies or the player are dead.
+
+## Rules in the game now
+
+### Controls
+
+Keyboard only. Gamepad support isn't wanted for now.
+
+| Action | Key |
+|---|---|
+| Move | WASD |
+| Jump | Space |
+| Attack | J |
+| Block | K |
+
+### Attack sequence
+
+- The sequence keeps its place. It doesn't reset over time or when the player is hit.
+- A move counts as used once it starts, whether it hits or misses.
+- After a hit, the next press cuts off the move's recovery. After a miss, the full recovery plays. A projectile counts as a hit when it's fired.
+- The player's moves have no cooldowns.
+- A press is remembered for 0.2s, so pressing slightly early works.
+- The test sequence is Jab, Jab, Light Kick, Uppercut, Air Punch, Big Punch.
+
+### Dash
+
+- Attacking dashes the player to the nearest enemy on the side they're facing, if one is close enough. If the enemy is already in range, or too far away, the move happens on the spot.
+- An air move used on the ground dashes up into the air. It goes to a launched enemy if one is in range, otherwise straight up.
+- Only the player dashes. Enemies walk into range.
+
+### Air and ground
+
+- A ground move does nothing in the air. The sequence keeps its place.
+- An air move works in the air or from the ground.
+
+### Defense
+
+- A block stops all damage for 0.4s, from any side, with a 1s cooldown. Grabs go through it.
+- Blocking works while standing, walking or in an attack's recovery. It doesn't work in the air.
+- Block has its own button and is never part of the sequence. There is no dodge for now.
+
+### Hits
+
+- Every hit makes the target flinch.
+- A move always knocks down or never does. There is no knockdown chance.
+
+### Enemies
+
+- Each enemy has its own health.
+- Only one attacks at a time. The others wait at a distance and spread out. An attacker who gets hit loses their turn.
+- Their attacks take at least 0.5s to wind up, so the player can react.
+- They use Jab and Big Punch, with cooldowns. They never block.
+
+### Moves
+
+There are 13, in `abilities/`:
+
+- **Ground:** Jab, Light Kick, Rapid Jab, Dash Kick, Side Kick, Big Punch, Uppercut, Rising Uppercut, Grab, Energy Blast.
+- **Air:** Air Punch (`air_jab_2.tres`), Air Finisher, Dive Kick.
+- **Always knock down:** Side Kick, Big Punch, Uppercut, Rising Uppercut, Grab.
+
+Another 13 were deleted because they duplicated these. They're in git history.
+
+Supers, assists, reactions and poise are not part of the prototype.
+
+## Where the code is
+
+| What | Where |
+|---|---|
+| Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
+| Player input and the sequence | `scripts/skirmish/brains/player_brain.gd` |
+| Enemy AI and taking turns | `scripts/skirmish/brains/ai_brain.gd`, `scripts/skirmish/brains/states/` |
+| Fighter: movement, hits, health | `scripts/skirmish/skirmish_entity.gd` |
+| Starting a move, blocking, air steering | `scripts/skirmish/states/skirmish_state.gd` |
+| Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
+| Dash | `scripts/skirmish/states/magnet_state.gd` |
+| Block | `scripts/skirmish/states/block_state.gd` |
+| Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd` |
+
+How it fits together:
+
+- A fighter is a `SkirmishEntity` with a `Brain`. Each tick, the current state asks the brain for an `Intent` and acts on it. The player and the AI share the same states and differ only in their brain.
+- `skirmish_entity.tscn` is the base fighter and has no brain. `player_skirmish_entity.tscn` and `ai_skirmish_entity.tscn` inherit from it and add one.
+- `Fight` doesn't use `Skirmish`, which is the old team fight. In a `Fight`, `SkirmishEntity.skirmish` is null.
+
+## Common changes
+
+- **Player's sequence or enemy moves:** `hero_abilities` and `villain_abilities` on the Fight node.
+- **Number of enemies:** duplicate or delete a Villain node under Battlefield. No other setup is needed.
+- **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.
+- **Enemy wind-up:** `villain_min_startup` on the Fight node.
+- **Enemies attacking at once:** `AIBrain.MAX_ATTACKERS`.
+- **Block length and cooldown:** the constants in `BlockState`.
+
+## The old league game
+
+- The league code is still in the project but the new game doesn't use it. Its title screen is `scenes/title.tscn`.
+- It shares the fighter code, so league fights are off balance on this branch: there are fewer moves and fighters no longer block.
+- What happens to it isn't decided. Don't delete it without asking.
+
+## Not decided yet
+
+These are proposed defaults for step 4. Confirm them before building.
+
+- 8 fights in a run, the last one a boss.
+- After each fight, pick 1 of 3 moves and put it anywhere in the sequence. No limit on its length.
+- Health carries over, with a small heal between fights.
+- Death starts the run over. No permanent upgrades.
+
+Ask before making any other design decision.
