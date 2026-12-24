@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/resources/ability.gd" id="6_ability"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/combo_counter.tscn" id="10_combo"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/ability_bar.tscn" id="10_ability_bar"]
+[ext_resource type="Script" path="res://scripts/ui/stamina_bar.gd" id="10_stamina_bar"]
 [ext_resource type="Resource" uid="uid://pf57lwak8p0b" path="res://abilities/jab.tres" id="11_jab"]
 [ext_resource type="Resource" uid="uid://c5n0hgydv80jp" path="res://abilities/light_kick.tres" id="12_light_kick"]
 [ext_resource type="Resource" uid="uid://d23pf0lhqk5uu" path="res://abilities/uppercut.tres" id="13_uppercut"]
@@ -25,6 +26,20 @@ size = Vector2(1920, 136.375)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_543uf"]
 size = Vector2(1890, 320)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina_bg"]
+bg_color = Color(0.0862745, 0.117647, 0.172549, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina_fill"]
+bg_color = Color(0.435294, 0.827451, 0.658824, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
 
 [node name="Fight" type="Node2D" node_paths=PackedStringArray("hero")]
 script = ExtResource("1_fight")
@@ -114,11 +129,33 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 40.0
-offset_top = -80.0
+offset_top = -108.0
 offset_right = -40.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="StaminaBar" type="ProgressBar" parent="HUD/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -34.0
+offset_right = 260.0
 offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_stamina_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_stamina_fill")
+step = 0.0
+value = 100.0
+show_percentage = false
+script = ExtResource("10_stamina_bar")
 
 [node name="VWall" type="StaticBody2D" parent="."]
 collision_layer = 2048

@@ -53,6 +53,15 @@ const ARCHETYPE_COLORS := {
 	Ability.Archetype.COMBO: WIN,
 }
 
+## Each attack type's colour on the player's moves.
+const ATTACK_TYPE_COLORS := {
+	Ability.AttackType.STRIKE: WIN,
+	Ability.AttackType.AERIAL: Color("6ec6f5"),
+	Ability.AttackType.WALL_SLAM: GOLD,
+	Ability.AttackType.GRAB: Color("f07fb0"),
+	Ability.AttackType.PROJECTILE: PSYCHIC,
+}
+
 const RADIUS := 12
 
 static var _fonts := {}

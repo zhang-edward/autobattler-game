@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://scripts/resources/projectiles/straight_motion.gd" id="straight_motion"]
 [ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="fire"]
 [ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="ice"]
+[ext_resource type="Script" path="res://scripts/resources/ability_rules/type_before_rule.gd" id="rule"]
+[ext_resource type="Script" path="res://scripts/resources/ability_rules/ability_rule.gd" id="rule_base"]
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
@@ -33,6 +35,10 @@ duration = 0.3
 script = ExtResource("phase")
 duration = 1.2
 
+[sub_resource type="Resource" id="Resource_rule"]
+script = ExtResource("rule")
+attack_type = 2
+
 [resource]
 script = ExtResource("ability")
 archetypes = Array[int]([3])
@@ -48,3 +54,5 @@ anim = "male-rig/frontarm_jab"
 startup = SubResource("startup")
 recovery = SubResource("recovery")
 hit_smear_ramp = ExtResource("fire")
+stamina_cost = 20.0
+rules = Array[ExtResource("rule_base")]([SubResource("Resource_rule")])

@@ -1,7 +1,10 @@
 class_name Fight
 extends Node2D
 
+const SETUP_SCENE := "res://scenes/sequence_setup.tscn"
+
 @export var hero: SkirmishEntity
+## Used when the fight is run on its own, without SequenceSetup
 @export var hero_abilities: Array[Ability] = []
 @export var villain_abilities: Array[Ability] = []
 # TUNE
@@ -15,11 +18,13 @@ var _finished := false
 @onready var hero_combo_counter: ComboCounter = %HeroComboCounter
 @onready var villain_combo_counter: ComboCounter = %VillainComboCounter
 @onready var _ability_bar: AbilityBar = %AbilityBar
+@onready var _stamina_bar: StaminaBar = %StaminaBar
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
 	_update_walls()
-	var hero_config := _create_config(EntityConfig.EntityType.HERO, hero_abilities)
+	var sequence := hero_abilities if SequenceSetup.sequence.is_empty() else SequenceSetup.sequence.duplicate()
+	var hero_config := _create_config(EntityConfig.EntityType.HERO, sequence)
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
@@ -27,6 +32,7 @@ func _ready() -> void:
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
 	_ability_bar.configure(hero.brain as PlayerBrain)
+	_stamina_bar.configure(hero.brain as PlayerBrain)
 
 	for node in $Battlefield.get_children():
 		var villain := node as SkirmishEntity
@@ -73,7 +79,7 @@ func _finish() -> void:
 		return
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
-	get_tree().reload_current_scene()
+	get_tree().change_scene_to_file(SETUP_SCENE)
 
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
