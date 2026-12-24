@@ -74,8 +74,8 @@ func get_description() -> String:
 		lines.append("Only hits airborne targets.")
 	elif hits_aerial:
 		lines.append("Also hits airborne targets.")
-	if hit.knockdown_chance > 0.0:
-		lines.append("%d%% knockdown chance." % roundi(hit.knockdown_chance * 100.0))
+	if hit.knocks_down:
+		lines.append("Knocks down.")
 	return "\n".join(lines)
 
 ## How close and how far the move can be used from, for fighters of

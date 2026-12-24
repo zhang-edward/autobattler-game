@@ -46,11 +46,10 @@ const RANK_IV_STARS := 5
 # reactions and supers earn about 20.
 const RANK_POINTS: Array[int] = [0, 0, 150, 700, 1800]
 
-# TUNE: rank IV effects, one per attack type. Strikes knock down more often,
+# TUNE: rank IV effects, one per attack type. Strikes always knock down,
 # Aerials launch harder, Wall Slams always slam (a knockdown, so they go
 # through a block into the wall), Grabs can't be broken by Grab Break, and
 # projectiles fly faster.
-const IV_STRIKE_KNOCKDOWN := 0.35
 const IV_AERIAL_LAUNCH := 1.35
 const IV_PROJECTILE_SPEED := 1.5
 
@@ -167,11 +166,11 @@ static func rank_iv_hit(hit: HitConfig, attack_type: int, rank: int) -> HitConfi
 	var iv := hit.duplicate() as HitConfig
 	match attack_type:
 		Ability.AttackType.STRIKE:
-			iv.knockdown_chance = minf(hit.knockdown_chance + IV_STRIKE_KNOCKDOWN, 1.0)
+			iv.knocks_down = true
 		Ability.AttackType.AERIAL:
 			iv.launch = hit.launch * IV_AERIAL_LAUNCH
 		Ability.AttackType.WALL_SLAM:
-			iv.knockdown_chance = 1.0
+			iv.knocks_down = true
 		Ability.AttackType.GRAB:
 			iv.unbreakable = true
 	return iv
@@ -187,7 +186,7 @@ static func projectile_speed(rank: int) -> float:
 static func rank_iv_text(attack_type: int) -> String:
 	match attack_type:
 		Ability.AttackType.STRIKE:
-			return "+%d%% knockdown chance" % roundi(IV_STRIKE_KNOCKDOWN * 100)
+			return "Always knocks down"
 		Ability.AttackType.AERIAL:
 			return "Launches %d%% harder" % roundi((IV_AERIAL_LAUNCH - 1.0) * 100)
 		Ability.AttackType.WALL_SLAM:

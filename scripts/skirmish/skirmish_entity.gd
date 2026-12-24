@@ -392,14 +392,13 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 			return false
 
 	if entity_config.negates_hits():
-		entity_config.credit_guards(hit_value(hit, source, attack_type, hit.knockdown_chance >= 1.0, power))
+		entity_config.credit_guards(hit_value(hit, source, attack_type, hit.knocks_down, power))
 		hit_defended.emit(0, 0)
 		return false
 
 	var base_damage := hit.damage * power * entity_config.damage_taken_multiplier()
 	var damage := roundi(base_damage * source.entity_config.damage_multiplier())
-	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
-	var knocks_down := hit.rolls_knockdown()
+	var knocks_down := hit.knocks_down
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state

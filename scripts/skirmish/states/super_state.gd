@@ -87,7 +87,7 @@ func _target() -> SkirmishEntity:
 
 func _nova_beam() -> void:
 	e.rig.play_animation("male-rig/punch_big")
-	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
 	var motion := StraightMotion.new()
 	motion.speed = NOVA_BEAM_SPEED
 	var config := ProjectileConfig.new()
@@ -111,7 +111,7 @@ func _rush_combo() -> void:
 	config.offset = Vector2(80.0, -100.0)
 	config.size = Vector2(160.0, 140.0)
 	config.lifetime = RUSH_SECONDS
-	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
 	e.spawn_hitbox(config, null, -1, e.entity_config.super_power())
 
 
@@ -120,7 +120,7 @@ func _mind_surge(target: SkirmishEntity) -> void:
 	e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * MIND_SURGE_HEAL * e.entity_config.super_effect()))
 	if target == null:
 		return
-	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), true, 0.15, HitConfig.Kind.SUPER)
 	if target.take_hit(hit, e, -1, e.entity_config.super_power()):
 		var effect := EffectConfig.new()
 		effect.pos = target.global_position + Vector2(0.0, -110.0) * SkirmishEntity.BODY_SCALE

@@ -29,9 +29,6 @@ const ARCHETYPE_MOVE_WEIGHT := 3.0
 const ATTACK_ASSIST_WEIGHT := 0.33
 # The attacks: an opener and a combo, then any roles.
 const FIRST_ROLES: Array[Ability.Role] = [Ability.Role.OPENER, Ability.Role.COMBO]
-# TUNE: the knockdown chance a move needs to count as setting up combo
-# moves that only hit airborne targets (Air Jab and the like).
-const LAUNCHER_KNOCKDOWN := 0.3
 
 
 ## How likely a hero of `archetype` is to get `ability`, relative to others.
@@ -148,11 +145,11 @@ static func sets_up(first: Ability, next: Ability) -> bool:
 	if first is ProjectileAbility:
 		return true
 	var hit := first.get_hit()
-	var knockdown := hit.knockdown_chance if hit != null else 0.0
+	var knocks_down := hit != null and hit.knocks_down
 	if not next.hits_grounded:
-		return knockdown >= LAUNCHER_KNOCKDOWN
+		return knocks_down
 	if not next.hits_aerial:
-		return knockdown < 1.0
+		return not knocks_down
 	return true
 
 

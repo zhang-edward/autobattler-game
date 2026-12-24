@@ -111,8 +111,8 @@ static func for_ability(ability: Ability, config: EntityConfig) -> MoveInfo:
 				info.description += " Lunges forward to close the gap."
 			elif push <= -LUNGE_SPEED:
 				info.description += " Steps back while striking."
-		if hit != null and hit.knockdown_chance > 0.0:
-			info.description += " %d%% chance to knock the opponent down." % roundi(hit.knockdown_chance * 100.0)
+		if hit != null and hit.knocks_down:
+			info.description += " Knocks the opponent down."
 		info.power = _damage_text(hit, config, scale)
 	if ability.super_armor:
 		info.description += " Can't be interrupted."
@@ -225,4 +225,4 @@ static func _hit_damage(hit: HitConfig, config: EntityConfig, scale := 1.0) -> i
 
 
 static func _super_damage(base: int, config: EntityConfig, scale := 1.0) -> int:
-	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, 1.0, 0.1, HitConfig.Kind.SUPER), config, scale)
+	return CombatStats.hit_damage(HitConfig.create(base, Vector2.ZERO, true, 0.1, HitConfig.Kind.SUPER), config, scale)

@@ -16,10 +16,8 @@ enum Kind {
 @export var launch: Vector2 = Vector2(100.0, 0.0)
 # Grounded knockback speed, for hitstun and blocked hits
 @export var pushback: float = HurtState.BASE_KNOCKBACK
-## Chance (0-1) the hit knocks the target down (sends them flying into a
-## ragdoll) instead of putting them in ordinary hitstun. Rolled per hit.
-## Supers always knock down (1.0).
-@export_range(0.0, 1.0) var knockdown_chance: float = 0.0
+## Sends the target flying into a ragdoll instead of ordinary hitstun.
+@export var knocks_down := false
 @export var hitstop: float = Hitstop.DEFAULT_DURATION
 ## How long a grounded hit stuns (and a blocked hit holds the blocker in
 ## blockstun). A fixed amount per move, balanced against its damage and
@@ -45,22 +43,17 @@ static func balanced_hitstun(damage_: int, recovery: float) -> float:
 	return snappedf(recovery + edge, 0.05)
 
 
-## Rolls whether this hit knocks down.
-func rolls_knockdown() -> bool:
-	return knockdown_chance >= 1.0 or (knockdown_chance > 0.0 and randf() < knockdown_chance)
-
-
 static func create(
 	damage_: int,
 	launch_: Vector2 = Vector2(100.0, 0.0),
-	knockdown_chance_: float = 0.0,
+	knocks_down_ := false,
 	hitstop_: float = Hitstop.DEFAULT_DURATION,
 	kind_: Kind = Kind.STRIKE
 ) -> HitConfig:
 	var hit := HitConfig.new()
 	hit.damage = damage_
 	hit.launch = launch_
-	hit.knockdown_chance = knockdown_chance_
+	hit.knocks_down = knocks_down_
 	hit.hitstop = hitstop_
 	hit.kind = kind_
 	return hit

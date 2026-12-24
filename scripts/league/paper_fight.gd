@@ -289,7 +289,7 @@ func _exchange() -> void:
 	# Armor trade: an armored opener (or one thrown during Power Up) on its
 	# way out takes the hit and lands anyway (unless it's a sure knockdown).
 	if not other_plan.is_empty() and ((other_plan["move"] as Ability).super_armor or plan["at"] < defender.power_up_until) \
-			and hit != null and hit.knockdown_chance < 1.0:
+			and hit != null and not hit.knocks_down:
 		_run_chain(attacker, defender, plan["move"], plan["at"], false)
 		if not _finished:
 			defender.busy_until = minf(defender.busy_until, _t)
@@ -447,8 +447,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, pow
 	var damage := roundi(base * att.config.damage_multiplier())
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
 	var airborne := _t < def.air_until
-	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
-	var knocks_down := hit.knockdown_chance >= 1.0 or _rng.randf() < hit.knockdown_chance
+	var knocks_down := hit.knocks_down
 	var hitstun := hit.hitstun
 	var combo_before := def.combo if in_combo else 0
 	var attack_type: int = move.attack_type if move != null else -1
@@ -559,7 +558,7 @@ func _credit_hit(att: Fighter, def: Fighter, damage: float, in_combo: bool) -> v
 ## The damage `hit` would do if nothing stopped it (SkirmishEntity.hit_value).
 func _hit_value(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, power := 1.0) -> float:
 	var unblockable := hit.kind == HitConfig.Kind.SUPER or hit.kind == HitConfig.Kind.GRAB \
-		or (move != null and move.attack_type == Ability.AttackType.WALL_SLAM and hit.knockdown_chance >= 1.0)
+		or (move != null and move.attack_type == Ability.AttackType.WALL_SLAM and hit.knocks_down)
 	var base := hit.damage * power * _dealt_scale(att)
 	if unblockable or _t < def.air_until or not _can_block(def):
 		return roundi(base * att.config.damage_multiplier())
@@ -737,14 +736,14 @@ func _try_super(squad: Squad) -> bool:
 	var hit: HitConfig = null
 	match hero.power_type:
 		Hero.PowerType.ELEMENTAL:
-			hit = HitConfig.create(SuperState.NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PHYSICAL:
-			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PSYCHIC:
 			var before := squad.health.value
 			squad.health.heal(roundi(squad.health.max_value * SuperState.MIND_SURGE_HEAL * hero.config.super_effect()))
 			hero.healing += squad.health.value - before
-			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), true, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.TRANSFORMATION:
 			hero.power_up_until = _t + SuperState.POWER_UP_SECONDS * hero.config.super_effect()
 	if hit != null and foe != null and _rng.randf() < SUPER_HIT_CHANCE.get(hero.power_type, 1.0):
