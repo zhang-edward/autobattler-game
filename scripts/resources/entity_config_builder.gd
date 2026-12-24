@@ -35,10 +35,12 @@ static func from_entity_config(source: EntityConfig) -> EntityConfigBuilder:
 	copy.gender = source.gender
 	copy.entity_name = source.entity_name
 	copy.entity_type = source.entity_type
-	copy.stats = source.stats.duplicate()
+	copy.archetype = source.archetype
+	copy.injured = source.injured
 	copy.abilities = source.abilities.duplicate()
 	copy.reaction = source.reaction
 	copy.assist_move = source.assist_move
+	copy.ranks = source.ranks.duplicate()
 	copy.portrait_config = source.portrait_config
 	copy.curr_health = source.curr_health
 	copy.damage_dealt = source.damage_dealt

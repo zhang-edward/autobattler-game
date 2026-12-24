@@ -2,7 +2,7 @@ class_name NewGameScreen
 extends Control
 
 ## The New Game screen (mockup 11): name the team, pick its badge letters
-## and colour, then pick 2 heroes from one pool: high-potential prospects
+## and colour, then pick 2 heroes from one pool: high-star prospects
 ## (each a different archetype) and veterans. The first pick leads. Start
 ## Season builds the league and goes to the season hub, which opens with
 ## the season intro.
@@ -196,21 +196,13 @@ func _hero_card(index: int) -> Control:
 	v.add_child(UIStyle.label(hero.hero_name, 28, UIStyle.TEXT, 700))
 	var sub := UIStyle.hbox(10)
 	sub.add_child(UIStyle.archetype_pill(hero.archetype, 14))
-	var level := UIStyle.label("Lv %d" % hero.level, 16, UIStyle.TEXT.darkened(0.1))
-	level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sub.add_child(level)
+	var stars := UIStyle.stars(hero.stars, 16)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub.add_child(stars)
+	var age := UIStyle.label("Age %d" % hero.age, 15, UIStyle.MUTED)
+	age.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sub.add_child(age)
 	v.add_child(sub)
-
-	for stat in Hero.Stat.values():
-		var row := UIStyle.hbox(0)
-		var name := UIStyle.label(Hero.stat_name(stat), 16, UIStyle.TEXT.darkened(0.05))
-		name.custom_minimum_size.x = 90
-		row.add_child(name)
-		var value := UIStyle.label(str(hero.get_stat(stat)), 16, UIStyle.TEXT, 700)
-		value.custom_minimum_size.x = 38
-		row.add_child(value)
-		row.add_child(UIStyle.stars(hero.get_potential(stat), 15))
-		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
 
 	v.add_child(RosterScreen._gap(4))
 	v.add_child(UIStyle.heading("Moves"))
@@ -230,9 +222,9 @@ func _hero_card(index: int) -> Control:
 			elif _picks.size() < PICK_COUNT:
 				_picks.append(hero)
 			_refresh())
-	# Move and stat rows keep their tooltips; everything else lets clicks through.
+	# Move rows keep their tooltips; everything else lets clicks through.
 	for child in v.get_children():
-		if not child is MoveRow and not child is StatTip:
+		if not child is MoveRow:
 			UIStyle.ignore_mouse(child)
 	_cards.append(card)
 	return card

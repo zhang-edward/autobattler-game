@@ -16,7 +16,7 @@ const RESULTS_PATH := "res://.paper_fight_check.txt"
 
 @export var skirmish_scene: PackedScene
 @export var league_seed := 1234
-## The league to make: its fight size, team count and levels.
+## The league to make: its fight size, team count and seasoning.
 @export var tier := LeagueRules.Tier.PRO
 @export var matchups := 6
 @export var real_rounds := 10
@@ -134,7 +134,7 @@ func _ready() -> void:
 func _names(lineup: Array[Hero]) -> String:
 	var parts: Array[String] = []
 	for h in lineup:
-		parts.append("%s L%d %s" % [h.hero_name, h.level, h.type_text().substr(0, 4)])
+		parts.append("%s %d* r%.1f %s" % [h.hero_name, h.stars, h.average_rank(), h.type_text().substr(0, 4)])
 	return " + ".join(parts)
 
 
@@ -207,14 +207,11 @@ func _details(lineup_a: Array[Hero], lineup_b: Array[Hero], paper: Tally) -> Arr
 			parts.append("%s %.1f" % [key, paper.counts[side].get(key, 0) / n])
 		out.append("      %s per round: %s" % ["A" if side == 0 else "B", ", ".join(parts)])
 		for h in lineup:
-			var stats: Array[String] = []
-			for stat in Hero.Stat.values():
-				stats.append("%s%d" % [Hero.stat_name(stat).substr(0, 3), h.get_stat(stat)])
 			var moves: Array[String] = []
 			for m in h.moves:
 				moves.append(m.ability_name)
-			out.append("        %s L%d %s [%s] moves: %s | dealt/round %d" % [
-				h.hero_name, h.level, h.type_text(), " ".join(stats), ", ".join(moves),
+			out.append("        %s %d* r%.1f %s moves: %s | dealt/round %d" % [
+				h.hero_name, h.stars, h.average_rank(), h.type_text(), ", ".join(moves),
 				roundi(paper.hero_dealt.get(h, 0) / n)])
 	return out
 

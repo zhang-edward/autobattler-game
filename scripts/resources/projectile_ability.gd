@@ -20,14 +20,15 @@ func get_hit() -> HitConfig:
 func get_hit_count() -> int:
 	return count
 
-## Seconds from release until it can hit a target `distance` away.
-func flight_time(distance: float) -> float:
+## Seconds from release until it can hit a target `distance` away, flying
+## `speed_scale` times as fast as usual (Mastery.projectile_speed).
+func flight_time(distance: float, speed_scale := 1.0) -> float:
 	var motion := projectile.motion if projectile != null else null
 	var delay := projectile.delay if projectile != null else 0.0
 	if motion is StationaryMotion or spawn_point == SpawnPoint.TARGET:
 		return delay
 	var speed: float = motion.get("speed") if motion != null else StraightMotion.new().speed
-	return delay + distance / speed
+	return delay + distance / (speed * speed_scale)
 
 func _init() -> void:
 	ability_name = "Energy Blast"

@@ -1,15 +1,22 @@
 class_name BlockState
 extends SkirmishState
 
+# TUNE
+const BLOCK_SECONDS := 0.4
+const COOLDOWN := 1.0
+
 var block_timer := 0.0
 
-func enter(msg := {}) -> void:
-	var dir: Vector2 = msg.get("dir", Vector2.ZERO)
+func enter(_msg := {}) -> void:
+	block_timer = BLOCK_SECONDS
+	e.block_cooldown = COOLDOWN
+	e.absolute_velocity = Vector2.ZERO
+	e.rig.anim_player.play_section_with_markers("male-rig/block", "active")
+
+func take_hit(dir: Vector2, pushback: float) -> void:
 	if dir.x != 0.0:
 		e.rig_wrapper.scale.x = - dir.x
-	block_timer = msg.get("hitstun", HurtState.HITSTUN_SECONDS)
-	e.rig.anim_player.play_section_with_markers("male-rig/block", "active")
-	e.absolute_velocity = Vector2(e.facing() * -msg.get("pushback", 0.0), 0)
+	e.absolute_velocity = dir * pushback
 
 func physics_update(delta: float) -> void:
 	# Block pushback friction

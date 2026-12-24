@@ -13,6 +13,7 @@ var facing := 0.0
 var direction := Vector2.ZERO
 # True only on the frame the jump is requested. The brain owns the edge detection.
 var jump := false
+var block := false
 # Which ability from the entity's kit to perform. Null means no ability this frame.
 var ability: Ability
 var target: SkirmishEntity

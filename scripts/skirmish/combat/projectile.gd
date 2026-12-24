@@ -18,6 +18,11 @@ var z := 0.0
 var hit_smear_ramp: GradientTexture1D
 ## The move's Ability.AttackType, or -1 for none (supers).
 var attack_type := -1
+## Multiplies its hits' damage: the mastery rank of the move that threw it.
+var power := 1.0
+## The rank key of the attack that threw it, credited when it lands. Empty
+## for supers and assists, which earn their mastery when they're used.
+var mastery_key := ""
 ## The benched hero who reflected it, who gets credit for its damage.
 var _reflected_by: EntityConfig
 var _life_left := 0.0
@@ -28,14 +33,19 @@ var _ended := false
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _visual: Polygon2D = $Polygon2D
 
-func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1) -> void:
+## `speed_scale` multiplies how fast it flies (a rank IV projectile,
+## Mastery.projectile_speed).
+func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0, speed_scale := 1.0) -> void:
 	config = config_
 	source = source_
 	position = pos
 	direction = direction_
 	hit_smear_ramp = hit_smear_ramp_
 	attack_type = attack_type_
+	power = power_
 	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
+	if speed_scale != 1.0 and "speed" in motion:
+		motion.set("speed", motion.get("speed") * speed_scale)
 	for behavior in config.behaviors:
 		behaviors.append(behavior.duplicate())
 	_life_left = config.lifespan
@@ -146,15 +156,17 @@ func _try_hit(area: Area2D) -> void:
 	if absf(position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
 		return
 	if target.skirmish != null and target.skirmish.try_reaction(target, ReactionAbility.Trigger.PROJECTILE, source,
-			target.hit_value(config.hit, source, attack_type, false), target.combo_hits, self):
+			target.hit_value(config.hit, source, attack_type, false, power), target.combo_hits, self):
 		return
 	_hit_targets.append(target)
 	var dealt_before := source.entity_config.damage_dealt
-	if not target.take_hit(config.hit, source, attack_type):
+	if not target.take_hit(config.hit, source, attack_type, power):
 		end()
 		return
 	if _reflected_by != null:
 		_reflected_by.assist_utility += source.entity_config.damage_dealt - dealt_before
+	elif mastery_key != "":
+		source.entity_config.add_mastery(mastery_key, Mastery.ATTACK_POINTS)
 	_spawn_hit_effect(area as Hurtbox, target)
 	var keeps_going := false
 	for behavior in behaviors:

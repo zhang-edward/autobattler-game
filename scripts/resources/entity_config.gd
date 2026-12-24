@@ -2,7 +2,7 @@ class_name EntityConfig
 extends RefCounted
 
 ## A fighter's state for one skirmish. League heroes are converted with
-## from_hero(), which snapshots their stats and kit so the league Hero is
+## from_hero(), which snapshots their kit and ranks so the league Hero is
 ## never changed mid-fight. Standalone skirmish testing builds these directly.
 
 enum EntityType {
@@ -23,16 +23,28 @@ var entity_type: EntityType
 
 ## The league hero this config was made from (null in standalone skirmishes).
 var hero: Hero
-## CombatStats.AVERAGE_STAT each unless set.
-var stats: Dictionary[Hero.Stat, int] = {}
+## Sets their health and poise (CombatStats).
+var archetype: Ability.Archetype = Ability.Archetype.COMBO
+## Sets health and poise with the archetype (CombatStats).
+var level := 1
+## An injured hero who has to play: deals and brings League.INJURY_MULTIPLIER
+## of their damage and health.
+var injured := false
 
 var abilities: Array[Ability] = []
+## Attacks take at least this long to wind up.
+var min_startup := 0.0
+var startup_scale := 1.0
+## Multiplies how long a dash into an attack takes (MagnetState), not how far it goes.
+var dash_time_scale := 1.0
 ## Used from the bench (see ReactionAbility).
 var reaction: ReactionAbility
 ## The move used for the assist (see AssistState). Not one of `abilities`.
 var assist_move: Ability
 var portrait_config: PortraitConfig
 var power_type: Hero.PowerType = Hero.PowerType.PHYSICAL
+## Mastery ranks, a snapshot of Hero.ranks (see Mastery). Missing means rank I.
+var ranks: Dictionary[String, int] = {}
 
 # In-round state
 var curr_health := 0
@@ -49,6 +61,8 @@ var flawless := false
 var best_combo := 0
 ## Whether this fighter came in for an assist.
 var assisted := false
+## Mastery points earned this round, by rank key (Mastery).
+var mastery_points := {}
 ## What their assists and reactions were worth, in points of damage (see
 ## the assist utility section).
 var assist_utility := 0.0
@@ -60,24 +74,20 @@ var assist_utility := 0.0
 var _boosts := {}
 
 
-func _init() -> void:
-	for stat in Hero.Stat.values():
-		stats[stat] = CombatStats.AVERAGE_STAT
-
-
 static func from_hero(hero_: Hero) -> EntityConfig:
 	var config := EntityConfig.new()
 	config.hero = hero_
 	config.entity_name = hero_.hero_name
 	config.gender = hero_.gender
 	config.portrait_config = hero_.portrait_config
-	# Injured heroes who have to play fight with nerfed stats.
-	for stat in Hero.Stat.values():
-		config.stats[stat] = League.fight_stat(hero_, stat)
+	config.archetype = hero_.archetype
+	config.level = hero_.level
+	config.injured = League.is_injured(hero_)
 	config.abilities = hero_.moves.duplicate()
 	config.power_type = hero_.power_type
 	config.reaction = hero_.reaction
 	config.assist_move = hero_.assist_move
+	config.ranks = hero_.ranks.duplicate()
 	config.curr_health = config.get_max_health()
 	return config
 
@@ -91,16 +101,88 @@ func reset_all_in_round_vars() -> void:
 	flawless = false
 	best_combo = 0
 	assisted = false
+	mastery_points.clear()
 	assist_utility = 0.0
 	_boosts.clear()
 
 
 func get_max_health() -> int:
-	return CombatStats.max_health(stats[Hero.Stat.VITALITY])
+	return roundi(CombatStats.max_health(archetype, level) * _injury_scale())
+
+
+## The size of their poise bar as the lead.
+func max_poise() -> float:
+	return CombatStats.max_poise(archetype, level)
+
+
+func _injury_scale() -> float:
+	return League.INJURY_MULTIPLIER if injured else 1.0
 
 
 func super_name() -> String:
 	return Hero.SUPER_NAMES[power_type]
+
+
+# ----- mastery -----
+
+## Counts a use of the move under `key` toward its mastery (Mastery.*_POINTS).
+func add_mastery(key: String, points: int) -> void:
+	mastery_points[key] = mastery_points.get(key, 0) + points
+
+func rank_of(key: String) -> int:
+	return ranks.get(key, Mastery.MIN_RANK)
+
+
+## The rank key for `ability`: their assist's, or one of their attacks'.
+func key_for(ability: Ability) -> String:
+	return Mastery.ASSIST if ability != null and ability == assist_move else Mastery.move_key(ability)
+
+
+## The rank of `ability` (an attack or their assist).
+func rank_for(ability: Ability) -> int:
+	return rank_of(key_for(ability))
+
+
+## How much harder `ability`'s hits land for its rank.
+func power_of(ability: Ability) -> float:
+	return Mastery.damage_scale(rank_for(ability)) if ability != null else 1.0
+
+
+## `ability`'s cooldown at its rank. An injured hero's assist takes longer
+## to recharge (support_scale).
+func cooldown_of(ability: Ability) -> float:
+	var cooldown := ability.cooldown * Mastery.cooldown_scale_for(ability, rank_for(ability))
+	return cooldown / support_scale() if ability == assist_move else cooldown
+
+
+## A boost assist's heal multiplier for its rank, less if injured.
+func boost_strength() -> float:
+	return Mastery.boost_strength(rank_of(Mastery.ASSIST)) * support_scale()
+
+
+## How well an injured hero helps from the bench: their assist and reaction
+## recharge this much slower and boosts are this much weaker (their hits are
+## already weaker, damage_multiplier). 1 when healthy.
+func support_scale() -> float:
+	return _injury_scale()
+
+
+func reaction_power() -> float:
+	return Mastery.damage_scale(rank_of(Mastery.REACTION))
+
+
+func reaction_cooldown() -> float:
+	return reaction.cooldown * Mastery.cooldown_scale(rank_of(Mastery.REACTION)) / support_scale() if reaction != null else 0.0
+
+
+## How much harder (or longer, or more healing) their super is for its rank.
+func super_power() -> float:
+	return Mastery.damage_scale(rank_of(Mastery.SUPER))
+
+
+## How much more their super heals or lasts for its mastery.
+func super_effect() -> float:
+	return Mastery.super_effect_scale(rank_of(Mastery.SUPER))
 
 
 # ----- boosts -----
@@ -148,12 +230,12 @@ func has_armor() -> bool:
 
 
 func damage_multiplier() -> float:
-	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.STRENGTH])
+	return boost_damage_multiplier() * _injury_scale()
 
 
 ## For poise damage (blocked hits).
 func pressure_multiplier() -> float:
-	return boost_damage_multiplier() * CombatStats.damage_scale(stats[Hero.Stat.PRESSURE])
+	return boost_damage_multiplier() * _injury_scale()
 
 
 func boost_damage_multiplier() -> float:

@@ -264,7 +264,7 @@ func _set_active_hero(side: Skirmish.Side, active: SkirmishEntity) -> void:
 	if active != null:
 		for ability in active.entity_config.abilities:
 			if ability != null:
-				var chip := MoveChip.create(ability, side)
+				var chip := MoveChip.create(ability, side, active.entity_config.rank_for(ability))
 				chips.append(chip)
 				move_row.add_child(chip)
 	view["moves"] = chips
@@ -315,7 +315,8 @@ class MoveChip extends PanelContainer:
 	var _color: Color
 	var _label: Label
 
-	static func create(ability_: Ability, side: Skirmish.Side) -> MoveChip:
+	## `rank` is the move's mastery (Mastery); the fight doesn't show it.
+	static func create(ability_: Ability, side: Skirmish.Side, rank := Mastery.MIN_RANK) -> MoveChip:
 		var chip := MoveChip.new()
 		chip.ability = ability_
 		chip._side = side
@@ -441,8 +442,11 @@ func _assist_tile(entity: SkirmishEntity) -> Control:
 	var reaction_icon: BoostIcon = null
 	if reaction != null:
 		reaction_icon = _ring_icon(tile, "guard_boost", Vector2(22, 62), 0.74)
+		# Coloured like the reaction tag elsewhere (MoveInfo.tag_color).
+		reaction_icon.color = UIStyle.PLAYER
 	var boost := config.assist_move as BoostAssist
 	var icon := _ring_icon(tile, boost.boost_name if boost != null else "strike_boost", Vector2(83, 61), 1.0)
+	icon.color = UIStyle.EXP
 	UIStyle.ignore_mouse(tile)
 	if config.hero != null:
 		_make_inspectable(tile, entity, MOUSE_BUTTON_RIGHT if is_player else MOUSE_BUTTON_LEFT)

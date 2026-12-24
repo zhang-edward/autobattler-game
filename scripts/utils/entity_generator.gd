@@ -35,6 +35,7 @@ static func generate_random_entity_configs(num_heroes: int, entity_type: EntityC
 			.with_entity_name(rand_name) \
 			.with_abilities(abilities) \
 			.build()
+		entity_config.archetype = rng.randi_range(0, Ability.Archetype.size() - 1) as Ability.Archetype
 		var portrait_config = PortraitConfig.generate_random_portrait_config(entity_config.gender)
 		entity_config.portrait_config = portrait_config
 		entity_config.curr_health = entity_config.get_max_health()

@@ -29,6 +29,8 @@ class Line:
 	var assist_utility := 0.0
 	## Whether they led their team, rather than waiting on the bench.
 	var was_lead := false
+	## Mastery points earned, by rank key (Mastery).
+	var mastery := {}
 
 	## Adds one round's numbers.
 	func add_round(config: EntityConfig) -> void:
@@ -41,6 +43,12 @@ class Line:
 		best_combo = maxi(best_combo, config.best_combo)
 		assisted = assisted or config.assisted
 		assist_utility += config.assist_utility
+		add_mastery(config.mastery_points)
+
+	## Adds a round's mastery points (rank key -> points).
+	func add_mastery(points: Dictionary) -> void:
+		for key in points:
+			mastery[key] = mastery.get(key, 0) + points[key]
 
 	## What the MVP is judged on.
 	func impact() -> int:

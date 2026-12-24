@@ -29,6 +29,6 @@ func get_intent(_delta: float) -> Intent:
 func _draw_follow_up(ability_state: AbilityState, target: SkirmishEntity) -> Ability:
 	var candidates: Array[Ability] = []
 	for ability in brain.ready_abilities():
-		if ability_state.can_cancel_into(ability) and MagnetState.can_reach(brain.entity, target, ability):
+		if ability_state.can_cancel_into(ability) and ability.can_use_from_state(brain.entity) and ability.in_reach(brain.entity, target):
 			candidates.append(ability)
 	return null if candidates.is_empty() else candidates.pick_random()

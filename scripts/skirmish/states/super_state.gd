@@ -53,6 +53,7 @@ func enter(_msg := {}) -> void:
 	if target != null:
 		e.rig_wrapper.scale.x = -1.0 if target.position.x < e.position.x else 1.0
 	var power_type := e.entity_config.power_type
+	e.entity_config.add_mastery(Mastery.SUPER, Mastery.SUPER_POINTS)
 	_time_left = DURATIONS[power_type]
 	match power_type:
 		Hero.PowerType.ELEMENTAL:
@@ -86,7 +87,7 @@ func _target() -> SkirmishEntity:
 
 func _nova_beam() -> void:
 	e.rig.play_animation("male-rig/punch_big")
-	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+	var hit := HitConfig.create(NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
 	var motion := StraightMotion.new()
 	motion.speed = NOVA_BEAM_SPEED
 	var config := ProjectileConfig.new()
@@ -98,7 +99,7 @@ func _nova_beam() -> void:
 	config.color = SUPER_COLOR
 	var beam := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(beam)
-	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x * SkirmishEntity.BODY_SCALE, 0.0), e.facing(), null)
+	beam.init(config, e, e.position + Vector2(e.facing() * SPAWN_OFFSET.x * SkirmishEntity.BODY_SCALE, 0.0), e.facing(), null, -1, e.entity_config.super_power())
 	ScreenShake.shake_horizontal(10, 0.2, 12)
 
 
@@ -110,17 +111,17 @@ func _rush_combo() -> void:
 	config.offset = Vector2(80.0, -100.0)
 	config.size = Vector2(160.0, 140.0)
 	config.lifetime = RUSH_SECONDS
-	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
-	e.spawn_hitbox(config, null)
+	config.hit = HitConfig.create(RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
+	e.spawn_hitbox(config, null, -1, e.entity_config.super_power())
 
 
 func _mind_surge(target: SkirmishEntity) -> void:
 	e.rig.play_animation("male-rig/frontarm_jab")
-	e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * MIND_SURGE_HEAL))
+	e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * MIND_SURGE_HEAL * e.entity_config.super_effect()))
 	if target == null:
 		return
-	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
-	if target.take_hit(hit, e):
+	var hit := HitConfig.create(MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), true, 0.15, HitConfig.Kind.SUPER)
+	if target.take_hit(hit, e, -1, e.entity_config.super_power()):
 		var effect := EffectConfig.new()
 		effect.pos = target.global_position + Vector2(0.0, -110.0) * SkirmishEntity.BODY_SCALE
 		effect.anim = HitEffectRegistry.HIT_NEW
@@ -131,5 +132,5 @@ func _mind_surge(target: SkirmishEntity) -> void:
 
 func _power_up() -> void:
 	e.rig.play_animation("male-rig/idle")
-	e.entity_config.add_boost("power_up", POWER_UP_SECONDS, POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true, POWER_UP_SPEED)
+	e.entity_config.add_boost("power_up", POWER_UP_SECONDS * e.entity_config.super_effect(), POWER_UP_DAMAGE, POWER_UP_SPEED, POWER_UP_DAMAGE_TAKEN, 1.0, true, POWER_UP_SPEED)
 	ScreenShake.shake_horizontal(8, 0.3, 10)

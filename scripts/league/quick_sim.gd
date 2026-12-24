@@ -4,7 +4,7 @@ extends RefCounted
 ## Decides matches nobody watches. Each team fields its best heroes (as
 ## many as the fight size), and every round is played out by
 ## PaperFight, a quick model of a real skirmish, so results and box scores
-## come from the heroes' actual stats and moves.
+## come from the heroes' actual kits and ranks.
 ##
 ## The ratings below are a rough guide only: they pick AI lineups and give
 ## the season tester its odds. They don't decide matches.
@@ -12,24 +12,27 @@ extends RefCounted
 # TUNE: the rating gap that gives the stronger team a 73% chance to win a
 # round (it's the scale of a logistic curve). Smaller means more predictable.
 const ROUND_RATING_SCALE := 1.7
-## Defense and Speed only count for the lead.
-const BENCH_STATS: Array[Hero.Stat] = [Hero.Stat.VITALITY, Hero.Stat.STRENGTH, Hero.Stat.PRESSURE]
-
-
-## A hero's average stat.
+## How good a hero is as the lead: their rating (Hero.overall_rating),
+## less for an injury.
 static func hero_rating(hero: Hero) -> float:
-	var total := 0.0
-	for stat in Hero.Stat.values():
-		total += League.fight_stat(hero, stat)
-	return total / Hero.Stat.size()
+	return hero.overall_rating() * _injury_scale(hero)
 
 
-## What counts from the bench: the average of BENCH_STATS.
+## How good a hero is on the bench: their rating, judged on the ranks of the
+## moves used from there (assist, reaction and super) more than attacks.
 static func support_rating(hero: Hero) -> float:
-	var total := 0.0
-	for stat in BENCH_STATS:
-		total += League.fight_stat(hero, stat)
-	return total / BENCH_STATS.size()
+	var bench := 0.0
+	var keys := [Mastery.ASSIST, Mastery.REACTION, Mastery.SUPER]
+	for key in keys:
+		bench += hero.rank_of(key)
+	bench /= keys.size()
+	var rating := Hero.RATING_BASE + Hero.RATING_PER_RANK * (bench - Mastery.MIN_RANK) \
+		+ Hero.RATING_PER_STAR * (hero.stars - Hero.MIN_STARS)
+	return (rating + hero.overall_rating()) * 0.5 * _injury_scale(hero)
+
+
+static func _injury_scale(hero: Hero) -> float:
+	return League.INJURY_MULTIPLIER if League.is_injured(hero) else 1.0
 
 
 ## The heroes a team fields, lead first: its highest-rated healthy hero,
@@ -131,6 +134,7 @@ static func simulate(match_: LeagueMatch, rng: RandomNumberGenerator,
 			line.best_combo = maxi(line.best_combo, f.best_combo)
 			line.assisted = line.assisted or f.config.assisted
 			line.assist_utility += f.config.assist_utility
+			line.add_mastery(f.config.mastery_points)
 			line.was_lead = f.is_active
 	box.pick_mvp(match_.team_a if rounds_a > rounds_b else match_.team_b)
 	match_.record_result(rounds_a, rounds_b, box)

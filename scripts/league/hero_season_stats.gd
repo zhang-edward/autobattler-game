@@ -4,8 +4,9 @@ extends RefCounted
 ## A hero's totals for the current season, from every match they fought in
 ## (fought or quick-simmed). Reset when a new season starts.
 
-## The hero's level when the season started (for Most Improved).
-var start_level := 1
+## Their impact per fight last season (impact_per_fight), or -1 if they
+## didn't fight then. For Most Improved.
+var last_impact := -1.0
 var fights := 0
 var wins := 0
 var losses := 0
@@ -46,6 +47,20 @@ func record(line: BoxScore.Line, won: bool, was_mvp: bool) -> void:
 	if line.was_lead:
 		lead_fights += 1
 		lead_damage_taken += line.damage_taken
+
+
+## Damage dealt plus healing per fight (what BoxScore.Line.impact judges
+## the MVP on).
+func impact_per_fight() -> float:
+	return float(damage_dealt + healing) / fights if fights > 0 else 0.0
+
+
+## How much their impact per fight rose on last season's; 0 if they didn't
+## fight in both.
+func improvement() -> float:
+	if last_impact < 0.0 or fights == 0:
+		return 0.0
+	return impact_per_fight() - last_impact
 
 
 func avg_damage_dealt() -> int:

@@ -25,7 +25,7 @@ const SCENE := "res://prefabs/ui/league/pill.tscn"
 	set(value):
 		font_size = value
 		_apply()
-## Text colour for an outlined pill, if not the outline colour.
+## Text colour, if not the outline colour (outlined) or dark (filled).
 @export var text_color := Color(0, 0, 0, 0):
 	set(value):
 		text_color = value
@@ -76,5 +76,5 @@ func _apply() -> void:
 		add_theme_stylebox_override("panel", box)
 	_label.text = text
 	_label.add_theme_font_size_override("font_size", font_size)
-	var label_color := UIStyle.DARK_TEXT if filled else (text_color if text_color.a > 0.0 else color)
+	var label_color := text_color if text_color.a > 0.0 else (UIStyle.DARK_TEXT if filled else color)
 	_label.add_theme_color_override("font_color", label_color)

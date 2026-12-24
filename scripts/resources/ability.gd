@@ -74,8 +74,8 @@ func get_description() -> String:
 		lines.append("Only hits airborne targets.")
 	elif hits_aerial:
 		lines.append("Also hits airborne targets.")
-	if hit.knockdown_chance > 0.0:
-		lines.append("%d%% knockdown chance." % roundi(hit.knockdown_chance * 100.0))
+	if hit.knocks_down:
+		lines.append("Knocks down.")
 	return "\n".join(lines)
 
 ## How close and how far the move can be used from, for fighters of
@@ -87,12 +87,7 @@ func get_range_band() -> Vector2:
 
 # Determines whether this entity can use an ability, based on their current grounded or aerial state
 func can_use_from_state(user: SkirmishEntity) -> bool:
-	match user_state:
-		UserState.GROUNDED:
-			return not user.is_airborne()
-		UserState.AERIAL:
-			return user.is_airborne()
-	return true
+	return user_state != UserState.GROUNDED or not user.is_airborne()
 
 # Determines whether this ability can target the entity, based on the target's grounded or aerial state
 func can_target(target: SkirmishEntity) -> bool:
@@ -101,11 +96,11 @@ func can_target(target: SkirmishEntity) -> bool:
 	return hits_aerial
 
 # Determines whether the ability is in range
-func in_reach(user: SkirmishEntity, target: SkirmishEntity) -> bool:
+func in_reach(user: SkirmishEntity, target: SkirmishEntity, ignore_min_range := false) -> bool:
 	if not can_target(target):
 		return false
 	var to_target := target.global_position - user.global_position
 	var band := get_range_band()
 	var gap := absf(to_target.x)
-	return gap >= band.x and gap <= band.y \
+	return (ignore_min_range or gap >= band.x) and gap <= band.y \
 			and absf(to_target.y) <= IsometryUtils.Y_AXIS_HIT_RANGE

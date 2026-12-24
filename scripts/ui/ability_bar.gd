@@ -1,0 +1,17 @@
+class_name AbilityBar
+extends HFlowContainer
+
+@export var slot_scene: PackedScene
+
+var _brain: PlayerBrain
+
+func configure(brain: PlayerBrain) -> void:
+	_brain = brain
+	for ability in brain.entity.entity_config.abilities:
+		var slot := slot_scene.instantiate() as AbilitySlot
+		add_child(slot)
+		slot.configure(ability)
+
+func _process(_delta: float) -> void:
+	for i in get_child_count():
+		(get_child(i) as AbilitySlot).set_next(i == _brain.ability_index)

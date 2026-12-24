@@ -6,7 +6,7 @@ extends Resource
 @export var motion: ProjectileMotion
 ## Run in order on hits, side walls and when the projectile ends
 @export var behaviors: Array[ProjectileBehavior] = []
-@export var hit: HitConfig = HitConfig.create(20, Vector2(200.0, 0.0), 0.0, Hitstop.DEFAULT_DURATION, HitConfig.Kind.PROJECTILE)
+@export var hit: HitConfig = HitConfig.create(20, Vector2(200.0, 0.0), false, Hitstop.DEFAULT_DURATION, HitConfig.Kind.PROJECTILE)
 @export var size := Vector2(30, 30)
 ## Screen offset of the hitbox above the ground; negative is up
 @export var height := -109.0

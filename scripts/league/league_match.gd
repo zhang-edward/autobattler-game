@@ -21,8 +21,10 @@ var rounds_b := 0
 var is_played := false
 ## Per-hero numbers, set when the match is recorded.
 var box_score: BoxScore
-## EXP each hero got from the match (ExpRules.Award), set when it's recorded.
-var xp_awards: Array = []
+## Mastery each move earned in the match (MasteryRules.Award), set when it's recorded.
+var mastery_awards: Array = []
+## EXP each hero earned in the match (LevelRules.Award), set when it's recorded.
+var level_awards: Array = []
 
 
 static func create(week_: int, team_a_: Team, team_b_: Team, rounds_to_win_ := ROUNDS_TO_WIN) -> LeagueMatch:

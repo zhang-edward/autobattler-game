@@ -29,7 +29,7 @@ static func create(info_: MoveInfo, compact := false, show_power := false) -> Mo
 	tag.color = info_.tag_color()
 	tag.visible = info_.tag() != ""
 	var name_label := row.get_node("%Name") as Label
-	name_label.text = info_.move_name
+	name_label.text = info_.display_name()
 	var subline := row.get_node("%Subline") as Label
 	subline.text = info_.subline
 	subline.visible = info_.subline != ""
@@ -48,7 +48,7 @@ static func create_super_card(info_: MoveInfo) -> MoveRow:
 	var card := (load(SUPER_CARD_SCENE) as PackedScene).instantiate() as MoveRow
 	card.info = info_
 	card.tooltip_text = info_.move_name
-	(card.get_node("%Name") as Label).text = info_.move_name
+	(card.get_node("%Name") as Label).text = info_.display_name()
 	(card.get_node("%Power") as Label).text = info_.short_power()
 	return card
 

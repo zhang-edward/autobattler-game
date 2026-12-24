@@ -15,7 +15,6 @@ kind = 1
 damage = 20
 launch = Vector2(200, -150)
 hitstun = 1.25
-knockdown_chance = 0.35
 
 [sub_resource type="Resource" id="motion"]
 script = ExtResource("straight_motion")

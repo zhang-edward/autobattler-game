@@ -3,8 +3,9 @@ extends VBoxContainer
 
 ## The Next Match tab (mockups 01, 01b), laid out in
 ## scenes/match_preview_screen.tscn, with its parts in
-## prefabs/ui/league/match_preview/: both teams, each lead's moves, a stat
-## comparison, and the bench. The player picks their lead and bench here
+## prefabs/ui/league/match_preview/: both teams, each lead's attacks with
+## their ranks and the super, assist and reaction their side brings, and
+## the bench. The player picks their lead and bench here
 ## with the ⇅ buttons. Post-season matches get a "win or go home" header.
 
 signal play_pressed
@@ -46,15 +47,22 @@ func _ready() -> void:
 	_refresh()
 
 
-## Everything that changes when the lineup changes: leads, stats, bench.
+## Everything that changes when the lineup changes: leads and bench.
 func _refresh() -> void:
 	var player_lineup := League.lineup_for(_player)
 	var opponent_lineup := League.lineup_for(_opponent)
-	(%PlayerLead as LeadCard).setup(player_lineup[0], true)
-	(%OpponentLead as LeadCard).setup(opponent_lineup[0], false)
-	_show_stats(player_lineup[0], opponent_lineup[0])
+	(%PlayerLead as LeadCard).setup(player_lineup[0], true, _supports(player_lineup))
+	(%OpponentLead as LeadCard).setup(opponent_lineup[0], false, _supports(opponent_lineup))
 	_show_tag_ins(%PlayerTagIns, player_lineup, true)
 	_show_tag_ins(%OpponentTagIns, opponent_lineup, false)
+
+
+## The heroes in `lineup` who fight from the bench, Support 1 first.
+static func _supports(lineup: Array[Hero]) -> Array[Hero]:
+	var supports: Array[Hero] = []
+	for slot in range(1, mini(lineup.size(), League.fight_size())):
+		supports.append(lineup[slot])
+	return supports
 
 
 # ----- header -----
@@ -117,14 +125,7 @@ func _last_meeting() -> String:
 	return "Last met: %s %d–%d" % ["won" if won else "lost", last.rounds_won_by(_player), last.rounds_lost_by(_player)]
 
 
-# ----- stats and bench -----
-
-func _show_stats(player_lead: Hero, opponent_lead: Hero) -> void:
-	for child in %Stats.get_children():
-		child.queue_free()
-	for stat in Hero.Stat.values():
-		%Stats.add_child(StatCompareRow.create(stat, League.fight_stat(player_lead, stat), League.fight_stat(opponent_lead, stat)))
-
+# ----- bench -----
 
 func _show_tag_ins(rows: VBoxContainer, lineup: Array[Hero], is_player: bool) -> void:
 	for child in rows.get_children():
@@ -156,7 +157,7 @@ func _open_swap_menu(button: Button, slot: int) -> void:
 			note = "  (lead, swaps)"
 		elif where > 0:
 			note = "  (support %d, swaps)" % where
-		_swap_menu.add_item("%s · Lv %d %s%s" % [hero.hero_name, hero.level, hero.type_text(), note], _swap_choices.size())
+		_swap_menu.add_item("%s · %s %s%s" % [hero.hero_name, UIStyle.star_text(hero.stars), hero.type_text(), note], _swap_choices.size())
 		_swap_menu.set_item_disabled(_swap_menu.item_count - 1, hurt)
 		_swap_choices.append(hero)
 	_swap_menu.reset_size()

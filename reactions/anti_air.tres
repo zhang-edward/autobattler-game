@@ -7,7 +7,7 @@
 script = ExtResource("2_hitcfg")
 damage = 6
 launch = Vector2(250, -650)
-knockdown_chance = 1.0
+knocks_down = true
 hitstop = 0.15
 
 [resource]

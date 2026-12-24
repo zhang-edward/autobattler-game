@@ -39,6 +39,10 @@ const OPPONENT_ROW := Color("182a45")
 const DARK_TEXT := Color("1a1407")
 const PSYCHIC := Color("b49cf5")
 const EXP := Color("6fd3c0")
+## Mastery badges.
+const BADGE := Color("2a3448")
+## Hero EXP bars.
+const LEVEL := Color("5aa8f5")
 
 ## Each archetype's colour (pills, accents).
 const ARCHETYPE_COLORS := {
@@ -48,15 +52,6 @@ const ARCHETYPE_COLORS := {
 	Ability.Archetype.ZONER: PSYCHIC,
 	Ability.Archetype.COMBO: WIN,
 }
-const STAT_SHORT_NAMES := {
-	Hero.Stat.VITALITY: "VIT",
-	Hero.Stat.DEFENSE: "DEF",
-	Hero.Stat.STRENGTH: "STR",
-	Hero.Stat.PRESSURE: "PRS",
-	Hero.Stat.SPEED: "SPD",
-}
-## Stat bars are full at this value (stats reach about 30-65 by level 20).
-const STAT_BAR_MAX := 60.0
 
 const RADIUS := 12
 
@@ -159,6 +154,24 @@ static func pill(text: String, color: Color, filled := false, size := 12, min_wi
 	return Pill.create(text, color, filled, size, min_width)
 
 
+## A move's mastery (Mastery) as a small badge: "M2", or "Mastery 2" with
+## `long`. Yellow when `highlight` (it just went up).
+static func rank_badge(rank: int, size := 13, long := false, highlight := false) -> PanelContainer:
+	var p := PanelContainer.new()
+	var color := GOLD if highlight else BADGE
+	var s := box(color, 4, color, 0)
+	s.content_margin_left = 7
+	s.content_margin_right = 7
+	s.content_margin_top = 1
+	s.content_margin_bottom = 1
+	p.add_theme_stylebox_override("panel", s)
+	var l := label(Mastery.long_text(rank) if long else Mastery.short_text(rank), size, DARK_TEXT if highlight else TEXT, 700)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return p
+
+
 ## A filled pill in the hero's archetype colour, e.g. "Zoner".
 static func archetype_pill(archetype: Ability.Archetype, size := 13) -> Pill:
 	return Pill.archetype(archetype, size)
@@ -194,10 +207,15 @@ static func tile_grid(entries: Array, columns: int, value_size := 19) -> GridCon
 	return grid
 
 
+## "★★★": a hero's stars as text, for one-line sublines.
+static func star_text(count: int) -> String:
+	return "★".repeat(count)
+
+
 ## `filled` of 5 stars: gold ones drawn over a row of dim ones.
 static func stars(filled: int, size := 18) -> Label:
 	var l := Label.new()
-	l.text = "★".repeat(Hero.MAX_POTENTIAL)
+	l.text = "★".repeat(Hero.MAX_STARS)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", DIM)
 	var lit := Label.new()
@@ -208,7 +226,7 @@ static func stars(filled: int, size := 18) -> Label:
 	return l
 
 
-## A thin progress bar, e.g. a stat or EXP bar.
+## A thin progress bar, e.g. a mastery bar.
 static func thin_bar(fraction: float, color: Color, height := 6.0) -> ProgressBar:
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
@@ -240,7 +258,7 @@ class DashedBox extends Control:
 			draw_dashed_line(corners[i], corners[(i + 1) % 4], UIStyle.BORDER.lightened(0.15), 1.5, 6.0)
 
 
-## A panel's title row, e.g. "STATS" with "Growth potential" on the right.
+## A panel's title row, e.g. "SEASON MATCH STATS" with "Season 2" on the right.
 static func section_header(title: String, right_text := "", right: Control = null) -> HBoxContainer:
 	var h := hbox(8)
 	h.add_child(label(title.to_upper(), 19, TEXT, 800))
@@ -273,7 +291,7 @@ static func primary_button(text: String, size := 22) -> Button:
 	return b
 
 
-## The gold button for level-ups.
+## The gold button, for the big moments.
 static func gold_button(text: String, size := 20) -> Button:
 	var b := primary_button(text, size)
 	b.add_theme_stylebox_override("normal", box(GOLD, 10, GOLD, 0))

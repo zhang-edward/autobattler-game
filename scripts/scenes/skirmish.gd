@@ -441,10 +441,11 @@ const AI_ASSIST_WAIT := Vector2(5.0, 15.0)
 ## How ready `entity`'s `reaction` is: 0 just after it fired, 1 once its
 ## cooldown has passed.
 func reaction_charge(entity: SkirmishEntity, reaction: ReactionAbility) -> float:
-	if reaction == null or reaction.cooldown <= 0.0:
+	var cooldown := entity.entity_config.reaction_cooldown() if reaction != null else 0.0
+	if cooldown <= 0.0:
 		return 1.0
 	var left: float = _reaction_cooldowns.get(entity, {}).get(reaction, 0.0)
-	return 1.0 - clampf(left / reaction.cooldown, 0.0, 1.0)
+	return 1.0 - clampf(left / cooldown, 0.0, 1.0)
 
 
 ## Called when `trigger` happens to `ally`, the fighter on the field.
@@ -473,7 +474,8 @@ func try_reaction(ally: SkirmishEntity, trigger: ReactionAbility.Trigger, target
 		return false
 	if not _reaction_cooldowns.has(e):
 		_reaction_cooldowns[e] = {}
-	_reaction_cooldowns[e][reaction] = reaction.cooldown
+	_reaction_cooldowns[e][reaction] = e.entity_config.reaction_cooldown()
+	e.entity_config.add_mastery(Mastery.REACTION, Mastery.REACTION_POINTS)
 	e.entity_config.credit_reaction(stopped, combo)
 	var threat_x := ally.position.x + ally.facing()
 	if projectile != null:
@@ -500,9 +502,10 @@ func _ready_reaction(entity: SkirmishEntity, trigger: ReactionAbility.Trigger) -
 ## cooldown (Ability.cooldown) has passed.
 func assist_charge(entity: SkirmishEntity) -> float:
 	var assist := entity.entity_config.assist_move
-	if assist == null or assist.cooldown <= 0.0:
+	var cooldown := entity.entity_config.cooldown_of(assist) if assist != null else 0.0
+	if cooldown <= 0.0:
 		return 1.0
-	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / assist.cooldown, 0.0, 1.0)
+	return 1.0 - clampf(_assist_cooldowns.get(entity, 0.0) / cooldown, 0.0, 1.0)
 
 
 ## Whether `entity` can be called in for their assist: they're on `side`'s
@@ -520,8 +523,9 @@ func can_assist(side: Skirmish.Side, entity: SkirmishEntity) -> bool:
 func request_assist(side: Skirmish.Side, entity: SkirmishEntity) -> void:
 	if not can_assist(side, entity):
 		return
-	_assist_cooldowns[entity] = entity.entity_config.assist_move.cooldown
+	_assist_cooldowns[entity] = entity.entity_config.cooldown_of(entity.entity_config.assist_move)
 	entity.entity_config.assisted = true
+	entity.entity_config.add_mastery(Mastery.ASSIST, Mastery.ASSIST_POINTS)
 	# A boost (heal, refresh, damage, speed, invulnerability) works from the
 	# bench: only attack assists come onto the field.
 	if entity.entity_config.assist_move is BoostAssist:

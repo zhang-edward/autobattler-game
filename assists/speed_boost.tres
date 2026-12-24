@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("ability")
 boost_name = "speed_boost"
-seconds = 6.0
-speed = 1.5
-description = "Your lead runs faster, attacks faster and dashes in from further away while it lasts."
+seconds = 7.0
+speed = 1.8
+description = "Your lead runs and attacks faster, recharges their moves faster and dashes in from further away while it lasts."
 ability_name = "Speed Boost"
-cooldown = 9.0
+cooldown = 12.0
 anim = "male-rig/frontarm_jab"

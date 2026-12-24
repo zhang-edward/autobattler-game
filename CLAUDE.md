@@ -1,5 +1,9 @@
 # Project notes for Claude
 
+## Current direction
+
+The game is becoming a roguelike beat 'em up. Read `ROGUELIKE.md` before working on it. `GAME_DESIGN_SPEC.md` describes the old league game.
+
 ## UI: keep it clean
 
 - Don't add text, notes, hints or info panels that aren't needed. If the information is already conveyed elsewhere on the screen (or by a disabled button, a colour, a number), leave it out.

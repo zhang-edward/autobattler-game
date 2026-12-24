@@ -2,8 +2,8 @@ class_name RosterScreen
 extends HBoxContainer
 
 ## The player's roster (mockup 06): the hero list down the left, and the
-## selected hero's details: header with level and EXP, season stats, stats
-## with potential, moveset and contract.
+## selected hero's details: header with stars, season stats, attacks with
+## their mastery ranks, the super, assist and reaction, and contract.
 ##
 ## The contract panel extends (ExtendContractDialog) or waives the hero.
 ##
@@ -67,7 +67,11 @@ func _refresh() -> void:
 
 	var bottom := UIStyle.hbox(20)
 	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for panel in [stats_panel(selected), moveset_panel(selected), _contract_panel(selected)]:
+	var attacks := attacks_panel(selected)
+	attacks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	attacks.size_flags_stretch_ratio = 1.25
+	bottom.add_child(attacks)
+	for panel in [support_panel(selected), _contract_panel(selected)]:
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(panel)
 	_details.add_child(bottom)
@@ -100,12 +104,13 @@ static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := 
 	name_row.add_child(UIStyle.label(hero.hero_name, 19, UIStyle.TEXT, 700))
 	if tag != "":
 		name_row.add_child(UIStyle.pill(tag, accent, false, 11))
-	if mine and hero.pending_level_ups > 0:
-		name_row.add_child(UIStyle.pill(_pending_text(hero, false), UIStyle.GOLD, true, 11))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 11))
 	left.add_child(name_row)
-	left.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
+	var sub := UIStyle.hbox(6)
+	sub.add_child(UIStyle.stars(hero.stars, 13))
+	sub.add_child(UIStyle.label("Lv %d · %d · %s" % [hero.level, hero.age, hero.type_text()], 14, UIStyle.MUTED))
+	left.add_child(sub)
 	h.add_child(left)
 	var right := UIStyle.vbox(2)
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -118,6 +123,10 @@ static func hero_card(hero: Hero, is_selected: bool, pressed: Callable, mine := 
 		var term_text := "Final season" if final else "%d seasons left" % remaining
 		if hero.next_contract != null:
 			term_text = "Extended"
+		# A hero retiring when the season ends says so instead.
+		if hero.retires_this_season():
+			term_text = "Retiring"
+			final = true
 		var term := UIStyle.label(term_text, 13, UIStyle.PLAYER if final else UIStyle.MUTED, 700 if final else 400)
 		term.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		right.add_child(term)
@@ -140,34 +149,78 @@ func _header_panel(hero: Hero) -> Control:
 	name_row.add_child(UIStyle.archetype_pill(hero.archetype, 15))
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED · " + League.injury_text(hero).to_upper(), UIStyle.LOSS, true, 15))
-	if hero.pending_level_ups > 0:
-		name_row.add_child(UIStyle.spacer())
-		var level_up := UIStyle.gold_button(_pending_text(hero, true), 18)
-		level_up.custom_minimum_size = Vector2(170, 46)
-		level_up.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		level_up.pressed.connect(_open_level_up.bind(hero))
-		name_row.add_child(level_up)
 	v.add_child(name_row)
-	var level_row := UIStyle.hbox(10)
-	var level := UIStyle.hbox(4)
-	var lv := UIStyle.label("Lv", 18, UIStyle.MUTED)
-	lv.size_flags_vertical = Control.SIZE_SHRINK_END
-	level.add_child(lv)
-	level.add_child(UIStyle.label(str(hero.level), 26, UIStyle.TEXT, 800))
-	level_row.add_child(level)
-	var maxed := hero.is_max_level(League.level_cap())
-	var bar := UIStyle.thin_bar(1.0 if maxed else float(hero.xp) / hero.xp_to_next_level(), UIStyle.EXP, 8)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	level_row.add_child(bar)
-	var xp := UIStyle.label("Max level" if maxed else "%d / %d EXP" % [hero.xp, hero.xp_to_next_level()], 15, UIStyle.MUTED)
-	xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	level_row.add_child(xp)
-	v.add_child(level_row)
+	v.add_child(stars_age_row(hero))
+	v.add_child(level_row(hero))
 	if League.trading_unlocked():
 		v.add_child(trade_value_row(hero))
 	h.add_child(v)
+	h.add_child(body_tiles(hero))
 	return UIStyle.panel(h, 24)
+
+
+## "Lv 7", a bar to the next level and "87 / 140 EXP".
+static func level_row(hero: Hero) -> Control:
+	var row := UIStyle.hbox(12)
+	var lv := UIStyle.label("Lv %d" % hero.level, 17, UIStyle.TEXT, 800)
+	lv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lv)
+	# Other teams' heroes don't show their progress.
+	if not League.shows_progress(hero):
+		return row
+	var capped := hero.level >= League.level_cap()
+	var bar := UIStyle.thin_bar(1.0 if capped else LevelRules.progress(hero.xp, hero.level), UIStyle.DIM if capped else UIStyle.LEVEL, 6)
+	bar.custom_minimum_size.x = 220
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	var text := "Max level"
+	if not capped:
+		var from := LevelRules.xp_to_reach(hero.level)
+		text = "%d / %d EXP" % [hero.xp - from, LevelRules.xp_to_reach(hero.level + 1) - from]
+	var progress := UIStyle.label(text, 14, UIStyle.MUTED)
+	progress.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(progress)
+	return row
+
+
+## Health and poise as two small tiles.
+static func body_tiles(hero: Hero) -> Control:
+	var h := UIStyle.hbox(10)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for pair in [["Health", str(hero.max_health())], ["Poise", str(roundi(hero.max_poise()))]]:
+		var v := UIStyle.vbox(0)
+		v.add_child(UIStyle.label(pair[0], 12, UIStyle.MUTED))
+		v.add_child(UIStyle.label(pair[1], 22, UIStyle.TEXT, 700))
+		var panel := PanelContainer.new()
+		var s := UIStyle.box(UIStyle.PANEL_RAISED, 6, UIStyle.PANEL_RAISED, 0)
+		s.content_margin_left = 14
+		s.content_margin_right = 14
+		s.content_margin_top = 8
+		s.content_margin_bottom = 8
+		panel.add_theme_stylebox_override("panel", s)
+		panel.custom_minimum_size.x = 84
+		panel.add_child(v)
+		h.add_child(panel)
+	return h
+
+
+## Stars and age, under the name.
+static func stars_age_row(hero: Hero) -> Control:
+	var row := UIStyle.hbox(16)
+	var stars := UIStyle.stars(hero.stars, 22)
+	stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(stars)
+	row.add_child(age_label(hero))
+	return row
+
+
+## "Age 24".
+static func age_label(hero: Hero) -> Control:
+	var h := UIStyle.hbox(5)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(UIStyle.label("Age", 16, UIStyle.MUTED))
+	h.add_child(UIStyle.label(str(hero.age), 16, UIStyle.TEXT, 700))
+	return h
 
 
 ## "Trade value ◆◆◆◇◇ 3", with an arrow when recent form is moving it.
@@ -187,21 +240,6 @@ static func trade_value_row(hero: Hero) -> Control:
 		arrow.tooltip_text = "Playing well lately" if hot else "Struggling lately"
 		row.add_child(arrow)
 	return row
-
-
-## "LEVEL UP" (×2 for two). `button` adds the button's "!".
-static func _pending_text(hero: Hero, button: bool) -> String:
-	var text := "LEVEL UP!" if button else "LEVEL UP"
-	if hero.pending_level_ups > 1:
-		text += " ×%d" % hero.pending_level_ups
-	return text
-
-
-## Level-ups the player hasn't picked yet (e.g. from a quick-simmed match).
-func _open_level_up(hero: Hero) -> void:
-	var dialog := LevelUpDialog.create(hero)
-	dialog.finished.connect(_refresh, CONNECT_DEFERRED)
-	get_tree().current_scene.add_child(dialog)
 
 
 static func season_panel(hero: Hero) -> Control:
@@ -227,32 +265,24 @@ static func season_tiles(stats: HeroSeasonStats) -> Array:
 	]
 
 
-static func stats_panel(hero: Hero, bar_color := UIStyle.PLAYER) -> Control:
-	var v := UIStyle.vbox(0)
-	v.add_child(UIStyle.section_header("Stats", "Growth potential"))
-	v.add_child(_gap(10))
-	for stat in Hero.Stat.values():
-		var row := UIStyle.vbox(6)
-		var top := UIStyle.hbox(8)
-		top.add_child(UIStyle.label(Hero.stat_name(stat), 17))
-		top.add_child(UIStyle.label(str(hero.get_stat(stat)), 17, UIStyle.TEXT, 700))
-		top.add_child(UIStyle.spacer())
-		top.add_child(UIStyle.stars(hero.get_potential(stat), 17))
-		row.add_child(top)
-		row.add_child(UIStyle.thin_bar(hero.get_stat(stat) / UIStyle.STAT_BAR_MAX, bar_color, 5))
-		v.add_child(StatTip.wrap(row, stat, hero.get_stat(stat)))
-		v.add_child(_gap(12))
-		v.add_child(_rule())
-		v.add_child(_gap(12))
-	return UIStyle.panel(v, 20)
+## The hero's attacks, each with its rank and progress (MasteryRow).
+static func attacks_panel(hero: Hero) -> Control:
+	return _moves_panel(hero, "Attacks", func(info: MoveInfo) -> bool: return info.kind == MoveInfo.Kind.ATTACK,
+		"%d of %d" % [hero.moves.size(), hero.attack_limit()])
 
 
-static func moveset_panel(hero: Hero) -> Control:
+## The super, assist and reaction, each with its rank and progress.
+static func support_panel(hero: Hero) -> Control:
+	return _moves_panel(hero, "Super, assist, reaction", func(info: MoveInfo) -> bool: return info.kind != MoveInfo.Kind.ATTACK)
+
+
+static func _moves_panel(hero: Hero, title: String, include: Callable, right_text := "") -> Control:
 	var v := UIStyle.vbox(10)
-	v.add_child(UIStyle.section_header("Moveset"))
+	v.add_child(UIStyle.section_header(title, right_text))
 	v.add_child(_gap(2))
 	for info in MoveInfo.moveset(hero):
-		v.add_child(MoveRow.create(info))
+		if include.call(info):
+			v.add_child(MasteryRow.create(hero, info))
 	return UIStyle.panel(v, 20)
 
 

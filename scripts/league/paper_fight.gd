@@ -11,7 +11,7 @@ extends RefCounted
 ##   - each move's hitstun and attack type
 ##   - the shared team health and super meter, the lead's poise bar,
 ##     supers by power type, the 90 second clock and overtime
-##   - hero stats (CombatStats)
+##   - health and poise by archetype (CombatStats)
 ##   - the supports' assists, and the first support's reaction
 ## What it leaves out is movement: spacing, walking in, whiffs, the AI's
 ## positioning. Those are folded into the knobs marked TUNE, set by
@@ -209,7 +209,7 @@ func _make_squad(side: int, lineup: Array[Hero]) -> Squad:
 		var f := Fighter.new()
 		f.hero = hero
 		f.config = EntityConfig.from_hero(hero)
-		f.poise = PoiseBar.create(CombatStats.max_poise(f.config.stats[Hero.Stat.DEFENSE]), SkirmishEntity.POISE_RECOVERY_RATE)
+		f.poise = PoiseBar.create(f.config.max_poise(), SkirmishEntity.POISE_RECOVERY_RATE)
 		f.assist_at = _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
 		f.side = side
 		f.order = i
@@ -280,7 +280,7 @@ func _exchange() -> void:
 	# has to recover.
 	if not _is_open(defender) and _rng.randf() < WHIFF_CHANCE:
 		var whiff: Ability = plan["move"]
-		attacker.ready_at[whiff] = _t + whiff.cooldown
+		attacker.ready_at[whiff] = _t + attacker.config.cooldown_of(whiff) / _speed(attacker, _t)
 		_wait(plan["at"] - _t)
 		_count(attacker.side, "whiffs")
 		attacker.busy_until = _t + _active_after_hits(whiff) + _recovery(attacker, whiff, _t)
@@ -289,7 +289,7 @@ func _exchange() -> void:
 	# Armor trade: an armored opener (or one thrown during Power Up) on its
 	# way out takes the hit and lands anyway (unless it's a sure knockdown).
 	if not other_plan.is_empty() and ((other_plan["move"] as Ability).super_armor or plan["at"] < defender.power_up_until) \
-			and hit != null and hit.knockdown_chance < 1.0:
+			and hit != null and not hit.knocks_down:
 		_run_chain(attacker, defender, plan["move"], plan["at"], false)
 		if not _finished:
 			defender.busy_until = minf(defender.busy_until, _t)
@@ -335,7 +335,8 @@ func _run_chain(att: Fighter, def: Fighter, opener: Ability, first_connect: floa
 	var first := true
 	while true:
 		var started := connect - _startup(att, move, _t) - (_lead_time_fixed(move) if first else 0.0)
-		att.ready_at[move] = maxf(started, _t) + move.cooldown
+		# Speed boosts recharge moves faster too.
+		att.ready_at[move] = maxf(started, _t) + att.config.cooldown_of(move) / _speed(att, _t)
 		_wait(connect - _t)
 		if _finished:
 			return
@@ -348,6 +349,8 @@ func _run_chain(att: Fighter, def: Fighter, opener: Ability, first_connect: floa
 		_gap_set(_rng.randf_range(move.min_range, move.ability_range) if first \
 			else clampf(_gap_at(_t), move.min_range, move.ability_range))
 		var hits := _hit_count(move)
+		# A move earns its mastery once per use, on its first hit.
+		var credited := false
 		for k in hits:
 			if k > 0:
 				_wait(_hit_interval(move))
@@ -357,6 +360,9 @@ func _run_chain(att: Fighter, def: Fighter, opener: Ability, first_connect: floa
 			if _finished or not _can_target(move, def, _t):
 				break
 			var connected := _resolve_hit(att, def, move.get_hit(), move)
+			if connected and not credited:
+				credited = true
+				att.config.add_mastery(Mastery.move_key(move), Mastery.ATTACK_POINTS)
 			if _finished:
 				return
 			if not connected or _is_stopped(att):
@@ -407,7 +413,8 @@ func _pick_follow_up(att: Fighter, def: Fighter, current: Ability) -> Dictionary
 			continue
 		var lead := 0.0
 		if m is ProjectileAbility:
-			lead = (m as ProjectileAbility).flight_time(gap if gap > m.min_range else (m.min_range + m.ability_range) * 0.5)
+			lead = (m as ProjectileAbility).flight_time(gap if gap > m.min_range else (m.min_range + m.ability_range) * 0.5,
+				Mastery.projectile_speed(att.config.rank_for(m)))
 		elif gap < m.min_range or gap > m.ability_range:
 			var off := absf(gap - clampf(gap, m.min_range, m.ability_range))
 			if off > _max_travel(att):
@@ -424,25 +431,29 @@ func _pick_follow_up(att: Fighter, def: Fighter, current: Ability) -> Dictionary
 # ----- hits -----
 
 ## Returns whether the hit landed (blocked or not). False if a reaction
-## cancelled it or a boost negated it.
-func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> bool:
+## cancelled it or a boost negated it. `power` multiplies its damage for the
+## mastery rank it came from (Mastery); -1 means `move`'s rank in `att`'s kit.
+func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, power := -1.0) -> bool:
 	if hit == null:
 		return true
+	if move != null:
+		hit = Mastery.rank_iv_hit(hit, move.attack_type, att.config.rank_for(move))
+	if power < 0.0:
+		power = att.config.power_of(move)
 	if def.config.negates_hits():
-		def.config.credit_guards(_hit_value(att, def, hit, move))
+		def.config.credit_guards(_hit_value(att, def, hit, move, power))
 		return false
-	var base := hit.damage * _taken_scale(def) * _dealt_scale(att)
+	var base := hit.damage * power * _taken_scale(def) * _dealt_scale(att)
 	var damage := roundi(base * att.config.damage_multiplier())
 	var in_combo := _t < def.stun_until or _t < def.air_until or _t < def.downed_until
 	var airborne := _t < def.air_until
-	# Knockdowns are a roll per hit (HitConfig.knockdown_chance).
-	var knocks_down := hit.knockdown_chance >= 1.0 or _rng.randf() < hit.knockdown_chance
+	var knocks_down := hit.knocks_down
 	var hitstun := hit.hitstun
 	var combo_before := def.combo if in_combo else 0
 	var attack_type: int = move.attack_type if move != null else -1
-	if move is ProjectileAbility and _reacts(def, ReactionAbility.Trigger.PROJECTILE, att, _hit_value(att, def, hit, move), combo_before, hit, move):
+	if move is ProjectileAbility and _reacts(def, ReactionAbility.Trigger.PROJECTILE, att, _hit_value(att, def, hit, move, power), combo_before, hit, move, power):
 		return false
-	if hit.kind == HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.GRAB, att, damage, combo_before):
+	if hit.kind == HitConfig.Kind.GRAB and not hit.unbreakable and _reacts(def, ReactionAbility.Trigger.GRAB, att, damage, combo_before):
 		return false
 	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
 	if not airborne and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and not slams_through and _can_block(def):
@@ -471,7 +482,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 	if hit.kind != HitConfig.Kind.SUPER:
 		if attack_type == Ability.AttackType.AERIAL and _reacts(def, ReactionAbility.Trigger.AERIAL_HIT, att, damage, combo_before):
 			return false
-		if knocks_down and hit.kind != HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.LAUNCH, att, damage, combo_before):
+		if (knocks_down or airborne) and hit.kind != HitConfig.Kind.GRAB and _reacts(def, ReactionAbility.Trigger.LAUNCH, att, damage, combo_before):
 			return false
 		if in_combo and _reacts(def, ReactionAbility.Trigger.COMBO, att, damage, combo_before):
 			return false
@@ -503,7 +514,7 @@ func _resolve_hit(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> 
 ## the field (Skirmish.try_reaction). `hit` and `move` are a projectile's,
 ## for Reflect to send back. `stopped` is the damage it would have done, and
 ## `combo` how many hits in a row `ally` had already taken.
-func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, stopped: float, combo: int, hit: HitConfig = null, move: Ability = null) -> bool:
+func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, stopped: float, combo: int, hit: HitConfig = null, move: Ability = null, power := 1.0) -> bool:
 	var fighters := _squads[ally.side].fighters
 	if _finished or not ally.is_active or not att.is_active or fighters.size() <= Skirmish.REACTION_SLOT:
 		return false
@@ -513,18 +524,19 @@ func _reacts(ally: Fighter, trigger: ReactionAbility.Trigger, att: Fighter, stop
 		return false
 	if trigger == ReactionAbility.Trigger.COMBO and combo + 1 < reaction.combo_hits:
 		return false
-	support.reaction_ready_at = _t + reaction.cooldown
+	support.reaction_ready_at = _t + support.config.reaction_cooldown()
+	support.config.add_mastery(Mastery.REACTION, Mastery.REACTION_POINTS)
 	support.played = true
 	support.config.credit_reaction(stopped, combo)
 	_count(ally.side, "reactions")
 	if reaction.answer == ReactionAbility.Answer.REFLECT:
 		var dealt_before := ally.dealt
-		_resolve_hit(ally, att, hit, move)
+		_resolve_hit(ally, att, hit, move, power)
 		support.config.assist_utility += ally.dealt - dealt_before
 	elif reaction.hit != null:
 		var answer := reaction.hit.duplicate() as HitConfig
 		answer.kind = HitConfig.Kind.SUPER
-		if _resolve_hit(support, att, answer, null) and reaction.answer == ReactionAbility.Answer.STUN and _t >= att.air_until:
+		if _resolve_hit(support, att, answer, null, support.config.reaction_power()) and reaction.answer == ReactionAbility.Answer.STUN and _t >= att.air_until:
 			att.stun_until = maxf(att.stun_until, _t + answer.hitstun)
 			att.busy_until = maxf(att.busy_until, att.stun_until)
 	return true
@@ -544,10 +556,10 @@ func _credit_hit(att: Fighter, def: Fighter, damage: float, in_combo: bool) -> v
 
 
 ## The damage `hit` would do if nothing stopped it (SkirmishEntity.hit_value).
-func _hit_value(att: Fighter, def: Fighter, hit: HitConfig, move: Ability) -> float:
+func _hit_value(att: Fighter, def: Fighter, hit: HitConfig, move: Ability, power := 1.0) -> float:
 	var unblockable := hit.kind == HitConfig.Kind.SUPER or hit.kind == HitConfig.Kind.GRAB \
-		or (move != null and move.attack_type == Ability.AttackType.WALL_SLAM and hit.knockdown_chance >= 1.0)
-	var base := hit.damage * _dealt_scale(att)
+		or (move != null and move.attack_type == Ability.AttackType.WALL_SLAM and hit.knocks_down)
+	var base := hit.damage * power * _dealt_scale(att)
 	if unblockable or _t < def.air_until or not _can_block(def):
 		return roundi(base * att.config.damage_multiplier())
 	return base * att.config.pressure_multiplier() * EntityConfig.POISE_UTILITY
@@ -719,22 +731,23 @@ func _try_super(squad: Squad) -> bool:
 	hero.busy_until = _t
 	hero.stagger = 0.0
 	squad.meter.spend()
+	hero.config.add_mastery(Mastery.SUPER, Mastery.SUPER_POINTS)
 	_count(squad.side, "supers")
 	var hit: HitConfig = null
 	match hero.power_type:
 		Hero.PowerType.ELEMENTAL:
-			hit = HitConfig.create(SuperState.NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.NOVA_BEAM_DAMAGE, Vector2(500.0, -350.0), true, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PHYSICAL:
-			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.RUSH_DAMAGE, Vector2(600.0, -400.0), true, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.PSYCHIC:
 			var before := squad.health.value
-			squad.health.heal(roundi(squad.health.max_value * SuperState.MIND_SURGE_HEAL))
+			squad.health.heal(roundi(squad.health.max_value * SuperState.MIND_SURGE_HEAL * hero.config.super_effect()))
 			hero.healing += squad.health.value - before
-			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), 1.0, 0.15, HitConfig.Kind.SUPER)
+			hit = HitConfig.create(SuperState.MIND_SURGE_DAMAGE, Vector2(300.0, -300.0), true, 0.15, HitConfig.Kind.SUPER)
 		Hero.PowerType.TRANSFORMATION:
-			hero.power_up_until = _t + SuperState.POWER_UP_SECONDS
+			hero.power_up_until = _t + SuperState.POWER_UP_SECONDS * hero.config.super_effect()
 	if hit != null and foe != null and _rng.randf() < SUPER_HIT_CHANCE.get(hero.power_type, 1.0):
-		_resolve_hit(hero, foe, hit, null)
+		_resolve_hit(hero, foe, hit, null, hero.config.super_power())
 	hero.busy_until = maxf(hero.busy_until, _t) + SuperState.DURATIONS[hero.power_type]
 	return true
 
@@ -754,13 +767,14 @@ func _try_assist(squad: Squad) -> bool:
 		var boost := move as BoostAssist
 		if boost != null and not boost.is_useful(squad.health, _moves_on_cooldown(squad.active)):
 			continue
-		f.assist_at = _t + move.cooldown + _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
+		f.assist_at = _t + f.config.cooldown_of(move) + _rng.randf_range(Skirmish.AI_ASSIST_WAIT.x, Skirmish.AI_ASSIST_WAIT.y)
 		f.played = true
 		f.config.assisted = true
+		f.config.add_mastery(Mastery.ASSIST, Mastery.ASSIST_POINTS)
 		_count(squad.side, "assists")
 		if boost != null:
 			var before := squad.health.value
-			squad.health.heal(roundi(squad.health.max_value * boost.heal))
+			squad.health.heal(roundi(squad.health.max_value * boost.heal_share(f.config)))
 			f.healing += squad.health.value - before
 			f.config.assist_utility += squad.health.value - before
 			if boost.refresh:
@@ -794,9 +808,10 @@ func _recovery(f: Fighter, m: Ability, at: float) -> float:
 
 ## Time from committing to the move to its startup: a lunge, or for a
 ## projectile, its flight.
-func _lead_time(_f: Fighter, m: Ability) -> float:
+func _lead_time(f: Fighter, m: Ability) -> float:
 	if m is ProjectileAbility:
-		return (m as ProjectileAbility).flight_time(_rng.randf_range(PROJECTILE_DISTANCE.x, PROJECTILE_DISTANCE.y))
+		return (m as ProjectileAbility).flight_time(_rng.randf_range(PROJECTILE_DISTANCE.x, PROJECTILE_DISTANCE.y),
+			Mastery.projectile_speed(f.config.rank_for(m)))
 	return MagnetState.SECONDS
 
 
@@ -809,7 +824,7 @@ func _lead_time_fixed(m: Ability) -> float:
 ## MagnetState: how far the lunge reaches.
 func _max_travel(f: Fighter) -> float:
 	var boost := f.config.move_speed_multiplier() * (SuperState.POWER_UP_SPEED if _t < f.power_up_until else 1.0)
-	return CombatStats.lunge_speed(f.config.stats[Hero.Stat.SPEED]) * boost * MagnetState.SECONDS
+	return CombatStats.LUNGE_SPEED * boost * MagnetState.SECONDS
 
 
 func _hit_count(m: Ability) -> int:

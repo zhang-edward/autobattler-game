@@ -114,7 +114,7 @@ func apply_boost(assist: BoostAssist) -> void:
 	if e.skirmish == null or e.skirmish.is_finished():
 		return
 	if assist.heal > 0.0:
-		e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * assist.heal))
+		e.skirmish.heal_team(e, roundi(e.skirmish.health_for(e.side).max_value * assist.heal_share(e.entity_config)))
 	var lead := e.skirmish.active_for(e.side)
 	if assist.refresh:
 		lead.refresh_moves(e.entity_config)

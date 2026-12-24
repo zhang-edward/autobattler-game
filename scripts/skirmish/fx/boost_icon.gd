@@ -20,6 +20,8 @@ const STYLES := {
 }
 
 var boost_name := ""
+## Fills the circle instead of the style's colour, if set (alpha > 0).
+var color := Color(0, 0, 0, 0)
 ## 1.0 when the boost starts, 0.0 when it ends.
 var fraction := 1.0:
 	set(value):
@@ -30,7 +32,7 @@ var fraction := 1.0:
 func _draw() -> void:
 	var style: Dictionary = STYLES.get(boost_name, {"color": Color.GRAY, "icon": "star"})
 	draw_circle(Vector2.ZERO, RADIUS + RING_WIDTH, Color(0, 0, 0, 0.6))
-	draw_circle(Vector2.ZERO, RADIUS, style.color)
+	draw_circle(Vector2.ZERO, RADIUS, color if color.a > 0.0 else style.color)
 	draw_arc(Vector2.ZERO, RADIUS + RING_WIDTH * 0.5, -PI / 2.0, -PI / 2.0 + TAU * fraction, 32, Color.WHITE, RING_WIDTH, true)
 	match style.icon:
 		"sword":

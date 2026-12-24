@@ -162,7 +162,7 @@ func _hero_row(hero: Hero, chosen: Array[Hero], mine: bool) -> Control:
 	if League.is_injured(hero):
 		name_row.add_child(UIStyle.pill("INJURED", UIStyle.LOSS, true, 10))
 	who.add_child(name_row)
-	who.add_child(UIStyle.label("%s · %s" % ["Lv %d" % hero.level, hero.type_text()], 14, UIStyle.MUTED))
+	who.add_child(UIStyle.label(hero.type_text(), 14, UIStyle.MUTED))
 	h.add_child(who)
 	h.add_child(ValueGems.create(League.hero_gems(hero), 15))
 	var money := UIStyle.vbox(0)
@@ -336,7 +336,7 @@ func _add_deal_items(v: VBoxContainer, heroes: Array[Hero], picks: Array[DraftPi
 		return
 	for hero in heroes:
 		var contract := hero.contract_for_season(League.signing_start())
-		var sub := "%s · %s" % ["Lv %d" % hero.level, UIStyle.money(contract.salary) if contract != null else "expiring"]
+		var sub := "%s · %s" % [hero.type_text(), UIStyle.money(contract.salary) if contract != null else "expiring"]
 		var row := _deal_row(UIStyle.portrait(hero, 34), hero.hero_name, sub, ValueGems.text(League.hero_gems(hero)), mine)
 		var info := _info_button(hero)
 		info.custom_minimum_size = Vector2(36, 36)
@@ -556,7 +556,7 @@ func _moved_box(title: String, heroes: Array, picks: Array, owner: Team, from_me
 		who.add_child(UIStyle.label(hero.hero_name, 20, UIStyle.TEXT, 700))
 		if not from_me:
 			var contract := hero.contract_for_season(League.signing_start())
-			who.add_child(UIStyle.label("%s · %s%s" % ["Lv %d" % hero.level, hero.type_text(),
+			who.add_child(UIStyle.label("%s · %s%s" % [UIStyle.star_text(hero.stars), hero.type_text(),
 				(" · " + UIStyle.money(contract.salary)) if contract != null else ""], 15, UIStyle.TEXT.darkened(0.15)))
 		h.add_child(who)
 		v.add_child(h)

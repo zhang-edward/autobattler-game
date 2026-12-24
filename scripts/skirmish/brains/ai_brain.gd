@@ -1,12 +1,18 @@
 class_name AIBrain
 extends Brain
 
+# TUNE: how many of a team can be attacking at once
+const MAX_ATTACKERS := 1
+
 @export var state_machine: StateMachine
 
 var target: SkirmishEntity
 
 func get_intent(delta: float) -> Intent:
 	return (state_machine.state as BrainState).get_intent(delta)
+
+func ability_started(ability: Ability) -> void:
+	entity.ability_cooldowns[ability] = entity.entity_config.cooldown_of(ability)
 
 func draw_opener(target: SkirmishEntity) -> Ability:
 	var abilities: Array[Ability] = []
@@ -31,15 +37,24 @@ func pick_target(target_range: float) -> void:
 	var in_range := opponents().filter(func(other): return entity.global_position.distance_to(other.global_position) <= target_range)
 	target = in_range.pick_random() if not in_range.is_empty() else null
 
-func opponents() -> Array[SkirmishEntity]:
+func teammates() -> Array[SkirmishEntity]:
 	var found: Array[SkirmishEntity] = []
 	for node in entity.get_parent().get_children():
 		var other := node as SkirmishEntity
-		if other == null or other == entity or other.is_dead or not other.is_active or other.entity_type == entity.entity_type \
+		if other == null or other == entity or other.is_dead or not other.is_active or other.entity_type != entity.entity_type \
 				or other.is_helping:
 			continue
 		found.append(other)
 	return found
+
+func can_attack() -> bool:
+	return teammates().filter(func(other): return (other.brain as AIBrain).is_attacking()).size() < MAX_ATTACKERS
+
+# A fighter who gets hit gives up their turn
+func is_attacking() -> bool:
+	if entity.state_machine.state == entity.hurt_state or entity.state_machine.state == entity.ragdoll_state:
+		return false
+	return state_machine.state is AttackBrainState or state_machine.state is FollowUpBrainState
 
 func _closest_opponent() -> SkirmishEntity:
 	var nearest: SkirmishEntity = null
