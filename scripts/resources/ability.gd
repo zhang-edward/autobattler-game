@@ -33,6 +33,7 @@ const GROUNDED_HEIGHT := 40.0
 @export var stamina_cost := 10.0
 ## All must be met for the move to be in the player's sequence.
 @export var rules: Array[AbilityRule] = []
+@export var combo_bonus: ComboBonus
 @export var user_state: UserState = UserState.GROUNDED
 @export var min_range := 0.0
 @export var ability_range := 150.0

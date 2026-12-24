@@ -3,7 +3,8 @@
 [ext_resource type="Script" path="res://scripts/scenes/sequence_setup.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
-[ext_resource type="Script" path="res://scripts/ui/ability_card_list.gd" id="4_list"]
+[ext_resource type="Script" path="res://scripts/ui/sequence_wheel.gd" id="4_wheel"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/sequence_slot.tscn" id="4_slot"]
 [ext_resource type="Script" path="res://scripts/resources/ability.gd" id="5_ability"]
 [ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
 [ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
@@ -41,7 +42,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.054902, 0.0745098, 0.113725, 1)
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="HBox" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -55,55 +56,80 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 24
 
-[node name="SequenceCard" type="PanelContainer" parent="VBox"]
+[node name="WheelCardPanel" type="PanelContainer" parent="HBox"]
 layout_mode = 2
-size_flags_vertical = 3
+size_flags_horizontal = 3
 theme_type_variation = &"Card"
 
-[node name="VBox" type="VBoxContainer" parent="VBox/SequenceCard"]
+[node name="Wheel" type="Control" parent="HBox/WheelCardPanel"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 14
+script = ExtResource("4_wheel")
+slot_scene = ExtResource("4_slot")
 
-[node name="Title" type="Label" parent="VBox/SequenceCard/VBox"]
+[node name="CountLabel" type="Label" parent="HBox/WheelCardPanel"]
+unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 0
 theme_type_variation = &"HeadingLabel"
-theme_override_font_sizes/font_size = 16
-text = "SEQUENCE"
+theme_override_font_sizes/font_size = 22
+text = "0 / 6"
 
-[node name="SequenceList" type="HFlowContainer" parent="VBox/SequenceCard/VBox"]
+[node name="Center" type="CenterContainer" parent="HBox/WheelCardPanel"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="VBox" type="VBoxContainer" parent="HBox/WheelCardPanel/Center"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="WheelCard" parent="HBox/WheelCardPanel/Center/VBox" instance=ExtResource("3_card")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="RemoveButton" type="Button" parent="HBox/WheelCardPanel/Center/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 17
+text = "Remove"
+
+[node name="Right" type="VBoxContainer" parent="HBox"]
+custom_minimum_size = Vector2(924, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="InventoryCard" type="PanelContainer" parent="HBox/Right"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 0
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-script = ExtResource("4_list")
-
-[node name="InventoryCard" type="PanelContainer" parent="VBox"]
-layout_mode = 2
-size_flags_vertical = 3
 theme_type_variation = &"Card"
 
-[node name="VBox" type="VBoxContainer" parent="VBox/InventoryCard"]
+[node name="VBox" type="VBoxContainer" parent="HBox/Right/InventoryCard"]
 layout_mode = 2
+mouse_filter = 1
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="VBox/InventoryCard/VBox"]
+[node name="Title" type="Label" parent="HBox/Right/InventoryCard/VBox"]
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 theme_override_font_sizes/font_size = 16
 text = "MOVES"
 
-[node name="InventoryList" type="HFlowContainer" parent="VBox/InventoryCard/VBox"]
+[node name="InventoryList" type="HFlowContainer" parent="HBox/Right/InventoryCard/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 0
+mouse_filter = 1
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
-script = ExtResource("4_list")
 
-[node name="FightButton" type="Button" parent="VBox"]
+[node name="FightButton" type="Button" parent="HBox/Right"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2

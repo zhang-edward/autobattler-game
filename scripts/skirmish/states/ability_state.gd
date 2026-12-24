@@ -9,6 +9,8 @@ var ability: Ability
 var phase: Phase
 var phase_timer := 0.0
 var hit_connected := false
+var bonus: ComboBonus
+var _damage_dealt := 0
 var _hit_smear: HitSmearEffect
 
 func init(ability_: Ability) -> void:
@@ -19,6 +21,8 @@ func can_cancel_into(other: Ability) -> bool:
 
 func enter(_msg := {}) -> void:
 	hit_connected = false
+	bonus = e.brain.charged_bonus(ability)
+	_damage_dealt = 0
 	_hit_smear = null
 	e.absolute_velocity = Vector2.ZERO
 	_enter_phase(Phase.STARTUP)
@@ -91,6 +95,8 @@ func _apply_velocity(velocity: Vector2) -> void:
 func exit() -> void:
 	if phase == Phase.STARTUP and is_instance_valid(_hit_smear):
 		_hit_smear.queue_free()
+	if not hit_connected:
+		e.brain.ability_missed(ability)
 
 func _spawn_hit_smear() -> void:
 	if ability.hit_smear_ramp == null or _hit_smear != null:
@@ -109,14 +115,25 @@ func _end_move() -> void:
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 
 func _spawn_hitbox(config: HitboxConfig) -> void:
-	e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, e.entity_config.power_of(ability), e.entity_config.rank_for(ability)).hit_connected.connect(_handle_hit_connected)
+	e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, _power(), e.entity_config.rank_for(ability)).hit_connected.connect(_handle_hit_connected)
 
-func _handle_hit_connected() -> void:
+func _power() -> float:
+	return e.entity_config.power_of(ability) * (bonus.damage_scale() if bonus != null else 1.0)
+
+func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
 	# A move earns its mastery once per use, on its first hit. An assist
 	# earns it when it's called (Skirmish.request_assist).
 	if not hit_connected and not e.is_helping:
 		e.entity_config.add_mastery(Mastery.move_key(ability), Mastery.ATTACK_POINTS)
+	var is_first_hit := not hit_connected
 	hit_connected = true
+	if is_first_hit:
+		e.brain.ability_landed(ability)
+	if bonus != null:
+		if is_first_hit:
+			bonus.on_landed(e, target)
+		bonus.on_hit(e, target, damage, _damage_dealt)
+	_damage_dealt += damage
 
 func _active_entered() -> void:
 	pass

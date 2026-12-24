@@ -11,10 +11,15 @@ const STAMINA_REFILL_PER_SECOND := 50.0
 
 var ability_index := 0
 var stamina := MAX_STAMINA
+# Types of the moves landed in a row. A miss or getting hit clears it.
+var landed_types: Array[Ability.AttackType] = []
 var _refill_delay := 0.0
 var _attack_buffer := 0.0
 var _block_buffer := 0.0
 var _jump_buffer := 0.0
+
+func _ready() -> void:
+	entity.took_hit.connect(func(_combo_hits: int, _is_punish: bool) -> void: landed_types.clear())
 
 func _physics_process(delta: float) -> void:
 	delta *= entity.hitstop_scale
@@ -67,3 +72,20 @@ func ability_started(ability: Ability) -> void:
 	_attack_buffer = 0.0
 	stamina -= ability.stamina_cost
 	ability_index = (ability_index + 1) % entity.entity_config.abilities.size()
+
+# A move can't charge itself, so a sequence has to be longer than the bonus needs
+func bonus_progress(ability: Ability) -> int:
+	if ability.combo_bonus == null or entity.entity_config.abilities.size() <= ability.combo_bonus.count:
+		return 0
+	return ability.combo_bonus.progress(landed_types)
+
+func charged_bonus(ability: Ability) -> ComboBonus:
+	if ability.combo_bonus == null or bonus_progress(ability) < ability.combo_bonus.count:
+		return null
+	return ability.combo_bonus
+
+func ability_landed(ability: Ability) -> void:
+	landed_types.append(ability.attack_type)
+
+func ability_missed(_ability: Ability) -> void:
+	landed_types.clear()

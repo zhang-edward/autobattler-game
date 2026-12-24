@@ -1,7 +1,7 @@
 class_name Hitbox
 extends Area2D
 
-signal hit_connected
+signal hit_connected(target: SkirmishEntity, damage: int)
 
 const EFFECT_ANGLE_RANGE := PI / 4
 
@@ -86,14 +86,16 @@ func _resolve(body: Area2D) -> void:
 		return
 
 	# The target owns the outcome, including whether it warrants hitstop or shake
+	var dealt_before := _source.entity_config.damage_dealt
 	if target.take_hit(_hit, _source, _attack_type, _power):
+		var damage := _source.entity_config.damage_dealt - dealt_before
 		var hurt_shape := (body as Hurtbox).collision_shape
 		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
 		var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
 		var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
 		if _hit.kind != HitConfig.Kind.GRAB:
 			spawn_effect(contact, target.global_position - _source.global_position, target)
-		hit_connected.emit()
+		hit_connected.emit(target, damage)
 
 func spawn_effect(pos: Vector2, dir: Vector2, target: SkirmishEntity):
 	if target.state_machine.state != target.block_state:

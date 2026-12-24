@@ -62,6 +62,14 @@ static func spawn_dash_dust(pos: Vector2, direction: float) -> void:
 	dash_dust.scale.x *= direction
 	dash_dust.play()
 
+static func spawn_blast(pos: Vector2, radius: float) -> void:
+	if instance == null:
+		return
+	var blast := BlastEffect.new()
+	blast.radius = radius
+	instance.add_child(blast)
+	blast.global_position = pos
+
 static func spawn_damage_number(pos: Vector2, damage: int, color := Color.WHITE) -> void:
 	if instance == null:
 		return
