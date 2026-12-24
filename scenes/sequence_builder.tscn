@@ -1,0 +1,138 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scenes/sequence_builder.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/move_card.tscn" id="3_card"]
+[ext_resource type="Script" path="res://scripts/ui/sequence_strip.gd" id="4_strip"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="5_ability"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="m_jab"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="m_light_kick"]
+[ext_resource type="Resource" path="res://abilities/armored_jab.tres" id="m_armored_jab"]
+[ext_resource type="Resource" path="res://abilities/jab_kick.tres" id="m_jab_kick"]
+[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="m_rapid_jab_default"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="m_dash_kick"]
+[ext_resource type="Resource" path="res://abilities/side_kick.tres" id="m_side_kick"]
+[ext_resource type="Resource" path="res://abilities/drop_kick.tres" id="m_drop_kick"]
+[ext_resource type="Resource" path="res://abilities/body_blow.tres" id="m_body_blow"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="m_big_punch"]
+[ext_resource type="Resource" path="res://abilities/uppercut.tres" id="m_uppercut"]
+[ext_resource type="Resource" path="res://abilities/rising_uppercut.tres" id="m_rising_uppercut"]
+[ext_resource type="Resource" path="res://abilities/grab.tres" id="m_grab"]
+[ext_resource type="Resource" path="res://abilities/overhead_throw.tres" id="m_overhead_throw"]
+[ext_resource type="Resource" path="res://abilities/energy_blast_default.tres" id="m_energy_blast_default"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="m_fireball"]
+[ext_resource type="Resource" path="res://abilities/triple_shot.tres" id="m_triple_shot"]
+[ext_resource type="Resource" path="res://abilities/shield_toss.tres" id="m_shield_toss"]
+[ext_resource type="Resource" path="res://abilities/hammer_throw.tres" id="m_hammer_throw"]
+[ext_resource type="Resource" path="res://abilities/lightning_strike.tres" id="m_lightning_strike"]
+[ext_resource type="Resource" path="res://abilities/web_line.tres" id="m_web_line"]
+[ext_resource type="Resource" path="res://abilities/repulse.tres" id="m_repulse"]
+[ext_resource type="Resource" path="res://abilities/air_jab.tres" id="m_air_jab"]
+[ext_resource type="Resource" path="res://abilities/air_jab_2.tres" id="m_air_jab_2"]
+[ext_resource type="Resource" path="res://abilities/air_finisher.tres" id="m_air_finisher"]
+[ext_resource type="Resource" path="res://abilities/dive_kick.tres" id="m_dive_kick"]
+
+[node name="SequenceBuilder" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+pool = Array[ExtResource("5_ability")]([ExtResource("m_jab"), ExtResource("m_light_kick"), ExtResource("m_armored_jab"), ExtResource("m_jab_kick"), ExtResource("m_rapid_jab_default"), ExtResource("m_dash_kick"), ExtResource("m_side_kick"), ExtResource("m_drop_kick"), ExtResource("m_body_blow"), ExtResource("m_big_punch"), ExtResource("m_uppercut"), ExtResource("m_rising_uppercut"), ExtResource("m_grab"), ExtResource("m_overhead_throw"), ExtResource("m_energy_blast_default"), ExtResource("m_fireball"), ExtResource("m_triple_shot"), ExtResource("m_shield_toss"), ExtResource("m_hammer_throw"), ExtResource("m_lightning_strike"), ExtResource("m_web_line"), ExtResource("m_repulse"), ExtResource("m_air_jab"), ExtResource("m_air_jab_2"), ExtResource("m_air_finisher"), ExtResource("m_dive_kick")])
+card_scene = ExtResource("3_card")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.054902, 0.0745098, 0.113725, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 60
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 60
+theme_override_constants/margin_bottom = 48
+
+[node name="Rows" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Header" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 32
+text = "Sequence"
+
+[node name="ClearButton" type="Button" parent="Margin/Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 22
+text = "Clear"
+
+[node name="FightButton" type="Button" parent="Margin/Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 60)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+theme_override_font_sizes/font_size = 26
+text = "Fight"
+
+[node name="SequencePanel" type="PanelContainer" parent="Margin/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Rows/SequencePanel"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="SequenceStrip" type="HFlowContainer" parent="Margin/Rows/SequencePanel/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+script = ExtResource("4_strip")
+card_scene = ExtResource("3_card")
+
+[node name="PoolSection" type="VBoxContainer" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 20
+
+[node name="PoolTitle" type="Label" parent="Margin/Rows/PoolSection"]
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 32
+text = "Moves"
+
+[node name="PoolCards" type="HFlowContainer" parent="Margin/Rows/PoolSection"]
+mouse_filter = 1
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14

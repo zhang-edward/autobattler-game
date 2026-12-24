@@ -13,6 +13,7 @@
 [ext_resource type="Resource" uid="uid://d23pf0lhqk5uu" path="res://abilities/uppercut.tres" id="13_uppercut"]
 [ext_resource type="Resource" uid="uid://vwotndy8rgr6" path="res://abilities/air_jab_2.tres" id="14_air_punch"]
 [ext_resource type="Resource" uid="uid://3r5ac8s0r0g2" path="res://abilities/big_punch.tres" id="15_big_punch"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="16_theme"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u42sw"]
 size = Vector2(20, 1080)
@@ -119,6 +120,23 @@ offset_right = -40.0
 offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
+
+[node name="EditButton" type="Button" parent="HUD/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 40.0
+offset_right = -40.0
+offset_bottom = 96.0
+grow_horizontal = 0
+focus_mode = 0
+theme = ExtResource("16_theme")
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 20
+text = "Edit moves"
 
 [node name="VWall" type="StaticBody2D" parent="."]
 collision_layer = 2048

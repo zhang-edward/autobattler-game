@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/move_card.gd" id="1_script"]
+
+[node name="MoveCard" type="Button"]
+custom_minimum_size = Vector2(239, 84)
+focus_mode = 0
+mouse_filter = 1
+theme_type_variation = &"SecondaryButton"
+script = ExtResource("1_script")
+
+[node name="Labels" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="NameLabel" type="Label" parent="Labels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 22
+text = "Jab"
+horizontal_alignment = 1
+
+[node name="InfoLabel" type="Label" parent="Labels"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "8 dmg"
+horizontal_alignment = 1

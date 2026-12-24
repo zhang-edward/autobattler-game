@@ -1,6 +1,9 @@
 class_name Fight
 extends Node2D
 
+# Made in SequenceBuilder. Empty: the hero uses hero_abilities.
+static var built_sequence: Array[Ability] = []
+
 @export var hero: SkirmishEntity
 @export var hero_abilities: Array[Ability] = []
 @export var villain_abilities: Array[Ability] = []
@@ -19,7 +22,7 @@ var _finished := false
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
 	_update_walls()
-	var hero_config := _create_config(EntityConfig.EntityType.HERO, hero_abilities)
+	var hero_config := _create_config(EntityConfig.EntityType.HERO, hero_abilities if built_sequence.is_empty() else built_sequence)
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
@@ -27,6 +30,7 @@ func _ready() -> void:
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
 	_ability_bar.configure(hero.brain as PlayerBrain)
+	%EditButton.pressed.connect(_edit_sequence)
 
 	for node in $Battlefield.get_children():
 		var villain := node as SkirmishEntity
@@ -39,6 +43,13 @@ func _ready() -> void:
 		villain.combo_ended.connect(_on_villain_combo_ended)
 		villain.died.connect(_on_villain_died)
 		villains.append(villain)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_edit_sequence()
+
+func _edit_sequence() -> void:
+	get_tree().change_scene_to_file("res://scenes/sequence_builder.tscn")
 
 func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()

@@ -20,7 +20,9 @@ This file covers the new direction. `GAME_DESIGN_SPEC.md` describes the old leag
 | 4. The run: series of fights, move rewards, win and death screens | Not started |
 | 5. Tuning | Not started |
 
-Run the project to play. It opens `scenes/fight.tscn`: the player against three enemies. The fight restarts when all the enemies or the player are dead.
+Run the project to play. It opens `scenes/sequence_builder.tscn`, a test screen for building the player's sequence from all the moves. Click a move to add it, drag to insert or reorder, click one in the sequence or drag it back to the pool to remove it. The sequence is kept until the game closes.
+
+Fight opens `scenes/fight.tscn`: the player against three enemies. The fight restarts when all the enemies or the player are dead. Esc or Edit moves goes back to the builder.
 
 ## Rules in the game now
 
@@ -75,13 +77,14 @@ Keyboard only. Gamepad support isn't wanted for now.
 
 ### Moves
 
-There are 13, in `abilities/`:
+There are 26, in `abilities/`:
 
-- **Ground:** Jab, Light Kick, Rapid Jab, Dash Kick, Side Kick, Big Punch, Uppercut, Rising Uppercut, Grab, Energy Blast.
-- **Air:** Air Punch (`air_jab_2.tres`), Air Finisher, Dive Kick.
-- **Always knock down:** Side Kick, Big Punch, Uppercut, Rising Uppercut, Grab.
+- **Ground:** Jab, Light Kick, Armored Jab, Jab Kick, Rapid Jab, Dash Kick, Side Kick, Drop Kick, Body Blow, Big Punch, Uppercut, Rising Uppercut, Grab, Overhead Throw.
+- **Projectiles:** Energy Blast, Fireball, Triple Shot, Shield Toss, Hammer Throw, Lightning Strike, Web Line, Repulse.
+- **Air:** Air Jab, Air Punch (`air_jab_2.tres`), Air Finisher, Dive Kick.
+- **Always knock down:** Side Kick, Drop Kick, Body Blow, Big Punch, Uppercut, Rising Uppercut, Grab, Overhead Throw, Lightning Strike, Repulse.
 
-Another 13 were deleted because they duplicated these. They're in git history.
+13 of these were cut as near-duplicates, then brought back to test building sequences from a large pool.
 
 Supers, assists, reactions and poise are not part of the prototype.
 
@@ -97,6 +100,7 @@ Supers, assists, reactions and poise are not part of the prototype.
 | Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
 | Dash | `scripts/skirmish/states/magnet_state.gd` |
 | Block | `scripts/skirmish/states/block_state.gd` |
+| Sequence builder | `scenes/sequence_builder.tscn`, `scripts/scenes/sequence_builder.gd`, `scripts/ui/sequence_strip.gd`, `scripts/ui/move_card.gd` |
 | Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd` |
 
 How it fits together:
@@ -107,7 +111,9 @@ How it fits together:
 
 ## Common changes
 
-- **Player's sequence or enemy moves:** `hero_abilities` and `villain_abilities` on the Fight node.
+- **Moves in the builder:** `pool` on the SequenceBuilder node.
+- **Enemy moves:** `villain_abilities` on the Fight node.
+- **Player's sequence when `fight.tscn` is run by itself:** `hero_abilities` on the Fight node.
 - **Number of enemies:** duplicate or delete a Villain node under Battlefield. No other setup is needed.
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.
 - **Enemy wind-up:** `villain_min_startup` on the Fight node.
@@ -117,7 +123,7 @@ How it fits together:
 ## The old league game
 
 - The league code is still in the project but the new game doesn't use it. Its title screen is `scenes/title.tscn`.
-- It shares the fighter code, so league fights are off balance on this branch: there are fewer moves and fighters no longer block.
+- It shares the fighter code, so league fights are off balance on this branch: fighters no longer block.
 - What happens to it isn't decided. Don't delete it without asking.
 
 ## Not decided yet
