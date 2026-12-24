@@ -46,3 +46,4 @@ anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("1_msbg5")
+stamina_cost = 20.0

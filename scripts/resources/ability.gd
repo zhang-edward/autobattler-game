@@ -30,6 +30,7 @@ const GROUNDED_HEIGHT := 40.0
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
 @export var cooldown := 0.0
+@export var stamina_cost := 10.0
 @export var user_state: UserState = UserState.GROUNDED
 @export var min_range := 0.0
 @export var ability_range := 150.0

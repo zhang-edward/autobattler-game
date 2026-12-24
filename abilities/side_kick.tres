@@ -45,3 +45,4 @@ anim = "male-rig/kick_light"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("6_ramp")
+stamina_cost = 20.0

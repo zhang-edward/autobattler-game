@@ -4,8 +4,14 @@ extends Brain
 const SPEED := 2.5
 # TUNE: how long a press waits for the entity to be able to act on it
 const BUFFER_SECONDS := 0.2
+const MAX_STAMINA := 100.0
+# TUNE: how long after the last attack stamina starts to refill
+const STAMINA_REFILL_DELAY := 0.8
+const STAMINA_REFILL_PER_SECOND := 50.0
 
 var ability_index := 0
+var stamina := MAX_STAMINA
+var _refill_delay := 0.0
 var _attack_buffer := 0.0
 var _block_buffer := 0.0
 var _jump_buffer := 0.0
@@ -15,7 +21,8 @@ func _physics_process(delta: float) -> void:
 	_attack_buffer = maxf(_attack_buffer - delta, 0.0)
 	_block_buffer = maxf(_block_buffer - delta, 0.0)
 	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
-	if Input.is_action_just_pressed("attack") and next_ability().can_use_from_state(entity):
+	_refill_stamina(delta)
+	if Input.is_action_just_pressed("attack") and next_ability().can_use_from_state(entity) and stamina >= next_ability().stamina_cost:
 		_attack_buffer = BUFFER_SECONDS
 	if Input.is_action_just_pressed("block"):
 		_block_buffer = BUFFER_SECONDS
@@ -47,6 +54,16 @@ func _magnet_target(ability: Ability, facing: float) -> SkirmishEntity:
 			nearest = other
 	return nearest
 
-func ability_started(_ability: Ability) -> void:
+func _refill_stamina(delta: float) -> void:
+	var state := entity.state_machine.state
+	if state is AbilityState or state == entity.magnet_state:
+		_refill_delay = STAMINA_REFILL_DELAY
+	elif _refill_delay > 0.0:
+		_refill_delay -= delta
+	else:
+		stamina = minf(stamina + STAMINA_REFILL_PER_SECOND * delta, MAX_STAMINA)
+
+func ability_started(ability: Ability) -> void:
 	_attack_buffer = 0.0
+	stamina -= ability.stamina_cost
 	ability_index = (ability_index + 1) % entity.entity_config.abilities.size()

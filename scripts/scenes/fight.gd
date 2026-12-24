@@ -15,6 +15,7 @@ var _finished := false
 @onready var hero_combo_counter: ComboCounter = %HeroComboCounter
 @onready var villain_combo_counter: ComboCounter = %VillainComboCounter
 @onready var _ability_bar: AbilityBar = %AbilityBar
+@onready var _stamina_bar: StaminaBar = %StaminaBar
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -27,6 +28,7 @@ func _ready() -> void:
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
 	_ability_bar.configure(hero.brain as PlayerBrain)
+	_stamina_bar.configure(hero.brain as PlayerBrain)
 
 	for node in $Battlefield.get_children():
 		var villain := node as SkirmishEntity
