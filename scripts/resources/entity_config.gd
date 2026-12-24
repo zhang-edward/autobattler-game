@@ -32,6 +32,11 @@ var level := 1
 var injured := false
 
 var abilities: Array[Ability] = []
+## Attacks take at least this long to wind up.
+var min_startup := 0.0
+var startup_scale := 1.0
+## Multiplies how long a dash into an attack takes (MagnetState), not how far it goes.
+var dash_time_scale := 1.0
 ## Used from the bench (see ReactionAbility).
 var reaction: ReactionAbility
 ## The move used for the assist (see AssistState). Not one of `abilities`.

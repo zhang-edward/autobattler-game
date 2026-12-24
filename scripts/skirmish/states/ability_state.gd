@@ -15,7 +15,7 @@ func init(ability_: Ability) -> void:
 	ability = ability_
 
 func can_cancel_into(other: Ability) -> bool:
-	return other.roles.has(Ability.Role.COMBO)
+	return e.brain is PlayerBrain or other.roles.has(Ability.Role.COMBO)
 
 func enter(_msg := {}) -> void:
 	hit_connected = false
@@ -24,9 +24,11 @@ func enter(_msg := {}) -> void:
 	_enter_phase(Phase.STARTUP)
 
 func physics_update(delta: float) -> void:
-	if phase == Phase.RECOVERY and hit_connected and not e.is_helping:
+	if phase == Phase.RECOVERY and (hit_connected or e.brain is PlayerBrain) and not e.is_helping:
 		var intent := e.brain.get_intent(delta)
-		if intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
+		if _try_block(intent):
+			return
+		if hit_connected and intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
 			return
 
 	if phase == Phase.ACTIVE:
@@ -50,10 +52,11 @@ func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase
 	match phase:
 		Phase.STARTUP:
-			if ability.startup.duration <= 0.0:
+			var startup := maxf(ability.startup.duration * e.entity_config.startup_scale, e.entity_config.min_startup)
+			if startup <= 0.0:
 				_enter_phase(Phase.ACTIVE)
 				return
-			_start_timed_phase(ability.startup, ability.startup.duration / e.entity_config.speed_multiplier(), &"", &"active")
+			_start_timed_phase(ability.startup, startup / e.entity_config.speed_multiplier(), &"", &"active")
 		Phase.ACTIVE:
 			_spawn_hit_smear()
 			_active_entered()

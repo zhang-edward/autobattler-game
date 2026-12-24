@@ -36,10 +36,6 @@ const EXHAUSTED_SECONDS := 5.0
 const EXHAUSTED_DOWNED_SECONDS := 2.5
 const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
-# TUNE: a hit that lands without staggering still shows the hurt animation
-# for this long (a flinch). A fighter walking or standing stops for it; one
-# mid-attack keeps attacking.
-const FLINCH_SECONDS := 0.25
 # Max depth-axis spread on a knockdown
 const LAUNCH_Y_SPREAD := 0.25
 
@@ -131,12 +127,7 @@ var _outline: HeroOutline
 var exhausted_time_left := 0.0
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
-## Built up by hits; a hit that takes it to CombatStats.STAGGER_THRESHOLD
-## makes the fighter flinch. Drains over time.
-var stagger := 0.0
-## Time left on a flinch (FLINCH_SECONDS): MoveState holds still and lets
-## the hurt animation play.
-var flinch_time_left := 0.0
+var block_cooldown := 0.0
 
 
 var hit_shake := HitShake.NONE
@@ -250,8 +241,7 @@ func _physics_process(delta: float) -> void:
 		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - recharge, 0.0)
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
-	stagger = CombatStats.drain_stagger(stagger, delta * hitstop_scale)
-	flinch_time_left = maxf(flinch_time_left - delta * hitstop_scale, 0.0)
+	block_cooldown = maxf(block_cooldown - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
 		if exhausted_time_left <= 0.0:
@@ -329,8 +319,6 @@ func _update_boost_icons() -> void:
 ## them on their feet, to start their super.
 func stand_ready() -> void:
 	state_machine.transition_to(move_state)
-	flinch_time_left = 0.0
-	stagger = 0.0
 	absolute_velocity = Vector2.ZERO
 	z = 0.0
 	z_velocity = 0.0
@@ -356,28 +344,6 @@ func _build_move_map() -> void:
 		ability_to_state[ability] = instance
 
 # Returns whether or not the hit connected
-## Whether a hit of `damage` (before Strength) makes this fighter flinch: always
-## mid-combo, otherwise once stagger builds up (CombatStats.STAGGER_THRESHOLD).
-func _staggers(damage: int, in_combo: bool) -> bool:
-	if in_combo:
-		return true
-	stagger += CombatStats.stagger_for(damage)
-	if stagger < CombatStats.STAGGER_THRESHOLD:
-		return false
-	stagger = 0.0
-	return true
-
-
-## A hit that didn't stagger: a fighter who's walking or standing shows
-## the hurt animation for FLINCH_SECONDS (see MoveState). Attacks carry on.
-func _flinch() -> void:
-	if state_machine.state != move_state:
-		return
-	flinch_time_left = FLINCH_SECONDS
-	absolute_velocity = Vector2.ZERO
-	rig.play_animation("male-rig/hurt")
-
-
 ## `attack_type` is the move's Ability.AttackType (-1 for none). `power`
 ## multiplies its damage, for the mastery rank of the move it came from.
 func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0) -> bool:
@@ -413,39 +379,14 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
 	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
-	var source_ability := source.state_machine.state as AbilityState
-	var is_aerial_hit := source_ability != null and source_ability.ability.user_state == Ability.UserState.AERIAL
 
 	if hit.kind == HitConfig.Kind.GRAB and not hit.unbreakable and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen, damage, in_combo):
 		return false
 
-	# Supers, grabs and wall slams that knock down can't be blocked, and neither
-	# can a hero mid-super, knocked down or in the air. Every other hit is
-	# blocked until poise breaks (a hero in hitstun still blocks, which ends
-	# the combo).
-	var slams_through := knocks_down and attack_type == Ability.AttackType.WALL_SLAM
-	if can_block() and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB and state_machine.state != super_state \
-		and state_machine.state != ragdoll_state and not is_airborne() and not slams_through:
-		var poise_damage := base_damage * source.entity_config.pressure_multiplier() * entity_config.block_drain_multiplier()
-		if skirmish != null:
-			skirmish.absorb_block(self, poise_damage, source)
-		var chip := 0
-		if is_aerial_hit:
-			chip = roundi(damage * AERIAL_CHIP_SCALE)
-			source.entity_config.damage_dealt += chip
-			lose_health(chip, source)
-		_credit_hit(source, poise_damage * EntityConfig.POISE_UTILITY + chip, false)
-		# Breaking their guard sets up a combo too.
-		set_up_by = source.entity_config if guard_broken and _is_support(source) else null
-		hit_defended.emit(roundi(poise_damage), chip)
-		if is_dead:
-			state_machine.transition_to(death_state)
-		elif not is_armored:
-			if ability_state != null:
-				ability_cooldowns[ability_state.ability] = 0.0
-			state_machine.transition_to(block_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
+	if state_machine.state == block_state and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB:
+		hit_defended.emit(damage, 0)
+		block_state.take_hit(dir, pushback)
 		Hitstop.freeze(frozen, hit.hitstop)
-		took_hit.emit(combo_hits, is_punish)
 		return true
 
 	# A benched teammate's reaction can cancel the hit (supers, and
@@ -478,10 +419,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 		# Downed by a broken guard: they stay down and take it.
 		exhausted_state.take_hit()
 	elif not is_armored:
-		if _staggers(roundi(base_damage * source.entity_config.boost_damage_multiplier()), in_combo):
-			state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
-		else:
-			_flinch()
+		state_machine.transition_to(hurt_state, {"dir": dir, "hitstun": hitstun, "pushback": pushback})
 
 	Hitstop.freeze(frozen, hit.hitstop)
 	if knocks_down:

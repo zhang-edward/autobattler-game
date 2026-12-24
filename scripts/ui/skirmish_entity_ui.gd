@@ -8,6 +8,7 @@ const CHIP_NUMBER_OFFSET := Vector2(0.0, -30.0)
 @export var entity: SkirmishEntity
 
 @onready var _health_bar: ProgressBar = %HealthBar
+@onready var _health_bar_y := _health_bar.position.y
 @onready var _block_bar: ProgressBar = %BlockBar
 @onready var _lost_block: ColorRect = %LostBlock
 @onready var _debug_name_label: Label = %DebugNameLabel
@@ -15,16 +16,19 @@ const CHIP_NUMBER_OFFSET := Vector2(0.0, -30.0)
 
 func _ready() -> void:
 	%DebugStateLabel.state_machine = entity.state_machine
-	%DebugBrainStateLabel.state_machine = entity.brain.state_machine
+	if entity.brain is AIBrain:
+		%DebugBrainStateLabel.state_machine = (entity.brain as AIBrain).state_machine
 	entity.hit_defended.connect(_on_hit_defended)
 	entity.damage_taken.connect(_on_damage_taken)
 
 func _process(_delta: float) -> void:
 	if entity.entity_config == null:
 		return
-	# Teams share one health bar and one block bar (in the fight HUD), so
-	# there are none per fighter.
-	_health_bar.visible = false
+	# In a skirmish, teams share one health bar (in the fight HUD).
+	_health_bar.visible = entity.skirmish == null and not entity.is_dead
+	_health_bar.max_value = entity.entity_config.get_max_health()
+	_health_bar.value = entity.entity_config.curr_health
+	_health_bar.position.y = _health_bar_y + entity.z
 	_block_bar.visible = false
 	_lost_block.visible = false
 	_debug_name_label.text = entity.entity_config.entity_name

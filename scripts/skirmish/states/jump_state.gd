@@ -8,7 +8,6 @@ const AIR_SPEED := 250.0
 
 func enter(_msg := {}) -> void:
 	e.z_velocity = - JUMP_VELOCITY
-	e.absolute_velocity = Vector2(e.facing() * AIR_SPEED, 0.0)
 	e.rig.play_animation("male-rig/jump")
 
 func physics_update(delta: float) -> void:
@@ -17,6 +16,7 @@ func physics_update(delta: float) -> void:
 		e.rig_wrapper.scale.x = -1.0 if intent.facing < 0.0 else 1.0
 	if _try_start_ability(intent):
 		return
+	_steer_in_air(intent)
 
 	if e.z_velocity >= 0:
 		state_machine.transition_to(fall_state)

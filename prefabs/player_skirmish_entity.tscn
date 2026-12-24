@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://diju08tqwia6c" path="res://prefabs/skirmish_entity.tscn" id="1_entity"]
+[ext_resource type="Script" path="res://scripts/skirmish/brains/player_brain.gd" id="2_brain"]
+
+[node name="PlayerSkirmishEntity" node_paths=PackedStringArray("brain") instance=ExtResource("1_entity")]
+brain = NodePath("PlayerBrain")
+
+[node name="PlayerBrain" type="Node" parent="."]
+script = ExtResource("2_brain")

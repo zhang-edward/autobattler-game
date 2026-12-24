@@ -12,6 +12,7 @@ func physics_update(delta: float) -> void:
 		e.rig_wrapper.scale.x = -1.0 if intent.facing < 0.0 else 1.0
 	if _try_start_ability(intent):
 		return
+	_steer_in_air(intent)
 
 	if not e.is_airborne():
 		state_machine.transition_to(move_state)

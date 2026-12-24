@@ -20,7 +20,7 @@ func get_intent(_delta: float) -> Intent:
 	var target := brain.nearest_opponent()
 	if target == null:
 		return null
-	if not _target_is_hittable(target):
+	if not _target_is_hittable(target) or not brain.can_attack():
 		state_machine.transition_to(idle_state)
 		return null
 
@@ -32,7 +32,7 @@ func get_intent(_delta: float) -> Intent:
 			state_machine.transition_to(idle_state)
 			return null
 
-	if MagnetState.can_reach(brain.entity, target, _ability):
+	if _ability.can_use_from_state(brain.entity) and _ability.in_reach(brain.entity, target):
 		state_machine.transition_to(follow_up_state)
 		var action := _action(_ability, facing)
 		action.target = target

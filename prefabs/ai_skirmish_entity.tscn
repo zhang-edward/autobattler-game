@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://diju08tqwia6c" path="res://prefabs/skirmish_entity.tscn" id="1_entity"]
+[ext_resource type="Script" uid="uid://ct2wu0d81rh5a" path="res://scripts/fsm/state_machine.gd" id="6_state_machine"]
+[ext_resource type="Script" uid="uid://1remksd10of4" path="res://scripts/skirmish/brains/ai_brain.gd" id="17_brain"]
+[ext_resource type="Script" uid="uid://cwotdy4fyh72d" path="res://scripts/skirmish/brains/states/idle_brain_state.gd" id="22_idle"]
+[ext_resource type="Script" uid="uid://btba5ficqrjt5" path="res://scripts/skirmish/brains/states/attack_brain_state.gd" id="23_attack"]
+[ext_resource type="Script" uid="uid://b12knh3jtkumi" path="res://scripts/skirmish/brains/states/follow_up_brain_state.gd" id="24_follow_up"]
+
+[node name="AISkirmishEntity" node_paths=PackedStringArray("brain") instance=ExtResource("1_entity")]
+brain = NodePath("AIBrain")
+
+[node name="AIBrain" type="Node" parent="." unique_id=1710442994 node_paths=PackedStringArray("state_machine")]
+script = ExtResource("17_brain")
+state_machine = NodePath("StateMachine")
+
+[node name="StateMachine" type="Node" parent="AIBrain" unique_id=482915573]
+script = ExtResource("6_state_machine")
+initial_state = NodePath("IdleBrainState")
+
+[node name="IdleBrainState" type="Node" parent="AIBrain/StateMachine" unique_id=1938274651 node_paths=PackedStringArray("attack_state")]
+script = ExtResource("22_idle")
+attack_state = NodePath("../AttackBrainState")
+
+[node name="AttackBrainState" type="Node" parent="AIBrain/StateMachine" unique_id=726104839 node_paths=PackedStringArray("idle_state", "follow_up_state")]
+script = ExtResource("23_attack")
+idle_state = NodePath("../IdleBrainState")
+follow_up_state = NodePath("../FollowUpBrainState")
+
+[node name="FollowUpBrainState" type="Node" parent="AIBrain/StateMachine" unique_id=1472093618 node_paths=PackedStringArray("attack_state", "idle_state")]
+script = ExtResource("24_follow_up")
+attack_state = NodePath("../AttackBrainState")
+idle_state = NodePath("../IdleBrainState")
