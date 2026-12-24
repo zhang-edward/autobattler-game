@@ -14,6 +14,18 @@ func get_intent(_delta: float) -> Intent:
 func ability_started(_ability: Ability) -> void:
 	pass
 
+# Virtual. The ability's combo bonus, if the moves landed before it charged it.
+func charged_bonus(_ability: Ability) -> ComboBonus:
+	return null
+
+# Virtual. Called once per use, on the ability's first hit.
+func ability_landed(_ability: Ability) -> void:
+	pass
+
+# Virtual. Called when an ability is over and never hit.
+func ability_missed(_ability: Ability) -> void:
+	pass
+
 func opponents() -> Array[SkirmishEntity]:
 	var found: Array[SkirmishEntity] = []
 	for node in entity.get_parent().get_children():

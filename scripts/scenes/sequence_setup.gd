@@ -38,7 +38,9 @@ func _update() -> void:
 	for card in _sequence_list.cards():
 		var broken := not card.ability.meets_rules(sequence, card.get_index())
 		card.set_broken(broken)
+		card.set_charged(card.ability.combo_bonus != null and card.ability.combo_bonus.is_charged_at(sequence, card.get_index()))
 		any_broken = any_broken or broken
 	for card in _inventory_list.cards():
 		card.set_broken(false)
+		card.set_charged(false)
 	_fight_button.disabled = any_broken or sequence.is_empty()

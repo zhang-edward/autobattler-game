@@ -45,8 +45,8 @@ func physics_update(delta: float) -> void:
 		e.rig.play_animation(ANIM_THROW)
 		_release_left = e.rig.anim_player.get_animation(ANIM_THROW).get_marker_time(&"active")
 
-func _handle_hit_connected() -> void:
-	super._handle_hit_connected()
+func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
+	super._handle_hit_connected(target, damage)
 	if not is_instance_valid(_target) or _target.state_machine.state != _target.ragdoll_state:
 		return
 	_held = _target

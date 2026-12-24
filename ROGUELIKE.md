@@ -35,10 +35,10 @@ Keyboard only. Gamepad support isn't wanted for now.
 
 | Action | Key |
 |---|---|
-| Move | WASD |
-| Jump | Space |
-| Attack | J |
-| Block | K |
+| Move | Arrow keys |
+| Jump | Z |
+| Attack | X |
+| Block | C |
 
 ### Setup
 
@@ -61,6 +61,24 @@ Keyboard only. Gamepad support isn't wanted for now.
 | Grab | Right after 2 different types |
 
 Jab, Light Kick, Air Punch and Dive Kick have no rule.
+
+### Combo bonuses
+
+Some moves do something extra when the moves landed right before them were all of one type.
+
+| Move | Charged by | Bonus |
+|---|---|---|
+| Big Punch | 3 strikes | Blast: 15 damage and a knockdown to everyone else near the target |
+| Rapid Jab | 2 strikes | Heals for 50% of its damage |
+| Light Kick | 2 strikes | Staggers for 1.5s, even if they're hit again |
+| Air Finisher | 2 aerials | Double damage |
+| Dive Kick | 2 aerials | 40 stamina back |
+| Dash Kick | 2 aerials | Moves and attacks 1.5 times as fast for 4s |
+
+- Missing or getting hit breaks the chain. Blocking a hit or waiting doesn't.
+- The chain carries over when the sequence loops. A move can't charge itself.
+- A move that hits several times counts once. A projectile counts as landed when it's fired.
+- In setup, the bonus turns gold if the sequence would charge it. In a fight, the dots on a move fill as the chain builds.
 
 ### Stamina
 
@@ -123,6 +141,7 @@ Supers, assists, reactions and poise are not part of the prototype.
 |---|---|
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd`, `scripts/ui/ability_card_list.gd` |
 | Placement rules | `scripts/resources/ability_rules/` |
+| Combo bonuses | `scripts/resources/combo_bonuses/`, and the chain in `player_brain.gd` |
 | Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
 | Player input, the sequence and stamina | `scripts/skirmish/brains/player_brain.gd` |
 | Enemy AI and taking turns | `scripts/skirmish/brains/ai_brain.gd`, `scripts/skirmish/brains/states/` |
@@ -143,6 +162,8 @@ How it fits together:
 
 - **A move's rules or stamina cost:** `rules` and `stamina_cost` in its file in `abilities/`.
 - **A new kind of rule:** extend `AbilityRule`.
+- **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
+- **A new kind of bonus:** extend `ComboBonus`. On projectile moves only bonus damage works so far.
 - **Test inventory:** `inventory` on the SequenceSetup node.
 - **Stamina size and refill:** the constants in `PlayerBrain`.
 - **Enemy moves:** `villain_abilities` on the Fight node. `hero_abilities` is only used when the fight scene is run on its own.

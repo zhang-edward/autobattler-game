@@ -52,6 +52,7 @@ const SUPER_GLOW := Color(1.8, 1.5, 0.5)
 const BOOST_ICON_HEIGHT := -210.0 * BODY_SCALE
 const BOOST_ICON_SPACING := 42.0
 const POISE_BREAK_ICON := "poise_break"
+const STAGGER_ICON := "stagger"
 
 enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 
@@ -128,6 +129,9 @@ var exhausted_time_left := 0.0
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 var block_cooldown := 0.0
+## A staggered fighter stays in hitstun until this runs out.
+var stagger_left := 0.0
+var _stagger_seconds := 0.0
 
 
 var hit_shake := HitShake.NONE
@@ -242,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
 	block_cooldown = maxf(block_cooldown - delta * hitstop_scale, 0.0)
+	stagger_left = maxf(stagger_left - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
 		if exhausted_time_left <= 0.0:
@@ -298,6 +303,8 @@ func _update_boost_icons() -> void:
 	# the bar refills.
 	if is_poise_broken():
 		active = [POISE_BREAK_ICON] + active
+	if stagger_left > 0.0 and state_machine.state == hurt_state:
+		active = [STAGGER_ICON] + active
 	for boost_name in _boost_icons.keys():
 		if not active.has(boost_name):
 			_boost_icons[boost_name].queue_free()
@@ -308,8 +315,12 @@ func _update_boost_icons() -> void:
 			icon.boost_name = boost_name
 			_boost_icon_root.add_child(icon)
 			_boost_icons[boost_name] = icon
-		(_boost_icons[boost_name] as BoostIcon).fraction = 1.0 - poise.fraction() if boost_name == POISE_BREAK_ICON \
-			else entity_config.boost_fraction(boost_name)
+		var icon_fraction := entity_config.boost_fraction(boost_name)
+		if boost_name == POISE_BREAK_ICON:
+			icon_fraction = 1.0 - poise.fraction()
+		elif boost_name == STAGGER_ICON:
+			icon_fraction = stagger_left / _stagger_seconds
+		(_boost_icons[boost_name] as BoostIcon).fraction = icon_fraction
 	var names := _boost_icons.keys()
 	for i in names.size():
 		_boost_icons[names[i]].position.x = (i - (names.size() - 1) * 0.5) * BOOST_ICON_SPACING
@@ -492,6 +503,18 @@ func lose_health(amount: int, source: SkirmishEntity = null, builds_meter := tru
 		is_dead = true
 		died.emit()
 	return knocked_out
+
+func stagger(seconds: float) -> void:
+	stagger_left = seconds
+	_stagger_seconds = seconds
+
+## Heals their own health, not a team's (see Skirmish.heal_team).
+func heal(amount: int) -> void:
+	amount = mini(amount, entity_config.get_max_health() - entity_config.curr_health)
+	if amount <= 0 or is_dead:
+		return
+	entity_config.curr_health += amount
+	EffectManager.spawn_popup(global_position + Vector2(0.0, z) + SkirmishEntityUI.DAMAGE_NUMBER_OFFSET, "+%d" % amount, UIStyle.WIN)
 
 ## The body's colour when nothing's tinting it.
 func base_tint() -> Color:
