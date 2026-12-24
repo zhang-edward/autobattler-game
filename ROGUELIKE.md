@@ -8,6 +8,8 @@ This file covers the new direction. `GAME_DESIGN_SPEC.md` describes the old leag
 
 - The player moves, jumps, blocks and attacks, like in a regular beat 'em up.
 - There is one attack button. The hero has an ordered sequence of moves, and each press does the next move, as in Stick It to the Stickman. After the last move it loops to the first.
+- Before each fight, the player builds their sequence from an inventory of moves. Some moves have rules about where they can go, so building it is a puzzle, a bit like a deck builder.
+- There is no forced sequence length. Moves should be designed so that short sequences are usually worse than varied ones.
 - The goal for now is a very simple prototype: a linear series of fights.
 
 ## Status
@@ -17,10 +19,13 @@ This file covers the new direction. `GAME_DESIGN_SPEC.md` describes the old leag
 | 1. Player control and the attack sequence | Done |
 | 2. Several enemies at once | Done |
 | 3. Move bar showing the sequence and the next move | Done |
-| 4. The run: series of fights, move rewards, win and death screens | Not started |
-| 5. Tuning | Not started |
+| 4. Setup screen, placement rules and stamina | Done, being playtested |
+| 5. Moves with limited uses, and junk moves that hurt the player | Next |
+| 6. Moves that add, remove or change other moves in the sequence | Not started |
+| 7. Defensive moves in their own sequence | Not started |
+| 8. The run: series of fights, move rewards, win and death screens | Not started |
 
-Run the project to play. It opens `scenes/fight.tscn`: the player against three enemies. The fight restarts when all the enemies or the player are dead.
+Run the project to play. It opens `scenes/sequence_setup.tscn`. The Fight button starts `scenes/fight.tscn`: the player against three enemies. When all the enemies or the player are dead, it goes back to setup with the same sequence.
 
 ## Rules in the game now
 
@@ -35,6 +40,34 @@ Keyboard only. Gamepad support isn't wanted for now.
 | Attack | J |
 | Block | K |
 
+### Setup
+
+- The player owns single copies of moves. The test inventory has one of each of the 13.
+- Click a move to add or remove it. Drag to reorder.
+- A move whose rule isn't met turns red, and the fight can't start.
+- The sequence loops, so the last move counts as right before the first. A move can't meet its own rule.
+- Rules are only checked in setup, not during a fight.
+
+| Move | Rule |
+|---|---|
+| Big Punch | Right after 2 strikes |
+| Side Kick | No other wall slams |
+| Rapid Jab | Between 2 strikes |
+| Dash Kick | Not right after a strike |
+| Energy Blast | Right after a wall slam |
+| Uppercut | Right before an aerial |
+| Rising Uppercut | Right after a knockdown |
+| Air Finisher | 2 aerials anywhere earlier |
+| Grab | Right after 2 different types |
+
+Jab, Light Kick, Air Punch and Dive Kick have no rule.
+
+### Stamina
+
+- Every attack costs stamina, whether it hits or misses. Without enough for the next move, the attack button does nothing.
+- It refills over time, starting 0.8s after the last attack ends.
+- Blocking is free for now. The plan is for defensive moves to share this bar.
+
 ### Attack sequence
 
 - The sequence keeps its place. It doesn't reset over time or when the player is hit.
@@ -42,7 +75,6 @@ Keyboard only. Gamepad support isn't wanted for now.
 - After a hit, the next press cuts off the move's recovery. After a miss, the full recovery plays. A projectile counts as a hit when it's fired.
 - The player's moves have no cooldowns.
 - A press is remembered for 0.2s, so pressing slightly early works.
-- The test sequence is Jab, Jab, Light Kick, Uppercut, Air Punch, Big Punch.
 
 ### Dash
 
@@ -89,8 +121,10 @@ Supers, assists, reactions and poise are not part of the prototype.
 
 | What | Where |
 |---|---|
+| Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd`, `scripts/ui/ability_card_list.gd` |
+| Placement rules | `scripts/resources/ability_rules/` |
 | Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
-| Player input and the sequence | `scripts/skirmish/brains/player_brain.gd` |
+| Player input, the sequence and stamina | `scripts/skirmish/brains/player_brain.gd` |
 | Enemy AI and taking turns | `scripts/skirmish/brains/ai_brain.gd`, `scripts/skirmish/brains/states/` |
 | Fighter: movement, hits, health | `scripts/skirmish/skirmish_entity.gd` |
 | Starting a move, blocking, air steering | `scripts/skirmish/states/skirmish_state.gd` |
@@ -107,7 +141,11 @@ How it fits together:
 
 ## Common changes
 
-- **Player's sequence or enemy moves:** `hero_abilities` and `villain_abilities` on the Fight node.
+- **A move's rules or stamina cost:** `rules` and `stamina_cost` in its file in `abilities/`.
+- **A new kind of rule:** extend `AbilityRule`.
+- **Test inventory:** `inventory` on the SequenceSetup node.
+- **Stamina size and refill:** the constants in `PlayerBrain`.
+- **Enemy moves:** `villain_abilities` on the Fight node. `hero_abilities` is only used when the fight scene is run on its own.
 - **Number of enemies:** duplicate or delete a Villain node under Battlefield. No other setup is needed.
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.
 - **Enemy wind-up:** `villain_min_startup` on the Fight node.
@@ -122,10 +160,10 @@ How it fits together:
 
 ## Not decided yet
 
-These are proposed defaults for step 4. Confirm them before building.
+These are proposed defaults for the run. Confirm them before building.
 
 - 8 fights in a run, the last one a boss.
-- After each fight, pick 1 of 3 moves and put it anywhere in the sequence. No limit on its length.
+- After each fight, pick 1 of 3 moves to add to the inventory.
 - Health carries over, with a small heal between fights.
 - Death starts the run over. No permanent upgrades.
 
