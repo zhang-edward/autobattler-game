@@ -1,6 +1,8 @@
 class_name AbilityCard
 extends Button
 
+const UNAVAILABLE_ALPHA := 0.35
+
 @export var style: StyleBox
 @export var broken_style: StyleBox
 
@@ -35,7 +37,14 @@ func set_broken(broken: bool) -> void:
 func set_charged(charged: bool) -> void:
 	_bonus_label.add_theme_color_override("font_color", UIStyle.GOLD if charged else UIStyle.MUTED)
 
+## An unavailable card can't be clicked or dragged
+func set_available(available: bool) -> void:
+	disabled = not available
+	modulate.a = 1.0 if available else UNAVAILABLE_ALPHA
+
 func _get_drag_data(at_position: Vector2) -> Variant:
+	if disabled:
+		return null
 	var preview := (load(scene_file_path) as PackedScene).instantiate() as AbilityCard
 	var holder := Control.new()
 	holder.add_child(preview)
@@ -47,4 +56,4 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END:
-		modulate.a = 1.0
+		set_available(not disabled)

@@ -9,7 +9,7 @@ This file covers the new direction. `GAME_DESIGN_SPEC.md` describes the old leag
 - The player moves, jumps, blocks and attacks, like in a regular beat 'em up.
 - There is one attack button. The hero has an ordered sequence of moves, and each press does the next move, as in Stick It to the Stickman. After the last move it loops to the first.
 - Before each fight, the player builds their sequence from an inventory of moves. Some moves have rules about where they can go, so building it is a puzzle, a bit like a deck builder.
-- There is no forced sequence length. Moves should be designed so that short sequences are usually worse than varied ones.
+- A sequence has at most 6 moves, so it can be kept track of in a fight. It can be shorter, but moves should be designed so that short sequences are usually worse than varied ones.
 - The goal for now is a very simple prototype: a linear series of fights.
 
 ## Status
@@ -43,7 +43,8 @@ Keyboard only. Gamepad support isn't wanted for now.
 ### Setup
 
 - The player owns single copies of moves. The test inventory has one of each of the 13.
-- Click a move to add or remove it. Drag to reorder.
+- The sequence is a wheel of up to 6 moves, clockwise from the top. Once it's full, the other cards are faded and can't be added. Click a card to add it, or drag it to a certain place. Drag a move around the wheel to reorder, or off it to remove.
+- Clicking a move on the wheel selects it: its card shows in the middle, with a Remove button. With nothing selected, the middle shows a move that breaks its rule, if any.
 - A move whose rule isn't met turns red, and the fight can't start.
 - The sequence loops, so the last move counts as right before the first. A move can't meet its own rule.
 - Rules are only checked in setup, not during a fight.
@@ -78,7 +79,8 @@ Some moves do something extra when the moves landed right before them were all o
 - Missing or getting hit breaks the chain. Blocking a hit or waiting doesn't.
 - The chain carries over when the sequence loops. A move can't charge itself.
 - A move that hits several times counts once. A projectile counts as landed when it's fired.
-- In setup, the bonus turns gold if the sequence would charge it. In a fight, the dots on a move fill as the chain builds.
+- In setup, a combo move has its bonus icon on it. It glows and the icon lights up if the sequence would charge it. Selecting it wraps a band around it and the moves before it that count, gold if it's charged. Moves that don't charge it are dimmed.
+- In a fight, the dots on a move in the bar fill as the chain builds. When the next move's bonus is ready, it burns and pulses. The wheel is only for setup.
 
 ### Stamina
 
@@ -139,7 +141,7 @@ Supers, assists, reactions and poise are not part of the prototype.
 
 | What | Where |
 |---|---|
-| Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd`, `scripts/ui/ability_card_list.gd` |
+| Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
 | Placement rules | `scripts/resources/ability_rules/` |
 | Combo bonuses | `scripts/resources/combo_bonuses/`, and the chain in `player_brain.gd` |
 | Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
@@ -150,7 +152,8 @@ Supers, assists, reactions and poise are not part of the prototype.
 | Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
 | Dash | `scripts/skirmish/states/magnet_state.gd` |
 | Block | `scripts/skirmish/states/block_state.gd` |
-| Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd` |
+| Setup wheel | `scripts/ui/sequence_wheel.gd`, `scripts/ui/sequence_slot.gd` |
+| Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd`, `scripts/ui/ability_slot.gd` |
 
 How it fits together:
 
@@ -164,6 +167,7 @@ How it fits together:
 - **A new kind of rule:** extend `AbilityRule`.
 - **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
 - **A new kind of bonus:** extend `ComboBonus`. On projectile moves only bonus damage works so far.
+- **Most moves in a sequence:** `SequenceSetup.MAX_MOVES`.
 - **Test inventory:** `inventory` on the SequenceSetup node.
 - **Stamina size and refill:** the constants in `PlayerBrain`.
 - **Enemy moves:** `villain_abilities` on the Fight node. `hero_abilities` is only used when the fight scene is run on its own.

@@ -15,6 +15,8 @@ const STYLES := {
 	"damage_boost": {"color": Color(0.85, 0.2, 0.25), "icon": "sword"},
 	"speed_boost": {"color": Color(0.85, 0.65, 0.1), "icon": "chevrons"},
 	"poise_break": {"color": Color(0.85, 0.25, 0.2), "icon": "broken_shield"},
+	"blast": {"color": Color(0.95, 0.45, 0.15), "icon": "burst"},
+	"stamina": {"color": Color(0.2, 0.65, 0.5), "icon": "bolt"},
 	"stagger": {"color": Color(0.85, 0.65, 0.1), "icon": "star"},
 	"refresh": {"color": Color(0.1, 0.6, 0.65), "icon": "refresh"},
 	"invulnerability": {"color": Color(0.55, 0.35, 0.85), "icon": "shield"},
@@ -46,6 +48,10 @@ func _draw() -> void:
 			_draw_chevrons()
 		"refresh":
 			_draw_refresh()
+		"burst":
+			_draw_burst()
+		"bolt":
+			_draw_bolt()
 		"broken_shield":
 			_draw_broken_shield()
 		_:
@@ -83,6 +89,17 @@ func _draw_refresh() -> void:
 	# A circling arrow
 	draw_arc(Vector2.ZERO, 7.5, -PI * 0.25, PI * 1.3, 24, Color.WHITE, 3.0, true)
 	draw_colored_polygon(PackedVector2Array([Vector2(1, -11), Vector2(9.5, -9), Vector2(8, -0.5)]), Color.WHITE)
+
+
+func _draw_burst() -> void:
+	draw_circle(Vector2.ZERO, 4.0, Color.WHITE)
+	for i in 8:
+		var direction := Vector2.from_angle(i * TAU / 8.0)
+		draw_line(direction * 6.0, direction * 11.0, Color.WHITE, 3.0, true)
+
+
+func _draw_bolt() -> void:
+	draw_colored_polygon(PackedVector2Array([Vector2(3, -11), Vector2(-7, 2), Vector2(-1, 2), Vector2(-3, 11), Vector2(7, -2), Vector2(1, -2)]), Color.WHITE)
 
 
 func _draw_star() -> void:

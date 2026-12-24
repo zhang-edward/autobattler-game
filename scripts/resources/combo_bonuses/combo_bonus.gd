@@ -31,6 +31,10 @@ func get_description() -> String:
 func get_effect_text() -> String:
 	return ""
 
+## A BoostIcon style
+func get_icon() -> String:
+	return ""
+
 func damage_scale() -> float:
 	return 1.0
 

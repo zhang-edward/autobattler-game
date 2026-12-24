@@ -15,5 +15,7 @@ func configure(brain: PlayerBrain) -> void:
 func _process(_delta: float) -> void:
 	for i in get_child_count():
 		var slot := get_child(i) as AbilitySlot
-		slot.set_next(i == _brain.ability_index)
+		var is_next := i == _brain.ability_index
+		slot.set_next(is_next)
+		slot.set_empowered(is_next and _brain.charged_bonus(_brain.next_ability()) != null)
 		slot.set_progress(_brain.bonus_progress(_brain.entity.entity_config.abilities[i]))
