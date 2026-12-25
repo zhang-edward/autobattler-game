@@ -2,13 +2,13 @@ class_name SequenceSetup
 extends Control
 
 const FIGHT_SCENE := "res://scenes/fight.tscn"
+const MAP_SCENE := "res://scenes/run_map.tscn"
 const MAX_MOVES := 6
 
-## The sequence for the next fight. Kept between fights.
-static var sequence: Array[Ability] = []
-
-@export var inventory: Array[Ability] = []
 @export var card_scene: PackedScene
+@export var enemy_preview_scene: PackedScene
+
+var sequence: Array[Ability] = []
 
 @onready var _wheel: SequenceWheel = %Wheel
 @onready var _count_label: Label = %CountLabel
@@ -16,10 +16,23 @@ static var sequence: Array[Ability] = []
 @onready var _remove_button: Button = %RemoveButton
 @onready var _inventory_section: Control = %InventoryCard
 @onready var _inventory_list: Container = %InventoryList
+@onready var _library_count_label: Label = %LibraryCountLabel
+@onready var _enemies: Container = %Enemies
+@onready var _map_button: Button = %MapButton
 @onready var _fight_button: Button = %FightButton
 
 func _ready() -> void:
-	for ability in inventory:
+	var run := Run.current()
+	if run.node == null:
+		# The setup scene was run on its own
+		run.node = run.next_nodes()[0]
+	var counts := run.node.enemy_counts()
+	for type in counts:
+		var preview := enemy_preview_scene.instantiate() as EnemyPreview
+		_enemies.add_child(preview)
+		preview.configure(type, counts[type])
+	_library_count_label.text = "%d / %d" % [run.library.size(), Run.LIBRARY_LIMIT]
+	for ability in run.library:
 		var card := card_scene.instantiate() as AbilityCard
 		_inventory_list.add_child(card)
 		card.configure(ability)
@@ -29,8 +42,9 @@ func _ready() -> void:
 	_wheel.selection_changed.connect(_update_wheel_card)
 	_remove_button.pressed.connect(func() -> void: _wheel.remove(_wheel.selected))
 	_fight_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(FIGHT_SCENE))
+	_map_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(MAP_SCENE))
 	UIStyle.ignore_mouse(_wheel_card)
-	_set_sequence(sequence)
+	_set_sequence(run.sequence)
 
 # Dragging a move off the wheel removes it
 func _can_drop_in_inventory(_at_position: Vector2, data: Variant) -> bool:
@@ -41,30 +55,22 @@ func _drop_in_inventory(_at_position: Vector2, data: Variant) -> void:
 
 func _set_sequence(new_sequence: Array[Ability]) -> void:
 	sequence = new_sequence.duplicate()
+	Run.current().sequence = sequence
 	_wheel.set_abilities(sequence)
-	for i in sequence.size():
-		_wheel.slots[i].set_broken(not sequence[i].meets_rules(sequence, i))
 	for card: AbilityCard in _inventory_list.get_children():
 		card.visible = not sequence.has(card.ability)
 		card.set_available(sequence.size() < MAX_MOVES)
 	_count_label.text = "%d / %d" % [sequence.size(), MAX_MOVES]
-	_fight_button.disabled = sequence.is_empty() or _first_broken() != null
+	_fight_button.disabled = sequence.is_empty()
 	_update_wheel_card()
 
-func _first_broken() -> Ability:
-	for i in sequence.size():
-		if not sequence[i].meets_rules(sequence, i):
-			return sequence[i]
-	return null
-
-# The middle of the wheel shows the selected move, or one that needs fixing
+# The middle of the wheel shows the selected move
 func _update_wheel_card() -> void:
 	_remove_button.visible = _wheel.selected != null
-	var ability := _wheel.selected.ability if _wheel.selected != null else _first_broken()
-	_wheel_card.visible = ability != null
-	var index := sequence.find(ability)
-	if index < 0:
+	_wheel_card.visible = _wheel.selected != null
+	if _wheel.selected == null:
 		return
+	var ability := _wheel.selected.ability
+	var index := sequence.find(ability)
 	_wheel_card.configure(ability)
-	_wheel_card.set_broken(not ability.meets_rules(sequence, index))
 	_wheel_card.set_charged(ability.combo_bonus != null and ability.combo_bonus.is_charged_at(sequence, index))

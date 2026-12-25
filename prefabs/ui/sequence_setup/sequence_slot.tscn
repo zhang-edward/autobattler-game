@@ -15,18 +15,6 @@ corner_radius_top_right = 54
 corner_radius_bottom_right = 54
 corner_radius_bottom_left = 54
 
-[sub_resource type="StyleBoxFlat" id="broken"]
-bg_color = Color(0.219608, 0.121569, 0.14902, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.94902, 0.545098, 0.478431, 1)
-corner_radius_top_left = 54
-corner_radius_top_right = 54
-corner_radius_bottom_right = 54
-corner_radius_bottom_left = 54
-
 [node name="SequenceSlot" type="Button"]
 custom_minimum_size = Vector2(108, 108)
 focus_mode = 0
@@ -34,7 +22,6 @@ mouse_filter = 1
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 style = SubResource("style")
-broken_style = SubResource("broken")
 
 [node name="NameLabel" type="Label" parent="."]
 unique_name_in_owner = true

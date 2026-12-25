@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+[ext_resource type="Resource" path="res://abilities/body_blow.tres" id="body_blow"]
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Armored"
+trait_text = "Only flinches at 15 damage or more, knockdowns and staggers"
+health = 90
+abilities = Array[ExtResource("ability")]([ExtResource("big_punch"), ExtResource("body_blow")])
+tint = Color(0.55, 0.65, 0.85, 1)
+size = 1.12
+flinch_damage = 15

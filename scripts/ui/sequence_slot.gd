@@ -8,10 +8,8 @@ const DIMMED_ALPHA := 0.35
 const SELECTED_SCALE := 1.1
 
 @export var style: StyleBoxFlat
-@export var broken_style: StyleBoxFlat
 
 var ability: Ability
-var _broken := false
 var _charged := false
 var _dimmed := false
 var _badge: BoostIcon
@@ -34,10 +32,6 @@ func configure(ability_: Ability) -> void:
 
 func set_order(index: int) -> void:
 	_order_label.text = str(index + 1)
-
-func set_broken(broken: bool) -> void:
-	_broken = broken
-	_update_style()
 
 ## Glows, with its bonus icon lit
 func set_charged(charged: bool) -> void:
@@ -67,9 +61,8 @@ func move_to(target: Vector2, seconds: float) -> void:
 
 # The border shows the move's type
 func _update_style() -> void:
-	var box := (broken_style if _broken else style).duplicate() as StyleBoxFlat
-	if not _broken:
-		box.border_color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
+	var box := style.duplicate() as StyleBoxFlat
+	box.border_color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
 	if _charged:
 		box.shadow_color = Color(UIStyle.GOLD, 0.55)
 		box.shadow_size = GLOW_SIZE

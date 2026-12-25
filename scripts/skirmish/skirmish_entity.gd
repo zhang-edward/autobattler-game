@@ -200,10 +200,19 @@ func configure_from_entity_config(ec: EntityConfig) -> void:
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
-		rig.modulate = VILLAIN_TINT
+		rig.modulate = base_tint()
+	_resize(ec.size)
 	# Same colour as their side's health bar
 	_outline.color = UIStyle.PLAYER if side == Skirmish.Side.A else UIStyle.OPPONENT
 	_build_move_map()
+
+func _resize(factor: float) -> void:
+	for part: Node2D in [rig, hurtbox, $RigWrapper/SpeedLines]:
+		part.position *= factor
+		part.scale *= factor
+	shadow.scale *= factor
+	_shadow_base_scale = shadow.scale
+	_rig_base_position = rig.position
 
 ## How ready `ability` is: 0 just after it was used, 1 once its cooldown has
 ## passed.
@@ -384,7 +393,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	# Super armor: hits still hurt but don't interrupt (a super, a move with
 	# super armor before its recovery, or a boost like Power Up). A knockdown
 	# still knocks down through move and boost armor.
-	var is_armored := state_machine.state == super_state or (not knocks_down and (entity_config.has_armor() \
+	var is_armored := state_machine.state == super_state or (not knocks_down and (entity_config.has_armor() or damage < entity_config.flinch_damage \
 		or (ability_state != null and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY)))
 	var hitstun := hit.hitstun
 	var pushback := hit.pushback
@@ -435,8 +444,19 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	Hitstop.freeze(frozen, hit.hitstop)
 	if knocks_down:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
+	if entity_config.thorns_damage > 0:
+		source.take_thorns(entity_config.thorns_damage)
 	took_hit.emit(combo_hits, is_punish)
 	return true
+
+## Damage that doesn't make them flinch or break their combo.
+func take_thorns(damage: int) -> void:
+	if is_dead:
+		return
+	lose_health(damage)
+	damage_taken.emit(damage)
+	if is_dead:
+		state_machine.transition_to(death_state)
 
 ## Whether a benched teammate's reaction answers `trigger` from
 ## `source`'s hit (see Skirmish.try_reaction), which cancels the hit.
@@ -507,6 +527,9 @@ func lose_health(amount: int, source: SkirmishEntity = null, builds_meter := tru
 func stagger(seconds: float) -> void:
 	stagger_left = seconds
 	_stagger_seconds = seconds
+	# A fighter who shrugged off the hit still staggers
+	if not is_dead and not is_airborne() and state_machine.state != hurt_state and state_machine.state != ragdoll_state:
+		state_machine.transition_to(hurt_state)
 
 ## Heals their own health, not a team's (see Skirmish.heal_team).
 func heal(amount: int) -> void:
@@ -518,6 +541,8 @@ func heal(amount: int) -> void:
 
 ## The body's colour when nothing's tinting it.
 func base_tint() -> Color:
+	if entity_config != null and entity_config.tint.a > 0.0:
+		return entity_config.tint
 	return VILLAIN_TINT if entity_type == EntityConfig.EntityType.VILLAIN else Color.WHITE
 
 ## Whether they're down on one knee from a broken guard (the first part of

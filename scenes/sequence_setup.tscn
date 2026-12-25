@@ -5,20 +5,8 @@
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
 [ext_resource type="Script" path="res://scripts/ui/sequence_wheel.gd" id="4_wheel"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/sequence_slot.tscn" id="4_slot"]
-[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="5_ability"]
-[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
-[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
-[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="rapid_jab_default"]
-[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="dash_kick"]
-[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
-[ext_resource type="Resource" path="res://abilities/side_kick.tres" id="side_kick"]
-[ext_resource type="Resource" path="res://abilities/uppercut.tres" id="uppercut"]
-[ext_resource type="Resource" path="res://abilities/rising_uppercut.tres" id="rising_uppercut"]
-[ext_resource type="Resource" path="res://abilities/air_jab_2.tres" id="air_jab_2"]
-[ext_resource type="Resource" path="res://abilities/air_finisher.tres" id="air_finisher"]
-[ext_resource type="Resource" path="res://abilities/dive_kick.tres" id="dive_kick"]
-[ext_resource type="Resource" path="res://abilities/grab.tres" id="grab"]
-[ext_resource type="Resource" path="res://abilities/energy_blast_default.tres" id="energy_blast_default"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/run/enemy_preview.tscn" id="5_preview"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/run/run_health_bar.tscn" id="6_health"]
 
 [node name="SequenceSetup" type="Control"]
 layout_mode = 3
@@ -29,8 +17,8 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
-inventory = Array[ExtResource("5_ability")]([ExtResource("jab"), ExtResource("light_kick"), ExtResource("rapid_jab_default"), ExtResource("dash_kick"), ExtResource("big_punch"), ExtResource("side_kick"), ExtResource("uppercut"), ExtResource("rising_uppercut"), ExtResource("air_jab_2"), ExtResource("air_finisher"), ExtResource("dive_kick"), ExtResource("grab"), ExtResource("energy_blast_default")])
 card_scene = ExtResource("3_card")
+enemy_preview_scene = ExtResource("5_preview")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -99,9 +87,18 @@ theme_override_font_sizes/font_size = 17
 text = "Remove"
 
 [node name="Right" type="VBoxContainer" parent="HBox"]
-custom_minimum_size = Vector2(924, 0)
+custom_minimum_size = Vector2(940, 0)
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="EnemiesCard" type="PanelContainer" parent="HBox/Right"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Enemies" type="HBoxContainer" parent="HBox/Right/EnemiesCard"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_constants/separation = 24
 
 [node name="InventoryCard" type="PanelContainer" parent="HBox/Right"]
@@ -115,25 +112,61 @@ layout_mode = 2
 mouse_filter = 1
 theme_override_constants/separation = 14
 
-[node name="Title" type="Label" parent="HBox/Right/InventoryCard/VBox"]
+[node name="Header" type="HBoxContainer" parent="HBox/Right/InventoryCard/VBox"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Title" type="Label" parent="HBox/Right/InventoryCard/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 16
+text = "LIBRARY"
+
+[node name="LibraryCountLabel" type="Label" parent="HBox/Right/InventoryCard/VBox/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"HeadingLabel"
 theme_override_font_sizes/font_size = 16
-text = "MOVES"
+text = "6 / 20"
 
-[node name="InventoryList" type="HFlowContainer" parent="HBox/Right/InventoryCard/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="HBox/Right/InventoryCard/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 1
+horizontal_scroll_mode = 0
+
+[node name="InventoryList" type="HFlowContainer" parent="HBox/Right/InventoryCard/VBox/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 
-[node name="FightButton" type="Button" parent="HBox/Right"]
+[node name="Bottom" type="HBoxContainer" parent="HBox/Right"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="HealthBar" parent="HBox/Right/Bottom" instance=ExtResource("6_health")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="MapButton" type="Button" parent="HBox/Right/Bottom"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 22
+text = "Map"
+
+[node name="FightButton" type="Button" parent="HBox/Right/Bottom"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2
-size_flags_horizontal = 8
 focus_mode = 0
 theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 24

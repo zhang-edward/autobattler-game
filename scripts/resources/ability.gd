@@ -31,8 +31,6 @@ const GROUNDED_HEIGHT := 40.0
 @export var state_scene: PackedScene
 @export var cooldown := 0.0
 @export var stamina_cost := 10.0
-## All must be met for the move to be in the player's sequence.
-@export var rules: Array[AbilityRule] = []
 @export var combo_bonus: ComboBonus
 @export var user_state: UserState = UserState.GROUNDED
 @export var min_range := 0.0
@@ -58,9 +56,6 @@ static func archetype_name(archetype: Archetype) -> String:
 
 static func attack_type_name(type: AttackType) -> String:
 	return AttackType.keys()[type].capitalize()
-
-func meets_rules(sequence: Array[Ability], index: int) -> bool:
-	return rules.all(func(rule: AbilityRule) -> bool: return rule.is_met(sequence, index))
 
 func get_hit_count() -> int:
 	return 1

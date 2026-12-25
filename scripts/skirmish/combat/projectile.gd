@@ -131,10 +131,9 @@ func _place_at_height() -> void:
 	_visual.position.y = height()
 
 func _reached_side_wall() -> bool:
-	if not is_instance_valid(source) or source.skirmish == null:
-		return false
-	var wall_x := source.skirmish.nearest_side_wall_x(position.x)
-	var inward := signf(source.skirmish.get_viewport_rect().size.x * 0.5 - wall_x)
+	var width := get_viewport_rect().size.x
+	var wall_x := 0.0 if position.x < width * 0.5 else width
+	var inward := signf(width * 0.5 - wall_x)
 	var edge := wall_x + inward * Skirmish.SIDE_WALL_THICKNESS * 0.5
 	return direction == -inward and (position.x - edge) * inward <= 0.0
 

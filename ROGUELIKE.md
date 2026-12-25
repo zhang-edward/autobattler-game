@@ -2,15 +2,15 @@
 
 As of December 2026, the game is changing direction. It was an auto-battler inside a league management sim. It is becoming a roguelike beat 'em up where the player controls the hero directly.
 
-This file covers the new direction. `ENEMY_DESIGN.md` has notes on enemies that aren't built yet. `GAME_DESIGN_SPEC.md` describes the old league game.
+This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its map, and `ENEMY_DESIGN.md` on the enemies. Both say which parts are built. `GAME_DESIGN_SPEC.md` describes the old league game.
 
 ## The idea
 
 - The player moves, jumps, blocks and attacks, like in a regular beat 'em up.
 - There is one attack button. The hero has an ordered sequence of moves, and each press does the next move, as in Stick It to the Stickman. After the last move it loops to the first.
-- Before each fight, the player builds their sequence from an inventory of moves. Some moves have rules about where they can go, so building it is a puzzle, a bit like a deck builder.
+- Before each fight, the player builds their sequence from a library of moves. Any move can go anywhere. The order matters because of combo bonuses.
 - A sequence has at most 6 moves, so it can be kept track of in a fight. It can be shorter, but moves should be designed so that short sequences are usually worse than varied ones.
-- The goal for now is a very simple prototype: a linear series of fights.
+- A run is a map of branching paths. The player picks which fight to take on next.
 
 ## Status
 
@@ -19,13 +19,13 @@ This file covers the new direction. `ENEMY_DESIGN.md` has notes on enemies that 
 | 1. Player control and the attack sequence | Done |
 | 2. Several enemies at once | Done |
 | 3. Move bar showing the sequence and the next move | Done |
-| 4. Setup screen, placement rules and stamina | Done, being playtested |
+| 4. Setup screen, combo bonuses and stamina | Done, being playtested |
 | 5. Moves with limited uses, and junk moves that hurt the player | Next |
 | 6. Moves that add, remove or change other moves in the sequence | Not started |
 | 7. Defensive moves in their own sequence | Not started |
-| 8. The run: series of fights, move rewards, win and death screens | Not started |
+| 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Every node is a fight |
 
-Run the project to play. It opens `scenes/sequence_setup.tscn`. The Fight button starts `scenes/fight.tscn`: the player against three enemies. When all the enemies or the player are dead, it goes back to setup with the same sequence.
+Run the project to play. It opens the map, `scenes/run_map.tscn`. The loop is map, setup, fight, move reward, and back to the map.
 
 ## Rules in the game now
 
@@ -40,28 +40,24 @@ Keyboard only. Gamepad support isn't wanted for now.
 | Attack | X |
 | Block | C |
 
+### The run
+
+- A run is 8 encounters. The player moves along the map's paths from left to right, and every path ends at the same last encounter. Beating it wins the run.
+- The map shows the enemies on every node. On the map and in setup, every enemy is the same horned monster icon, in its type's colour. Hovering one on the map shows its name and what's special about it.
+- The player has 200 health for the whole run. Nothing heals it between fights. At 0, the run is over, even if the last enemy dies at the same time.
+- After each fight but the last, the player picks 1 of 3 moves they don't own, or skips.
+- The library holds 20 moves, one copy of each. When it's full, a new move has to replace one, which also comes off the wheel.
+- The sequence is kept from fight to fight.
+- A run starts with Jab, Light Kick, Dash Kick, Uppercut, Air Punch and Dive Kick.
+- Runs aren't saved when the game closes.
+
 ### Setup
 
-- The player owns single copies of moves. The test inventory has one of each of the 13.
+- The top right shows the enemies in the next fight: how many, their health, what's special about them and their attacks.
+- The player can go back to the map and pick another node until the fight starts.
 - The sequence is a wheel of up to 6 moves, clockwise from the top. Once it's full, the other cards are faded and can't be added. Click a card to add it, or drag it to a certain place. Drag a move around the wheel to reorder, or off it to remove.
-- Clicking a move on the wheel selects it: its card shows in the middle, with a Remove button. With nothing selected, the middle shows a move that breaks its rule, if any.
-- A move whose rule isn't met turns red, and the fight can't start.
-- The sequence loops, so the last move counts as right before the first. A move can't meet its own rule.
-- Rules are only checked in setup, not during a fight.
-
-| Move | Rule |
-|---|---|
-| Big Punch | Right after 2 strikes |
-| Side Kick | No other wall slams |
-| Rapid Jab | Between 2 strikes |
-| Dash Kick | Not right after a strike |
-| Energy Blast | Right after a wall slam |
-| Uppercut | Right before an aerial |
-| Rising Uppercut | Right after a knockdown |
-| Air Finisher | 2 aerials anywhere earlier |
-| Grab | Right after 2 different types |
-
-Jab, Light Kick, Air Punch and Dive Kick have no rule.
+- Clicking a move on the wheel selects it: its card shows in the middle, with a Remove button.
+- Moves used to have placement rules, such as "right after 2 strikes". They were removed.
 
 ### Combo bonuses
 
@@ -121,19 +117,22 @@ Some moves do something extra when the moves landed right before them were all o
 ### Enemies
 
 - Each enemy has its own health.
-- Only one attacks at a time. The others wait at a distance and spread out. An attacker who gets hit loses their turn.
+- Usually only one attacks at a time. The others wait at a distance and spread out. An attacker who gets hit loses their turn.
 - Their attacks take at least 0.5s to wind up, so the player can react.
-- They use Jab and Big Punch, with cooldowns. They never block.
+- Their moves have cooldowns. They never block.
+
+| Enemy | Health | Moves | Special |
+|---|---|---|---|
+| Brawler | 60 | Jab, Big Punch | |
+| Swarm | 15 | Jab | Small, and two attack at a time |
+| Armored | 90 | Big Punch, Body Blow | Only flinches at 15 damage or more, knockdowns and staggers |
+| Thorns | 60 | Jab, Light Kick | Each hit the player lands costs them 2 health |
+
+Thorns damage doesn't make the player flinch or break their chain, but it can kill them.
 
 ### Moves
 
-There are 13, in `abilities/`:
-
-- **Ground:** Jab, Light Kick, Rapid Jab, Dash Kick, Side Kick, Big Punch, Uppercut, Rising Uppercut, Grab, Energy Blast.
-- **Air:** Air Punch (`air_jab_2.tres`), Air Finisher, Dive Kick.
-- **Always knock down:** Side Kick, Big Punch, Uppercut, Rising Uppercut, Grab.
-
-Another 13 were deleted because they duplicated these. They're in git history.
+There are 26, in `abilities/`. 13 of them were cut as duplicates and came back so there's enough to offer as rewards. They have no combo bonuses yet: Air Jab, Armored Jab, Body Blow, Drop Kick, Fireball, Hammer Throw, Jab Kick, Lightning Strike, Overhead Throw, Repulse, Shield Toss, Triple Shot and Web Line.
 
 Supers, assists, reactions and poise are not part of the prototype.
 
@@ -141,8 +140,11 @@ Supers, assists, reactions and poise are not part of the prototype.
 
 | What | Where |
 |---|---|
+| The run: health, library, rewards, starting moves | `scripts/run/run.gd` |
+| Making a map, and which enemies are on it | `scripts/run/run_map.gd`, `scripts/run/map_node.gd` |
+| Enemy types | `enemies/`, `scripts/resources/enemy_type.gd` |
+| Map, reward and end screens | `scenes/run_map.tscn`, `scenes/move_reward.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
-| Placement rules | `scripts/resources/ability_rules/` |
 | Combo bonuses | `scripts/resources/combo_bonuses/`, and the chain in `player_brain.gd` |
 | Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
 | Player input, the sequence and stamina | `scripts/skirmish/brains/player_brain.gd` |
@@ -163,18 +165,18 @@ How it fits together:
 
 ## Common changes
 
-- **A move's rules or stamina cost:** `rules` and `stamina_cost` in its file in `abilities/`.
-- **A new kind of rule:** extend `AbilityRule`.
+- **A move's stamina cost:** `stamina_cost` in its file in `abilities/`.
 - **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
 - **A new kind of bonus:** extend `ComboBonus`. On projectile moves only bonus damage works so far.
 - **Most moves in a sequence:** `SequenceSetup.MAX_MOVES`.
-- **Test inventory:** `inventory` on the SequenceSetup node.
+- **Health, library size, number of rewards and starting moves:** the constants in `Run`.
+- **Run length and number of paths:** the constants in `RunMap`.
+- **Which enemies show up and when:** `RunMap.ENCOUNTERS`.
+- **An enemy's health, moves and special traits:** its file in `enemies/`. A new file there also has to be added to `ENCOUNTERS`.
 - **Stamina size and refill:** the constants in `PlayerBrain`.
-- **Enemy moves:** `villain_abilities` on the Fight node. `hero_abilities` is only used when the fight scene is run on its own.
-- **Number of enemies:** duplicate or delete a Villain node under Battlefield. No other setup is needed.
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.
 - **Enemy wind-up:** `villain_min_startup` on the Fight node.
-- **Enemies attacking at once:** `AIBrain.MAX_ATTACKERS`.
+- **Enemies attacking at once:** `max_attackers` in the enemy's file.
 - **Block length and cooldown:** the constants in `BlockState`.
 
 ## The old league game
@@ -185,11 +187,7 @@ How it fits together:
 
 ## Not decided yet
 
-These are proposed defaults for the run. Confirm them before building.
-
-- 8 fights in a run, the last one a boss.
-- After each fight, pick 1 of 3 moves to add to the inventory.
-- Health carries over, with a small heal between fights.
-- Death starts the run over. No permanent upgrades.
+- How the player gets health back during a run.
+- The open questions in `RUN_DESIGN.md` and `ENEMY_DESIGN.md`.
 
 Ask before making any other design decision.

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Swarm"
+trait_text = "Attacks two at a time"
+health = 15
+abilities = Array[ExtResource("ability")]([ExtResource("jab")])
+tint = Color(1, 0.85, 0.4, 1)
+size = 0.8
+max_attackers = 2

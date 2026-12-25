@@ -1,6 +1,6 @@
 # Enemy design notes
 
-Notes for the roguelike in `ROGUELIKE.md`. Nothing here is built yet.
+Notes for the roguelike in `ROGUELIKE.md`. Swarm, Armored and Thorns have a first version, without art of their own: they're tinted and resized for now. Brawler, a plain enemy with no test, is also in the game. Nothing else here is built yet.
 
 ## The idea
 
@@ -63,7 +63,7 @@ The player has to be able to see a counter on the enemy, since setup only shows 
 
 ## What the game is missing
 
-- **Pack:** pressure. Only one enemy attacks at a time (`AIBrain.MAX_ATTACKERS`), so being surrounded isn't dangerous yet.
+- **Pack:** pressure. Enemies attack one at a time unless their type says otherwise (`max_attackers`). Only Swarm does, with two.
 - **Blocker:** enemies who block, and poise. The old league game had a poise bar and a broken guard state, and that code is still there, but blocked hits don't drain poise any more.
 - **Rushdown:** a boss, and enemy AI that keeps up the pressure. Enemies now back off between attacks. The player also dashes to the nearest enemy when they attack, which works against keeping a boss away.
 
