@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/run/enemy_preview.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+
+[node name="EnemyPreview" type="HBoxContainer"]
+size_flags_horizontal = 3
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 12
+script = ExtResource("1_script")
+
+[node name="Info" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="NameLabel" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 20
+text = "Swarm ×4"
+
+[node name="HealthLabel" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 15
+text = "15 health"
+
+[node name="TraitLabel" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94902, 0.788235, 0.298039, 1)
+theme_override_font_sizes/font_size = 15
+text = "Attacks two at a time"
+autowrap_mode = 3
+
+[node name="Attacks" type="VBoxContainer" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2

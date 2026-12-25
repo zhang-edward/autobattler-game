@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/scenes/run_map_screen.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/run/map_node_button.tscn" id="3_node"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/run/run_health_bar.tscn" id="4_health"]
+
+[node name="RunMapScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+node_scene = ExtResource("3_node")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.054902, 0.0745098, 0.113725, 1)
+
+[node name="HealthBar" parent="." instance=ExtResource("4_health")]
+layout_mode = 1
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 440.0
+offset_bottom = 72.0
+
+[node name="MapArea" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 40.0
+offset_top = 96.0
+offset_right = -40.0
+offset_bottom = -40.0

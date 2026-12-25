@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Thorns"
+trait_text = "Each hit you land costs you 2 health"
+health = 60
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("light_kick")])
+tint = Color(0.75, 0.45, 0.95, 1)
+size = 1.0
+thorns_damage = 2

@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/run/run_health_bar.gd" id="1_script"]
+[ext_resource type="SystemFont" path="res://themes/fonts/ui_bold.tres" id="2_font"]
+
+[sub_resource type="StyleBoxFlat" id="bg"]
+bg_color = Color(0.0862745, 0.117647, 0.172549, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.145098, 0.184314, 0.258824, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.121569, 0.533333, 0.32549, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.145098, 0.184314, 0.258824, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="RunHealthBar" type="ProgressBar"]
+custom_minimum_size = Vector2(0, 32)
+theme_override_styles/background = SubResource("bg")
+theme_override_styles/fill = SubResource("fill")
+show_percentage = false
+script = ExtResource("1_script")
+
+[node name="Label" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 17
+text = "200 / 200"
+horizontal_alignment = 1
+vertical_alignment = 1

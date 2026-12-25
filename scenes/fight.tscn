@@ -5,15 +5,9 @@
 [ext_resource type="PackedScene" path="res://prefabs/ai_skirmish_entity.tscn" id="3_ai"]
 [ext_resource type="Script" uid="uid://rufam8hg02of" path="res://scripts/ui/screen_band_rect.gd" id="3_u42sw"]
 [ext_resource type="Script" uid="uid://wb0ebrob2lgi" path="res://scripts/skirmish/fx/effect_manager.gd" id="5_effects"]
-[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="6_ability"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/combo_counter.tscn" id="10_combo"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/ability_bar.tscn" id="10_ability_bar"]
 [ext_resource type="Script" path="res://scripts/ui/stamina_bar.gd" id="10_stamina_bar"]
-[ext_resource type="Resource" uid="uid://pf57lwak8p0b" path="res://abilities/jab.tres" id="11_jab"]
-[ext_resource type="Resource" uid="uid://c5n0hgydv80jp" path="res://abilities/light_kick.tres" id="12_light_kick"]
-[ext_resource type="Resource" uid="uid://d23pf0lhqk5uu" path="res://abilities/uppercut.tres" id="13_uppercut"]
-[ext_resource type="Resource" uid="uid://vwotndy8rgr6" path="res://abilities/air_jab_2.tres" id="14_air_punch"]
-[ext_resource type="Resource" uid="uid://3r5ac8s0r0g2" path="res://abilities/big_punch.tres" id="15_big_punch"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u42sw"]
 size = Vector2(20, 1080)
@@ -44,8 +38,7 @@ corner_radius_bottom_left = 7
 [node name="Fight" type="Node2D" node_paths=PackedStringArray("hero")]
 script = ExtResource("1_fight")
 hero = NodePath("Battlefield/Hero")
-hero_abilities = Array[ExtResource("6_ability")]([ExtResource("11_jab"), ExtResource("11_jab"), ExtResource("12_light_kick"), ExtResource("13_uppercut"), ExtResource("14_air_punch"), ExtResource("15_big_punch")])
-villain_abilities = Array[ExtResource("6_ability")]([ExtResource("11_jab"), ExtResource("15_big_punch")])
+villain_scene = ExtResource("3_ai")
 
 [node name="Background" type="ColorRect" parent="."]
 z_index = -100
@@ -71,18 +64,6 @@ y_sort_enabled = true
 
 [node name="Hero" parent="Battlefield" instance=ExtResource("2_player")]
 position = Vector2(800, 700)
-
-[node name="Villain" parent="Battlefield" instance=ExtResource("3_ai")]
-position = Vector2(1400, 650)
-entity_type = 1
-
-[node name="Villain2" parent="Battlefield" instance=ExtResource("3_ai")]
-position = Vector2(1650, 800)
-entity_type = 1
-
-[node name="Villain3" parent="Battlefield" instance=ExtResource("3_ai")]
-position = Vector2(200, 750)
-entity_type = 1
 
 [node name="EffectManager" type="Node2D" parent="."]
 z_index = 100

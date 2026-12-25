@@ -1,8 +1,8 @@
 class_name AIBrain
 extends Brain
 
-# TUNE: how many of a team can be attacking at once
-const MAX_ATTACKERS := 1
+# This fighter only attacks while fewer teammates than this are attacking
+var max_attackers := 1
 
 @export var state_machine: StateMachine
 
@@ -48,7 +48,7 @@ func teammates() -> Array[SkirmishEntity]:
 	return found
 
 func can_attack() -> bool:
-	return teammates().filter(func(other): return (other.brain as AIBrain).is_attacking()).size() < MAX_ATTACKERS
+	return teammates().filter(func(other): return (other.brain as AIBrain).is_attacking()).size() < max_attackers
 
 # A fighter who gets hit gives up their turn
 func is_attacking() -> bool:

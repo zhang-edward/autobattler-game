@@ -32,6 +32,14 @@ var level := 1
 var injured := false
 
 var abilities: Array[Ability] = []
+## Replaces the archetype's health, if above 0.
+var max_health_override := 0
+## Hits that do less damage than this don't make them flinch, unless they knock down.
+var flinch_damage := 0
+## Damage an attacker takes for each hit they land on this fighter.
+var thorns_damage := 0
+var tint := Color.TRANSPARENT
+var size := 1.0
 ## Attacks take at least this long to wind up.
 var min_startup := 0.0
 var startup_scale := 1.0
@@ -107,6 +115,8 @@ func reset_all_in_round_vars() -> void:
 
 
 func get_max_health() -> int:
+	if max_health_override > 0:
+		return max_health_override
 	return roundi(CombatStats.max_health(archetype, level) * _injury_scale())
 
 

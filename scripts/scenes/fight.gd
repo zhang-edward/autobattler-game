@@ -1,12 +1,16 @@
 class_name Fight
 extends Node2D
 
-const SETUP_SCENE := "res://scenes/sequence_setup.tscn"
+const REWARD_SCENE := "res://scenes/move_reward.tscn"
+const RUN_END_SCENE := "res://scenes/run_end.tscn"
+# As shares of the screen: both sides, so the player starts between them
+const SPAWN_POINTS: Array[Vector2] = [
+	Vector2(0.73, 0.6), Vector2(0.86, 0.74), Vector2(0.1, 0.69), Vector2(0.8, 0.87),
+	Vector2(0.18, 0.85), Vector2(0.92, 0.55), Vector2(0.05, 0.5), Vector2(0.95, 0.9),
+]
 
 @export var hero: SkirmishEntity
-## Used when the fight is run on its own, without SequenceSetup
-@export var hero_abilities: Array[Ability] = []
-@export var villain_abilities: Array[Ability] = []
+@export var villain_scene: PackedScene
 # TUNE
 @export var hero_startup_scale := 0.5
 @export var hero_dash_time_scale := 0.5
@@ -23,8 +27,16 @@ var _finished := false
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
 	_update_walls()
-	var sequence := hero_abilities if SequenceSetup.sequence.is_empty() else SequenceSetup.sequence.duplicate()
-	var hero_config := _create_config(EntityConfig.EntityType.HERO, sequence)
+	var run := Run.current()
+	if run.node == null:
+		# The fight scene was run on its own
+		run.node = run.next_nodes()[0]
+		run.sequence = run.library.duplicate()
+	var hero_config := EntityConfig.new()
+	hero_config.entity_type = EntityConfig.EntityType.HERO
+	hero_config.abilities = run.sequence.duplicate()
+	hero_config.max_health_override = Run.MAX_HEALTH
+	hero_config.curr_health = run.health
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
@@ -34,17 +46,22 @@ func _ready() -> void:
 	_ability_bar.configure(hero.brain as PlayerBrain)
 	_stamina_bar.configure(hero.brain as PlayerBrain)
 
-	for node in $Battlefield.get_children():
-		var villain := node as SkirmishEntity
-		if villain == null or villain == hero:
-			continue
-		var config := _create_config(EntityConfig.EntityType.VILLAIN, villain_abilities)
-		config.min_startup = villain_min_startup
-		villain.configure_from_entity_config(config)
-		villain.took_hit.connect(_on_took_hit.bind(hero_combo_counter))
-		villain.combo_ended.connect(_on_villain_combo_ended)
-		villain.died.connect(_on_villain_died)
-		villains.append(villain)
+	for i in run.node.enemies.size():
+		_spawn(run.node.enemies[i], SPAWN_POINTS[i % SPAWN_POINTS.size()])
+
+func _spawn(type: EnemyType, at: Vector2) -> void:
+	var villain := villain_scene.instantiate() as SkirmishEntity
+	villain.entity_type = EntityConfig.EntityType.VILLAIN
+	villain.position = at * get_viewport_rect().size
+	$Battlefield.add_child(villain)
+	var config := type.create_config()
+	config.min_startup = villain_min_startup
+	villain.configure_from_entity_config(config)
+	(villain.brain as AIBrain).max_attackers = type.max_attackers
+	villain.took_hit.connect(_on_took_hit.bind(hero_combo_counter))
+	villain.combo_ended.connect(_on_villain_combo_ended)
+	villain.died.connect(_on_villain_died)
+	villains.append(villain)
 
 func _process(_delta: float) -> void:
 	var sorted := $Battlefield.get_children()
@@ -52,13 +69,6 @@ func _process(_delta: float) -> void:
 	for i in sorted.size():
 		# A fighter's own layers run from -3 (HeroOutline) to 1.
 		sorted[i].z_index = (i + 1) * 5
-
-func _create_config(entity_type: EntityConfig.EntityType, abilities: Array[Ability]) -> EntityConfig:
-	var config := EntityConfig.new()
-	config.entity_type = entity_type
-	config.abilities = abilities
-	config.curr_health = config.get_max_health()
-	return config
 
 func _on_took_hit(combo_hits: int, is_punish: bool, counter: ComboCounter) -> void:
 	if combo_hits >= 2:
@@ -79,7 +89,12 @@ func _finish() -> void:
 		return
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
-	get_tree().change_scene_to_file(SETUP_SCENE)
+	# Health at 0 loses the run, even if the last enemy went down too
+	if hero.is_dead:
+		get_tree().change_scene_to_file(RUN_END_SCENE)
+		return
+	Run.current().clear_node(hero.entity_config.curr_health)
+	get_tree().change_scene_to_file(RUN_END_SCENE if Run.current().is_won() else REWARD_SCENE)
 
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
