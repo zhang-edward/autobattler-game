@@ -53,6 +53,12 @@ const BOOST_ICON_HEIGHT := -210.0 * BODY_SCALE
 const BOOST_ICON_SPACING := 42.0
 const POISE_BREAK_ICON := "poise_break"
 const STAGGER_ICON := "stagger"
+const MAX_SHIELDS := 3
+# TUNE: the share of damage a boss takes while its guards are alive
+const GUARDED_DAMAGE := 0.25
+const BLOCK_ANIM := "male-rig/block"
+# TUNE: how long a shield's block holds up whatever they were doing
+const BLOCK_SECONDS := 0.25
 
 enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 
@@ -70,7 +76,6 @@ enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 @export var move_state: MoveState
 @export var fall_state: FallState
 @export var ragdoll_state: RagdollState
-@export var block_state: BlockState
 @export var exhausted_state: ExhaustedState
 @export var magnet_state: MagnetState
 @export var character_moment_state: CharacterMomentState
@@ -96,7 +101,10 @@ var hitstop_scale := 1.0:
 		if state_machine != null:
 			state_machine.time_scale = value
 		if rig != null:
-			rig.anim_player.speed_scale = value
+			var is_blocking := rig.anim_player.assigned_animation == BLOCK_ANIM
+			rig.anim_player.speed_scale = 1.0 if is_blocking else value
+			if is_blocking and value > 0.0:
+				_resume_blocked_anim()
 
 var absolute_velocity := Vector2.ZERO
 
@@ -128,7 +136,24 @@ var _outline: HeroOutline
 var exhausted_time_left := 0.0
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
-var block_cooldown := 0.0
+## Each one stops a hit completely, and is used up by it.
+var shields := 0
+## Counts moves, so all the hits of one move can be told apart from the next.
+var move_use := 0
+## The Ability.AttackType they resist (EntityConfig.type_resistance), or -1.
+var resisted_type := -1
+var _resisted_use := -1
+var _resists_use := false
+## Whether the hit landing now does less damage for being the wrong kind of move.
+var is_resisting := false
+var _resisted_popup_use := -1
+## Their health shows at the top of the screen instead of over their head.
+var has_boss_bar := false
+## In the middle of a BossAttack, which nothing interrupts, or only heavy hits.
+var is_committed := false
+var is_interruptible := false
+# The animation a shield's block cut into: name, position, section and speed
+var _blocked_anim := {}
 ## A staggered fighter stays in hitstun until this runs out.
 var stagger_left := 0.0
 var _stagger_seconds := 0.0
@@ -254,7 +279,6 @@ func _physics_process(delta: float) -> void:
 		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - recharge, 0.0)
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
-	block_cooldown = maxf(block_cooldown - delta * hitstop_scale, 0.0)
 	stagger_left = maxf(stagger_left - delta * hitstop_scale, 0.0)
 	if exhausted_time_left > 0.0:
 		exhausted_time_left = maxf(exhausted_time_left - delta * hitstop_scale, 0.0)
@@ -366,7 +390,7 @@ func _build_move_map() -> void:
 # Returns whether or not the hit connected
 ## `attack_type` is the move's Ability.AttackType (-1 for none). `power`
 ## multiplies its damage, for the mastery rank of the move it came from.
-func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0) -> bool:
+func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0, use := -1) -> bool:
 	if is_dead or not is_active:
 		return false
 	# If hitbox owner somehow transitioned into a state which invalidates its hitbox, we don't need to process this hit anymore
@@ -384,30 +408,45 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 
 	var base_damage := hit.damage * power * entity_config.damage_taken_multiplier()
 	var damage := roundi(base_damage * source.entity_config.damage_multiplier())
-	var knocks_down := hit.knocks_down
+	var is_light := damage < entity_config.flinch_damage and hit.kind != HitConfig.Kind.GRAB
+	var resists_type := _adapt(attack_type, use, source)
+	var resists_light := is_light and entity_config.light_resistance > 0.0
+	if resists_type:
+		damage = maxi(roundi(damage * (1.0 - entity_config.type_resistance)), 1)
+	if resists_light:
+		damage = maxi(roundi(damage * (1.0 - entity_config.light_resistance)), 1)
+	if entity_config.summon_protection > 0.0:
+		damage = maxi(roundi(damage * (1.0 - entity_config.summon_protection)), 1)
+	if entity_config.is_guarded:
+		damage = maxi(roundi(damage * GUARDED_DAMAGE), 1)
+	var is_unstoppable := (is_committed and (is_light or not is_interruptible)) or entity_config.is_unstoppable() or resists_type
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
+	var is_attacking := ability_state != null and ability_state.phase != AbilityState.Phase.RECOVERY
+	var knocks_down := hit.knocks_down and not is_unstoppable and not (is_light and is_attacking and entity_config.has_attack_armor)
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
 	# Super armor: hits still hurt but don't interrupt (a super, a move with
 	# super armor before its recovery, or a boost like Power Up). A knockdown
 	# still knocks down through move and boost armor.
-	var is_armored := state_machine.state == super_state or (not knocks_down and (entity_config.has_armor() or damage < entity_config.flinch_damage \
-		or (ability_state != null and ability_state.ability.super_armor and ability_state.phase != AbilityState.Phase.RECOVERY)))
+	var is_armored := state_machine.state == super_state or (not knocks_down and (is_unstoppable or entity_config.has_armor() or is_light \
+		or (is_attacking and ability_state.ability.super_armor)))
 	var hitstun := hit.hitstun
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
-	var is_knocked_down := state_machine.state == ragdoll_state or (is_airborne() and not is_armored)
+	var is_knocked_down := not is_unstoppable and (state_machine.state == ragdoll_state or (is_airborne() and not is_armored))
 
 	if hit.kind == HitConfig.Kind.GRAB and not hit.unbreakable and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen, damage, in_combo):
 		return false
 
-	if state_machine.state == block_state and hit.kind != HitConfig.Kind.SUPER and hit.kind != HitConfig.Kind.GRAB:
+	if shields > 0:
+		shields -= 1
 		hit_defended.emit(damage, 0)
-		block_state.take_hit(dir, pushback)
+		_spawn_shield_effect(dir)
 		Hitstop.freeze(frozen, hit.hitstop)
-		return true
+		_play_block(dir)
+		return false
 
 	# A benched teammate's reaction can cancel the hit (supers, and
 	# reactions' own hits, never set one off).
@@ -424,12 +463,16 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	_credit_hit(source, damage, in_combo)
 	combo_hits = combo_hits + 1 if in_combo else 1
 	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
+	is_resisting = resists_type or resists_light
 	damage_taken.emit(damage)
+	if is_resisting:
+		_pop_up_resisted(use)
+	is_resisting = false
 	lose_health(damage, source, hit.kind != HitConfig.Kind.SUPER)
 
 	if is_dead and not (knocks_down or is_knocked_down):
 		state_machine.transition_to(death_state)
-	elif hit.kind == HitConfig.Kind.GRAB:
+	elif hit.kind == HitConfig.Kind.GRAB and not is_unstoppable:
 		# The grabber's GrabState holds and throws from here
 		launch_entity(Vector2.ZERO, 0.0, source)
 	elif knocks_down or is_knocked_down:
@@ -448,6 +491,64 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 		source.take_thorns(entity_config.thorns_damage)
 	took_hit.emit(combo_hits, is_punish)
 	return true
+
+# They resist the type of the last move that hit them. Returns whether this
+# hit is resisted, which is the same for every hit of one move.
+func _adapt(attack_type: int, use: int, source: SkirmishEntity) -> bool:
+	if entity_config.type_resistance <= 0.0 or attack_type < 0:
+		return false
+	if use < 0 or use != _resisted_use:
+		_resists_use = attack_type == resisted_type
+		resisted_type = attack_type
+		_resisted_use = use
+		if _resists_use and entity_config.repeat_damage > 0:
+			source.take_thorns(entity_config.repeat_damage)
+	return _resists_use
+
+# Once for all the hits of one move
+func _pop_up_resisted(use: int) -> void:
+	if use >= 0 and use == _resisted_popup_use:
+		return
+	_resisted_popup_use = use
+	var offset := Vector2(0.0, z) + SkirmishEntityUI.DAMAGE_NUMBER_OFFSET * 1.25
+	EffectManager.spawn_popup(global_position + offset, "Resisted", SkirmishEntityUI.DEFENDED_DAMAGE_NUMBER_COLOR)
+
+func add_shields(count: int) -> void:
+	shields = mini(shields + count, MAX_SHIELDS)
+
+# Their move waits while the block plays, then goes on from where it was
+func _play_block(dir: Vector2) -> void:
+	Hitstop.freeze([self], BLOCK_SECONDS)
+	var player := rig.anim_player
+	if player.assigned_animation != BLOCK_ANIM:
+		_blocked_anim = {"name": player.assigned_animation}
+		if player.is_playing():
+			_blocked_anim.position = player.current_animation_position
+			_blocked_anim.start = player.get_section_start_time()
+			_blocked_anim.end = player.get_section_end_time()
+			_blocked_anim.speed = player.get_playing_speed() / player.speed_scale if player.speed_scale > 0.0 else 1.0
+	if state_machine.state == move_state and dir.x != 0.0:
+		rig_wrapper.scale.x = -dir.x
+	player.play_section_with_markers(BLOCK_ANIM, "active")
+	player.speed_scale = 1.0
+
+func _resume_blocked_anim() -> void:
+	var player := rig.anim_player
+	if not _blocked_anim.has("position"):
+		# It had already finished, so hold its last frame
+		player.play(_blocked_anim.name)
+		player.seek(player.current_animation_length, true, true)
+		return
+	player.play_section(_blocked_anim.name, _blocked_anim.start, _blocked_anim.end, -1.0, _blocked_anim.speed)
+	player.seek(_blocked_anim.position, true, true)
+
+func _spawn_shield_effect(dir: Vector2) -> void:
+	var effect := EffectConfig.new()
+	effect.pos = hurtbox.collision_shape.global_position
+	effect.anim = HitEffectRegistry.HIT_BLOCKED
+	effect.dir = dir
+	effect.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE
+	EffectManager.spawn_effect(effect)
 
 ## Damage that doesn't make them flinch or break their combo.
 func take_thorns(damage: int) -> void:
@@ -525,6 +626,8 @@ func lose_health(amount: int, source: SkirmishEntity = null, builds_meter := tru
 	return knocked_out
 
 func stagger(seconds: float) -> void:
+	if is_committed or entity_config.is_unstoppable():
+		return
 	stagger_left = seconds
 	_stagger_seconds = seconds
 	# A fighter who shrugged off the hit still staggers

@@ -28,6 +28,14 @@ func ready_abilities() -> Array[Ability]:
 			abilities.append(ability)
 	return abilities
 
+## How far to stay from the target between attacks, and how fast to get there
+func keep_distance(distance: float, deadzone: float, speed: float) -> void:
+	for state in state_machine.get_children():
+		if state is IdleBrainState:
+			state.preferred_distance = distance
+			state.deadzone = deadzone
+			state.speed = speed
+
 func nearest_opponent() -> SkirmishEntity:
 	if not is_instance_valid(target) or target.is_dead or not target.is_active:
 		target = _closest_opponent()

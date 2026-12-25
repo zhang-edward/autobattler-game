@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="dash_kick"]
+[ext_resource type="Resource" path="res://abilities/drop_kick.tres" id="drop_kick"]
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Stays on top of you"
+rushes = true
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Berserker"
+tier = 0
+health = 90
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("dash_kick"), ExtResource("drop_kick")])
+tint = Color(1, 0.6, 0.25, 1)
+size = 1.15
+max_attackers = 2
+phases = Array[ExtResource("phase")]([SubResource("phase_1")])
+hits_to_break_out = 99

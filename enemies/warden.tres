@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+[ext_resource type="Resource" path="res://abilities/body_blow.tres" id="body_blow"]
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Only flinches at 15 damage or more, knockdowns and staggers. Each hit you land costs you 2 health"
+flinch_damage = 15
+thorns_damage = 2
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Warden"
+tier = 0
+health = 90
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("body_blow")])
+tint = Color(0.35, 0.8, 0.8, 1)
+size = 1.25
+max_attackers = 1
+phases = Array[ExtResource("phase")]([SubResource("phase_1")])
+hits_to_break_out = 99

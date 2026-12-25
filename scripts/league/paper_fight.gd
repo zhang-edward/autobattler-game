@@ -73,7 +73,7 @@ const WALL_DAMAGE_PER_SPEED := 0.02
 # Skirmish.time_limit: a round's clock.
 const ROUND_SECONDS := 90.0
 
-# HurtState/BlockState: a grounded hit or block pushes the defender back at
+# HurtState: a grounded hit or block pushes the defender back at
 # the hit's pushback speed, losing 10% a frame, so they slide pushback / 6
 # pixels. That's what makes the later jabs of a Rapid Jab miss.
 const PUSHBACK_DISTANCE_SCALE := 1.0 / 6.0

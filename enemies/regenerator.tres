@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+[ext_resource type="Resource" path="res://abilities/repulse.tres" id="repulse"]
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Heals 6 a second when you stop hitting it for 2 seconds"
+regen_per_second = 6
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Regenerator"
+tier = 0
+health = 80
+abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResource("repulse")])
+tint = Color(0.45, 0.85, 0.45, 1)
+size = 1.15
+max_attackers = 1
+phases = Array[ExtResource("phase")]([SubResource("phase_1")])
+hits_to_break_out = 99

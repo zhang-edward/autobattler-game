@@ -2,7 +2,7 @@
 
 ## Current direction
 
-The game is becoming a roguelike beat 'em up. Read `ROGUELIKE.md` before working on it. `GAME_DESIGN_SPEC.md` describes the old league game.
+The game is a roguelike auto-battler: the player builds the move sequence, and the hero fights by itself. Read `ROGUELIKE.md` before working on it. `GAME_DESIGN_SPEC.md` describes the old league game.
 
 ## UI: keep it clean
 

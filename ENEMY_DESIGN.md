@@ -1,6 +1,6 @@
 # Enemy design notes
 
-Notes for the roguelike in `ROGUELIKE.md`. Swarm, Armored and Thorns have a first version, without art of their own: they're tinted and resized for now. Brawler, a plain enemy with no test, is also in the game. Nothing else here is built yet.
+Notes for the roguelike in `ROGUELIKE.md`. Swarm, Armored and Thorns have a first version, without art of their own: they're tinted and resized for now. Brawler, a plain enemy with no test, is also in the game. Three act bosses and four elites are built too, and `ROGUELIKE.md` lists them. Nothing else here is built yet.
 
 ## The idea
 
@@ -25,6 +25,24 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 - Resistant means less damage, not none.
 - Flying enemies land now and then, so a player with no aerial moves can still fight them.
 
+- The hero can't dodge. Every solve has to come from the sequence.
+- Elites punish a wrong answer: it does much less damage and doesn't make them flinch, so they hit back through it.
+- Elites test the whole kit. They mix the boss types below with traits from regular enemies, and gain or swap traits as their health drops.
+- Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. They were designed for a player who dodges, so their solves need changing (see Open questions). The player should expect to lose the first few tries.
+
+| Elite | Made from | Solve |
+|---|---|---|
+| Juggernaut | Rushdown + Armored | Heavy hits, which also stop its slam. Knocking it away and shields help |
+| Mirror | Adapter + Thorns | A sequence that switches types |
+| Hive | Swarm + Regenerator | Hitting several at once: each Swarm alive protects and heals it |
+| Champion | Marathon + Armored, Thorns and Adapter in turn | An all-round kit |
+
+| Act boss | Made from | Solve |
+|---|---|---|
+| Titan | Armored + Marathon | Dodging, heavy hits, saving damage for when it's stunned |
+| Stormcaller | Shooter | Dodging, gap closers |
+| Warlord | Bodyguard + Rushdown | Killing guards fast, burst damage while it's alone |
+
 ## Enemies
 
 The Solve column says what the player needs to be able to do. A move, a combo effect or a relic can provide it, directly or through a status effect.
@@ -40,7 +58,7 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 | Shooter | Regular | Can you close the distance? It keeps away and fires. | Gap closers, projectiles |
 | Bodyguard | Regular | Can you reach the weaker partner it protects, who heals or buffs? | Knocking the guard away, hitting past it |
 | Bomber | Regular | Can you stop it before it reaches you and explodes? | Knockback, killing it fast |
-| Interrupter | Regular | Can you keep attacking while quick, weak hits interrupt you? | Attacks that can't be interrupted, blocking, stagger |
+| Interrupter | Regular | Can you keep attacking while quick, weak hits interrupt you? | Attacks that can't be interrupted, shields, stagger |
 | Drainer | Regular | Can you fight on low stamina? Its hits take yours. | Cheap attacks, getting stamina back |
 | Rushdown | Boss | Can you make space? It stays on top of you. | Knockback, zoning |
 | Adapter | Boss | Can you mix your moves? It resists the last type that hit it. | A sequence that switches types often |
@@ -63,12 +81,13 @@ The player has to be able to see a counter on the enemy, since setup only shows 
 
 ## What the game is missing
 
-- **Pack:** pressure. Enemies attack one at a time unless their type says otherwise (`max_attackers`). Only Swarm does, with two.
+- **Pack:** pressure. Enemies attack one at a time unless their type says otherwise (`max_attackers`). Only Swarm does, with three.
 - **Blocker:** enemies who block, and poise. The old league game had a poise bar and a broken guard state, and that code is still there, but blocked hits don't drain poise any more.
-- **Rushdown:** a boss, and enemy AI that keeps up the pressure. Enemies now back off between attacks. The player also dashes to the nearest enemy when they attack, which works against keeping a boss away.
+- **Rushdown:** the Juggernaut and Berserker have a first version of it. The player also dashes to the nearest enemy when they attack, which works against keeping a boss away.
 
 ## Open questions
 
+- What are the act bosses' solves, now that dodging isn't one? The ones in the table are from when the player could dodge.
 - How much less damage does a resistance do?
 - How many different answers should each test have?
 - Which hard counters can a relic get around? Maybe some, but be careful: getting around a counter could break an enemy entirely. This goes for any counter, not just grabs, so check each relic against every enemy that has the counter it gets around.

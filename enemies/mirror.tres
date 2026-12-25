@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="dash_kick"]
+[ext_resource type="Resource" path="res://abilities/uppercut.tres" id="uppercut"]
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Takes 80% less damage from the type of move that last hit it, and doesn't flinch. Using that type also costs you 6 health"
+type_resistance = 0.8
+repeat_damage = 6
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.5
+popup = "Thorns"
+trait_text = "it costs you 10 health instead"
+tint = Color(0.75, 0.45, 0.95, 1)
+type_resistance = 0.8
+repeat_damage = 10
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Mirror"
+tier = 1
+health = 200
+abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResource("dash_kick"), ExtResource("uppercut")])
+tint = Color(0.85, 0.9, 1, 1)
+size = 1.2
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2")])
+hits_to_break_out = 5

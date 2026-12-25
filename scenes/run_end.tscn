@@ -48,7 +48,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 26
-text = "3 / 8 encounters"
+text = "3 fights won"
 horizontal_alignment = 1
 
 [node name="NewRunButton" type="Button" parent="Center/VBox"]

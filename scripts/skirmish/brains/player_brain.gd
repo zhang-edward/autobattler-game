@@ -1,75 +1,73 @@
 class_name PlayerBrain
 extends Brain
 
+## Fights for the player: does the moves of their sequence in order, each on
+## the nearest enemy it can hit.
+
 const SPEED := 2.5
-# TUNE: how long a press waits for the entity to be able to act on it
-const BUFFER_SECONDS := 0.2
 const MAX_STAMINA := 100.0
-# TUNE: how long after the last attack stamina starts to refill
-const STAMINA_REFILL_DELAY := 0.8
-const STAMINA_REFILL_PER_SECOND := 50.0
+# TUNE: it always refills, attacking or not
+const STAMINA_REFILL_PER_SECOND := 15.0
 
 var ability_index := 0
 var stamina := MAX_STAMINA
 # Types of the moves landed in a row. A miss or getting hit clears it.
 var landed_types: Array[Ability.AttackType] = []
-var _refill_delay := 0.0
-var _attack_buffer := 0.0
-var _block_buffer := 0.0
-var _jump_buffer := 0.0
 
 func _ready() -> void:
 	entity.took_hit.connect(func(_combo_hits: int, _is_punish: bool) -> void: landed_types.clear())
 
 func _physics_process(delta: float) -> void:
-	delta *= entity.hitstop_scale
-	_attack_buffer = maxf(_attack_buffer - delta, 0.0)
-	_block_buffer = maxf(_block_buffer - delta, 0.0)
-	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
-	_refill_stamina(delta)
-	if Input.is_action_just_pressed("attack") and next_ability().can_use_from_state(entity) and stamina >= next_ability().stamina_cost:
-		_attack_buffer = BUFFER_SECONDS
-	if Input.is_action_just_pressed("block"):
-		_block_buffer = BUFFER_SECONDS
-	if Input.is_action_just_pressed("jump"):
-		_jump_buffer = BUFFER_SECONDS
+	stamina = minf(stamina + STAMINA_REFILL_PER_SECOND * delta * entity.hitstop_scale, MAX_STAMINA)
 
 func next_ability() -> Ability:
 	return entity.entity_config.abilities[ability_index]
 
 func get_intent(_delta: float) -> Intent:
+	var ability := next_ability()
+	var target := _pick_target(ability)
+	if target == null:
+		return null
 	var intent := Intent.new()
-	intent.direction = Input.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED
-	intent.facing = signf(intent.direction.x)
-	intent.jump = _jump_buffer > 0.0
-	intent.block = _block_buffer > 0.0
-	if _attack_buffer > 0.0:
-		intent.ability = next_ability()
-		intent.target = _magnet_target(intent.ability, intent.facing if intent.facing != 0.0 else entity.facing())
+	var to_target := target.global_position - entity.global_position
+	intent.facing = signf(to_target.x)
+	if stamina < ability.stamina_cost:
+		return intent
+	# It only hits enemies in the air and there are none, so it misses and the sequence goes on
+	var has_no_target := not ability.can_target(target) and not ability.hits_grounded
+	if has_no_target or ability.in_reach(entity, target, true) or MagnetState.can_reach(entity, target, ability):
+		intent.ability = ability
+		intent.target = null if has_no_target else target
+		return intent
+	intent.direction = _approach(ability, to_target)
 	return intent
 
-# The nearest opponent on the side the player is facing
-func _magnet_target(ability: Ability, facing: float) -> SkirmishEntity:
+# The nearest one the move can hit now, or just the nearest
+func _pick_target(ability: Ability) -> SkirmishEntity:
+	var others := opponents()
+	var hittable := others.filter(func(other: SkirmishEntity) -> bool: return ability.can_target(other))
+	return _nearest(others if hittable.is_empty() else hittable)
+
+func _nearest(others: Array) -> SkirmishEntity:
 	var nearest: SkirmishEntity = null
-	for other in opponents():
-		var to_other := other.global_position - entity.global_position
-		if to_other.x * facing < 0.0 or not MagnetState.can_reach(entity, other, ability):
-			continue
-		if nearest == null or to_other.length() < entity.global_position.distance_to(nearest.global_position):
+	var nearest_distance := INF
+	for other: SkirmishEntity in others:
+		var distance := entity.global_position.distance_to(other.global_position)
+		if distance < nearest_distance:
 			nearest = other
+			nearest_distance = distance
 	return nearest
 
-func _refill_stamina(delta: float) -> void:
-	var state := entity.state_machine.state
-	if state is AbilityState or state == entity.magnet_state:
-		_refill_delay = STAMINA_REFILL_DELAY
-	elif _refill_delay > 0.0:
-		_refill_delay -= delta
-	else:
-		stamina = minf(stamina + STAMINA_REFILL_PER_SECOND * delta, MAX_STAMINA)
+# Only as close as the move needs, so a ranged one keeps its distance
+func _approach(ability: Ability, to_target: Vector2) -> Vector2:
+	var direction := Vector2.ZERO
+	if absf(to_target.x) > ability.get_range_band().y:
+		direction.x = to_target.x
+	if absf(to_target.y) > IsometryUtils.Y_AXIS_HIT_RANGE * 0.5:
+		direction.y = to_target.y / IsometryUtils.DEPTH_SCALE
+	return direction.normalized() * SPEED
 
 func ability_started(ability: Ability) -> void:
-	_attack_buffer = 0.0
 	stamina -= ability.stamina_cost
 	ability_index = (ability_index + 1) % entity.entity_config.abilities.size()
 

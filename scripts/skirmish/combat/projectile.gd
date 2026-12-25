@@ -23,6 +23,10 @@ var power := 1.0
 ## The rank key of the attack that threw it, credited when it lands. Empty
 ## for supers and assists, which earn their mastery when they're used.
 var mastery_key := ""
+## Which move it's from (SkirmishEntity.move_use)
+var use := -1
+## What the thrower gets the first time it hits (Ability.shields).
+var shields := 0
 ## The benched hero who reflected it, who gets credit for its damage.
 var _reflected_by: EntityConfig
 var _life_left := 0.0
@@ -38,6 +42,7 @@ var _ended := false
 func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0, speed_scale := 1.0) -> void:
 	config = config_
 	source = source_
+	use = source.move_use
 	position = pos
 	direction = direction_
 	hit_smear_ramp = hit_smear_ramp_
@@ -159,13 +164,15 @@ func _try_hit(area: Area2D) -> void:
 		return
 	_hit_targets.append(target)
 	var dealt_before := source.entity_config.damage_dealt
-	if not target.take_hit(config.hit, source, attack_type, power):
+	if not target.take_hit(config.hit, source, attack_type, power, use):
 		end()
 		return
 	if _reflected_by != null:
 		_reflected_by.assist_utility += source.entity_config.damage_dealt - dealt_before
 	elif mastery_key != "":
 		source.entity_config.add_mastery(mastery_key, Mastery.ATTACK_POINTS)
+	source.add_shields(shields)
+	shields = 0
 	_spawn_hit_effect(area as Hurtbox, target)
 	var keeps_going := false
 	for behavior in behaviors:
@@ -179,13 +186,5 @@ func _spawn_hit_effect(hurtbox: Hurtbox, target: SkirmishEntity) -> void:
 	var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
 	var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
 	var dir := target.global_position - source.global_position
-	if target.state_machine.state != target.block_state:
-		EffectManager.spawn_hit_marks(contact, dir, hit_smear_ramp)
-		EffectManager.spawn_hit_spark(contact, dir, hit_smear_ramp)
-		return
-	var effect := EffectConfig.new()
-	effect.pos = contact
-	effect.anim = HitEffectRegistry.HIT_BLOCKED
-	effect.dir = dir
-	effect.angle_range_rad = Hitbox.EFFECT_ANGLE_RANGE
-	EffectManager.spawn_effect(effect)
+	EffectManager.spawn_hit_marks(contact, dir, hit_smear_ramp)
+	EffectManager.spawn_hit_spark(contact, dir, hit_smear_ramp)

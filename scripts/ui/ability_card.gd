@@ -9,6 +9,7 @@ var is_draggable := true
 @onready var _name_label: Label = %NameLabel
 @onready var _type_pill: Pill = %TypePill
 @onready var _knockdown_pill: Pill = %KnockdownPill
+@onready var _shield_pill: Pill = %ShieldPill
 @onready var _bonus_label: Label = %BonusLabel
 @onready var _damage_label: Label = %DamageLabel
 @onready var _stamina_label: Label = %StaminaLabel
@@ -19,6 +20,7 @@ func configure(ability_: Ability) -> void:
 	_type_pill.text = Ability.attack_type_name(ability.attack_type)
 	_type_pill.color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
 	_knockdown_pill.visible = ability.get_hit().knocks_down
+	_shield_pill.visible = ability.shields > 0
 	_bonus_label.visible = ability.combo_bonus != null
 	if ability.combo_bonus != null:
 		_bonus_label.text = ability.combo_bonus.get_description()

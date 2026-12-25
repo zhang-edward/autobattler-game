@@ -8,8 +8,10 @@ extends RefCounted
 const MAX_HEALTH := 200
 const LIBRARY_LIMIT := 20
 const REWARD_OPTIONS := 3
+const ELITE_HEAL := 40
+const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"
-const STARTING_MOVES: Array[String] = ["jab", "light_kick", "dash_kick", "uppercut", "air_jab_2", "dive_kick"]
+const STARTING_MOVES: Array[String] = ["armored_jab", "light_kick", "uppercut"]
 
 static var _current: Run
 
@@ -21,8 +23,13 @@ var sequence: Array[Ability] = []
 var map := RunMap.new()
 ## The encounter being set up or fought
 var node: MapNode
-## The last encounter beaten, or null at the start
+## The last node finished, or null at the start
 var last_cleared: MapNode
+var fights_won := 0
+## Set when it's not a real run but a test (see BossTest): the scene fights go back to.
+var debug_scene := ""
+## How the test fights went, newest first
+var debug_results: Array[Dictionary] = []
 
 func _init() -> void:
 	for move_name in STARTING_MOVES:
@@ -36,6 +43,19 @@ static func current() -> Run:
 static func start_new() -> void:
 	_current = Run.new()
 
+## Owns every move, for trying out fights
+static func start_debug(scene: String) -> void:
+	_current = Run.new()
+	_current.debug_scene = scene
+	_current.library = all_moves()
+
+static func all_moves() -> Array[Ability]:
+	var moves: Array[Ability] = []
+	for file in ResourceLoader.list_directory(ABILITIES_PATH):
+		if file.ends_with(".tres"):
+			moves.append(load(ABILITIES_PATH + file) as Ability)
+	return moves
+
 func next_nodes() -> Array[MapNode]:
 	if last_cleared != null:
 		return last_cleared.next
@@ -45,23 +65,23 @@ func next_nodes() -> Array[MapNode]:
 
 func clear_node(health_left: int) -> void:
 	health = health_left
+	if node.is_elite():
+		health = mini(health + ELITE_HEAL, MAX_HEALTH)
 	node.is_cleared = true
 	last_cleared = node
+	if not node.is_campfire:
+		fights_won += 1
+
+func rest(campfire: MapNode) -> void:
+	node = campfire
+	clear_node(mini(health + CAMPFIRE_HEAL, MAX_HEALTH))
 
 func is_won() -> bool:
 	return last_cleared != null and last_cleared.next.is_empty()
 
-func encounters_cleared() -> int:
-	return 0 if last_cleared == null else last_cleared.floor_index + 1
-
 ## Moves the player doesn't own yet
 func reward_options() -> Array[Ability]:
-	var options: Array[Ability] = []
-	for file in ResourceLoader.list_directory(ABILITIES_PATH):
-		if file.ends_with(".tres"):
-			var ability := load(ABILITIES_PATH + file) as Ability
-			if not library.has(ability):
-				options.append(ability)
+	var options := all_moves().filter(func(a: Ability) -> bool: return not library.has(a))
 	options.shuffle()
 	return options.slice(0, REWARD_OPTIONS)
 

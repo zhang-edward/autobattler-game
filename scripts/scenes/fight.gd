@@ -9,6 +9,9 @@ const SPAWN_POINTS: Array[Vector2] = [
 	Vector2(0.18, 0.85), Vector2(0.92, 0.55), Vector2(0.05, 0.5), Vector2(0.95, 0.9),
 ]
 
+# TUNE: the next wave comes when this many enemies are left
+const NEXT_WAVE_AT := 1
+
 @export var hero: SkirmishEntity
 @export var villain_scene: PackedScene
 # TUNE
@@ -17,12 +20,21 @@ const SPAWN_POINTS: Array[Vector2] = [
 @export var villain_min_startup := 0.5
 
 var villains: Array[SkirmishEntity] = []
+## Or the elite, if there is one
+var boss: SkirmishEntity
 var _finished := false
+var _waves: Array[Array] = []
+# How many have come
+var _wave := 0
+var _seconds := 0.0
+var _is_wave_coming := false
 
 @onready var hero_combo_counter: ComboCounter = %HeroComboCounter
 @onready var villain_combo_counter: ComboCounter = %VillainComboCounter
 @onready var _ability_bar: AbilityBar = %AbilityBar
 @onready var _stamina_bar: StaminaBar = %StaminaBar
+@onready var _boss_bar: BossBar = %BossBar
+@onready var _wave_label: Label = %WaveLabel
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -46,10 +58,25 @@ func _ready() -> void:
 	_ability_bar.configure(hero.brain as PlayerBrain)
 	_stamina_bar.configure(hero.brain as PlayerBrain)
 
-	for i in run.node.enemies.size():
-		_spawn(run.node.enemies[i], SPAWN_POINTS[i % SPAWN_POINTS.size()])
+	_waves = run.node.waves
+	_wave_label.visible = _waves.size() > 1
+	_next_wave()
 
-func _spawn(type: EnemyType, at: Vector2) -> void:
+# The first is already there, the rest come in from the sides
+func _next_wave() -> void:
+	_is_wave_coming = false
+	if _finished or _wave == _waves.size():
+		return
+	var enemies := _waves[_wave]
+	for i in enemies.size():
+		_spawn(enemies[i], SPAWN_POINTS[i % SPAWN_POINTS.size()] if _wave == 0 else _side_point(i))
+	_wave += 1
+	_wave_label.text = "Wave %d / %d" % [_wave, _waves.size()]
+
+func _side_point(index: int) -> Vector2:
+	return Vector2(0.04 if index % 2 == 0 else 0.96, randf_range(0.5, 0.9))
+
+func _spawn(type: EnemyType, at: Vector2) -> SkirmishEntity:
 	var villain := villain_scene.instantiate() as SkirmishEntity
 	villain.entity_type = EntityConfig.EntityType.VILLAIN
 	villain.position = at * get_viewport_rect().size
@@ -58,12 +85,37 @@ func _spawn(type: EnemyType, at: Vector2) -> void:
 	config.min_startup = villain_min_startup
 	villain.configure_from_entity_config(config)
 	(villain.brain as AIBrain).max_attackers = type.max_attackers
+	if not type.phases.is_empty():
+		var phases := EnemyPhases.new()
+		villain.add_child(phases)
+		phases.start(type, villain, _summon)
+	if type.tier != EnemyType.Tier.REGULAR:
+		boss = villain
+		villain.has_boss_bar = true
+		_boss_bar.configure(type, villain)
 	villain.took_hit.connect(_on_took_hit.bind(hero_combo_counter))
 	villain.combo_ended.connect(_on_villain_combo_ended)
 	villain.died.connect(_on_villain_died)
 	villains.append(villain)
+	return villain
 
-func _process(_delta: float) -> void:
+# From the sides, up to `limit` of the type at once
+func _summon(type: EnemyType, count: int, limit: int) -> Array[SkirmishEntity]:
+	var summoned: Array[SkirmishEntity] = []
+	var alive := villains.filter(func(v: SkirmishEntity) -> bool: return not v.is_dead and v.entity_config.entity_name == type.enemy_name).size()
+	for i in mini(count, limit - alive):
+		summoned.append(_spawn(type, _side_point(i)))
+	return summoned
+
+# A test fight can be left early
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and Run.current().debug_scene != "" and not _finished:
+		_finished = true
+		get_tree().change_scene_to_file(Run.current().debug_scene)
+
+func _process(delta: float) -> void:
+	if not _finished:
+		_seconds += delta
 	var sorted := $Battlefield.get_children()
 	sorted.sort_custom(func(a, b): return a.position.y < b.position.y)
 	for i in sorted.size():
@@ -81,7 +133,17 @@ func _on_villain_combo_ended() -> void:
 		hero_combo_counter.end_combo()
 
 func _on_villain_died() -> void:
-	if villains.all(func(v): return v.is_dead):
+	# The rest go down with the boss
+	if boss != null and boss.is_dead:
+		for villain in villains:
+			villain.take_thorns(villain.entity_config.curr_health)
+	var alive := villains.filter(func(v: SkirmishEntity) -> bool: return not v.is_dead).size()
+	if alive <= NEXT_WAVE_AT and _wave < _waves.size():
+		# Bodies can't be added in the middle of a hit. Several enemies can die at once.
+		if not _is_wave_coming:
+			_is_wave_coming = true
+			_next_wave.call_deferred()
+	elif alive == 0:
 		_finish()
 
 func _finish() -> void:
@@ -89,12 +151,28 @@ func _finish() -> void:
 		return
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
+	if Run.current().debug_scene != "":
+		_finish_debug()
+		return
 	# Health at 0 loses the run, even if the last enemy went down too
 	if hero.is_dead:
 		get_tree().change_scene_to_file(RUN_END_SCENE)
 		return
 	Run.current().clear_node(hero.entity_config.curr_health)
 	get_tree().change_scene_to_file(RUN_END_SCENE if Run.current().is_won() else REWARD_SCENE)
+
+func _finish_debug() -> void:
+	var run := Run.current()
+	run.debug_results.push_front({
+		"won": not hero.is_dead,
+		"boss": boss.entity_config.entity_name,
+		"boss_health": boss.entity_config.curr_health,
+		"boss_max_health": boss.entity_config.get_max_health(),
+		"health": hero.entity_config.curr_health,
+		"seconds": _seconds,
+		"moves": run.sequence.map(func(a: Ability) -> String: return a.ability_name),
+	})
+	get_tree().change_scene_to_file(run.debug_scene)
 
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size

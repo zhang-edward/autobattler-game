@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="dash_kick"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="fireball"]
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Hits under 15 damage do half as much and don't make it flinch, except grabs. Knockdowns still work"
+tint = Color(0.55, 0.65, 0.85, 1)
+flinch_damage = 15
+light_resistance = 0.5
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.67
+popup = "Thorns"
+trait_text = "each hit you land costs you 4 health instead"
+tint = Color(0.75, 0.45, 0.95, 1)
+thorns_damage = 4
+
+[sub_resource type="Resource" id="phase_3"]
+script = ExtResource("phase")
+below_health = 0.33
+popup = "Adapts"
+trait_text = "takes 80% less damage from the type of move that last hit it instead, and doesn't flinch. Using that type also costs you 6 health"
+tint = Color(0.85, 0.9, 1, 1)
+type_resistance = 0.8
+repeat_damage = 6
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Champion"
+tier = 1
+health = 280
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("dash_kick"), ExtResource("fireball")])
+tint = Color(0.95, 0.77, 0.36, 1)
+size = 1.3
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])
+hits_to_break_out = 5

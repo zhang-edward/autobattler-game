@@ -10,7 +10,7 @@ func physics_update(delta: float) -> void:
 	elif e.absolute_velocity.x != 0.0:
 		e.rig_wrapper.scale.x = -1.0 if e.absolute_velocity.x < 0.0 else 1.0
 
-	if _try_block(intent) or _try_start_ability(intent):
+	if _try_start_ability(intent):
 		return
 
 	var direction := intent.direction if intent != null else Vector2.ZERO
