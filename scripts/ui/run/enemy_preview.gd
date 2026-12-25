@@ -18,8 +18,8 @@ func configure(type: EnemyType, count: int) -> void:
 	move_child(icon, 0)
 	_name_label.text = type.enemy_name if count == 1 else "%s ×%d" % [type.enemy_name, count]
 	_health_label.text = "%d health" % type.health
-	_trait_label.visible = type.trait_text != ""
-	_trait_label.text = type.trait_text
+	_trait_label.visible = type.get_trait_text() != ""
+	_trait_label.text = type.get_trait_text()
 	for ability in type.abilities:
 		var row := UIStyle.hbox(8)
 		row.add_child(UIStyle.label(ability.ability_name, 15, UIStyle.TEXT, 600))

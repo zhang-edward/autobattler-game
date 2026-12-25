@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+[ext_resource type="Resource" path="res://abilities/repulse.tres" id="repulse"]
+[ext_resource type="Resource" path="res://abilities/lightning_strike.tres" id="lightning_strike"]
+[ext_resource type="Resource" path="res://enemies/swarm.tres" id="swarm"]
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Keeps calling in 3 Swarm, and takes 25% less damage for each one alive"
+summon = ExtResource("swarm")
+summon_count = 3
+summon_seconds = 14.0
+summon_limit = 3
+protection_per_summon = 0.25
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.5
+popup = "Feeds"
+trait_text = "also heals 1 a second for each Swarm alive"
+tint = Color(0.45, 0.85, 0.45, 1)
+summon = ExtResource("swarm")
+summon_count = 3
+summon_seconds = 14.0
+summon_limit = 3
+protection_per_summon = 0.25
+regen_per_summon = 1
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Hive"
+tier = 1
+health = 170
+abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResource("repulse"), ExtResource("lightning_strike")])
+tint = Color(0.8, 0.95, 0.35, 1)
+size = 1.3
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2")])
+hits_to_break_out = 4

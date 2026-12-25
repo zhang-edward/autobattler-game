@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/boss_attack.gd" id="attack"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/slam_attack.gd" id="slam"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+[ext_resource type="Resource" path="res://abilities/drop_kick.tres" id="drop_kick"]
+
+[sub_resource type="Resource" id="close_slam"]
+script = ExtResource("slam")
+max_range = 240.0
+seconds = 0.8
+damage = 18
+can_be_interrupted = true
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Stays on top of you, and slams the ground when you're close. Only grabs and hits of 15 damage or more stop the slam. Hits under 15 damage do half as much and don't make it flinch, except grabs. Knockdowns still work"
+rushes = true
+attack_seconds = 4.0
+attacks = Array[ExtResource("attack")]([SubResource("close_slam")])
+flinch_damage = 15
+light_resistance = 0.5
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.5
+popup = "Relentless"
+trait_text = "knockdowns under 15 damage can't stop its attacks either, except grabs"
+tint = Color(0.55, 0.65, 0.85, 1)
+rushes = true
+attack_seconds = 4.0
+attacks = Array[ExtResource("attack")]([SubResource("close_slam")])
+flinch_damage = 15
+light_resistance = 0.5
+has_attack_armor = true
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Juggernaut"
+tier = 1
+health = 230
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("drop_kick")])
+tint = Color(0.95, 0.4, 0.3, 1)
+size = 1.4
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2")])
+hits_to_break_out = 4

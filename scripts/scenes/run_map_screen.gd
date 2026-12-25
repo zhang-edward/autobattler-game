@@ -25,6 +25,10 @@ func _ready() -> void:
 	_layout()
 
 func _choose(node: MapNode) -> void:
+	if node.is_campfire:
+		Run.current().rest(node)
+		get_tree().reload_current_scene()
+		return
 	Run.current().node = node
 	get_tree().change_scene_to_file(SETUP_SCENE)
 

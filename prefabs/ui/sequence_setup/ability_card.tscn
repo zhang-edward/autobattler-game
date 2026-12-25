@@ -80,6 +80,13 @@ mouse_filter = 2
 text = "Knockdown"
 font_size = 13
 
+[node name="ShieldPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "+1 Shield"
+font_size = 13
+
 [node name="BonusLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2

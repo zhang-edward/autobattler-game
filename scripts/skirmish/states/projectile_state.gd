@@ -51,5 +51,6 @@ func _release() -> void:
 	e.get_parent().add_child(projectile)
 	projectile.init(projectile_ability.projectile, e, pos, e.facing(), ability.hit_smear_ramp, ability.attack_type, _power(),
 		Mastery.projectile_speed(e.entity_config.rank_for(ability)))
+	projectile.shields = ability.shields
 	if not e.is_helping:
 		projectile.mastery_key = Mastery.move_key(ability)

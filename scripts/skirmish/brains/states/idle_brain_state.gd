@@ -9,6 +9,8 @@ const MIN_DIRECTION := 0.2
 @export var preferred_distance := 500.0
 @export var deadzone := 200.0
 
+var speed := SPEED
+
 var _ability: Ability
 
 func enter(_msg := {}) -> void:
@@ -69,4 +71,4 @@ func get_intent(_delta: float) -> Intent:
 	direction = direction.normalized() + _away_from_opponents() + 2.0 * _away_from_teammates()
 	if direction.length() < MIN_DIRECTION:
 		direction = Vector2.ZERO
-	return _movement(direction.limit_length(1.0) * SPEED, facing)
+	return _movement(direction.limit_length(1.0) * speed, facing)

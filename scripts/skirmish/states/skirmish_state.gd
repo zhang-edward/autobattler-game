@@ -24,13 +24,8 @@ func _try_start_ability(intent: Intent) -> bool:
 	if out_of_reach or (intent.ability.user_state == Ability.UserState.AERIAL and not e.is_airborne()):
 		next_state = e.magnet_state
 	state_machine.transition_to(next_state, {"ability": intent.ability, "target": intent.target})
+	e.move_use += 1
 	e.brain.ability_started(intent.ability)
-	return true
-
-func _try_block(intent: Intent) -> bool:
-	if intent == null or not intent.block or e.block_cooldown > 0.0 or e.is_airborne():
-		return false
-	state_machine.transition_to(e.block_state)
 	return true
 
 func _steer_in_air(intent: Intent) -> void:

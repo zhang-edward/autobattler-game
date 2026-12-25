@@ -8,6 +8,9 @@
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/combo_counter.tscn" id="10_combo"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/ability_bar.tscn" id="10_ability_bar"]
 [ext_resource type="Script" path="res://scripts/ui/stamina_bar.gd" id="10_stamina_bar"]
+[ext_resource type="Script" path="res://scripts/ui/boss_bar.gd" id="11_boss_bar"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="12_pill"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="13_theme"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u42sw"]
 size = Vector2(20, 1080)
@@ -30,6 +33,13 @@ corner_radius_bottom_left = 7
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stamina_fill"]
 bg_color = Color(0.435294, 0.827451, 0.658824, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(0.94902, 0.545098, 0.478431, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
 corner_radius_bottom_right = 7
@@ -137,6 +147,71 @@ step = 0.0
 value = 100.0
 show_percentage = false
 script = ExtResource("10_stamina_bar")
+
+[node name="BossBar" type="VBoxContainer" parent="HUD/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -480.0
+offset_top = 32.0
+offset_right = 480.0
+offset_bottom = 100.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("13_theme")
+theme_override_constants/separation = 8
+script = ExtResource("11_boss_bar")
+
+[node name="Row" type="HBoxContainer" parent="HUD/Root/BossBar"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="NameLabel" type="Label" parent="HUD/Root/BossBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 26
+text = "Champion"
+
+[node name="Pill" parent="HUD/Root/BossBar/Row" instance=ExtResource("12_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+text = "Resists Strike"
+filled = true
+font_size = 16
+
+[node name="Bar" type="ProgressBar" parent="HUD/Root/BossBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_stamina_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+value = 100.0
+show_percentage = false
+
+[node name="WaveLabel" type="Label" parent="HUD/Root"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = 32.0
+offset_right = 120.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme = ExtResource("13_theme")
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 24
+text = "Wave 1 / 3"
+horizontal_alignment = 1
 
 [node name="VWall" type="StaticBody2D" parent="."]
 collision_layer = 2048

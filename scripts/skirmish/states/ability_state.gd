@@ -28,11 +28,9 @@ func enter(_msg := {}) -> void:
 	_enter_phase(Phase.STARTUP)
 
 func physics_update(delta: float) -> void:
-	if phase == Phase.RECOVERY and (hit_connected or e.brain is PlayerBrain) and not e.is_helping:
+	if phase == Phase.RECOVERY and hit_connected and not e.is_helping:
 		var intent := e.brain.get_intent(delta)
-		if _try_block(intent):
-			return
-		if hit_connected and intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
+		if intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
 			return
 
 	if phase == Phase.ACTIVE:
@@ -129,6 +127,7 @@ func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
 	hit_connected = true
 	if is_first_hit:
 		e.brain.ability_landed(ability)
+		e.add_shields(ability.shields)
 	if bonus != null:
 		if is_first_hit:
 			bonus.on_landed(e, target)

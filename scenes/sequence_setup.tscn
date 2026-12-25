@@ -86,6 +86,17 @@ theme_type_variation = &"SecondaryButton"
 theme_override_font_sizes/font_size = 17
 text = "Remove"
 
+[node name="ClearButton" type="Button" parent="HBox/WheelCardPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 40)
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+focus_mode = 0
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 17
+text = "Clear"
+
 [node name="Right" type="VBoxContainer" parent="HBox"]
 custom_minimum_size = Vector2(940, 0)
 layout_mode = 2
@@ -96,7 +107,16 @@ theme_override_constants/separation = 24
 layout_mode = 2
 theme_type_variation = &"Card"
 
-[node name="Enemies" type="HBoxContainer" parent="HBox/Right/EnemiesCard"]
+[node name="VBox" type="VBoxContainer" parent="HBox/Right/EnemiesCard"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Waves" type="HBoxContainer" parent="HBox/Right/EnemiesCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 36
+
+[node name="Enemies" type="HBoxContainer" parent="HBox/Right/EnemiesCard/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 24

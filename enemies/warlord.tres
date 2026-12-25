@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/boss_attack.gd" id="attack"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/leap_attack.gd" id="leap"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="dash_kick"]
+[ext_resource type="Resource" path="res://enemies/guard.tres" id="guard"]
+
+[sub_resource type="Resource" id="phase_1_leap_1"]
+script = ExtResource("leap")
+stun_seconds = 0.7
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Takes 75% less damage while its 2 guards are alive. Once they're dead it enrages, and calls in more after 16 seconds. Leaps at you"
+attack_seconds = 5.5
+summon_count = 2
+summon_limit = 2
+summon_seconds = 16.0
+summon = ExtResource("guard")
+is_guarded = true
+attacks = Array[ExtResource("attack")]([SubResource("phase_1_leap_1")])
+
+[sub_resource type="Resource" id="phase_2_leap_1"]
+script = ExtResource("leap")
+leaps = 3
+seconds = 0.8
+stun_seconds = 1.0
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.5
+popup = "To me!"
+trait_text = "3 guards, and leaps 3 times in a row"
+attack_seconds = 5.0
+summon_count = 3
+summon_limit = 3
+summon_seconds = 16.0
+summon = ExtResource("guard")
+is_guarded = true
+attacks = Array[ExtResource("attack")]([SubResource("phase_2_leap_1")])
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Warlord"
+tier = 2
+health = 280
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("dash_kick")])
+tint = Color(0.95, 0.3, 0.3, 1)
+size = 1.4
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2")])
+hits_to_break_out = 4

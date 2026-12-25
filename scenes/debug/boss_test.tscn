@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/sequence_setup.tscn" id="1_setup"]
+[ext_resource type="Script" path="res://scripts/debug/boss_test.gd" id="2_script"]
+
+[node name="BossTest" instance=ExtResource("1_setup")]
+script = ExtResource("2_script")
+
+[node name="Bosses" type="HFlowContainer" parent="HBox/Right/EnemiesCard/VBox" index="0"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Results" type="VBoxContainer" parent="HBox/Right/EnemiesCard/VBox" index="3"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4

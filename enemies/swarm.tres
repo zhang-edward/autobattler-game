@@ -7,9 +7,9 @@
 [resource]
 script = ExtResource("type")
 enemy_name = "Swarm"
-trait_text = "Attacks two at a time"
-health = 15
+trait_text = "Attacks three at a time"
+health = 30
 abilities = Array[ExtResource("ability")]([ExtResource("jab")])
 tint = Color(1, 0.85, 0.4, 1)
 size = 0.8
-max_attackers = 2
+max_attackers = 3

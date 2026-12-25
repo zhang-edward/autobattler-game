@@ -1,0 +1,87 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/boss_attack.gd" id="attack"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/charge_attack.gd" id="charge"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/leap_attack.gd" id="leap"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/slam_attack.gd" id="slam"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+[ext_resource type="Resource" path="res://abilities/body_blow.tres" id="body_blow"]
+
+[sub_resource type="Resource" id="phase_1_slam_1"]
+script = ExtResource("slam")
+wave_damage = 16
+
+[sub_resource type="Resource" id="phase_1_charge_2"]
+script = ExtResource("charge")
+stun_seconds = 1.6
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Only flinches at 15 damage or more, knockdowns and staggers. Slams the ground, sending out a shockwave, and charges"
+flinch_damage = 15
+attack_seconds = 5.0
+attacks = Array[ExtResource("attack")]([SubResource("phase_1_slam_1"), SubResource("phase_1_charge_2")])
+
+[sub_resource type="Resource" id="phase_2_slam_1"]
+script = ExtResource("slam")
+wave_damage = 16
+slams = 2
+seconds = 0.85
+
+[sub_resource type="Resource" id="phase_2_charge_2"]
+script = ExtResource("charge")
+stun_seconds = 1.6
+charges = 2
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.6
+popup = "Enraged"
+trait_text = "slams twice in a row, and charges back and forth"
+flinch_damage = 15
+attack_seconds = 4.5
+attacks = Array[ExtResource("attack")]([SubResource("phase_2_slam_1"), SubResource("phase_2_charge_2")])
+
+[sub_resource type="Resource" id="phase_3_slam_1"]
+script = ExtResource("slam")
+wave_damage = 16
+slams = 2
+seconds = 0.8
+
+[sub_resource type="Resource" id="phase_3_charge_2"]
+script = ExtResource("charge")
+stun_seconds = 1.6
+charges = 2
+seconds = 0.75
+
+[sub_resource type="Resource" id="phase_3_leap_3"]
+script = ExtResource("leap")
+leaps = 2
+stun_seconds = 0.8
+
+[sub_resource type="Resource" id="phase_3"]
+script = ExtResource("phase")
+below_health = 0.25
+popup = "Furious"
+trait_text = "also leaps, and rushes"
+tint = Color(1, 0.4, 0.3, 1)
+flinch_damage = 15
+rushes = true
+attack_seconds = 3.0
+attacks = Array[ExtResource("attack")]([SubResource("phase_3_slam_1"), SubResource("phase_3_charge_2"), SubResource("phase_3_leap_3")])
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Titan"
+tier = 2
+health = 380
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("body_blow")])
+tint = Color(0.85, 0.6, 0.4, 1)
+size = 1.75
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])
+hits_to_break_out = 5

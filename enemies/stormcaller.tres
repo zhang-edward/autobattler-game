@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/boss_attack.gd" id="attack"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/lightning_attack.gd" id="lightning"]
+[ext_resource type="Script" path="res://scripts/resources/boss_attacks/slam_attack.gd" id="slam"]
+[ext_resource type="Resource" path="res://abilities/energy_blast_default.tres" id="energy_blast_default"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+
+[sub_resource type="Resource" id="phase_1_lightning_1"]
+script = ExtResource("lightning")
+stun_seconds = 1.0
+strikes = 5
+
+[sub_resource type="Resource" id="phase_1_slam_2"]
+script = ExtResource("slam")
+max_range = 300.0
+seconds = 0.65
+radius = 320.0
+damage = 14
+launch = Vector2(750, -350)
+
+[sub_resource type="Resource" id="phase_1"]
+script = ExtResource("phase")
+trait_text = "Keeps away and calls lightning. Blasts you back when you get close"
+distance = 600.0
+attack_seconds = 3.5
+attacks = Array[ExtResource("attack")]([SubResource("phase_1_lightning_1"), SubResource("phase_1_slam_2")])
+
+[sub_resource type="Resource" id="phase_2_lightning_1"]
+script = ExtResource("lightning")
+stun_seconds = 1.0
+strikes = 8
+interval = 0.3
+seconds = 0.8
+
+[sub_resource type="Resource" id="phase_2_slam_2"]
+script = ExtResource("slam")
+max_range = 300.0
+seconds = 0.65
+radius = 320.0
+damage = 14
+launch = Vector2(750, -350)
+
+[sub_resource type="Resource" id="phase_2"]
+script = ExtResource("phase")
+below_health = 0.6
+popup = "Storm"
+trait_text = "more lightning, faster"
+distance = 600.0
+attack_seconds = 3.0
+attacks = Array[ExtResource("attack")]([SubResource("phase_2_lightning_1"), SubResource("phase_2_slam_2")])
+
+[sub_resource type="Resource" id="phase_3_lightning_1"]
+script = ExtResource("lightning")
+stun_seconds = 1.0
+strikes = 16
+interval = 0.16
+seconds = 0.8
+spread = 520.0
+
+[sub_resource type="Resource" id="phase_3_slam_2"]
+script = ExtResource("slam")
+max_range = 300.0
+seconds = 0.65
+radius = 320.0
+damage = 14
+launch = Vector2(750, -350)
+
+[sub_resource type="Resource" id="phase_3"]
+script = ExtResource("phase")
+below_health = 0.25
+popup = "Tempest"
+trait_text = "even more, all around you"
+tint = Color(0.8, 0.9, 1, 1)
+distance = 600.0
+attack_seconds = 2.0
+attacks = Array[ExtResource("attack")]([SubResource("phase_3_lightning_1"), SubResource("phase_3_slam_2")])
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Stormcaller"
+tier = 2
+health = 320
+abilities = Array[ExtResource("ability")]([ExtResource("energy_blast_default"), ExtResource("light_kick")])
+tint = Color(0.45, 0.75, 1, 1)
+size = 1.3
+max_attackers = 9
+phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])
+hits_to_break_out = 4

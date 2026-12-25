@@ -10,6 +10,7 @@ const MAP_SCENE := "res://scenes/run_map.tscn"
 
 var _chosen: Ability
 
+@onready var _heal_label: Label = %HealLabel
 @onready var _options: Container = %Options
 @onready var _replace: Control = %Replace
 @onready var _library: Container = %Library
@@ -17,6 +18,9 @@ var _chosen: Ability
 @onready var _back_button: Button = %BackButton
 
 func _ready() -> void:
+	var beaten := Run.current().last_cleared
+	_heal_label.visible = beaten != null and beaten.is_elite()
+	_heal_label.text = "+%d health" % Run.ELITE_HEAL
 	var options := Run.current().reward_options()
 	if options.is_empty():
 		_leave.call_deferred()
