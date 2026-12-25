@@ -2,7 +2,7 @@
 
 As of December 2026, the game is changing direction. It was an auto-battler inside a league management sim. It is becoming a roguelike beat 'em up where the player controls the hero directly.
 
-This file covers the new direction. `GAME_DESIGN_SPEC.md` describes the old league game.
+This file covers the new direction. `ENEMY_DESIGN.md` has notes on enemies that aren't built yet. `GAME_DESIGN_SPEC.md` describes the old league game.
 
 ## The idea
 
