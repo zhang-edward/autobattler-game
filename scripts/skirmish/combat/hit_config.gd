@@ -16,10 +16,12 @@ enum Kind {
 @export var launch: Vector2 = Vector2(100.0, 0.0)
 # Grounded knockback speed, for hitstun and blocked hits
 @export var pushback: float = HurtState.BASE_KNOCKBACK
+## Interrupts the target and holds them for `hitstun`. Other hits only do damage.
+@export var staggers := false
 ## Sends the target flying into a ragdoll instead of ordinary hitstun.
 @export var knocks_down := false
 @export var hitstop: float = Hitstop.DEFAULT_DURATION
-## How long a grounded hit stuns (and a blocked hit holds the blocker in
+## How long a grounded hit that staggers stuns (and a blocked hit holds the blocker in
 ## blockstun). A fixed amount per move, balanced against its damage and
 ## lag: the move's recovery plus a small edge that shrinks as damage grows
 ## (see balanced_hitstun), so a hit leaves the attacker just ahead.

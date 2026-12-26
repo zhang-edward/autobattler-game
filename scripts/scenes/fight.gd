@@ -2,6 +2,7 @@ class_name Fight
 extends Node2D
 
 const REWARD_SCENE := "res://scenes/move_reward.tscn"
+const MAP_SCENE := "res://scenes/run_map.tscn"
 const RUN_END_SCENE := "res://scenes/run_end.tscn"
 # As shares of the screen: both sides, so the player starts between them
 const SPAWN_POINTS: Array[Vector2] = [
@@ -18,6 +19,9 @@ const NEXT_WAVE_AT := 1
 @export var hero_startup_scale := 0.5
 @export var hero_dash_time_scale := 0.5
 @export var villain_min_startup := 0.5
+# TUNE: how long a broken guard keeps them down
+@export var hero_break_seconds := 4.0
+@export var villain_break_seconds := 6.0
 
 var villains: Array[SkirmishEntity] = []
 ## Or the elite, if there is one
@@ -32,9 +36,10 @@ var _is_wave_coming := false
 @onready var hero_combo_counter: ComboCounter = %HeroComboCounter
 @onready var villain_combo_counter: ComboCounter = %VillainComboCounter
 @onready var _ability_bar: AbilityBar = %AbilityBar
-@onready var _stamina_bar: StaminaBar = %StaminaBar
+@onready var _hero_bar: HeroBar = %HeroBar
 @onready var _boss_bar: BossBar = %BossBar
 @onready var _wave_label: Label = %WaveLabel
+@onready var _fight_log: FightLog = %FightLog
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -43,7 +48,6 @@ func _ready() -> void:
 	if run.node == null:
 		# The fight scene was run on its own
 		run.node = run.next_nodes()[0]
-		run.sequence = run.library.duplicate()
 	var hero_config := EntityConfig.new()
 	hero_config.entity_type = EntityConfig.EntityType.HERO
 	hero_config.abilities = run.sequence.duplicate()
@@ -52,12 +56,15 @@ func _ready() -> void:
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
+	hero.set_fatigue(Run.MAX_FATIGUE, hero_break_seconds)
 	hero.took_hit.connect(_on_took_hit.bind(villain_combo_counter))
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
+	(hero.brain as PlayerBrain).configure()
 	_ability_bar.configure(hero.brain as PlayerBrain)
-	_stamina_bar.configure(hero.brain as PlayerBrain)
+	_hero_bar.configure(hero)
 
+	_fight_log.start(self)
 	_waves = run.node.waves
 	_wave_label.visible = _waves.size() > 1
 	_next_wave()
@@ -84,6 +91,8 @@ func _spawn(type: EnemyType, at: Vector2) -> SkirmishEntity:
 	var config := type.create_config()
 	config.min_startup = villain_min_startup
 	villain.configure_from_entity_config(config)
+	if type.max_fatigue > 0:
+		villain.set_fatigue(type.max_fatigue, villain_break_seconds)
 	(villain.brain as AIBrain).max_attackers = type.max_attackers
 	if not type.phases.is_empty():
 		var phases := EnemyPhases.new()
@@ -91,12 +100,13 @@ func _spawn(type: EnemyType, at: Vector2) -> SkirmishEntity:
 		phases.start(type, villain, _summon)
 	if type.tier != EnemyType.Tier.REGULAR:
 		boss = villain
-		villain.has_boss_bar = true
+		villain.has_top_bar = true
 		_boss_bar.configure(type, villain)
 	villain.took_hit.connect(_on_took_hit.bind(hero_combo_counter))
 	villain.combo_ended.connect(_on_villain_combo_ended)
 	villain.died.connect(_on_villain_died)
 	villains.append(villain)
+	_fight_log.add_enemy(villain)
 	return villain
 
 # From the sides, up to `limit` of the type at once
@@ -146,6 +156,9 @@ func _on_villain_died() -> void:
 	elif alive == 0:
 		_finish()
 
+func is_won() -> bool:
+	return _wave == _waves.size() and villains.all(func(v: SkirmishEntity) -> bool: return v.is_dead)
+
 func _finish() -> void:
 	if _finished:
 		return
@@ -159,7 +172,10 @@ func _finish() -> void:
 		get_tree().change_scene_to_file(RUN_END_SCENE)
 		return
 	Run.current().clear_node(hero.entity_config.curr_health)
-	get_tree().change_scene_to_file(RUN_END_SCENE if Run.current().is_won() else REWARD_SCENE)
+	if Run.current().is_won():
+		get_tree().change_scene_to_file(RUN_END_SCENE)
+	else:
+		get_tree().change_scene_to_file(REWARD_SCENE if Run.current().has_reward() else MAP_SCENE)
 
 func _finish_debug() -> void:
 	var run := Run.current()

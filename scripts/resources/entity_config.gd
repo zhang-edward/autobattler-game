@@ -36,8 +36,10 @@ var injured := false
 var abilities: Array[Ability] = []
 ## Replaces the archetype's health, if above 0.
 var max_health_override := 0
-## Hits that do less damage than this don't make them flinch, unless they knock down.
+## Hits that do less damage than this are light: they don't stagger them.
 var flinch_damage := 0
+## No hit staggers them. Knockdowns still work.
+var is_stagger_immune := false
 ## How much less damage those same light hits do, 0 to 1. Grabs are never light.
 var light_resistance := 0.0
 ## Light hits that knock down can't stop an attack it has started.
@@ -61,6 +63,8 @@ var min_startup := 0.0
 var startup_scale := 1.0
 ## Multiplies how long a dash into an attack takes (MagnetState), not how far it goes.
 var dash_time_scale := 1.0
+## Multiplies the damage of all their hits
+var damage_scale := 1.0
 ## Used from the bench (see ReactionAbility).
 var reaction: ReactionAbility
 ## The move used for the assist (see AssistState). Not one of `abilities`.
@@ -261,7 +265,7 @@ func has_armor() -> bool:
 
 
 func damage_multiplier() -> float:
-	return boost_damage_multiplier() * _injury_scale()
+	return boost_damage_multiplier() * _injury_scale() * damage_scale
 
 
 ## For poise damage (blocked hits).

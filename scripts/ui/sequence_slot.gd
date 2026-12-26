@@ -10,6 +10,7 @@ const SELECTED_SCALE := 1.1
 @export var style: StyleBoxFlat
 
 var ability: Ability
+var _fit_scale := 1.0
 var _charged := false
 var _dimmed := false
 var _badge: BoostIcon
@@ -40,8 +41,12 @@ func set_charged(charged: bool) -> void:
 		_badge.modulate = Color.WHITE if charged else UNCHARGED_BADGE
 	_update_style()
 
+## Smaller when there are many moves on the wheel
+func set_fit_scale(fit_scale: float) -> void:
+	_fit_scale = fit_scale
+
 func set_selected(selected: bool) -> void:
-	scale = Vector2.ONE * (SELECTED_SCALE if selected else 1.0)
+	scale = Vector2.ONE * _fit_scale * (SELECTED_SCALE if selected else 1.0)
 	z_index = 1 if selected else 0
 
 func set_dimmed(dimmed: bool) -> void:

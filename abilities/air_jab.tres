@@ -71,4 +71,3 @@ hits_aerial = true
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("1_rsky5")
-stamina_cost = 15.0

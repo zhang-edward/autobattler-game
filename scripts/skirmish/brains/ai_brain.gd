@@ -58,9 +58,9 @@ func teammates() -> Array[SkirmishEntity]:
 func can_attack() -> bool:
 	return teammates().filter(func(other): return (other.brain as AIBrain).is_attacking()).size() < max_attackers
 
-# A fighter who gets hit gives up their turn
+# A fighter who is staggered, knocked down or has a broken guard gives up their turn
 func is_attacking() -> bool:
-	if entity.state_machine.state == entity.hurt_state or entity.state_machine.state == entity.ragdoll_state:
+	if entity.state_machine.state == entity.hurt_state or entity.state_machine.state == entity.ragdoll_state or entity.is_poise_broken():
 		return false
 	return state_machine.state is AttackBrainState or state_machine.state is FollowUpBrainState
 

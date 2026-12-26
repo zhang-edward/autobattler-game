@@ -31,7 +31,7 @@ func configure(node_: MapNode, is_available: bool) -> void:
 		fire.custom_minimum_size = Vector2.ONE * CAMPFIRE_SIZE
 		fire.mouse_filter = MOUSE_FILTER_IGNORE
 		_enemies.add_child(fire)
-		tooltip_text = "+%d health" % Run.CAMPFIRE_HEAL
+		tooltip_text = "+%d health, or remove a move" % Run.CAMPFIRE_HEAL
 	var counts := MapNode.count(node.all_enemies())
 	for type in counts:
 		var column := VBoxContainer.new()

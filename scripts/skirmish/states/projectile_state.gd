@@ -40,17 +40,18 @@ func _active_update(delta: float) -> void:
 
 func _release_due() -> void:
 	while _released < projectile_ability.count and _released * projectile_ability.burst_interval <= _since_active:
-		_release()
+		_release(_power(projectile_ability.projectile.hit))
+		if e.brain.hits_twice():
+			get_tree().create_timer(SECOND_HIT_DELAY, true, true).timeout.connect(_release.bind(_power(projectile_ability.projectile.hit)))
 		_released += 1
 
-func _release() -> void:
+func _release(power: float) -> void:
 	var pos := e.position + Vector2(e.facing() * SPAWN_OFFSET_X, 0.0)
 	if projectile_ability.spawn_point == ProjectileAbility.SpawnPoint.TARGET:
 		pos = _target.position if is_instance_valid(_target) else e.position + Vector2(e.facing() * ability.ability_range, 0.0)
 	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 	e.get_parent().add_child(projectile)
-	projectile.init(projectile_ability.projectile, e, pos, e.facing(), ability.hit_smear_ramp, ability.attack_type, _power(),
+	projectile.init(projectile_ability.projectile, e, pos, e.facing(), ability.hit_smear_ramp, ability.attack_type, power,
 		Mastery.projectile_speed(e.entity_config.rank_for(ability)))
-	projectile.shields = ability.shields
 	if not e.is_helping:
 		projectile.mastery_key = Mastery.move_key(ability)

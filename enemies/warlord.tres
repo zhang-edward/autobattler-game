@@ -49,6 +49,7 @@ script = ExtResource("type")
 enemy_name = "Warlord"
 tier = 2
 health = 280
+max_fatigue = 80
 abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("dash_kick")])
 tint = Color(0.95, 0.3, 0.3, 1)
 size = 1.4

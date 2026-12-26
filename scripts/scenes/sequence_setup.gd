@@ -3,7 +3,6 @@ extends Control
 
 const FIGHT_SCENE := "res://scenes/fight.tscn"
 const MAP_SCENE := "res://scenes/run_map.tscn"
-const MAX_MOVES := 6
 const WAVE_ICON_SIZE := 34.0
 
 @export var card_scene: PackedScene
@@ -12,7 +11,6 @@ const WAVE_ICON_SIZE := 34.0
 var sequence: Array[Ability] = []
 
 @onready var _wheel: SequenceWheel = %Wheel
-@onready var _count_label: Label = %CountLabel
 @onready var _wheel_card: AbilityCard = %WheelCard
 @onready var _remove_button: Button = %RemoveButton
 @onready var _clear_button: Button = %ClearButton
@@ -40,7 +38,7 @@ func _ready() -> void:
 		_enemies.add_child(preview)
 		# The waves already show how many
 		preview.configure(type, 1 if has_waves else counts[type])
-	_library_count_label.text = "%d / %d" % [run.library.size(), Run.LIBRARY_LIMIT]
+	_library_count_label.text = str(run.library.size())
 	for ability in run.library:
 		var card := card_scene.instantiate() as AbilityCard
 		_inventory_list.add_child(card)
@@ -65,6 +63,10 @@ func _wave_row(number: int, enemies: Array) -> Control:
 		row.add_child(UIStyle.label("×%d" % counts[type], 16, UIStyle.TEXT, 700))
 	return row
 
+# Only in a test. In a run, every move has to be in the sequence.
+func _can_remove() -> bool:
+	return not Run.current().library.is_empty()
+
 # Dragging a move off the wheel removes it
 func _can_drop_in_inventory(_at_position: Vector2, data: Variant) -> bool:
 	return data is SequenceSlot
@@ -78,15 +80,13 @@ func _set_sequence(new_sequence: Array[Ability]) -> void:
 	_wheel.set_abilities(sequence)
 	for card: AbilityCard in _inventory_list.get_children():
 		card.visible = not sequence.has(card.ability)
-		card.set_available(sequence.size() < MAX_MOVES)
-	_count_label.text = "%d / %d" % [sequence.size(), MAX_MOVES]
 	_fight_button.disabled = sequence.is_empty()
-	_clear_button.visible = not sequence.is_empty()
+	_clear_button.visible = _can_remove() and not sequence.is_empty()
 	_update_wheel_card()
 
 # The middle of the wheel shows the selected move
 func _update_wheel_card() -> void:
-	_remove_button.visible = _wheel.selected != null
+	_remove_button.visible = _can_remove() and _wheel.selected != null
 	_wheel_card.visible = _wheel.selected != null
 	if _wheel.selected == null:
 		return

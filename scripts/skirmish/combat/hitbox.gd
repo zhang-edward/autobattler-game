@@ -96,7 +96,7 @@ func _resolve(body: Area2D) -> void:
 		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
 		var hurt_rect := hurt_shape.global_transform * hurt_shape.shape.get_rect()
 		var contact := hit_rect.intersection(hurt_rect).get_center() if hit_rect.intersects(hurt_rect) else hit_rect.get_center()
-		if _hit.kind != HitConfig.Kind.GRAB:
+		if damage > 0 and _hit.kind != HitConfig.Kind.GRAB:
 			spawn_effect(contact, target.global_position - _source.global_position)
 		hit_connected.emit(target, damage)
 

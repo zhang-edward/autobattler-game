@@ -21,8 +21,8 @@ stun_seconds = 1.6
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
-trait_text = "Only flinches at 15 damage or more, knockdowns and staggers. Slams the ground, sending out a shockwave, and charges"
-flinch_damage = 15
+trait_text = "Can't be staggered. Slams the ground, sending out a shockwave, and charges"
+is_stagger_immune = true
 attack_seconds = 5.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_1_slam_1"), SubResource("phase_1_charge_2")])
 
@@ -42,7 +42,7 @@ script = ExtResource("phase")
 below_health = 0.6
 popup = "Enraged"
 trait_text = "slams twice in a row, and charges back and forth"
-flinch_damage = 15
+is_stagger_immune = true
 attack_seconds = 4.5
 attacks = Array[ExtResource("attack")]([SubResource("phase_2_slam_1"), SubResource("phase_2_charge_2")])
 
@@ -69,7 +69,7 @@ below_health = 0.25
 popup = "Furious"
 trait_text = "also leaps, and rushes"
 tint = Color(1, 0.4, 0.3, 1)
-flinch_damage = 15
+is_stagger_immune = true
 rushes = true
 attack_seconds = 3.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_3_slam_1"), SubResource("phase_3_charge_2"), SubResource("phase_3_leap_3")])
@@ -79,6 +79,7 @@ script = ExtResource("type")
 enemy_name = "Titan"
 tier = 2
 health = 380
+max_fatigue = 100
 abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("body_blow")])
 tint = Color(0.85, 0.6, 0.4, 1)
 size = 1.75

@@ -16,7 +16,6 @@ const STYLES := {
 	"speed_boost": {"color": Color(0.85, 0.65, 0.1), "icon": "chevrons"},
 	"poise_break": {"color": Color(0.85, 0.25, 0.2), "icon": "broken_shield"},
 	"blast": {"color": Color(0.95, 0.45, 0.15), "icon": "burst"},
-	"stamina": {"color": Color(0.2, 0.65, 0.5), "icon": "bolt"},
 	"stagger": {"color": Color(0.85, 0.65, 0.1), "icon": "star"},
 	"unstoppable": {"color": Color(0.85, 0.2, 0.25), "icon": "burst"},
 	"refresh": {"color": Color(0.1, 0.6, 0.65), "icon": "refresh"},

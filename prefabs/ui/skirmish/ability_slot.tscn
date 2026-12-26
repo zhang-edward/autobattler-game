@@ -39,6 +39,24 @@ fill_to = Vector2(1, 0.5)
 [sub_resource type="CanvasItemMaterial" id="glow"]
 blend_mode = 1
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_junk"]
+bg_color = Color(0.219608, 0.121569, 0.14902, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next_junk"]
+bg_color = Color(0.94902, 0.545098, 0.478431, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_uses"]
+content_margin_top = 3.0
+content_margin_right = 9.0
+
 [node name="AbilitySlot" type="PanelContainer"]
 custom_minimum_size = Vector2(170, 76)
 mouse_filter = 2
@@ -46,6 +64,8 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
 script = ExtResource("1_script")
 style = SubResource("StyleBoxFlat_slot")
 next_style = SubResource("StyleBoxFlat_next")
+junk_style = SubResource("StyleBoxFlat_junk")
+next_junk_style = SubResource("StyleBoxFlat_next_junk")
 
 [node name="NameLabel" type="Label" parent="."]
 unique_name_in_owner = true
@@ -55,6 +75,7 @@ theme_override_font_sizes/font_size = 22
 text = "Jab"
 horizontal_alignment = 1
 vertical_alignment = 1
+autowrap_mode = 2
 
 [node name="PipMargin" type="MarginContainer" parent="."]
 layout_mode = 2
@@ -90,3 +111,13 @@ scale_amount_min = 0.9
 scale_amount_max = 1.7
 scale_amount_curve = SubResource("flame_size")
 color_ramp = SubResource("flame_colors")
+
+[node name="UsesLabel" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 8
+size_flags_vertical = 0
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxEmpty_uses")
+text = "4"

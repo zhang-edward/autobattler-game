@@ -65,6 +65,7 @@ func _enter_next() -> void:
 	_next += 1
 	var config := _entity.entity_config
 	config.flinch_damage = _phase.flinch_damage
+	config.is_stagger_immune = _phase.is_stagger_immune
 	config.light_resistance = _phase.light_resistance
 	config.has_attack_armor = _phase.has_attack_armor
 	config.thorns_damage = _phase.thorns_damage
@@ -158,7 +159,7 @@ func _regenerate(delta: float) -> void:
 
 func _on_took_hit(combo_hits: int, _is_punish: bool) -> void:
 	_since_hit = 0.0
-	if combo_hits >= _type.hits_to_break_out and not _entity.is_dead:
+	if combo_hits >= _type.hits_to_break_out and not _entity.is_dead and not _entity.is_poise_broken():
 		_break_out()
 
 # Hits still hurt it, but for a moment nothing makes it flinch or fall

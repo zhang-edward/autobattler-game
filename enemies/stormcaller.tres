@@ -84,6 +84,7 @@ script = ExtResource("type")
 enemy_name = "Stormcaller"
 tier = 2
 health = 320
+max_fatigue = 80
 abilities = Array[ExtResource("ability")]([ExtResource("energy_blast_default"), ExtResource("light_kick")])
 tint = Color(0.45, 0.75, 1, 1)
 size = 1.3

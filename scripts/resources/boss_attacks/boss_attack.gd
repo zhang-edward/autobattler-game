@@ -10,7 +10,7 @@ const WINDUP_ANIM := "male-rig/punch_big"
 @export var max_range := 0.0
 ## How long the boss is stunned afterwards
 @export var stun_seconds := 0.0
-## Whether a hit that isn't light (EntityConfig.flinch_damage) stops it
+## Whether a stagger or knockdown that isn't light (EntityConfig.flinch_damage) stops it
 @export var can_be_interrupted := false
 
 var e: SkirmishEntity

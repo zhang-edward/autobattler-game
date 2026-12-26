@@ -8,9 +8,9 @@
 [resource]
 script = ExtResource("type")
 enemy_name = "Armored"
-trait_text = "Only flinches at 15 damage or more, knockdowns and staggers"
+trait_text = "Can't be staggered. Knockdowns still work"
 health = 90
 abilities = Array[ExtResource("ability")]([ExtResource("big_punch"), ExtResource("body_blow")])
 tint = Color(0.55, 0.65, 0.85, 1)
 size = 1.12
-flinch_damage = 15
+is_stagger_immune = true

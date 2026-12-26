@@ -13,6 +13,8 @@ const CHEVRON_SIZE := 7.0
 const BAND_MARGIN := 12.0
 const BAND_BORDER := 3.0
 const BAND_STEPS := 64
+# The most of the space between two moves that a move can take up
+const SLOT_SHARE := 0.8
 const MOVE_SECONDS := 0.12
 
 @export var slot_scene: PackedScene
@@ -89,7 +91,7 @@ func _selected_combo() -> int:
 
 func _charges(index: int, combo: int) -> bool:
 	var steps_before := posmod(combo - index, abilities.size())
-	return steps_before <= abilities[combo].combo_bonus.count and abilities[index].attack_type == abilities[combo].combo_bonus.attack_type
+	return steps_before <= abilities[combo].combo_bonus.marked_moves(abilities, combo) and abilities[index].attack_type == abilities[combo].combo_bonus.attack_type
 
 # A move already on the wheel swaps along as it's dragged
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
@@ -138,12 +140,18 @@ func _layout() -> void:
 	if slots.is_empty():
 		queue_redraw()
 		return
-	_slot_size = slots[0].custom_minimum_size
-	_radius = (minf(size.x, size.y) - _slot_size.x) * 0.5 - BAND_MARGIN - BAND_BORDER
+	var full_size := slots[0].custom_minimum_size
+	var space := minf(size.x, size.y) - (BAND_MARGIN + BAND_BORDER) * 2.0
+	var share := SLOT_SHARE * sin(PI / maxi(slots.size(), 2))
+	var fit_scale := minf(1.0, share * space / (1.0 + share) / full_size.x)
+	_slot_size = full_size * fit_scale
+	_radius = (space - _slot_size.x) * 0.5
 	for i in slots.size():
-		slots[i].size = _slot_size
-		slots[i].pivot_offset = _slot_size * 0.5
-		slots[i].move_to(_point(i) - _slot_size * 0.5, MOVE_SECONDS)
+		slots[i].size = full_size
+		slots[i].pivot_offset = full_size * 0.5
+		slots[i].set_fit_scale(fit_scale)
+		slots[i].set_selected(slots[i] == selected)
+		slots[i].move_to(_point(i) - full_size * 0.5, MOVE_SECONDS)
 	queue_redraw()
 
 # `index` counts slots around the wheel and can be in between two
@@ -157,15 +165,13 @@ func _draw() -> void:
 	var combo := _selected_combo()
 	if combo >= 0:
 		_draw_band(combo)
-	if abilities.size() > 1:
-		for i in abilities.size():
-			_draw_chevron(i + 0.5)
+	for i in abilities.size():
+		_draw_chevron(i + 0.5)
 	if _drop_index > 0:
 		draw_circle(_point(_drop_index - 0.5), 13.0, UIStyle.PLAYER, true, -1.0, true)
 
 func _draw_band(combo: int) -> void:
-	# A move can't charge itself, so in a short sequence the band covers fewer moves
-	var length := mini(abilities[combo].combo_bonus.count, abilities.size() - 1)
+	var length := abilities[combo].combo_bonus.marked_moves(abilities, combo)
 	var points := PackedVector2Array()
 	for step in BAND_STEPS + 1:
 		points.append(_point(combo - length + length * float(step) / BAND_STEPS))

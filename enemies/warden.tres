@@ -9,8 +9,8 @@
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
-trait_text = "Only flinches at 15 damage or more, knockdowns and staggers. Each hit you land costs you 2 health"
-flinch_damage = 15
+trait_text = "Can't be staggered. Knockdowns still work. Each hit you land costs you 2 health"
+is_stagger_immune = true
 thorns_damage = 2
 
 [resource]
@@ -21,6 +21,5 @@ health = 90
 abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("body_blow")])
 tint = Color(0.35, 0.8, 0.8, 1)
 size = 1.25
-max_attackers = 1
 phases = Array[ExtResource("phase")]([SubResource("phase_1")])
 hits_to_break_out = 99
