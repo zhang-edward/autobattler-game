@@ -29,14 +29,16 @@ const GROUNDED_HEIGHT := 40.0
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
-## In the player's chains, the slowest move's is the whole chain's (see Chain).
+## For the league. Chains use `chain_cooldown`.
 @export var cooldown := 0.0
+## Added to the cooldown of its chain (see Chain)
+@export var chain_cooldown := 0.0
 @export var combo_bonus: ComboBonus
 ## Added to the user's fatigue once the move is out. Below 0, it takes fatigue away.
 @export var fatigue := 0
 ## How many times the player can use the move in a fight. 0: unlimited.
-## After the last use it exhausts: it becomes `turns_into`, or leaves its
-## chain if that's empty.
+## After the last use it becomes `turns_into`. If that's empty, it's spent
+## and leaves its chain.
 @export var uses := 0
 @export var turns_into: Ability
 ## The next attack in the player's chain hits twice if this one lands.
@@ -44,11 +46,15 @@ const GROUNDED_HEIGHT := 40.0
 ## Every use adds this to the damage of every move in its chain for the rest
 ## of the fight.
 @export var chain_damage := 0
-## Does twice the damage for every move the player has exhausted this fight.
-@export var doubles_per_exhaust := false
-## When the player's guard would break, their fatigue goes to 0 instead and
-## this move exhausts.
-@export var prevents_break := false
+## Adds this to every hit of the moves right before and after it in its chain.
+@export var neighbor_damage := 0
+## Added to every hit while the player's fatigue is full
+@export var full_fatigue_damage := 0
+## Does twice the damage for every move the player has spent this fight.
+@export var doubles_per_spent := false
+## When the player is exhausted, they get up at once. That's what counts as
+## a use, not attacking with it.
+@export var recovers_from_exhaustion := false
 @export var user_state: UserState = UserState.GROUNDED
 @export var min_range := 0.0
 @export var ability_range := 150.0
@@ -83,11 +89,27 @@ func get_chain_text() -> String:
 		return "Next attack hits twice"
 	if chain_damage > 0:
 		return "+%d damage to every move in the chain, each time it's used" % chain_damage
-	if doubles_per_exhaust:
-		return "Doubles its damage each time a move exhausts"
-	if prevents_break:
-		return "When you would break, clears your fatigue and exhausts"
+	if neighbor_damage > 0:
+		return "+%d damage per hit to the moves on both sides" % neighbor_damage
+	if full_fatigue_damage > 0:
+		return "+%d damage while your fatigue is full" % full_fatigue_damage
+	if doubles_per_spent:
+		return "Doubles its damage for each move you've spent"
+	if recovers_from_exhaustion:
+		return "When you're exhausted, you get up at once"
 	return ""
+
+func get_uses_text() -> String:
+	if uses == 0:
+		return ""
+	if turns_into == null:
+		return "Limited %d" % uses
+	var names: Array[String] = []
+	var next := turns_into
+	while next != null:
+		names.append(next.ability_name)
+		next = next.turns_into
+	return ("Turns into %s" if uses == 1 else "After %d uses, turns into %%s" % uses) % ", then ".join(names)
 
 func get_description() -> String:
 	var hit := get_hit()

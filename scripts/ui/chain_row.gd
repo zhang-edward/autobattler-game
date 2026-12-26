@@ -35,7 +35,6 @@ func update() -> void:
 		var slot := slot_scene.instantiate() as SequenceSlot
 		_slots.add_child(slot)
 		slot.configure(ability)
-		slot.set_slowest(ability.cooldown == chain.cooldown())
 		slot.mouse_entered.connect(_hover.bind(slot))
 		slot.mouse_exited.connect(_hover.bind(null))
 	_cooldown_label.text = "" if chain.abilities.is_empty() else AbilityCard.seconds(chain.cooldown())

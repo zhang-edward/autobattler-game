@@ -20,7 +20,7 @@ var _badge: BoostIcon
 func configure(ability_: Ability) -> void:
 	ability = ability_
 	_name_label.text = ability.ability_name
-	_cooldown_label.text = AbilityCard.seconds(ability.cooldown)
+	_cooldown_label.text = AbilityCard.seconds(ability.chain_cooldown)
 	if ability.combo_bonus != null:
 		_badge = BoostIcon.new()
 		_badge.boost_name = ability.combo_bonus.get_icon()
@@ -47,10 +47,6 @@ func set_charged(charged: bool) -> void:
 func set_dimmed(dimmed: bool) -> void:
 	_dimmed = dimmed
 	modulate.a = DIMMED_ALPHA if dimmed else 1.0
-
-## Whether its cooldown is the chain's
-func set_slowest(is_slowest: bool) -> void:
-	_cooldown_label.add_theme_color_override("font_color", UIStyle.PLAYER if is_slowest else UIStyle.MUTED)
 
 # The border shows the move's type
 func _update_style() -> void:

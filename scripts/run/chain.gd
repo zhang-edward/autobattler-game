@@ -9,9 +9,18 @@ var cooldown_left := 0.0
 ## Added to every hit of its moves. Only in a fight.
 var extra_damage := 0
 
-## The slowest move's
+## Every move's, added up
 func cooldown() -> float:
-	var slowest := 0.0
+	var total := 0.0
 	for ability in abilities:
-		slowest = maxf(slowest, ability.cooldown)
-	return slowest
+		total += ability.chain_cooldown
+	return total
+
+## Added to every hit of the move at `index` by the ones next to it
+func neighbor_damage(index: int) -> int:
+	var total := 0
+	if index > 0:
+		total += abilities[index - 1].neighbor_damage
+	if index < abilities.size() - 1:
+		total += abilities[index + 1].neighbor_damage
+	return total

@@ -24,7 +24,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 - Beating an elite gives a move and some health back. It could give a relic once there are relics.
 - Health carries over between fights. At 0, the run is lost.
 - After every fight, the player picks 1 of 3 moves. It goes to their inventory.
-- The player starts with 2 chains, and gets a 3rd after winning 5 fights.
+- The player starts with 1 chain, and gets another after winning 2 and 5 fights.
 - The player sees the next fight's enemy and its chains before they build their chains.
 - Relics last for one run, so every run starts without any.
 

@@ -52,7 +52,7 @@ func start(fight: Fight) -> void:
 	_brain.ability_used.connect(_on_ability_used)
 	fight.hero.healed.connect(func(amount: int) -> void: _add_to_current(&"healing", amount))
 	fight.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_to_current(&"fatigue_recovered", amount))
-	_brain.break_prevented.connect(func(ability: Ability) -> void: _stats(ability).breaks_prevented += 1)
+	_brain.exhaustion_recovered.connect(func(ability: Ability) -> void: _stats(ability).recoveries += 1)
 	_brain.chain_ended.connect(_on_chain_ended)
 
 func add_enemy(villain: SkirmishEntity) -> void:
@@ -107,7 +107,7 @@ func _stats_by_name() -> Dictionary:
 		var move := stats[ability]
 		var totals: Dictionary = by_name.get_or_add(ability.ability_name,
 			{"uses": 0, "landed": 0, "powered_up": 0, "hits": 0, "damage": 0, "fatigue": 0,
-			"healing": 0, "fatigue_recovered": 0, "doubled": 0, "speed_boosts": 0, "breaks_prevented": 0})
+			"healing": 0, "fatigue_recovered": 0, "doubled": 0, "speed_boosts": 0, "recoveries": 0})
 		for key: String in totals:
 			totals[key] += move.get(key)
 	return by_name

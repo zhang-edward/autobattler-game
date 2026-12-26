@@ -29,8 +29,8 @@ func extra_damage() -> int:
 func damage_scale() -> float:
 	return 1.0
 
-# Virtual. Whether something stops the entity's guard from breaking this time.
-func prevents_break() -> bool:
+# Virtual. Whether the entity gets up at once this time it's exhausted.
+func recovers_from_exhaustion() -> bool:
 	return false
 
 # Virtual. Whether the ability in use hits everyone twice.

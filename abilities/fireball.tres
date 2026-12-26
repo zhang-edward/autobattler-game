@@ -59,6 +59,7 @@ active_duration = 0.3
 ability_name = "Fireball"
 state_scene = ExtResource("state")
 cooldown = 7.0
+chain_cooldown = 2.0
 min_range = 200.0
 ability_range = 400.0
 anim = "male-rig/frontarm_jab"

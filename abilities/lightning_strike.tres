@@ -47,6 +47,7 @@ active_duration = 0.3
 ability_name = "Lightning Strike"
 state_scene = ExtResource("state")
 cooldown = 8.0
+chain_cooldown = 3.0
 min_range = 0.0
 ability_range = 500.0
 anim = "male-rig/punch_big"

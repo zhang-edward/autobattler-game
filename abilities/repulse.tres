@@ -45,6 +45,7 @@ projectile = SubResource("projectile")
 ability_name = "Repulse"
 state_scene = ExtResource("state")
 cooldown = 6.0
+chain_cooldown = 3.0
 anim = "male-rig/frontarm_jab"
 startup = SubResource("startup")
 recovery = SubResource("recovery")

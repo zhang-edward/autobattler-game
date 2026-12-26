@@ -36,6 +36,7 @@ ability_name = "Jab"
 roles = Array[int]([0, 1])
 state_scene = ExtResource("3_jstate")
 cooldown = 1.75
+chain_cooldown = 0.5
 ability_range = 80.0
 anim = "male-rig/frontarm_jab"
 startup = SubResource("Resource_startup")

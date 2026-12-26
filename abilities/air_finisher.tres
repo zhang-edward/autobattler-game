@@ -45,6 +45,7 @@ ability_name = "Air Finisher"
 roles = Array[int]([1])
 state_scene = ExtResource("5_h1r51")
 cooldown = 3.0
+chain_cooldown = 1.0
 user_state = 1
 ability_range = 100.0
 hits_grounded = false

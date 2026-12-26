@@ -9,8 +9,8 @@ const MAX_HEALTH := 200
 const MAX_FATIGUE := 40
 const REWARD_OPTIONS := 3
 ## The player gets another chain after winning this many fights
-const CHAIN_FIGHTS: Array[int] = [5]
-const STARTING_CHAINS := 2
+const CHAIN_FIGHTS: Array[int] = [2, 5]
+const STARTING_CHAINS := 1
 const ELITE_HEAL := 40
 const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"

@@ -121,12 +121,17 @@ func _approach(ability: Ability, to_target: float) -> Vector2:
 func ability_started(ability: Ability) -> void:
 	_chain = next_chain()
 	_chain.extra_damage += ability.chain_damage
-	_extra_damage = _chain.extra_damage
+	_extra_damage = _chain.extra_damage + _chain.neighbor_damage(ability_index)
+	if _is_fatigue_full():
+		_extra_damage += ability.full_fatigue_damage
 	if ability.combo_bonus != null:
 		_extra_damage += ability.combo_bonus.extra_damage(bonus_progress(ability))
 	_hits_twice = _next_doubled and _attacks(ability)
 	_next_doubled = _next_doubled and not _attacks(ability)
 	ability_index += 1
+
+func _is_fatigue_full() -> bool:
+	return entity.max_fatigue > 0 and entity.fatigue >= entity.max_fatigue
 
 func extra_damage() -> int:
 	return _extra_damage

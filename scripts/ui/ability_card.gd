@@ -27,14 +27,10 @@ func configure(ability_: Ability) -> void:
 	_fatigue_pill.text = "%+d Fatigue" % ability.fatigue
 	_bonus_label.text = ability.combo_bonus.get_description() if ability.combo_bonus != null else ability.get_chain_text()
 	_bonus_label.visible = _bonus_label.text != ""
-	_uses_label.text = ""
-	if ability.uses > 0 and ability.turns_into == null:
-		_uses_label.text = "%d uses, then exhausts" % ability.uses
-	elif ability.uses > 0:
-		_uses_label.text = "%d uses, then exhausts into\n%s: %s" % [ability.uses, ability.turns_into.ability_name, ability.turns_into.get_description()]
+	_uses_label.text = ability.get_uses_text()
 	_uses_label.visible = _uses_label.text != ""
 	_damage_label.text = ""
-	_cooldown_label.text = "%s cooldown" % seconds(ability.cooldown)
+	_cooldown_label.text = "+%s cooldown" % seconds(ability.chain_cooldown)
 	if hit != null:
 		var hits := ability.get_hit_count()
 		_damage_label.text = "%s%d dmg" % ["%d × " % hits if hits > 1 else "", hit.damage]
