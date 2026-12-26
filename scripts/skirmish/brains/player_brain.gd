@@ -179,7 +179,10 @@ func _keep_away() -> Vector2:
 func ability_started(ability: Ability) -> void:
 	var was_empowered := is_next_empowered()
 	_chain = next_chain()
-	_extra_damage = 0 if ability.combo_bonus == null else ability.combo_bonus.extra_damage(bonus_progress(ability))
+	_chain.extra_damage += ability.chain_damage
+	_extra_damage = _chain.extra_damage
+	if ability.combo_bonus != null:
+		_extra_damage += ability.combo_bonus.extra_damage(bonus_progress(ability))
 	_hits_twice = _next_doubled and _attacks(ability)
 	_next_doubled = _next_doubled and not _attacks(ability)
 	_damage_scale = pow(2.0, _exhausts) if ability.doubles_per_exhaust else 1.0

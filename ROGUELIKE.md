@@ -81,7 +81,7 @@ Some moves do something extra when the moves landed right before them in the sam
 | Air Finisher | 2 aerials | Double damage |
 | Dash Kick | 2 aerials | Moves and attacks 1.5 times as fast for 4s |
 
-- A miss starts the count over. Waiting, getting hit, or using Breather or a junk move doesn't.
+- A miss starts the count over. Waiting, getting hit, or using Breather, Empower or a junk move doesn't.
 - Nothing carries over to the next chain.
 - A move that hits several times counts once. A projectile counts as landed when it's fired.
 - In setup, a combo move has its bonus icon on it. It glows and the icon lights up if the moves before it would charge it. Hovering it dims the moves that don't charge it.
@@ -92,8 +92,15 @@ Some moves do something extra when the moves landed right before them in the sam
 
 4 damage. If it lands, the next attack in the chain hits twice.
 
-- It skips over Breather and junk moves to the next attack.
+- It skips over Breather, Empower and junk moves to the next attack.
 - The next move's tile burns when it will hit twice, the same as for combo bonuses.
+
+### Empower
+
+Doesn't attack. Every use adds 1 damage to every move in its chain, for the rest of the fight.
+
+- It counts for moves before and after it. A move that hits several times gets it on every hit.
+- It stays when the chain is interrupted. Two copies in a chain add up.
 
 ### Cooldowns
 
@@ -101,7 +108,7 @@ Some moves do something extra when the moves landed right before them in the sam
 |---|---|
 | 1.75s | Jab, Lead Jab, Second Wind |
 | 3s | Air Jab, Air Finisher, Last One Standing |
-| 5s | Grab, Rising Uppercut, Breather |
+| 5s | Grab, Rising Uppercut, Breather, Empower |
 | 5.5s | Rapid Jab |
 | 6s | Uppercut |
 | 8s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
@@ -113,7 +120,7 @@ Some moves do something extra when the moves landed right before them in the sam
 ### Stats after a fight
 
 - Every fight ends with a row for each move: the damage its own hits did, and how many of its uses hit. A blocked hit counts as a hit.
-- Moves that help the player also show how much: fatigue recovered, healing, speed boosts, attacks doubled, and breaks prevented.
+- Moves that help the player also show how much: fatigue recovered, healing, speed boosts, attacks doubled, breaks prevented, and damage added to the chain.
 - Fatigue is what the move added to enemies who blocked. It only shows if there was any.
 - A wall slam's damage counts for the move that launched the enemy.
 
@@ -249,13 +256,13 @@ When the Warlord's Guards are all dead, it enrages: it rushes and leaps more oft
 
 ### Moves
 
-The player can get 15:
+The player can get 16:
 
 - **Strikes:** Jab, Lead Jab, Rapid Jab, Dash Kick, Haymaker, Last One Standing, Second Wind.
 - **Aerials:** Uppercut, Rising Uppercut, Air Jab, Air Finisher.
-- **Others:** Big Punch (wall slam), Grab, Lightning Strike (projectile), Breather (doesn't attack).
+- **Others:** Big Punch (wall slam), Grab, Lightning Strike (projectile), Breather and Empower (don't attack).
 
-Breather, Lead Jab, Haymaker, Last One Standing and Second Wind are in `abilities/sequence/`, which keeps them out of the league. The rest are in `abilities/`, along with the moves that were cut from the player's pool (`CUT_MOVES` in `Run`). Enemies and the league can still use those.
+Breather, Empower, Lead Jab, Haymaker, Last One Standing and Second Wind are in `abilities/sequence/`, which keeps them out of the league. The rest are in `abilities/`, along with the moves that were cut from the player's pool (`CUT_MOVES` in `Run`). Enemies and the league can still use those.
 
 Supers, assists, reactions and the old poise bar are not part of the prototype.
 
@@ -304,6 +311,7 @@ How it fits together:
 - **How far the hero keeps away between chains:** `KEEP_AWAY_DISTANCE` in `PlayerBrain`.
 - **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
 - **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIAL` in `Run`.
+- **How much Empower adds:** `chain_damage` in its file.
 - **Doubling the next move:** `doubles_next` in a move's file. What it does is in `player_brain.gd` and `ability_state.gd`.
 - **A new kind of bonus:** extend `ComboBonus`. On projectile moves only bonus damage works so far.
 - **Health and number of rewards:** the constants in `Run`.

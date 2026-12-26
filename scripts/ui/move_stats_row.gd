@@ -25,6 +25,8 @@ func _number(amount: int) -> String:
 func _effect_text(ability: Ability, stats: MoveStats) -> String:
 	if ability.fatigue < 0:
 		return "Fatigue recovered: %d in %d uses" % [stats.fatigue_recovered, stats.uses]
+	if ability.chain_damage > 0:
+		return "Chain damage: +%d" % (ability.chain_damage * stats.uses)
 	if ability.combo_bonus is LifestealBonus or stats.healing > 0:
 		return "Healing: %d" % stats.healing
 	if ability.combo_bonus is SpeedBonus:

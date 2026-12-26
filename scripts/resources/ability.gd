@@ -41,6 +41,9 @@ const GROUNDED_HEIGHT := 40.0
 @export var turns_into: Ability
 ## The next attack in the player's chain hits twice if this one lands.
 @export var doubles_next := false
+## Every use adds this to the damage of every move in its chain for the rest
+## of the fight.
+@export var chain_damage := 0
 ## Does twice the damage for every move the player has exhausted this fight.
 @export var doubles_per_exhaust := false
 ## When the player's guard would break, their fatigue goes to 0 instead and
@@ -78,6 +81,8 @@ func get_hit_count() -> int:
 func get_chain_text() -> String:
 	if doubles_next:
 		return "Next attack hits twice"
+	if chain_damage > 0:
+		return "+%d damage to every move in the chain, each time it's used" % chain_damage
 	if doubles_per_exhaust:
 		return "Doubles its damage each time a move exhausts"
 	if prevents_break:

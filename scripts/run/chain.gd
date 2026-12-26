@@ -6,6 +6,8 @@ extends RefCounted
 var abilities: Array[Ability] = []
 ## Only in a fight
 var cooldown_left := 0.0
+## Added to every hit of its moves. Only in a fight.
+var extra_damage := 0
 
 ## The slowest move's
 func cooldown() -> float:
