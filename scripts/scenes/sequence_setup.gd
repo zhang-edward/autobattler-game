@@ -2,7 +2,7 @@ class_name SequenceSetup
 extends Control
 
 const FIGHT_SCENE := "res://scenes/fight.tscn"
-const MAP_SCENE := "res://scenes/run_map.tscn"
+const MAP_SCENE := "res://scenes/map.tscn"
 const HOVER_CARD_GAP := 10.0
 
 @export var card_scene: PackedScene

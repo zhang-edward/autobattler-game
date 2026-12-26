@@ -1,7 +1,7 @@
 class_name Campfire
 extends Control
 
-const MAP_SCENE := "res://scenes/run_map.tscn"
+const MAP_SCENE := "res://scenes/map.tscn"
 
 @onready var _heal_button: Button = %HealButton
 

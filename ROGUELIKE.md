@@ -29,7 +29,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 | 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Nodes are regular fights, elites, a campfire and the act boss |
 | 9. Chains, cooldowns and the inventory | Done, being playtested |
 
-Run the project to play. It opens the map, `scenes/run_map.tscn`. The loop is map, setup, fight, stats, a move reward, and back to the map.
+Run the project to play. It opens the map, `scenes/map.tscn`. The loop is map, setup, fight, stats, a move reward, and back to the map.
 
 ## Rules in the game now
 
@@ -284,12 +284,12 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | What | Where |
 |---|---|
 | The run: health, chains, inventory, rewards, starting moves | `scripts/run/run.gd`, `scripts/run/chain.gd` |
-| Making a map, and which enemies are on it | `scripts/run/run_map.gd`, `scripts/run/map_node.gd` |
+| Making a map, and which enemies are on it | `scripts/run/map.gd`, `scripts/run/map_node.gd` |
 | Enemy types | `enemies/`, `scripts/resources/enemy_type.gd` |
 | Elite and boss traits, bosses breaking out | `scripts/resources/enemy_phase.gd`, `scripts/skirmish/enemy_phases.gd` |
 | Boss attacks | `scripts/resources/boss_attacks/`, `scripts/skirmish/states/boss_attack_state.gd`, `scripts/skirmish/fx/telegraph.gd`, `scripts/skirmish/combat/shockwave.gd` |
 | Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/boss_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/fight.tscn` |
-| Map, reward, campfire and end screens | `scenes/run_map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/` |
+| Map, reward, campfire and end screens | `scenes/map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
 | What moves do besides hitting, combo bonuses included | `scripts/resources/effects/`. `ability_effect.gd` lists everything an effect can do |
 | Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
@@ -328,12 +328,12 @@ How it fits together:
 - **How much Empower and Rally add:** `damage` in the effect in their files.
 - **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
 - **Health and number of rewards:** the constants in `Run`.
-- **Run length and number of paths:** the constants in `RunMap`.
-- **Which enemies show up and when:** `ENEMIES`, `ELITES` and `BOSSES` in `RunMap`.
+- **Run length and number of paths:** the constants in `Map`.
+- **Which enemies show up and when:** `ENEMIES`, `ELITES` and `BOSSES` in `Map`.
 - **An elite's or boss's traits:** `phases` in its file in `enemies/`. Elites only have one. Each of a boss's phases replaces the one before.
 - **A boss's attacks:** `attacks` and `attack_seconds` in its phases. For a new kind of attack, extend `BossAttack`.
 - **Healing:** `ELITE_HEAL` and `CAMPFIRE_HEAL` in `Run`.
-- **Number of campfires, and where:** `CAMPFIRES` and `CAMPFIRE_FLOORS` in `RunMap`.
+- **Number of campfires, and where:** `CAMPFIRES` and `CAMPFIRE_FLOORS` in `Map`.
 - **Where the floor is, and where the fighters start:** `FLOOR_Y`, `HERO_X` and `VILLAIN_X` in `Fight`. The background's bands are in `fight.tscn`.
 - **An enemy's health, chains and special traits:** its file in `enemies/`. A new file there also has to be added to `ENEMIES`.
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.

@@ -1,4 +1,4 @@
-class_name RunMap
+class_name Map
 extends RefCounted
 
 ## There's always a path around an elite.

@@ -1,7 +1,7 @@
 class_name MoveReward
 extends Control
 
-const MAP_SCENE := "res://scenes/run_map.tscn"
+const MAP_SCENE := "res://scenes/map.tscn"
 
 @export var card_scene: PackedScene
 

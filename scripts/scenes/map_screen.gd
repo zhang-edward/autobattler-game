@@ -1,4 +1,4 @@
-class_name RunMapScreen
+class_name MapScreen
 extends Control
 
 const SETUP_SCENE := "res://scenes/sequence_setup.tscn"
@@ -35,7 +35,7 @@ func _layout() -> void:
 	_area.queue_redraw()
 
 func _center(node: MapNode) -> Vector2:
-	return Vector2((node.floor_index + 0.5) / RunMap.FLOORS, (node.lane + 0.5) / RunMap.LANES) * _area.size
+	return Vector2((node.floor_index + 0.5) / Map.FLOORS, (node.lane + 0.5) / Map.LANES) * _area.size
 
 func _draw_paths() -> void:
 	var last := Run.current().last_cleared
