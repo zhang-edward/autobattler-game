@@ -3,6 +3,8 @@ extends SkirmishState
 
 const SECONDS := 0.2
 const LEAP_HEIGHT := 100.0
+# TUNE: how far past a move's min range the player dashes back
+const DASH_BACK_MARGIN := 10.0
 const SPEED_LINE_MIN_DISTANCE := 150.0
 const SPEED_LINE_AIR_MIN_DISTANCE := 50.0
 const SPEED_LINE_BASE_SPEED := 600.0
@@ -53,7 +55,13 @@ static func travel(user: SkirmishEntity, target: SkirmishEntity, ability: Abilit
 	if side == 0.0:
 		side = - user.facing()
 	var band := ability.get_range_band()
-	var gap := clampf(absf(user.global_position.x - predicted_x), band.x, band.y)
+	var distance := absf(user.global_position.x - predicted_x)
+	var gap := clampf(distance, band.x, band.y)
+	if distance < band.x and user.brain is PlayerBrain:
+		gap = minf(band.x + DASH_BACK_MARGIN, band.y)
+		# No room behind them, so past the target to the other side
+		if user.test_move(user.global_transform, Vector2(predicted_x + side * gap - user.global_position.x, 0.0)):
+			side = -side
 	var dz := 0.0
 	if ability.user_state == Ability.UserState.AERIAL:
 		if target_z < 0.0:

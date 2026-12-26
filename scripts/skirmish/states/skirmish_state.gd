@@ -16,7 +16,7 @@ func _try_start_ability(intent: Intent) -> bool:
 	if not intent.ability.can_use_from_state(e):
 		return false
 	var is_player := e.brain is PlayerBrain
-	var out_of_reach := is_instance_valid(intent.target) and not intent.ability.in_reach(e, intent.target, is_player)
+	var out_of_reach := is_instance_valid(intent.target) and not intent.ability.in_reach(e, intent.target)
 	if out_of_reach and not is_player:
 		return false
 	if intent.facing != 0.0:
