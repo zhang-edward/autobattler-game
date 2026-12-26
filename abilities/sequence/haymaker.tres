@@ -33,6 +33,7 @@ script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Haymaker"
 state_scene = ExtResource("5_state")
+cooldown = 8.0
 fatigue = 10
 min_range = 40.0
 ability_range = 80.0

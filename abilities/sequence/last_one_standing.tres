@@ -33,6 +33,7 @@ script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Last One Standing"
 state_scene = ExtResource("5_state")
+cooldown = 3.0
 doubles_per_exhaust = true
 min_range = 40.0
 ability_range = 80.0

@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/scenes/campfire.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/run/run_health_bar.tscn" id="4_health"]
 
 [node name="Campfire" type="Control"]
@@ -14,7 +13,6 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
-card_scene = ExtResource("3_card")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -39,7 +37,6 @@ layout_mode = 2
 theme_override_constants/separation = 32
 
 [node name="Title" type="Label" parent="Center/VBox"]
-unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BoldLabel"
 theme_override_font_sizes/font_size = 40
@@ -47,7 +44,6 @@ text = "Campfire"
 horizontal_alignment = 1
 
 [node name="HealthBar" parent="Center/VBox" instance=ExtResource("4_health")]
-unique_name_in_owner = true
 custom_minimum_size = Vector2(400, 32)
 layout_mode = 2
 size_flags_horizontal = 4
@@ -61,31 +57,3 @@ focus_mode = 0
 theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 22
 text = "+80 health"
-
-[node name="RemoveButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 64)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-theme_type_variation = &"SecondaryButton"
-theme_override_font_sizes/font_size = 22
-text = "Remove a move"
-
-[node name="Moves" type="GridContainer" parent="Center/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-columns = 7
-
-[node name="BackButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 64)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-theme_type_variation = &"SecondaryButton"
-theme_override_font_sizes/font_size = 22
-text = "Back"

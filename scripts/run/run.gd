@@ -8,8 +8,9 @@ extends RefCounted
 const MAX_HEALTH := 200
 const MAX_FATIGUE := 40
 const REWARD_OPTIONS := 3
-## A reward after the first fight, then after every this many
-const FIGHTS_PER_REWARD := 2
+## The player gets another chain after winning this many fights
+const CHAIN_FIGHTS: Array[int] = [5]
+const STARTING_CHAINS := 2
 const ELITE_HEAL := 40
 const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"
@@ -22,21 +23,17 @@ const CUT_MOVES: Array[String] = [
 	"light_kick", "air_jab_2", "body_blow", "overhead_throw", "hammer_throw", "web_line",
 	"jab_kick", "dive_kick", "drop_kick", "side_kick", "repulse", "shield_toss", "fireball", "triple_shot", "energy_blast_default",
 ]
-## A run also starts with one of these. One of the rewards is always a move that
-## goes well with it.
-const STARTING_SPECIALS := {
-	"sequence/snowball": ["rapid_jab_default", "air_jab", "sequence/lead_jab"],
-	"big_punch": ["rapid_jab_default", "dash_kick", "sequence/lead_jab", "sequence/snowball"],
-}
+## Every run also starts with this one
+const STARTING_SPECIAL := "big_punch"
 
 static var _current: Run
 
 var started_at := Time.get_datetime_string_from_system(false, true)
 var health := MAX_HEALTH
-## Every move the player has, in order. Each copy of a move is its own resource.
-var sequence: Array[Ability] = []
-## The moves to pick from in a test. Empty in a real run.
-var library: Array[Ability] = []
+## The first ready one goes first. Each copy of a move is its own resource.
+var chains: Array[Chain] = []
+## Moves that aren't in a chain
+var inventory: Array[Ability] = []
 var map := RunMap.new()
 ## The encounter being set up or fought
 var node: MapNode
@@ -47,16 +44,14 @@ var fights_won := 0
 var debug_scene := ""
 ## How the test fights went, newest first
 var debug_results: Array[Dictionary] = []
-var _good_rewards: Array[Ability] = []
 
 func _init() -> void:
-	var special: String = STARTING_SPECIALS.keys().pick_random()
+	for i in STARTING_CHAINS:
+		chains.append(Chain.new())
 	var basics := BASIC_MOVES.duplicate()
 	basics.shuffle()
-	for move_name: String in basics.slice(0, STARTING_BASICS) + [special]:
-		add_move(_load_move(move_name))
-	for move_name in STARTING_SPECIALS[special]:
-		_good_rewards.append(_load_move(move_name))
+	for move_name: String in basics.slice(0, STARTING_BASICS) + [STARTING_SPECIAL]:
+		chains[0].abilities.append(_load_move(move_name).duplicate())
 
 static func _load_move(move_name: String) -> Ability:
 	return load(ABILITIES_PATH + move_name + ".tres")
@@ -69,12 +64,15 @@ static func current() -> Run:
 static func start_new() -> void:
 	_current = Run.new()
 
-## Owns every move, for trying out fights
+## Owns every move and has every chain, for trying out fights
 static func start_debug(scene: String) -> void:
 	_current = Run.new()
 	_current.debug_scene = scene
-	_current.library = all_moves()
-	_current.sequence.clear()
+	_current.inventory = all_moves()
+	for chain in _current.chains:
+		chain.abilities.clear()
+	for i in CHAIN_FIGHTS.size():
+		_current.chains.append(Chain.new())
 
 static func all_moves() -> Array[Ability]:
 	var moves: Array[Ability] = []
@@ -99,9 +97,8 @@ func clear_node(health_left: int) -> void:
 	last_cleared = node
 	if not node.is_campfire:
 		fights_won += 1
-
-func has_reward() -> bool:
-	return (fights_won - 1) % FIGHTS_PER_REWARD == 0
+		if CHAIN_FIGHTS.has(fights_won):
+			chains.append(Chain.new())
 
 func is_won() -> bool:
 	return last_cleared != null and last_cleared.next.is_empty()
@@ -110,12 +107,13 @@ func is_won() -> bool:
 func reward_options() -> Array[Ability]:
 	var options := all_moves()
 	options.shuffle()
-	var good := options.filter(func(a: Ability) -> bool: return _good_rewards.has(a))
-	options.erase(good[0])
-	options.push_front(good[0])
-	options = options.slice(0, REWARD_OPTIONS)
-	options.shuffle()
-	return options
+	return options.slice(0, REWARD_OPTIONS)
 
 func add_move(ability: Ability) -> void:
-	sequence.append(ability.duplicate())
+	inventory.append(ability.duplicate())
+
+func chain_moves() -> Array[Ability]:
+	var moves: Array[Ability] = []
+	for chain in chains:
+		moves.append_array(chain.abilities)
+	return moves

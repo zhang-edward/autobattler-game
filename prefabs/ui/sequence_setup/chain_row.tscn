@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/chain_row.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/sequence_slot.tscn" id="2_slot"]
+
+[sub_resource type="StyleBoxFlat" id="style"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.054902, 0.0745098, 0.113725, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="ChainRow" type="PanelContainer"]
+custom_minimum_size = Vector2(0, 136)
+theme_override_styles/panel = SubResource("style")
+script = ExtResource("1_script")
+slot_scene = ExtResource("2_slot")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 20
+
+[node name="SlotsArea" type="Control" parent="HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Slots" type="HBoxContainer" parent="HBox/SlotsArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="CooldownLabel" type="Label" parent="HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_colors/font_color = Color(0.960784, 0.627451, 0.290196, 1)
+theme_override_font_sizes/font_size = 22
+text = "8s"

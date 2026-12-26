@@ -31,8 +31,6 @@ func _effect_text(ability: Ability, stats: MoveStats) -> String:
 		return "Speed boosts: %d" % stats.speed_boosts
 	if ability.doubles_next:
 		return "Attacks doubled: %d" % stats.doubled
-	if ability.loop_damage > 0:
-		return "Damage boost: +%d per hit" % stats.damage_boost
 	if ability.prevents_break:
 		return "Breaks prevented: %d" % stats.breaks_prevented
 	return ""

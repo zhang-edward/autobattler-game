@@ -1,7 +1,7 @@
 class_name MoveReward
 extends Control
 
-## After some fights: take one of the moves on offer. It goes to the end of the sequence.
+## After a fight: take one of the moves on offer. It goes to the inventory.
 
 const MAP_SCENE := "res://scenes/run_map.tscn"
 

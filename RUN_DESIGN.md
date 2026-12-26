@@ -13,7 +13,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 | Regular enemy | A fight against regular enemy types | Yes |
 | Elite | A harder fight that gives a move and 40 health | Yes |
 | Random event | Could give a relic, upgrade a move, remove a move, heal the player, or give a move | No |
-| Campfire | Choose one: heal, or upgrade a move | Heal or remove a move |
+| Campfire | Choose one: heal, or upgrade a move | Heal |
 | Boss | A fight against a boss enemy type | Yes |
 
 ## Decided
@@ -23,24 +23,24 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 - Elites are optional: there's always a path around one.
 - Beating an elite gives a move and some health back. It could give a relic once there are relics.
 - Health carries over between fights. At 0, the run is lost.
-- After every other fight, the player picks 1 of 3 moves. It goes into their sequence, which holds every move they have.
-- The player sees the next fight's enemies and their moves before they build their sequence.
+- After every fight, the player picks 1 of 3 moves. It goes to their inventory.
+- The player starts with 2 chains, and gets a 3rd after winning 5 fights.
+- The player sees the next fight's enemies and their moves before they build their chains.
 - Relics last for one run, so every run starts without any.
 
 ## Open questions
 
 - How far ahead does the map show the enemies? It shows all of them for now, since they're the only thing that makes paths differ.
-- What does removing a move do for the player? They already choose which moves go in their sequence, so an unwanted move can just be left out.
+- What does removing a move do for the player? They already choose which moves go in their chains, so an unwanted move can just be left out.
 - What does upgrading a move change?
 - Are random events the only way to get relics?
 - Are there more acts after the first? If so, what does the player get for beating a boss?
-- Should a run give more moves? With 4 to start and a reward after every other fight, the sequence ends at 8 at most.
 
 ## Ideas to consider
 
 Suggestions, not decisions.
 
 - Show the enemies on the nodes the player can pick next, and only the node type further ahead.
-- Removing a move could get rid of a junk move: one that hurts the player and has to be in the sequence.
+- Removing a move could get rid of a junk move: one that hurts the player and has to be in a chain.
 - An upgrade could do more than add damage: make its combo effect easier to charge, or add a status effect.
 - Make sure paths differ in what they test, so there's a real choice.

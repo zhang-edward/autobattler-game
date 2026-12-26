@@ -4,33 +4,28 @@ extends HBoxContainer
 const MAX_WIDTH := 1840.0
 const MAX_SLOT_WIDTH := 200.0
 
-@export var slot_scene: PackedScene
+@export var chain_scene: PackedScene
 
-var _brain: PlayerBrain
+var _slot_count := 0
 
 func configure(brain: PlayerBrain) -> void:
-	_brain = brain
-	for ability in brain.entity.entity_config.abilities:
-		add_child(slot_scene.instantiate())
-	_fit_slots()
+	for chain in brain.chains:
+		if chain.abilities.is_empty():
+			continue
+		var bar := chain_scene.instantiate() as ChainBar
+		add_child(bar)
+		bar.configure(brain, chain)
 
-# A move can leave the sequence
-func _fit_slots() -> void:
-	var gaps := get_theme_constant("separation") * (get_child_count() - 1)
-	for slot: AbilitySlot in get_children():
-		slot.set_width(minf((MAX_WIDTH - gaps) / get_child_count(), MAX_SLOT_WIDTH))
-
+# A move can leave its chain
 func _process(_delta: float) -> void:
-	var abilities := _brain.entity.entity_config.abilities
-	if get_child_count() > abilities.size():
-		while get_child_count() > abilities.size():
-			get_child(-1).free()
-		_fit_slots()
-	for i in abilities.size():
-		var slot := get_child(i) as AbilitySlot
-		var is_next := i == _brain.ability_index
-		slot.configure(abilities[i])
-		slot.set_uses_left(_brain.uses_left(i))
-		slot.set_next(is_next)
-		slot.set_empowered(is_next and _brain.is_next_empowered())
-		slot.set_progress(_brain.bonus_progress(abilities[i]))
+	var bars := get_children().filter(func(bar: ChainBar) -> bool: return bar.visible)
+	var slot_count := 0
+	var gaps := get_theme_constant("separation") * (bars.size() - 1)
+	for bar: ChainBar in bars:
+		slot_count += bar.slot_count()
+		gaps += bar.gaps()
+	if slot_count == _slot_count or slot_count == 0:
+		return
+	_slot_count = slot_count
+	for bar: ChainBar in bars:
+		bar.set_slot_width(minf((MAX_WIDTH - gaps) / slot_count, MAX_SLOT_WIDTH))

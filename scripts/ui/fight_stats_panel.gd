@@ -13,14 +13,14 @@ func _ready() -> void:
 	hide()
 
 ## Until the player continues
-func open(sequence: Array[Ability], stats: Dictionary[Ability, MoveStats]) -> void:
+func open(abilities: Array[Ability], stats: Dictionary[Ability, MoveStats]) -> void:
 	var most := 1
 	var has_fatigue := false
 	for move: MoveStats in stats.values():
 		most = maxi(most, move.damage)
 		has_fatigue = has_fatigue or move.fatigue > 0
 	_fatigue_header.visible = has_fatigue
-	for ability in sequence:
+	for ability in abilities:
 		var row := row_scene.instantiate() as MoveStatsRow
 		_rows.add_child(row)
 		row.configure(ability, stats.get(ability, MoveStats.new()), most, has_fatigue)
