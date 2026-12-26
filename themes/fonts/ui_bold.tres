@@ -1,4 +1,4 @@
-[gd_resource type="SystemFont" format=3]
+[gd_resource type="SystemFont" format=3 uid="uid://ddh8wfypk6d0y"]
 
 [resource]
 font_names = PackedStringArray("Inter", "Segoe UI", "Helvetica Neue", "Arial")
