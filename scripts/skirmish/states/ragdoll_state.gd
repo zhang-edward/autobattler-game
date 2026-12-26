@@ -35,11 +35,10 @@ enum Phase {AIRBORNE, SLIDING, RECOVERING}
 @export var wall_hitstop_per_speed := 0.0004
 
 const ANIM_THROWN := "male-rig/is_thrown"
-const ANIM_SLAM := "male-rig/ground_slam"
 const ANIM_WALL_SLAM := "male-rig/wall_slam"
 const ANIM_BOUNCE := "male-rig/bounce"
 const ANIM_CRUMPLE := "male-rig/ground_crumple"
-# How long the slam pose shows after an impact that bounces, before switching to ANIM_BOUNCE
+# How long after an impact that bounces it switches to ANIM_BOUNCE
 const BOUNCE_ANIM_DELAY := 0.12
 const MAX_WALL_SLAM_HITSTOP = 0.4
 
@@ -101,7 +100,7 @@ func _enter_phase(next_phase: Phase) -> void:
 	phase = next_phase
 	match phase:
 		Phase.SLIDING:
-			if not e.is_dead and e.exhausted_time_left <= 0.0 and not e.guard_broken:
+			if not e.is_dead and not e.is_exhausted():
 				state_machine.transition_to(move_state)
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
@@ -147,7 +146,7 @@ func _bounce_off_side_walls() -> void:
 				launched_by.entity_config.damage_dealt += damage
 				launched_by.hit_landed.emit(null, damage, e.last_hit_use, e.was_second_hit)
 			e.lose_health(damage)
-			e.damage_taken.emit(damage)
+			e.damage_taken.emit(damage, false)
 			e.hit_shake = SkirmishEntity.HitShake.VERTICAL
 			e.combo_hits += 1
 			e.took_hit.emit(e.combo_hits, false)
@@ -168,11 +167,8 @@ func _land() -> void:
 		return
 
 	if e.z_velocity >= min_bounce_speed:
-		e.rig.play_animation(ANIM_SLAM)
 		e.z_velocity *= -floor_restitution
 		e.absolute_velocity *= floor_skid_retention
-		# The bounce launch happens this same frame, so show the slam for a beat
-		# before physics_update switches to the bounce animation
 		_bounce_anim_timer = BOUNCE_ANIM_DELAY
 		Hitstop.freeze([e], 0.04)
 		return

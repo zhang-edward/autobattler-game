@@ -19,7 +19,8 @@ var _hit_smear: HitSmearEffect
 func init(ability_: Ability) -> void:
 	ability = ability_
 
-func can_cancel_into(other: Ability) -> bool:
+# Virtual. Whether the next move can start before this one is over.
+func _can_cancel() -> bool:
 	return true
 
 func enter(_msg := {}) -> void:
@@ -33,7 +34,7 @@ func enter(_msg := {}) -> void:
 func physics_update(delta: float) -> void:
 	if phase == Phase.RECOVERY and hit_connected:
 		var intent := e.brain.get_intent(delta)
-		if intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
+		if _can_cancel() and _try_start_ability(intent):
 			return
 
 	if phase == Phase.ACTIVE:

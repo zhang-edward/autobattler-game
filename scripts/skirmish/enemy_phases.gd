@@ -31,9 +31,7 @@ func start(type: EnemyType, entity: SkirmishEntity) -> void:
 	_entity.took_hit.connect(_on_took_hit)
 	_attack_state = BossAttackState.new()
 	_attack_state.name = "BossAttackState"
-	_entity.state_machine.add_child(_attack_state)
-	# StateMachine._ready already ran, so wire manually.
-	_attack_state.state_machine = _entity.state_machine
+	_entity.add_state(_attack_state)
 	_enter_next()
 
 func _physics_process(delta: float) -> void:
@@ -43,7 +41,7 @@ func _physics_process(delta: float) -> void:
 	var share := float(_entity.entity_config.curr_health) / _entity.entity_config.max_health
 	if _next < _type.phases.size() and share <= _type.phases[_next].below_health:
 		_enter_next()
-		_pop_up(_phase.popup)
+		_entity.pop_up(_phase.popup, UIStyle.GOLD, 1.5)
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 		_break_out()
 	_since_hit += delta
@@ -109,9 +107,6 @@ func _pick_attack(distance: float) -> BossAttack:
 	var close := options.filter(func(a: BossAttack) -> bool: return a.max_range > 0.0)
 	return close.pick_random() if not close.is_empty() else options.pick_random()
 
-func _pop_up(text: String) -> void:
-	EffectManager.spawn_popup(_entity.global_position + SkirmishEntityUI.DAMAGE_NUMBER_OFFSET * 1.5, text, UIStyle.GOLD)
-
 func _regenerate(delta: float) -> void:
 	if _phase.regen_per_second <= 0 or _since_hit < REGEN_DELAY:
 		_regen_timer = 0.0
@@ -123,7 +118,7 @@ func _regenerate(delta: float) -> void:
 
 func _on_took_hit(combo_hits: int, _is_punish: bool) -> void:
 	_since_hit = 0.0
-	if combo_hits >= _type.hits_to_break_out and not _entity.is_dead and not _entity.is_poise_broken():
+	if combo_hits >= _type.hits_to_break_out and not _entity.is_dead and not _entity.is_exhausted():
 		_break_out()
 
 # Hits still hurt it, but for a moment nothing makes it flinch or fall

@@ -1,17 +1,20 @@
 class_name ChainBrain
-extends Brain
+extends Node
 
 ## Does the moves of its first ready chain in order. What it does between chains and how
 ## it gets in reach are up to the brains that extend it.
 
 signal chain_ended(chain: Chain, was_interrupted: bool)
 
+# How close to a wall counts as being against it
+const WALL_DISTANCE := 10.0
 const SPEED := 2.5
 # TUNE: how much closer than needed it gets before it stops, so it doesn't
 # start again as soon as the target moves
 const STOP_MARGIN := 40.0
 const FACING_DEADZONE := 8.0
 
+var entity: SkirmishEntity
 # Copies, as moves can leave them during the fight
 var chains: Array[Chain] = []
 # The place in the current chain of the next move
@@ -47,7 +50,7 @@ func _physics_process(delta: float) -> void:
 	for chain in chains:
 		chain.cooldown_left = maxf(chain.cooldown_left - recharge, 0.0)
 	var state: State = entity.state_machine.state
-	if _chain != null and (state == entity.hurt_state or state == entity.ragdoll_state or entity.is_poise_broken()):
+	if _chain != null and (state == entity.hurt_state or state == entity.ragdoll_state or entity.is_exhausted()):
 		_end_chain()
 
 ## The current chain, or the first ready one. Null if there is none.
@@ -55,7 +58,7 @@ func next_chain() -> Chain:
 	if _chain != null:
 		return _chain
 	for chain in chains:
-		if chain.cooldown_left <= 0.0 and not chain.abilities.all(func(a: Ability) -> bool: return a is JunkAbility):
+		if chain.cooldown_left <= 0.0 and not chain.abilities.is_empty():
 			return chain
 	return null
 
@@ -91,7 +94,7 @@ func get_intent(_delta: float) -> Intent:
 	if _is_chain_over():
 		_end_chain()
 	var target := opponent()
-	if target == null or not _has_attacks() or entity.is_poise_broken():
+	if target == null or not _has_attacks() or entity.is_exhausted():
 		return null
 	var ability := next_ability()
 	var intent := Intent.new()
@@ -122,16 +125,13 @@ func ability_started(ability: Ability) -> void:
 	_chain = next_chain()
 	_chain.extra_damage += ability.chain_damage
 	_extra_damage = _chain.extra_damage + _chain.neighbor_damage(ability_index)
-	if _is_fatigue_full():
+	if entity.is_fatigue_full():
 		_extra_damage += ability.full_fatigue_damage
 	if ability.combo_bonus != null:
 		_extra_damage += ability.combo_bonus.extra_damage(bonus_progress(ability))
 	_hits_twice = _next_doubled and _attacks(ability)
 	_next_doubled = _next_doubled and not _attacks(ability)
 	ability_index += 1
-
-func _is_fatigue_full() -> bool:
-	return entity.max_fatigue > 0 and entity.fatigue >= entity.max_fatigue
 
 func extra_damage() -> int:
 	return _extra_damage
@@ -154,3 +154,28 @@ func ability_landed(ability: Ability) -> void:
 
 func ability_missed(_ability: Ability) -> void:
 	landed_types.clear()
+
+# Virtual. Multiplies every hit of the move in use.
+func damage_scale() -> float:
+	return 1.0
+
+# Virtual. Whether the fighter gets up at once this time they're exhausted.
+func recovers_from_exhaustion() -> bool:
+	return false
+
+func opponents() -> Array[SkirmishEntity]:
+	var found: Array[SkirmishEntity] = []
+	for node in entity.get_parent().get_children():
+		var other := node as SkirmishEntity
+		if other != null and other.is_active and not other.is_dead and other.entity_type != entity.entity_type:
+			found.append(other)
+	return found
+
+## Who they're fighting, or null
+func opponent() -> SkirmishEntity:
+	var others := opponents()
+	return null if others.is_empty() else others[0]
+
+## Whether there's a wall right next to them on that side (-1 or 1)
+func is_against_wall(side: float) -> bool:
+	return entity.test_move(entity.global_transform, Vector2(side * WALL_DISTANCE, 0.0))

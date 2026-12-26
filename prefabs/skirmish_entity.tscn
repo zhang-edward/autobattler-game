@@ -6,7 +6,6 @@
 [ext_resource type="Texture2D" uid="uid://dn5gt0a1iuba6" path="res://sprites/shadow.png" id="3_shadow"]
 [ext_resource type="Script" uid="uid://ct2wu0d81rh5a" path="res://scripts/fsm/state_machine.gd" id="6_state_machine"]
 [ext_resource type="Script" uid="uid://bn6wf5yfxhdvr" path="res://scripts/skirmish/states/move_state.gd" id="7_move"]
-[ext_resource type="Script" uid="uid://ctd1xqhkomlw" path="res://scripts/skirmish/states/jump_state.gd" id="8_jump"]
 [ext_resource type="Script" uid="uid://c8wil5vgul13a" path="res://scripts/skirmish/states/fall_state.gd" id="9_fall"]
 [ext_resource type="Script" uid="uid://dv0tdmlcac25j" path="res://scripts/skirmish/states/hurt_state.gd" id="12_hurt"]
 [ext_resource type="Script" uid="uid://dc2t1v1odtx5q" path="res://scripts/skirmish/states/ragdoll_state.gd" id="13_ragdoll"]
@@ -100,13 +99,8 @@ shape = SubResource("CircleShape2D_feet")
 script = ExtResource("6_state_machine")
 initial_state = NodePath("MoveState")
 
-[node name="MoveState" type="Node" parent="StateMachine" unique_id=1582019409 node_paths=PackedStringArray("jump_state")]
+[node name="MoveState" type="Node" parent="StateMachine" unique_id=1582019409]
 script = ExtResource("7_move")
-jump_state = NodePath("../JumpState")
-
-[node name="JumpState" type="Node" parent="StateMachine" unique_id=1752308153 node_paths=PackedStringArray("fall_state")]
-script = ExtResource("8_jump")
-fall_state = NodePath("../FallState")
 
 [node name="FallState" type="Node" parent="StateMachine" unique_id=537803416 node_paths=PackedStringArray("move_state")]
 script = ExtResource("9_fall")

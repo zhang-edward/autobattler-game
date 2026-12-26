@@ -11,8 +11,6 @@ extends RefCounted
 var facing := 0.0
 # Floor-plane direction in absolute units, each axis in -1..1. Zero means stand still.
 var direction := Vector2.ZERO
-# True only on the frame the jump is requested. The brain owns the edge detection.
-var jump := false
 # Which ability from the entity's kit to perform. Null means no ability this frame.
 var ability: Ability
 var target: SkirmishEntity

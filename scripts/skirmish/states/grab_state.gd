@@ -74,8 +74,8 @@ func _release() -> void:
 	_held = null
 	_enter_phase(Phase.RECOVERY)
 
-func can_cancel_into(other: Ability) -> bool:
-	return not _throw_playing() and super.can_cancel_into(other)
+func _can_cancel() -> bool:
+	return not _throw_playing()
 
 func _throw_playing() -> bool:
 	return e.rig.anim_player.is_playing() and e.rig.anim_player.current_animation == ANIM_THROW

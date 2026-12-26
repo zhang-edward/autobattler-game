@@ -13,8 +13,6 @@ const PULSES_PER_SECOND := 1.6
 
 @export var style: StyleBox
 @export var next_style: StyleBox
-@export var junk_style: StyleBox
-@export var next_junk_style: StyleBox
 
 var _ability: Ability
 var _pip_color: Color
@@ -65,12 +63,8 @@ func set_uses_left(uses_left: int) -> void:
 	_uses_label.text = str(uses_left)
 
 func set_next(is_next: bool) -> void:
-	var is_junk := _ability is JunkAbility
-	if is_next:
-		add_theme_stylebox_override("panel", next_junk_style if is_junk else next_style)
-	else:
-		add_theme_stylebox_override("panel", junk_style if is_junk else style)
-	var color := UIStyle.DARK_TEXT if is_next else (UIStyle.LOSS if is_junk else UIStyle.MUTED)
+	add_theme_stylebox_override("panel", next_style if is_next else style)
+	var color := UIStyle.DARK_TEXT if is_next else UIStyle.MUTED
 	_name_label.add_theme_color_override("font_color", color)
 	_uses_label.add_theme_color_override("font_color", color)
 

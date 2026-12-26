@@ -48,7 +48,7 @@ func start(fight: Fight) -> void:
 	fight.hero.hit_landed.connect(_on_hit_landed)
 	fight.hero.hit_blocked.connect(_on_hit_blocked)
 	fight.hero.hit_defended.connect(_on_hit_defended)
-	fight.hero.guard_broke.connect(func() -> void: _data.breaks += 1)
+	fight.hero.got_exhausted.connect(func() -> void: _data.breaks += 1)
 	_brain.ability_used.connect(_on_ability_used)
 	fight.hero.healed.connect(func(amount: int) -> void: _add_to_current(&"healing", amount))
 	fight.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_to_current(&"fatigue_recovered", amount))
@@ -58,9 +58,9 @@ func start(fight: Fight) -> void:
 func add_enemy(villain: SkirmishEntity) -> void:
 	var enemy := {"name": villain.entity_config.entity_name, "health": villain.entity_config.curr_health, "first_hit": null, "died": null, "breaks": 0}
 	_data.enemies.append(enemy)
-	villain.damage_taken.connect(func(_amount: int) -> void: enemy.first_hit = _now() if enemy.first_hit == null else enemy.first_hit)
+	villain.damage_taken.connect(func(_amount: int, _is_resisted: bool) -> void: enemy.first_hit = _now() if enemy.first_hit == null else enemy.first_hit)
 	villain.died.connect(func() -> void: enemy.died = _now())
-	villain.guard_broke.connect(func() -> void: enemy.breaks += 1)
+	villain.got_exhausted.connect(func() -> void: enemy.breaks += 1)
 
 func _physics_process(delta: float) -> void:
 	if _data.is_empty() or _is_over():
@@ -159,6 +159,6 @@ func _add_to_current(what: StringName, amount: int) -> void:
 		var move := _stats(state.ability)
 		move.set(what, move.get(what) + amount)
 
-func _on_hit_defended(hit_damage: int, _chip: int) -> void:
+func _on_hit_defended(hit_damage: int) -> void:
 	_data.blocks += 1
 	_data.damage_blocked += hit_damage

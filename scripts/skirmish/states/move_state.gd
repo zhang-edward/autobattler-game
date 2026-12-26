@@ -4,8 +4,6 @@ extends SkirmishState
 # Faster than this, they run
 const WALK_SPEED := 1.0
 
-@export var jump_state: JumpState
-
 func physics_update(delta: float) -> void:
 	var intent := e.brain.get_intent(delta)
 	if intent != null and intent.facing != 0.0:
@@ -17,9 +15,8 @@ func physics_update(delta: float) -> void:
 		return
 
 	var direction := intent.direction if intent != null else Vector2.ZERO
-	var speed := e.move_speed * e.entity_config.speed_multiplier()
 
-	e.absolute_velocity = direction * speed
+	e.absolute_velocity = direction * e.move_speed * e.entity_config.speed_multiplier()
 	if e.absolute_velocity == Vector2.ZERO:
 		if e.rig.anim_player.current_animation != "male-rig/idle":
 			e.rig.play_animation("male-rig/idle")
@@ -27,6 +24,3 @@ func physics_update(delta: float) -> void:
 		var anim := "male-rig/run" if direction.length() > WALK_SPEED else "male-rig/walk"
 		if e.rig.anim_player.current_animation != anim:
 			e.rig.play_animation(anim)
-
-	if e.z == 0 and intent != null and intent.jump:
-		state_machine.transition_to(jump_state)

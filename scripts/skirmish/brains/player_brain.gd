@@ -77,4 +77,4 @@ func is_next_empowered() -> bool:
 	var ability := next_ability()
 	return ability != null and _attacks(ability) \
 			and (_next_doubled or charged_bonus(ability) != null or (ability.doubles_per_spent and _spent > 0) \
-			or (ability.full_fatigue_damage > 0 and _is_fatigue_full()))
+			or (ability.full_fatigue_damage > 0 and entity.is_fatigue_full()))

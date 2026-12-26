@@ -5,13 +5,10 @@ extends SkirmishState
 
 ## Speed kept per tick, like HurtState's.
 const HURT_FRICTION := 0.9
+const TINT := Color(0.55, 0.6, 0.8)
 
 func enter(_msg := {}) -> void:
-	if e.exhausted_time_left <= 0.0:
-		e.exhausted_time_left = e.exhausted_seconds
-	# Gray only while they're down: standing again (slowed), they're their
-	# own colour, and the poise break icon says they still can't block.
-	e.rig.modulate = e.base_tint() * SkirmishEntity.EXHAUSTED_TINT
+	e.rig.modulate = e.base_tint() * TINT
 	e.absolute_velocity = Vector2.ZERO
 	e.z = 0.0
 	e.z_velocity = 0.0

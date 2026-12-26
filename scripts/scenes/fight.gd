@@ -22,9 +22,9 @@ const OVERTIME_HITS_PER_STEP := 8
 @export var hero_startup_scale := 0.5
 @export var hero_dash_time_scale := 0.5
 @export var villain_min_startup := 0.5
-# TUNE: how long a broken guard keeps them down
-@export var hero_break_seconds := 4.0
-@export var villain_break_seconds := 6.0
+# TUNE: how long exhaustion keeps them down
+@export var hero_exhausted_seconds := 4.0
+@export var villain_exhausted_seconds := 6.0
 
 var villain: SkirmishEntity
 var _finished := false
@@ -58,7 +58,7 @@ func _ready() -> void:
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
-	hero.set_fatigue(Run.MAX_FATIGUE, hero_break_seconds)
+	hero.set_fatigue(Run.MAX_FATIGUE, hero_exhausted_seconds)
 	hero.took_hit.connect(_on_took_hit.bind(villain_combo_counter))
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
@@ -83,7 +83,7 @@ func _spawn_villain(node: MapNode) -> void:
 	villain.configure_from_entity_config(config)
 	(villain.brain as EnemyBrain).configure(type.chains)
 	if type.max_fatigue > 0:
-		villain.set_fatigue(type.max_fatigue, villain_break_seconds)
+		villain.set_fatigue(type.max_fatigue, villain_exhausted_seconds)
 	if not type.phases.is_empty():
 		var phases := EnemyPhases.new()
 		villain.add_child(phases)
@@ -122,8 +122,8 @@ func _physics_process(delta: float) -> void:
 func _deal_overtime_damage() -> void:
 	var damage := 1 << (_overtime_hits / OVERTIME_HITS_PER_STEP)
 	_overtime_hits += 1
-	villain.take_thorns(damage)
-	hero.take_thorns(damage)
+	villain.take_damage(damage)
+	hero.take_damage(damage)
 
 func _process(delta: float) -> void:
 	if not _finished:

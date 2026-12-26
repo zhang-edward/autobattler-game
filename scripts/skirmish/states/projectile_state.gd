@@ -17,9 +17,6 @@ func enter(msg := {}) -> void:
 	_target = msg.get("target")
 	super.enter(msg)
 
-func can_cancel_into(_other: Ability) -> bool:
-	return true
-
 func _active_entered() -> void:
 	phase_timer = maxf(projectile_ability.active_duration, projectile_ability.burst_interval * (projectile_ability.count - 1))
 	_apply_velocity(projectile_ability.velocity)
