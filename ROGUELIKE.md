@@ -288,11 +288,11 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | Enemy types | `enemies/`, `scripts/resources/enemy_type.gd` |
 | Elite and boss traits, bosses breaking out | `scripts/resources/enemy_phase.gd`, `scripts/skirmish/enemy_phases.gd` |
 | Boss attacks | `scripts/resources/boss_attacks/`, `scripts/skirmish/states/boss_attack_state.gd`, `scripts/skirmish/fx/telegraph.gd`, `scripts/skirmish/combat/shockwave.gd` |
-| Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/boss_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/fight.tscn` |
+| Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/boss_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/skirmish.tscn` |
 | Map, reward, campfire and end screens | `scenes/map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
 | What moves do besides hitting, combo bonuses included | `scripts/resources/effects/`. `ability_effect.gd` lists everything an effect can do |
-| Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
+| Fight setup, and when a fight ends | `scenes/skirmish.tscn`, `scripts/scenes/skirmish.gd` |
 | How the hero moves between chains and dashes | `scripts/skirmish/brains/player_brain.gd` |
 | The chain rules both sides share, moves being spent or replaced | `scripts/skirmish/brains/chain_brain.gd` |
 | Enemy AI | `scripts/skirmish/brains/enemy_brain.gd` |
@@ -321,8 +321,8 @@ How it fits together:
 - **A move's uses and what it becomes:** `LimitedEffect` and `TurnIntoEffect` in its effects.
 - **How much cooldown a move adds:** `chain_cooldown` in its file in `abilities/`. Enemies use the same number.
 - **How many chains the player has:** `STARTING_CHAINS` and `CHAIN_FIGHTS` in `Run`.
-- **When overtime starts:** `FIGHT_SECONDS` in `Fight`.
-- **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Fight`.
+- **When overtime starts:** `FIGHT_SECONDS` in `Skirmish`.
+- **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Skirmish`.
 - **How far the hero keeps away between chains:** `BACK_OFF_START` and `BACK_OFF_STOP` in `PlayerBrain`.
 - **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIALS` in `Run`.
 - **How much Empower and Rally add:** `damage` in the effect in their files.
@@ -334,15 +334,15 @@ How it fits together:
 - **A boss's attacks:** `attacks` and `attack_seconds` in its phases. For a new kind of attack, extend `BossAttack`.
 - **Healing:** `ELITE_HEAL` and `CAMPFIRE_HEAL` in `Run`.
 - **Number of campfires, and where:** `CAMPFIRES` and `CAMPFIRE_FLOORS` in `Map`.
-- **Where the floor is, and where the fighters start:** `FLOOR_Y`, `HERO_X` and `VILLAIN_X` in `Fight`. The background's bands are in `fight.tscn`.
+- **Where the floor is, and where the fighters start:** `FLOOR_Y`, `HERO_X` and `VILLAIN_X` in `Skirmish`. The background's bands are in `skirmish.tscn`.
 - **An enemy's health, chains and special traits:** its file in `enemies/`. A new file there also has to be added to `ENEMIES`.
-- **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.
+- **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Skirmish node. Both are 0.5, and lower is faster.
 - **Health and damage of all enemies:** `HEALTH_SCALE`, `HEALTH_PER_FLOOR` and `DAMAGE_SCALE` in `EnemyType`. Health in `enemies/` is before scaling.
-- **Enemy wind-up:** `villain_min_startup` on the Fight node.
+- **Enemy wind-up:** `villain_min_startup` on the Skirmish node.
 - **How much fatigue a move adds or takes away:** `FatigueEffect` in its effects.
 - **How much fatigue is full:** `MAX_FATIGUE` in `Run` for the hero, and `max_fatigue` in the enemy's file.
 - **How much more fatigue blocked knockdowns add, and how far they push:** `KNOCKDOWN_FATIGUE_SCALE` and `KNOCKDOWN_BLOCK_PUSHBACK` in `SkirmishEntity`.
-- **How long exhaustion lasts:** `hero_exhausted_seconds` and `villain_exhausted_seconds` on the Fight node.
+- **How long exhaustion lasts:** `hero_exhausted_seconds` and `villain_exhausted_seconds` on the Skirmish node.
 
 ## Not decided yet
 

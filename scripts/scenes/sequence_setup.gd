@@ -1,7 +1,7 @@
 class_name SequenceSetup
 extends Control
 
-const FIGHT_SCENE := "res://scenes/fight.tscn"
+const SKIRMISH_SCENE := "res://scenes/skirmish.tscn"
 const MAP_SCENE := "res://scenes/map.tscn"
 const HOVER_CARD_GAP := 10.0
 
@@ -31,7 +31,7 @@ func _ready() -> void:
 		row.hovered.connect(_update_hover_card)
 	_inventory_section.set_drag_forwarding(Callable(), _can_drop_in_inventory, _drop_in_inventory)
 	_clear_button.pressed.connect(_clear)
-	_fight_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(FIGHT_SCENE))
+	_fight_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(SKIRMISH_SCENE))
 	_map_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(MAP_SCENE))
 	UIStyle.ignore_mouse(_hover_card)
 	_update()

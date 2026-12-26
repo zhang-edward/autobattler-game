@@ -7,7 +7,7 @@ extends Node
 const FOLDER := "res://telemetry"
 const FILE := "fights.jsonl"
 
-var _fight: Fight
+var _fight: Skirmish
 var _brain: PlayerBrain
 var _data := {}
 var _seconds := 0.0
@@ -16,7 +16,7 @@ var _waiting_seconds := 0.0
 var stats: Dictionary[Ability, MoveStats] = {}
 # Each use of a move, by SkirmishEntity.move_use
 var _uses: Dictionary[int, Dictionary] = {}
-func start(fight: Fight) -> void:
+func start(fight: Skirmish) -> void:
 	_fight = fight
 	_brain = fight.hero.brain as PlayerBrain
 	var run := Run.current()

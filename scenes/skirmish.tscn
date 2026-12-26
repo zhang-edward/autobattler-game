@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/scenes/fight.gd" id="1_fight"]
+[ext_resource type="Script" path="res://scripts/scenes/skirmish.gd" id="1_skirmish"]
 [ext_resource type="PackedScene" path="res://prefabs/player_skirmish_entity.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://prefabs/enemy_skirmish_entity.tscn" id="3_enemy"]
 [ext_resource type="Script" uid="uid://rufam8hg02of" path="res://scripts/ui/screen_band_rect.gd" id="3_u42sw"]
@@ -65,8 +65,8 @@ corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
-[node name="Fight" type="Node2D" node_paths=PackedStringArray("hero")]
-script = ExtResource("1_fight")
+[node name="Skirmish" type="Node2D" node_paths=PackedStringArray("hero")]
+script = ExtResource("1_skirmish")
 hero = NodePath("Battlefield/Hero")
 villain_scene = ExtResource("3_enemy")
 

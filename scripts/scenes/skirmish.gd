@@ -1,4 +1,4 @@
-class_name Fight
+class_name Skirmish
 extends Node2D
 
 const REWARD_SCENE := "res://scenes/move_reward.tscn"
