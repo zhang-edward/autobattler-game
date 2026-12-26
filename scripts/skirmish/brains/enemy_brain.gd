@@ -1,16 +1,12 @@
 class_name EnemyBrain
 extends ChainBrain
 
-## Fights with an EnemyType's chains. It walks into reach, and stays around a set distance
-## while every chain is on cooldown.
-
 const WALK_SPEED := 1.0
 
 var _distance := 500.0
 var _deadzone := 200.0
 var _speed := WALK_SPEED
 
-## How far to stay from the target between chains, and how fast to get there
 func keep_distance(distance: float, deadzone: float, speed: float) -> void:
 	_distance = distance
 	_deadzone = deadzone

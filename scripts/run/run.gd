@@ -1,30 +1,25 @@
 class_name Run
 extends RefCounted
 
-## Everything that lasts from one encounter to the next. Gone when the player
-## loses or wins.
-
 # TUNE
 const MAX_HEALTH := 200
 const MAX_FATIGUE := 40
 const REWARD_OPTIONS := 3
 ## The player gets another chain after winning this many fights
 const CHAIN_FIGHTS: Array[int] = [2, 5]
-const STARTING_CHAINS := 1
+const STARTING_CHAINS := 2
 const ELITE_HEAL := 40
 const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"
 const REWARD_FOLDERS: Array[String] = ["", "sequence/"]
 ## A run starts with some of these, at random
-const BASIC_MOVES: Array[String] = ["jab", "sequence/breather", "uppercut", "air_jab", "dash_kick"]
+const BASIC_MOVES: Array[String] = ["jab", "sequence/one_two", "sequence/lead_jab", "sequence/warm_up", "uppercut", "air_jab", "sequence/breather"]
 const STARTING_BASICS := 3
-## Only enemies and the league still use these.
+## Only enemies use these.
 const CUT_MOVES: Array[String] = [
-	"light_kick", "air_jab_2", "body_blow", "overhead_throw", "hammer_throw", "web_line",
-	"jab_kick", "dive_kick", "drop_kick", "side_kick", "repulse", "shield_toss", "fireball", "triple_shot", "energy_blast_default",
+	"light_kick", "body_blow", "drop_kick", "repulse", "fireball", "triple_shot", "energy_blast_default",
 ]
-## Every run also starts with this one
-const STARTING_SPECIAL := "big_punch"
+const STARTING_SPECIALS: Array[String] = ["big_punch", "dash_kick", "sequence/haymaker", "sequence/piledriver"]
 
 static var _current: Run
 
@@ -32,17 +27,14 @@ var started_at := Time.get_datetime_string_from_system(false, true)
 var health := MAX_HEALTH
 ## The first ready one goes first. Each copy of a move is its own resource.
 var chains: Array[Chain] = []
-## Moves that aren't in a chain
 var inventory: Array[Ability] = []
 var map := RunMap.new()
-## The encounter being set up or fought
 var node: MapNode
 ## The last node finished, or null at the start
 var last_cleared: MapNode
 var fights_won := 0
 ## Set when it's not a real run but a test (see BossTest): the scene fights go back to.
 var debug_scene := ""
-## How the test fights went, newest first
 var debug_results: Array[Dictionary] = []
 
 func _init() -> void:
@@ -50,7 +42,7 @@ func _init() -> void:
 		chains.append(Chain.new())
 	var basics := BASIC_MOVES.duplicate()
 	basics.shuffle()
-	for move_name: String in basics.slice(0, STARTING_BASICS) + [STARTING_SPECIAL]:
+	for move_name: String in basics.slice(0, STARTING_BASICS) + [STARTING_SPECIALS.pick_random()]:
 		chains[0].abilities.append(_load_move(move_name).duplicate())
 
 static func _load_move(move_name: String) -> Ability:

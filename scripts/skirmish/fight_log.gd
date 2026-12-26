@@ -13,13 +13,9 @@ var _data := {}
 var _seconds := 0.0
 var _damage := 0
 var _waiting_seconds := 0.0
-## Each copy of a move has its own
 var stats: Dictionary[Ability, MoveStats] = {}
 # Each use of a move, by SkirmishEntity.move_use
 var _uses: Dictionary[int, Dictionary] = {}
-# The last move that makes the next one hit twice
-var _doubler: Ability
-
 func start(fight: Fight) -> void:
 	_fight = fight
 	_brain = fight.hero.brain as PlayerBrain
@@ -48,19 +44,18 @@ func start(fight: Fight) -> void:
 	fight.hero.hit_landed.connect(_on_hit_landed)
 	fight.hero.hit_blocked.connect(_on_hit_blocked)
 	fight.hero.hit_defended.connect(_on_hit_defended)
-	fight.hero.guard_broke.connect(func() -> void: _data.breaks += 1)
+	fight.hero.got_exhausted.connect(func() -> void: _data.breaks += 1)
 	_brain.ability_used.connect(_on_ability_used)
-	fight.hero.healed.connect(func(amount: int) -> void: _add_to_current(&"healing", amount))
-	fight.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_to_current(&"fatigue_recovered", amount))
+	fight.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_recovered(amount))
 	_brain.exhaustion_recovered.connect(func(ability: Ability) -> void: _stats(ability).recoveries += 1)
 	_brain.chain_ended.connect(_on_chain_ended)
 
 func add_enemy(villain: SkirmishEntity) -> void:
 	var enemy := {"name": villain.entity_config.entity_name, "health": villain.entity_config.curr_health, "first_hit": null, "died": null, "breaks": 0}
 	_data.enemies.append(enemy)
-	villain.damage_taken.connect(func(_amount: int) -> void: enemy.first_hit = _now() if enemy.first_hit == null else enemy.first_hit)
+	villain.damage_taken.connect(func(_amount: int, _is_resisted: bool) -> void: enemy.first_hit = _now() if enemy.first_hit == null else enemy.first_hit)
 	villain.died.connect(func() -> void: enemy.died = _now())
-	villain.guard_broke.connect(func() -> void: enemy.breaks += 1)
+	villain.got_exhausted.connect(func() -> void: enemy.breaks += 1)
 
 func _physics_process(delta: float) -> void:
 	if _data.is_empty() or _is_over():
@@ -107,7 +102,7 @@ func _stats_by_name() -> Dictionary:
 		var move := stats[ability]
 		var totals: Dictionary = by_name.get_or_add(ability.ability_name,
 			{"uses": 0, "landed": 0, "powered_up": 0, "hits": 0, "damage": 0, "fatigue": 0,
-			"healing": 0, "fatigue_recovered": 0, "doubled": 0, "speed_boosts": 0, "recoveries": 0})
+			"fatigue_recovered": 0, "doubled": 0, "bonuses": 0, "recoveries": 0})
 		for key: String in totals:
 			totals[key] += move.get(key)
 	return by_name
@@ -116,14 +111,13 @@ func _on_ability_used(ability: Ability, was_empowered: bool) -> void:
 	var move := _stats(ability)
 	move.uses += 1
 	move.powered_up += int(was_empowered)
+	var bonus := ability.get_combo_bonus()
 	_uses[_fight.hero.move_use] = {
 		"ability": ability,
-		"bonus": _brain.charged_bonus(ability),
-		"doubler": _doubler if _brain.hits_twice() else null,
+		"has_bonus": bonus != null and bonus.is_active(_brain),
+		"doubler": _brain.doubler,
 		"has_landed": false,
 	}
-	if ability.doubles_next:
-		_doubler = ability
 
 func _on_hit_landed(hit: HitConfig, damage: int, use: int, is_second_hit: bool) -> void:
 	_damage += damage
@@ -144,7 +138,7 @@ func _count_hit(hit: HitConfig, use: int, is_second_hit: bool) -> void:
 	if not used.has_landed:
 		used.has_landed = true
 		move.landed += 1
-		move.speed_boosts += int(used.bonus is SpeedBonus)
+		move.bonuses += int(used.has_bonus)
 	if is_second_hit and used.doubler != null:
 		_stats(used.doubler).doubled += 1
 		used.doubler = null
@@ -152,13 +146,11 @@ func _count_hit(hit: HitConfig, use: int, is_second_hit: bool) -> void:
 func _on_chain_ended(chain: Chain, was_interrupted: bool) -> void:
 	_data.chains[_brain.chains.find(chain)]["interrupted" if was_interrupted else "finished"] += 1
 
-# The move the hero is doing
-func _add_to_current(what: StringName, amount: int) -> void:
+func _add_recovered(amount: int) -> void:
 	var state := _fight.hero.state_machine.state as AbilityState
 	if state != null:
-		var move := _stats(state.ability)
-		move.set(what, move.get(what) + amount)
+		_stats(state.ability).fatigue_recovered += amount
 
-func _on_hit_defended(hit_damage: int, _chip: int) -> void:
+func _on_hit_defended(hit_damage: int) -> void:
 	_data.blocks += 1
 	_data.damage_blocked += hit_damage

@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/ability_card.gd" id="1_script"]
-[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="3_pill"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/pill.tscn" id="3_pill"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
 bg_color = Color(0.109804, 0.145098, 0.211765, 1)
@@ -87,14 +87,14 @@ mouse_filter = 2
 text = "Stagger"
 font_size = 13
 
-[node name="FatiguePill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+[node name="EffectPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 text = "-15 Fatigue"
 font_size = 13
 
-[node name="BonusLabel" type="Label" parent="VBox"]
+[node name="EffectLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"

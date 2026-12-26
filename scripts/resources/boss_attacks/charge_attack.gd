@@ -1,10 +1,7 @@
 class_name ChargeAttack
 extends BossAttack
 
-## Runs across the screen and through the player.
-
 const REACH := 110.0
-# How high a jump has to be to clear it
 const CLEAR_HEIGHT := 150.0
 const WALL_MARGIN := 130.0
 

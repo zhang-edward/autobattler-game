@@ -7,7 +7,7 @@ func enter(_msg := {}) -> void:
 	phase_timer = ability.recovery.duration / e.entity_config.speed_multiplier()
 	e.absolute_velocity = Vector2.ZERO
 	e.rig.play_animation(ability.anim)
-	e.add_fatigue(ability.fatigue)
+	_attack_over()
 
 func physics_update(delta: float) -> void:
 	phase_timer -= delta

@@ -12,7 +12,6 @@ func _active_entered() -> void:
 	_apply_velocity(melee_ability.velocity)
 	e.rig.anim_player.play_section_with_markers(ability.anim, "active", "recovery")
 
-	# Squash on the lunge
 	e.scale = Vector2(1.2, 1)
 	var tween = e.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.set_ease(Tween.EASE_OUT)

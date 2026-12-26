@@ -3,10 +3,11 @@ extends Node2D
 
 const REWARD_SCENE := "res://scenes/move_reward.tscn"
 const RUN_END_SCENE := "res://scenes/run_end.tscn"
-# As shares of the screen. Both fighters stand on the floor's one line.
 const FLOOR_Y := 0.73
 const HERO_X := 0.3
 const VILLAIN_X := 0.7
+const SIDE_WALL_THICKNESS := 80.0 * SkirmishEntity.BODY_SCALE
+const OUTRO_SECONDS := 1.5
 
 # TUNE: then overtime starts
 const FIGHT_SECONDS := 90.0
@@ -20,9 +21,9 @@ const OVERTIME_HITS_PER_STEP := 8
 @export var hero_startup_scale := 0.5
 @export var hero_dash_time_scale := 0.5
 @export var villain_min_startup := 0.5
-# TUNE: how long a broken guard keeps them down
-@export var hero_break_seconds := 4.0
-@export var villain_break_seconds := 6.0
+# TUNE: how long exhaustion keeps them down
+@export var hero_exhausted_seconds := 4.0
+@export var villain_exhausted_seconds := 6.0
 
 var villain: SkirmishEntity
 var _finished := false
@@ -51,12 +52,12 @@ func _ready() -> void:
 	var hero_config := EntityConfig.new()
 	hero_config.entity_type = EntityConfig.EntityType.HERO
 	hero_config.abilities = run.chain_moves()
-	hero_config.max_health_override = Run.MAX_HEALTH
+	hero_config.max_health = Run.MAX_HEALTH
 	hero_config.curr_health = run.health
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
 	hero.configure_from_entity_config(hero_config)
-	hero.set_fatigue(Run.MAX_FATIGUE, hero_break_seconds)
+	hero.set_fatigue(Run.MAX_FATIGUE, hero_exhausted_seconds)
 	hero.took_hit.connect(_on_took_hit.bind(villain_combo_counter))
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
@@ -73,7 +74,6 @@ func _spawn_villain(node: MapNode) -> void:
 	villain = villain_scene.instantiate() as SkirmishEntity
 	villain.entity_type = EntityConfig.EntityType.VILLAIN
 	$Battlefield.add_child(villain)
-	# Behind the hero
 	$Battlefield.move_child(villain, 0)
 	_place(villain, VILLAIN_X)
 	var config := type.create_config(node.floor_index)
@@ -81,7 +81,7 @@ func _spawn_villain(node: MapNode) -> void:
 	villain.configure_from_entity_config(config)
 	(villain.brain as EnemyBrain).configure(type.chains)
 	if type.max_fatigue > 0:
-		villain.set_fatigue(type.max_fatigue, villain_break_seconds)
+		villain.set_fatigue(type.max_fatigue, villain_exhausted_seconds)
 	if not type.phases.is_empty():
 		var phases := EnemyPhases.new()
 		villain.add_child(phases)
@@ -120,8 +120,8 @@ func _physics_process(delta: float) -> void:
 func _deal_overtime_damage() -> void:
 	var damage := 1 << (_overtime_hits / OVERTIME_HITS_PER_STEP)
 	_overtime_hits += 1
-	villain.take_thorns(damage)
-	hero.take_thorns(damage)
+	villain.take_damage(damage)
+	hero.take_damage(damage)
 
 func _process(delta: float) -> void:
 	if not _finished:
@@ -143,7 +143,7 @@ func _finish() -> void:
 	if _finished:
 		return
 	_finished = true
-	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
+	await get_tree().create_timer(OUTRO_SECONDS).timeout
 	_speed_controls.queue_free()
 	await _stats_panel.open((hero.brain as PlayerBrain).moves, _fight_log.stats)
 	if Run.current().debug_scene != "":
@@ -165,7 +165,7 @@ func _finish_debug() -> void:
 		"won": not hero.is_dead,
 		"boss": villain.entity_config.entity_name,
 		"boss_health": villain.entity_config.curr_health,
-		"boss_max_health": villain.entity_config.get_max_health(),
+		"boss_max_health": villain.entity_config.max_health,
 		"health": hero.entity_config.curr_health,
 		"seconds": _seconds,
 		"moves": run.chain_moves().map(func(a: Ability) -> String: return a.ability_name),
@@ -174,8 +174,8 @@ func _finish_debug() -> void:
 
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
-	_place_wall($VWall, Vector2(0.0, vp.y * 0.5), Vector2(Skirmish.SIDE_WALL_THICKNESS, vp.y))
-	_place_wall($VWall2, Vector2(vp.x, vp.y * 0.5), Vector2(Skirmish.SIDE_WALL_THICKNESS, vp.y))
+	_place_wall($VWall, Vector2(0.0, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
+	_place_wall($VWall2, Vector2(vp.x, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
 	for fighter: SkirmishEntity in [hero, villain]:
 		if fighter != null:
 			fighter.position.y = vp.y * FLOOR_Y

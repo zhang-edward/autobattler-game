@@ -8,7 +8,6 @@
 [ext_resource type="Script" path="res://scripts/resources/projectiles/straight_motion.gd" id="straight_motion"]
 [ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="fire"]
 [ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="ice"]
-[ext_resource type="Resource" path="res://abilities/junk/stumble.tres" id="junk"]
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
@@ -36,13 +35,11 @@ duration = 1.2
 
 [resource]
 script = ExtResource("ability")
-archetypes = Array[int]([3])
 attack_type = 4
 projectile = SubResource("projectile")
 active_duration = 0.5
 ability_name = "Energy Blast"
 state_scene = ExtResource("state")
-cooldown = 8.0
 chain_cooldown = 3.0
 min_range = 250.0
 ability_range = 500.0
@@ -50,5 +47,3 @@ anim = "male-rig/frontarm_jab"
 startup = SubResource("startup")
 recovery = SubResource("recovery")
 hit_smear_ramp = ExtResource("fire")
-uses = 3
-turns_into = ExtResource("junk")

@@ -1,9 +1,6 @@
 class_name EnemyIcon
 extends TextureRect
 
-## The same monster for every enemy, in its type's colour. Elites have more
-## horns and bosses a crown.
-
 const MONSTERS := {
 	EnemyType.Tier.REGULAR: preload("res://assets/icons/monster.svg"),
 	EnemyType.Tier.ELITE: preload("res://assets/icons/monster_elite.svg"),
@@ -13,9 +10,7 @@ const TIER_NAMES := {EnemyType.Tier.ELITE: "Elite", EnemyType.Tier.BOSS: "Boss"}
 
 var type: EnemyType
 
-## Hovering the icon shows the enemy's name and what's special about it.
 func enable_tooltip() -> void:
-	# Passes clicks on to the map node
 	mouse_filter = MOUSE_FILTER_PASS
 	tooltip_text = type.enemy_name
 

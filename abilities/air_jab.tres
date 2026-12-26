@@ -57,12 +57,9 @@ velocity = Vector2(0, -300)
 [resource]
 script = ExtResource("2_ability")
 attack_type = 1
-archetypes = Array[int]([0])
 steps = Array[ExtResource("6_step")]([SubResource("Resource_jab_step"), SubResource("Resource_punch_step")])
 ability_name = "Air Jab"
-roles = Array[int]([1])
 state_scene = ExtResource("3_state")
-cooldown = 3.0
 chain_cooldown = 1.0
 user_state = 1
 min_range = 40.0

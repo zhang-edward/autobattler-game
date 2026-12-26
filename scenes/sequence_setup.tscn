@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/scenes/sequence_setup.gd" id="1_script"]
-[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/chain_row.tscn" id="4_chain"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/run/enemy_preview.tscn" id="5_preview"]

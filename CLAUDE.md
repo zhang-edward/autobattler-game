@@ -2,7 +2,7 @@
 
 ## Current direction
 
-The game is a roguelike auto-battler: the player builds chains of moves, and the hero fights by itself. Read `ROGUELIKE.md` before working on it. `GAME_DESIGN_SPEC.md` describes the old league game.
+The game is a roguelike auto-battler: the player builds chains of moves, and the hero fights by itself. Read `ROGUELIKE.md` before working on it. `GAME_DESIGN_SPEC.md` describes the old league game, whose code is gone.
 
 ## UI: keep it clean
 

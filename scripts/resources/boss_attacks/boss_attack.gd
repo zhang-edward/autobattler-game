@@ -7,7 +7,6 @@ const WINDUP_ANIM := "male-rig/punch_big"
 
 ## Only used when the player is this close, and then before any other. 0: any distance.
 @export var max_range := 0.0
-## How long the boss is stunned afterwards
 @export var stun_seconds := 0.0
 
 var e: SkirmishEntity

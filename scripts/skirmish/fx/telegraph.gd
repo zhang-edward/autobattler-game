@@ -1,8 +1,6 @@
 class_name Telegraph
 extends Node2D
 
-## Marks the part of the floor where a boss attack is about to hit. It fills up until then.
-
 const LAYER := -50
 const COLOR := Color(0.95, 0.25, 0.2)
 const HEIGHT := 36.0

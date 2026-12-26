@@ -1,8 +1,6 @@
 class_name FightStatsPanel
 extends Control
 
-## What each move did, after a fight.
-
 @export var row_scene: PackedScene
 
 @onready var _rows: Container = %Rows
@@ -12,7 +10,6 @@ extends Control
 func _ready() -> void:
 	hide()
 
-## Until the player continues
 func open(abilities: Array[Ability], stats: Dictionary[Ability, MoveStats]) -> void:
 	var most := 1
 	var has_fatigue := false

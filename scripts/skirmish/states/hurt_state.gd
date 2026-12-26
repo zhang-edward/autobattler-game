@@ -2,7 +2,6 @@ class_name HurtState
 extends SkirmishState
 
 const BASE_KNOCKBACK := 100.0
-## Hitstun for a hit that doesn't set its own (HitConfig.hitstun).
 const HITSTUN_SECONDS := 0.3
 
 @export var move_state: MoveState
@@ -26,7 +25,7 @@ func physics_update(delta: float) -> void:
 	if hitstun_timer <= 0 and e.stagger_left <= 0.0:
 		if e.z < 0:
 			state_machine.transition_to(fall_state)
-		elif e.exhausted_time_left > e.exhausted_slowed_seconds:
+		elif e.exhausted_time_left > 0.0:
 			state_machine.transition_to(e.exhausted_state)
 		else:
 			state_machine.transition_to(move_state)

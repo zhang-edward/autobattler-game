@@ -1,8 +1,7 @@
 class_name BossTest
 extends SequenceSetup
 
-## Fight any elite or boss with any moves, to see how a moveset does. Run
-## scenes/debug/boss_test.tscn. Escape leaves a fight early.
+## Fight any elite or boss with any moves, to see how a moveset does. Escape leaves a fight early.
 
 const SCENE := "res://scenes/debug/boss_test.tscn"
 const ENEMIES_PATH := "res://enemies/"
@@ -26,7 +25,6 @@ func _ready() -> void:
 	for result in run.debug_results.slice(0, RESULTS_SHOWN):
 		_results.add_child(_result_row(result))
 
-# Elites first, then act bosses
 func _boss_types() -> Array[EnemyType]:
 	var types: Array[EnemyType] = []
 	for file in ResourceLoader.list_directory(ENEMIES_PATH):

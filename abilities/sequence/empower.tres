@@ -3,10 +3,16 @@
 [ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_ability"]
 [ext_resource type="PackedScene" path="res://abilities/breather_state.tscn" id="2_state"]
 [ext_resource type="Script" path="res://scripts/resources/phase_config.gd" id="3_phase"]
+[ext_resource type="Script" path="res://scripts/resources/effects/chain_damage_effect.gd" id="chain_damage_effect"]
+[ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
 
 [sub_resource type="Resource" id="Resource_recovery"]
 script = ExtResource("3_phase")
 duration = 0.8
+
+[sub_resource type="Resource" id="Resource_chain_damage_effect"]
+script = ExtResource("chain_damage_effect")
+damage = 1
 
 [resource]
 script = ExtResource("1_ability")
@@ -14,6 +20,6 @@ ability_name = "Empower"
 attack_type = 5
 state_scene = ExtResource("2_state")
 chain_cooldown = 1.5
-chain_damage = 1
 anim = "male-rig/level_up"
 recovery = SubResource("Resource_recovery")
+effects = Array[ExtResource("ability_effect")]([SubResource("Resource_chain_damage_effect")])

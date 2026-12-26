@@ -9,7 +9,6 @@ func start(_projectile: Projectile) -> void:
 func step(_projectile: Projectile, _delta: float) -> void:
 	pass
 
-## Called when the projectile turns around, off a wall or at the end of an outward trip
 func turn_around(projectile: Projectile) -> void:
 	projectile.direction = -projectile.direction
 

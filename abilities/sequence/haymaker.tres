@@ -6,6 +6,8 @@
 [ext_resource type="Script" uid="uid://b7o2teonvfyi3" path="res://scripts/resources/melee_ability.gd" id="4_ability"]
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="5_state"]
 [ext_resource type="Texture2D" uid="uid://dbunmeh6ifu00" path="res://prefabs/fx_ramps/blood.tres" id="6_ramp"]
+[ext_resource type="Script" path="res://scripts/resources/effects/fatigue_effect.gd" id="fatigue_effect"]
+[ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
 
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_hit")
@@ -28,16 +30,20 @@ duration = 0.6
 script = ExtResource("3_phase")
 duration = 0.3
 
+[sub_resource type="Resource" id="Resource_fatigue_effect"]
+script = ExtResource("fatigue_effect")
+amount = 10
+
 [resource]
 script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Haymaker"
 state_scene = ExtResource("5_state")
 chain_cooldown = 3.0
-fatigue = 10
 min_range = 40.0
 ability_range = 80.0
 anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("6_ramp")
+effects = Array[ExtResource("ability_effect")]([SubResource("Resource_fatigue_effect")])

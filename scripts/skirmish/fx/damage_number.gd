@@ -9,8 +9,6 @@ const DURATION := 0.7
 func play(damage: int, color := Color.WHITE) -> void:
 	play_text(str(damage), color)
 
-
-## Pops any text, e.g. "+24" in green for a heal.
 func play_text(text: String, color := Color.WHITE) -> void:
 	label.text = text
 	label.add_theme_color_override("font_color", color)

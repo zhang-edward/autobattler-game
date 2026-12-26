@@ -19,7 +19,6 @@ var color := Color.WHITE
 var _entity: SkirmishEntity
 var _parts: Array[Sprite2D] = []
 
-
 static func create(entity: SkirmishEntity) -> HeroOutline:
 	var outline := HeroOutline.new()
 	outline._entity = entity
@@ -30,10 +29,7 @@ static func create(entity: SkirmishEntity) -> HeroOutline:
 		_material = ShaderMaterial.new()
 		_material.shader = SILHOUETTE
 	outline.material = _material
-	# The fighter changes pose as a super's cutscene pauses the fight
-	outline.process_mode = Node.PROCESS_MODE_ALWAYS
 	return outline
-
 
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
@@ -43,7 +39,6 @@ func _process(_delta: float) -> void:
 	var body_alpha := _entity.rig.modulate.a
 	modulate.a = pow(body_alpha, 3.0) * pow(_entity.modulate.a, 2.0)
 	queue_redraw()
-
 
 func _draw() -> void:
 	var to_local := get_global_transform().affine_inverse()

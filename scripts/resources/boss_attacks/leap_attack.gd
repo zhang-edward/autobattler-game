@@ -1,8 +1,6 @@
 class_name LeapAttack
 extends BossAttack
 
-## Jumps onto where the player was.
-
 @export var seconds := 0.9
 @export var radius := 200.0
 @export var damage := 24

@@ -39,7 +39,6 @@ min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Light Kick"
 state_scene = ExtResource("5_state")
-cooldown = 1.75
 chain_cooldown = 0.5
 ability_range = 80.0
 anim = "male-rig/kick_light"

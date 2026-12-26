@@ -1,8 +1,6 @@
 class_name ReturnMotion
 extends ProjectileMotion
 
-## Flies out a set distance, then back to the user. Ends when it reaches them.
-
 const CATCH_DISTANCE := 30.0
 
 @export var speed := 700.0

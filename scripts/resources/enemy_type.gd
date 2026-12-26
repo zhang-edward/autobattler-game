@@ -3,22 +3,18 @@ extends Resource
 
 enum Tier {REGULAR, ELITE, BOSS}
 
-# TUNE: for every enemy. More health means more loops in a fight.
-const HEALTH_SCALE := 1.5
+# TUNE: for every enemy
+const HEALTH_SCALE := 1.125
 # TUNE: how much more health regular enemies have for every column of the map
 const HEALTH_PER_FLOOR := 0.15
 const DAMAGE_SCALE := 0.67
 
-## A kind of enemy (see ENEMY_DESIGN.md).
-
 @export var enemy_name := ""
 @export var tier := Tier.REGULAR
-## What's special about it, shown before a fight. Empty if nothing is.
 @export var trait_text := ""
 @export var health := 60
-## Elites and bosses block until their guard breaks (see SkirmishEntity). 0: never blocks.
+## Elites and bosses block until they're exhausted. 0: never blocks.
 @export var max_fatigue := 0
-## The first ready one goes first, the same as the player's
 @export var chains: Array[Chain] = []
 @export var tint := Color.WHITE
 @export var size := 1.0
@@ -32,7 +28,6 @@ const DAMAGE_SCALE := 0.67
 ## Bosses: how many hits in a row until they shrug the rest off
 @export var hits_to_break_out := 5
 
-## Everything special about it, one line for each phase
 func get_trait_text() -> String:
 	if phases.is_empty():
 		return trait_text
@@ -56,8 +51,8 @@ func create_config(floor_index: int) -> EntityConfig:
 	config.entity_name = enemy_name
 	for chain in chains:
 		config.abilities.append_array(chain.abilities)
-	config.max_health_override = get_max_health(floor_index)
-	config.curr_health = config.max_health_override
+	config.max_health = get_max_health(floor_index)
+	config.curr_health = config.max_health
 	config.damage_scale = DAMAGE_SCALE
 	config.tint = tint
 	config.size = size

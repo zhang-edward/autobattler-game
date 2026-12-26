@@ -1,9 +1,7 @@
 class_name RunMap
 extends RefCounted
 
-## Branching paths from the first floor to a campfire and then the act's boss.
-## The rest are fights, elites and more campfires. There's always a
-## path around an elite.
+## There's always a path around an elite.
 
 const FLOORS := 9
 const CAMPFIRE_FLOOR := FLOORS - 2
@@ -79,7 +77,6 @@ func _pick_elites() -> Array[MapNode]:
 			elites.append(node)
 	return elites
 
-# Never two in a row
 func _pick_campfires(elites: Array[MapNode]) -> Array[MapNode]:
 	var campfires: Array[MapNode] = []
 	var candidates: Array = CAMPFIRE_FLOORS.reduce(func(all: Array, floor_number: int) -> Array: return all + floors[floor_number - 1], [])

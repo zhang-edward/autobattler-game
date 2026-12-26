@@ -32,7 +32,6 @@ duration = 0.05
 
 [resource]
 script = ExtResource("2_j1e43")
-archetypes = Array[int]([0])
 min_range = 40.0
 attack_type = 1
 hit_smear_ramp = ExtResource("fx_ramp")
@@ -41,9 +40,7 @@ hit_smear_flip = true
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(100, -600)
 ability_name = "Rising Uppercut"
-roles = Array[int]([0, 1])
 state_scene = ExtResource("3_dewhk")
-cooldown = 5.0
 chain_cooldown = 2.0
 ability_range = 100.0
 hits_aerial = true

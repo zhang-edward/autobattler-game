@@ -1,8 +1,6 @@
 class_name LightningAttack
 extends BossAttack
 
-## Lightning on marked spots: every other one on the player, the rest around them.
-
 @export var strikes := 4
 @export var interval := 0.4
 @export var seconds := 0.9
