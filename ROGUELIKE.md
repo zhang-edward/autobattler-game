@@ -130,7 +130,6 @@ Some moves only work a few times per fight. After the last use, the move exhaust
 
 | Move | Uses | Then |
 |---|---|---|
-| Rapid Jab | 3 | Becomes Cramp: does nothing |
 | Grab | 3 | Leaves its chain |
 
 - Last One Standing does 6 damage, and twice as much for every move exhausted so far in the fight. Second Wind counts, and so does a move that becomes junk.
