@@ -49,4 +49,5 @@ func _update() -> void:
 		slot.set_uses_left(_brain.uses_left(ability))
 		slot.set_next(is_next)
 		slot.set_empowered(is_next and _brain.is_next_empowered())
-		slot.set_progress(_brain.bonus_progress(ability) if is_current else 0)
+		var bonus := ability.get_combo_bonus()
+		slot.set_progress(bonus.progress(_brain.landed_types) if is_current and bonus != null else 0)

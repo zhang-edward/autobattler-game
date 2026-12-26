@@ -33,7 +33,7 @@ func _chain_row(chain: Chain) -> Control:
 	var landed: Array[Ability.AttackType] = []
 	var extra_damage := 0
 	for ability in chain.abilities:
-		extra_damage += ability.chain_damage
+		extra_damage += ability.chain_damage()
 		var move := UIStyle.hbox(6)
 		move.add_child(UIStyle.label(ability.ability_name, 15, UIStyle.TEXT, 600))
 		move.add_child(UIStyle.label(_effect_text(ability, landed, extra_damage), 15, UIStyle.MUTED))
@@ -46,10 +46,11 @@ func _chain_row(chain: Chain) -> Control:
 func _effect_text(ability: Ability, landed: Array[Ability.AttackType], extra_damage: int) -> String:
 	var hit := ability.get_hit()
 	if hit == null:
-		return "chain +%d dmg" % ability.chain_damage if ability.chain_damage > 0 else "%+d fatigue" % ability.fatigue
+		return ability.get_preview_text()
 	var damage := hit.damage + extra_damage
-	if ability.combo_bonus != null:
-		damage += ability.combo_bonus.extra_damage(ability.combo_bonus.progress(landed))
+	var bonus := ability.get_combo_bonus() as StackingDamageBonus
+	if bonus != null:
+		damage += bonus.damage_after(landed)
 	var text := str(roundi(damage * EnemyType.DAMAGE_SCALE))
 	if ability.get_hit_count() > 1:
 		text = "%d × %s" % [ability.get_hit_count(), text]

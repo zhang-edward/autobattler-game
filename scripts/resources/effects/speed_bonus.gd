@@ -12,5 +12,8 @@ func get_effect_text() -> String:
 func get_icon() -> String:
 	return "speed_boost"
 
-func on_landed(user: SkirmishEntity, _target: SkirmishEntity) -> void:
+func get_stats_text(stats: MoveStats) -> String:
+	return "Speed boosts: %d" % stats.bonuses
+
+func on_landed(user: SkirmishEntity, _ability: Ability) -> void:
 	user.entity_config.add_boost("speed_boost", seconds, scale)

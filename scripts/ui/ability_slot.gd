@@ -41,13 +41,13 @@ func configure(ability: Ability) -> void:
 		return
 	_ability = ability
 	_name_label.text = ability.ability_name
-	_uses_label.visible = ability.uses > 0 and ability.turns_into == null
 	for pip in _pips.get_children():
 		pip.free()
-	if ability.combo_bonus == null:
+	var bonus := ability.get_combo_bonus()
+	if bonus == null:
 		return
-	_pip_color = UIStyle.ATTACK_TYPE_COLORS[ability.combo_bonus.attack_type]
-	for i in ability.combo_bonus.count:
+	_pip_color = UIStyle.ATTACK_TYPE_COLORS[bonus.attack_type]
+	for i in bonus.count:
 		var pip := Panel.new()
 		pip.custom_minimum_size = Vector2(_pip_size, _pip_size)
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,7 +59,9 @@ func set_progress(progress: int) -> void:
 		(_pips.get_child(i) as Panel).add_theme_stylebox_override("panel",
 			UIStyle.box(_pip_color if i < progress else UIStyle.DIM, _pip_size / 2, UIStyle.BG, 2))
 
+## -1: no limit
 func set_uses_left(uses_left: int) -> void:
+	_uses_label.visible = uses_left >= 0
 	_uses_label.text = str(uses_left)
 
 func set_next(is_next: bool) -> void:

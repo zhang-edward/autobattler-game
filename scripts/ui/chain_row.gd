@@ -48,14 +48,15 @@ func _fit_slots() -> void:
 		slot.set_diameter(minf(floorf((_slots_area.size.x - gaps) / count), MAX_DIAMETER))
 
 func is_charged(index: int) -> bool:
-	var bonus := chain.abilities[index].combo_bonus
+	var bonus := chain.abilities[index].get_combo_bonus()
 	return bonus != null and bonus.is_charged(bonus.charging_moves(chain.abilities, index).size())
 
 func _hover(slot: SequenceSlot) -> void:
-	var combo := -1 if slot == null or slot.ability.combo_bonus == null else slot.get_index()
+	var bonus := slot.ability.get_combo_bonus() if slot != null else null
+	var combo := slot.get_index() if bonus != null else -1
 	var charging: Array[int] = []
-	if combo >= 0:
-		charging = slot.ability.combo_bonus.charging_moves(chain.abilities, combo)
+	if bonus != null:
+		charging = bonus.charging_moves(chain.abilities, combo)
 	for i in _slots.get_child_count():
 		var other := _slots.get_child(i) as SequenceSlot
 		other.set_charged(is_charged(i) and (combo < 0 or i == combo))

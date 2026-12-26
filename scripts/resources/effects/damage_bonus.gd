@@ -9,5 +9,5 @@ func get_effect_text() -> String:
 func get_icon() -> String:
 	return "damage_boost"
 
-func damage_scale() -> float:
+func damage_scale(_brain: ChainBrain) -> float:
 	return scale

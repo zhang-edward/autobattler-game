@@ -21,9 +21,10 @@ func configure(ability_: Ability) -> void:
 	ability = ability_
 	_name_label.text = ability.ability_name
 	_cooldown_label.text = AbilityCard.seconds(ability.chain_cooldown)
-	if ability.combo_bonus != null:
+	var bonus := ability.get_combo_bonus()
+	if bonus != null:
 		_badge = BoostIcon.new()
-		_badge.boost_name = ability.combo_bonus.get_icon()
+		_badge.boost_name = bonus.get_icon()
 		_badge.scale = Vector2.ONE * BADGE_RADIUS / BoostIcon.RADIUS
 		_badge.modulate = UNCHARGED_BADGE
 		add_child(_badge)

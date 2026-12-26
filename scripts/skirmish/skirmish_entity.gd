@@ -12,7 +12,6 @@ signal damage_taken(damage: int, is_resisted: bool)
 signal hit_landed(hit: HitConfig, damage: int, use: int, is_second_hit: bool)
 signal hit_blocked(hit: HitConfig, damage: int, use: int, is_second_hit: bool)
 signal got_exhausted
-signal healed(amount: int)
 # By a move, not after exhaustion
 signal fatigue_recovered(amount: int)
 
@@ -371,7 +370,6 @@ func heal(amount: int) -> void:
 	if amount <= 0 or is_dead:
 		return
 	entity_config.curr_health += amount
-	healed.emit(amount)
 	pop_up("+%d" % amount, UIStyle.WIN)
 
 # ----- blocking and fatigue -----

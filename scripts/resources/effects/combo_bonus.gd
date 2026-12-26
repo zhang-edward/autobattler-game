@@ -1,9 +1,7 @@
 class_name ComboBonus
-extends Resource
+extends AbilityEffect
 
-## Something extra a move does when the moves landed right before it were all
-## of one type. A move that isn't charged works as normal.
-## Projectile moves only get damage_scale, since they hit after the move is over.
+## Only works if the moves landed right before it were all of one type.
 
 @export var attack_type: Ability.AttackType
 @export var count := 2
@@ -30,7 +28,7 @@ func charging_moves(abilities: Array[Ability], index: int) -> Array[int]:
 			break
 	return moves
 
-func get_description() -> String:
+func get_text() -> String:
 	return "%d %ss → %s" % [count, Ability.attack_type_name(attack_type).to_lower(), get_effect_text()]
 
 func get_effect_text() -> String:
@@ -40,17 +38,8 @@ func get_effect_text() -> String:
 func get_icon() -> String:
 	return ""
 
-func damage_scale() -> float:
-	return 1.0
+func is_active(brain: ChainBrain) -> bool:
+	return is_charged(progress(brain.landed_types))
 
-## Added to every hit
-func extra_damage(_progress: int) -> int:
-	return 0
-
-## Every hit. `damage_before` is what the move had already dealt.
-func on_hit(_user: SkirmishEntity, _target: SkirmishEntity, _damage: int, _damage_before: int) -> void:
-	pass
-
-## Once per use, on the first hit
-func on_landed(_user: SkirmishEntity, _target: SkirmishEntity) -> void:
-	pass
+func burns() -> bool:
+	return true

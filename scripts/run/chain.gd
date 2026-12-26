@@ -20,7 +20,7 @@ func cooldown() -> float:
 func neighbor_damage(index: int) -> int:
 	var total := 0
 	if index > 0:
-		total += abilities[index - 1].neighbor_damage
+		total += abilities[index - 1].neighbor_damage()
 	if index < abilities.size() - 1:
-		total += abilities[index + 1].neighbor_damage
+		total += abilities[index + 1].neighbor_damage()
 	return total

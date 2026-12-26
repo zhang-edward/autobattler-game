@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_jstate"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
+[ext_resource type="Script" path="res://scripts/resources/effects/full_fatigue_damage_effect.gd" id="full_fatigue_damage_effect"]
+[ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
 
 [sub_resource type="Resource" id="Resource_jab"]
 script = ExtResource("1_hitcfg")
@@ -28,12 +30,15 @@ duration = 0.18
 script = ExtResource("5_phase")
 duration = 0.1
 
+[sub_resource type="Resource" id="Resource_full_fatigue_damage_effect"]
+script = ExtResource("full_fatigue_damage_effect")
+damage = 45
+
 [resource]
 script = ExtResource("2_jabab")
 min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Breaking Point"
-full_fatigue_damage = 45
 state_scene = ExtResource("3_jstate")
 chain_cooldown = 1.0
 ability_range = 80.0
@@ -41,3 +46,4 @@ anim = "male-rig/frontarm_jab"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("1_wakxn")
+effects = Array[ExtResource("ability_effect")]([SubResource("Resource_full_fatigue_damage_effect")])

@@ -8,8 +8,8 @@ var is_draggable := true
 @onready var _type_pill: Pill = %TypePill
 @onready var _knockdown_pill: Pill = %KnockdownPill
 @onready var _stagger_pill: Pill = %StaggerPill
-@onready var _fatigue_pill: Pill = %FatiguePill
-@onready var _bonus_label: Label = %BonusLabel
+@onready var _effect_pill: Pill = %EffectPill
+@onready var _effect_label: Label = %EffectLabel
 @onready var _uses_label: Label = %UsesLabel
 @onready var _damage_label: Label = %DamageLabel
 @onready var _cooldown_label: Label = %CooldownLabel
@@ -23,10 +23,10 @@ func configure(ability_: Ability) -> void:
 	_type_pill.color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
 	_knockdown_pill.visible = hit != null and hit.knocks_down
 	_stagger_pill.visible = hit != null and hit.staggers
-	_fatigue_pill.visible = ability.fatigue != 0
-	_fatigue_pill.text = "%+d Fatigue" % ability.fatigue
-	_bonus_label.text = ability.combo_bonus.get_description() if ability.combo_bonus != null else ability.get_chain_text()
-	_bonus_label.visible = _bonus_label.text != ""
+	_effect_pill.text = ability.get_pill_text()
+	_effect_pill.visible = _effect_pill.text != ""
+	_effect_label.text = ability.get_text()
+	_effect_label.visible = _effect_label.text != ""
 	_uses_label.text = ability.get_uses_text()
 	_uses_label.visible = _uses_label.text != ""
 	_damage_label.text = ""
@@ -39,7 +39,7 @@ static func seconds(amount: float) -> String:
 	return String.num(amount).trim_suffix(".0") + "s"
 
 func set_charged(charged: bool) -> void:
-	_bonus_label.add_theme_color_override("font_color", UIStyle.GOLD if charged else UIStyle.MUTED)
+	_effect_label.add_theme_color_override("font_color", UIStyle.GOLD if charged else UIStyle.MUTED)
 
 func _get_drag_data(at_position: Vector2) -> Variant:
 	if not is_draggable:

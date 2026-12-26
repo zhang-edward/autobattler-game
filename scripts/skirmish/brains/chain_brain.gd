@@ -5,6 +5,8 @@ extends Node
 ## it gets in reach are up to the brains that extend it.
 
 signal chain_ended(chain: Chain, was_interrupted: bool)
+signal ability_used(ability: Ability, was_empowered: bool)
+signal exhaustion_recovered(ability: Ability)
 
 # How close to a wall counts as being against it
 const WALL_DISTANCE := 10.0
@@ -23,11 +25,17 @@ var ability_index := 0
 var landed_types: Array[Ability.AttackType] = []
 # Null between chains
 var _chain: Chain
-# Whether the next move is doubled by the one before it
-var _next_doubled := false
-# The same, for the move in use
-var _extra_damage := 0
-var _hits_twice := false
+# Every move used or not this fight, with the ones they turned into
+var moves: Array[Ability] = []
+var times_used: Dictionary[Ability, int] = {}
+# Moves spent this fight
+var spent := 0
+# For the move in use
+var extra_damage := 0
+var damage_scale := 1.0
+# The move that makes this one hit twice, or null
+var doubler: Ability
+var _next_doubler: Ability
 var _closing_in := false
 
 func configure(chains_: Array[Chain]) -> void:
@@ -35,6 +43,7 @@ func configure(chains_: Array[Chain]) -> void:
 		var copy := Chain.new()
 		copy.abilities = chain.abilities.duplicate()
 		chains.append(copy)
+		moves.append_array(copy.abilities)
 
 # Virtual. Where to go while every chain is on cooldown.
 func _move_between_chains(_to_target: float) -> Vector2:
@@ -80,7 +89,7 @@ func _end_chain() -> void:
 	_chain = null
 	ability_index = 0
 	landed_types.clear()
-	_next_doubled = false
+	_next_doubler = null
 	chain_ended.emit(chain, was_interrupted)
 
 func _attacks(ability: Ability) -> bool:
@@ -121,46 +130,71 @@ func _approach(ability: Ability, to_target: float) -> Vector2:
 	_closing_in = absf(to_target) > (reach - STOP_MARGIN if _closing_in else reach)
 	return Vector2(signf(to_target) * SPEED, 0.0) if _closing_in else Vector2.ZERO
 
+func active_effects(ability: Ability) -> Array[AbilityEffect]:
+	return ability.effects.filter(func(effect: AbilityEffect) -> bool: return effect.is_active(self))
+
+func is_next_empowered() -> bool:
+	var ability := next_ability()
+	if ability == null or not _attacks(ability):
+		return false
+	return _next_doubler != null or active_effects(ability).any(func(effect: AbilityEffect) -> bool: return effect.burns())
+
 func ability_started(ability: Ability) -> void:
+	var was_empowered := is_next_empowered()
 	_chain = next_chain()
-	_chain.extra_damage += ability.chain_damage
-	_extra_damage = _chain.extra_damage + _chain.neighbor_damage(ability_index)
-	if entity.is_fatigue_full():
-		_extra_damage += ability.full_fatigue_damage
-	if ability.combo_bonus != null:
-		_extra_damage += ability.combo_bonus.extra_damage(bonus_progress(ability))
-	_hits_twice = _next_doubled and _attacks(ability)
-	_next_doubled = _next_doubled and not _attacks(ability)
+	_chain.extra_damage += ability.chain_damage()
+	extra_damage = _chain.extra_damage + _chain.neighbor_damage(ability_index)
+	damage_scale = 1.0
+	for effect in active_effects(ability):
+		extra_damage += effect.extra_damage(self)
+		damage_scale *= effect.damage_scale(self)
+	doubler = null
+	if _attacks(ability):
+		doubler = _next_doubler
+		_next_doubler = null
 	ability_index += 1
-
-func extra_damage() -> int:
-	return _extra_damage
-
-func hits_twice() -> bool:
-	return _hits_twice
-
-func bonus_progress(ability: Ability) -> int:
-	return 0 if ability.combo_bonus == null else ability.combo_bonus.progress(landed_types)
-
-func charged_bonus(ability: Ability) -> ComboBonus:
-	if ability.combo_bonus == null or not ability.combo_bonus.is_charged(bonus_progress(ability)):
-		return null
-	return ability.combo_bonus
+	ability_used.emit(ability, was_empowered)
+	for effect in ability.effects:
+		effect.on_used(self, ability)
 
 func ability_landed(ability: Ability) -> void:
 	landed_types.append(ability.attack_type)
-	if ability.doubles_next:
-		_next_doubled = true
 
 func ability_missed(_ability: Ability) -> void:
 	landed_types.clear()
 
-# Virtual. Multiplies every hit of the move in use.
-func damage_scale() -> float:
-	return 1.0
+func double_next(by: Ability) -> void:
+	_next_doubler = by
 
-# Virtual. Whether the fighter gets up at once this time they're exhausted.
+## The move leaves its chain
+func spend(ability: Ability) -> void:
+	spent += 1
+	var chain := _chain_of(ability)
+	var index := chain.abilities.find(ability)
+	chain.abilities.remove_at(index)
+	if chain == _chain and index < ability_index:
+		ability_index -= 1
+
+func replace(ability: Ability, next: Ability) -> void:
+	next = next.duplicate()
+	var chain := _chain_of(ability)
+	chain.abilities[chain.abilities.find(ability)] = next
+	moves.insert(moves.find(ability) + 1, next)
+	entity.add_ability(next)
+
+func _chain_of(ability: Ability) -> Chain:
+	return chains[chains.find_custom(func(chain: Chain) -> bool: return chain.abilities.has(ability))]
+
+func uses_left(ability: Ability) -> int:
+	return ability.effects.reduce(func(left: int, e: AbilityEffect) -> int: return maxi(left, e.uses_left(self, ability)), -1)
+
+## Whether one of its moves gets the fighter up at once
 func recovers_from_exhaustion() -> bool:
+	for chain in chains:
+		for ability in chain.abilities:
+			if ability.effects.any(func(effect: AbilityEffect) -> bool: return effect.on_exhausted(self, ability)):
+				exhaustion_recovered.emit(ability)
+				return true
 	return false
 
 func opponents() -> Array[SkirmishEntity]:
