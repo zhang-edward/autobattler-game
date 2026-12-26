@@ -56,7 +56,7 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory.
 - The player starts with 1 chain, and gets another after winning 2 and 5 fights.
 - The chains are kept from fight to fight.
-- A run starts with 4 moves in the chain: 3 different ones at random from Jab, Breather, Uppercut, Air Jab and Dash Kick, and Big Punch.
+- A run starts with 4 moves in the chain: 3 different ones at random from Jab, One-Two, Lead Jab, Warm Up, Uppercut, Air Jab and Breather, and 1 from Big Punch, Dash Kick, Haymaker and Piledriver.
 - The three rewards are fully random.
 - Runs aren't saved when the game closes.
 
@@ -164,7 +164,7 @@ A move with "Limited 2" works twice per fight. After that it's spent, and leaves
 
 ### Dash
 
-- Attacking dashes the hero to the enemy if it's close enough. If the enemy is already in range, the move happens on the spot.
+- Attacking dashes the hero to the enemy if it's close enough. If the enemy is already in range, the move happens on the spot. If it's too close for the move, the hero dashes back first, or past the enemy to the other side if there's a wall behind.
 - An air move used on the ground dashes up into the air.
 - Only the player dashes. Enemies walk into range.
 
@@ -215,7 +215,7 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 ### Enemies
 
 - Regular enemies also get more health the later their column is (see The run).
-- Every enemy has 1.5 times the health in the tables below, and its hits do 0.67 times the damage of their moves. This was set when the hero attacked without a break, before cooldowns.
+- Every enemy has 1.125 times the health in the tables below, and its hits do 0.67 times the damage of their moves. This was set when the hero attacked without a break, before cooldowns.
 - Their attacks take at least 0.5s to wind up.
 - They fight with chains, by the same rules as the hero: they do the first ready one in order, every move adds its cooldown, combo bonuses count, and a stagger, a knockdown or exhaustion interrupts it. A chain in the tables is moves joined by →.
 - Their moves don't have limited uses, and while every chain is on cooldown they keep to a set distance.
@@ -330,7 +330,7 @@ How it fits together:
 - **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Fight`.
 - **How far the hero keeps away between chains:** `BACK_OFF_START` and `BACK_OFF_STOP` in `PlayerBrain`.
 - **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
-- **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIAL` in `Run`.
+- **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIALS` in `Run`.
 - **How much Empower and Rally add:** `chain_damage` and `neighbor_damage` in their files.
 - **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
 - **Doubling the next move:** `doubles_next` in a move's file. What it does is in `chain_brain.gd` and `ability_state.gd`.

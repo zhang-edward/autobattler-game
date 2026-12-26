@@ -4,7 +4,7 @@ extends Resource
 enum Tier {REGULAR, ELITE, BOSS}
 
 # TUNE: for every enemy. More health means more loops in a fight.
-const HEALTH_SCALE := 1.5
+const HEALTH_SCALE := 1.125
 # TUNE: how much more health regular enemies have for every column of the map
 const HEALTH_PER_FLOOR := 0.15
 const DAMAGE_SCALE := 0.67
