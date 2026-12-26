@@ -15,32 +15,20 @@ func progress(landed: Array[Ability.AttackType]) -> int:
 		run += 1
 	return run
 
-## Whether landing `progress_` moves in a row is enough. A move can't charge
-## itself, so the sequence has to be longer than `count`.
-func is_charged(progress_: int, sequence_size: int) -> bool:
-	return progress_ >= count and sequence_size > count
+## Whether landing `progress_` moves in a row is enough
+func is_charged(progress_: int) -> bool:
+	return progress_ >= count
 
-## How many moves before the one at `index` the wheel marks as charging it
-func marked_moves(sequence: Array[Ability], index: int) -> int:
-	var attacks := _attacks_before(sequence, index)
-	return 0 if attacks.is_empty() else attacks[mini(count, attacks.size()) - 1]
-
-## Whether the move at `index` is charged if every move before it lands. The
-## sequence loops, and a move can't charge itself.
-func is_charged_at(sequence: Array[Ability], index: int) -> bool:
-	var attacks := _attacks_before(sequence, index)
-	if attacks.size() < count:
-		return false
-	return attacks.slice(0, count).all(func(steps: int) -> bool: return sequence[index - steps].attack_type == attack_type)
-
-# How many steps back from `index` each of the other moves is, nearest first.
-# Moves that don't attack are left out, as they don't break a chain.
-func _attacks_before(sequence: Array[Ability], index: int) -> Array[int]:
-	var steps: Array[int] = []
-	for i in range(1, sequence.size()):
-		if sequence[index - i].attack_type != Ability.AttackType.NONE:
-			steps.append(i)
-	return steps
+## The moves that charge the one at `index` if they all land, nearest first.
+## Moves that don't attack are skipped, as they don't break a combo.
+func charging_moves(abilities: Array[Ability], index: int) -> Array[int]:
+	var moves: Array[int] = []
+	for i in range(index - 1, -1, -1):
+		if abilities[i].attack_type == attack_type and moves.size() < count:
+			moves.append(i)
+		elif abilities[i].attack_type != Ability.AttackType.NONE:
+			break
+	return moves
 
 func get_description() -> String:
 	return "%d %ss → %s" % [count, Ability.attack_type_name(attack_type).to_lower(), get_effect_text()]

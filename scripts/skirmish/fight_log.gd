@@ -12,11 +12,7 @@ var _brain: PlayerBrain
 var _data := {}
 var _seconds := 0.0
 var _damage := 0
-var _loop_start := 0.0
-var _loop_start_damage := 0
-# The last move of a loop has started, but can still do damage
-var _is_loop_ending := false
-var _longest_combo := 0
+var _waiting_seconds := 0.0
 ## Each copy of a move has its own
 var stats: Dictionary[Ability, MoveStats] = {}
 # Each use of a move, by SkirmishEntity.move_use
@@ -35,14 +31,15 @@ func start(fight: Fight) -> void:
 		"is_test": run.debug_scene != "",
 		"result": "",
 		"seconds": 0.0,
-		"sequence": _names(run.sequence),
+		"chains": _brain.chains.map(func(c: Chain) -> Dictionary: return {
+			"moves": c.abilities.map(func(a: Ability) -> String: return a.ability_name),
+			"cooldown": c.cooldown(), "finished": 0, "interrupted": 0,
+		}),
 		"health_before": run.health,
 		"health_after": 0,
 		"damage_dealt": 0,
-		"loops": [],
-		"unfinished_loop": {},
+		"waiting_seconds": 0.0,
 		"moves": {},
-		"longest_combo": 0,
 		"blocks": 0,
 		"damage_blocked": 0,
 		"breaks": 0,
@@ -56,7 +53,7 @@ func start(fight: Fight) -> void:
 	fight.hero.healed.connect(func(amount: int) -> void: _add_to_current(&"healing", amount))
 	fight.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_to_current(&"fatigue_recovered", amount))
 	_brain.break_prevented.connect(func(ability: Ability) -> void: _stats(ability).breaks_prevented += 1)
-	_brain.looped.connect(_on_looped)
+	_brain.chain_ended.connect(_on_chain_ended)
 
 func add_enemy(villain: SkirmishEntity) -> void:
 	var enemy := {"name": villain.entity_config.entity_name, "health": villain.entity_config.curr_health, "first_hit": null, "died": null, "breaks": 0}
@@ -69,7 +66,8 @@ func _physics_process(delta: float) -> void:
 	if _data.is_empty() or _is_over():
 		return
 	_seconds += delta
-	_longest_combo = maxi(_longest_combo, _brain.landed_types.size())
+	if _brain.next_chain() == null:
+		_waiting_seconds += delta
 
 func _exit_tree() -> void:
 	if _data.is_empty():
@@ -79,10 +77,7 @@ func _exit_tree() -> void:
 	_data.seconds = _now()
 	_data.health_after = hero.entity_config.curr_health
 	_data.damage_dealt = _damage
-	if _is_loop_ending:
-		_end_loop()
-	_data.unfinished_loop = _loop_stats()
-	_data.longest_combo = _longest_combo
+	_data.waiting_seconds = snappedf(_waiting_seconds, 0.1)
 	_data.moves = _stats_by_name()
 	_write(JSON.stringify(_data, "", false))
 
@@ -103,9 +98,6 @@ func _is_over() -> bool:
 func _now() -> float:
 	return snappedf(_seconds, 0.1)
 
-func _loop_stats() -> Dictionary:
-	return {"seconds": snappedf(_seconds - _loop_start, 0.1), "damage": _damage - _loop_start_damage}
-
 func _stats(ability: Ability) -> MoveStats:
 	return stats.get_or_add(ability, MoveStats.new())
 
@@ -115,14 +107,12 @@ func _stats_by_name() -> Dictionary:
 		var move := stats[ability]
 		var totals: Dictionary = by_name.get_or_add(ability.ability_name,
 			{"uses": 0, "landed": 0, "powered_up": 0, "hits": 0, "damage": 0, "fatigue": 0,
-			"healing": 0, "fatigue_recovered": 0, "doubled": 0, "damage_boost": 0, "speed_boosts": 0, "breaks_prevented": 0})
+			"healing": 0, "fatigue_recovered": 0, "doubled": 0, "speed_boosts": 0, "breaks_prevented": 0})
 		for key: String in totals:
 			totals[key] += move.get(key)
 	return by_name
 
 func _on_ability_used(ability: Ability, was_empowered: bool) -> void:
-	if _is_loop_ending:
-		_end_loop()
 	var move := _stats(ability)
 	move.uses += 1
 	move.powered_up += int(was_empowered)
@@ -134,12 +124,6 @@ func _on_ability_used(ability: Ability, was_empowered: bool) -> void:
 	}
 	if ability.doubles_next:
 		_doubler = ability
-
-func _end_loop() -> void:
-	_is_loop_ending = false
-	_data.loops.append(_loop_stats())
-	_loop_start = _seconds
-	_loop_start_damage = _damage
 
 func _on_hit_landed(hit: HitConfig, damage: int, use: int, is_second_hit: bool) -> void:
 	_damage += damage
@@ -165,11 +149,8 @@ func _count_hit(hit: HitConfig, use: int, is_second_hit: bool) -> void:
 		_stats(used.doubler).doubled += 1
 		used.doubler = null
 
-func _on_looped() -> void:
-	_is_loop_ending = true
-	for ability in _fight.hero.entity_config.abilities:
-		if ability.loop_damage > 0:
-			_stats(ability).damage_boost += ability.loop_damage
+func _on_chain_ended(chain: Chain, was_interrupted: bool) -> void:
+	_data.chains[_brain.chains.find(chain)]["interrupted" if was_interrupted else "finished"] += 1
 
 # The move the hero is doing
 func _add_to_current(what: StringName, amount: int) -> void:
@@ -181,6 +162,3 @@ func _add_to_current(what: StringName, amount: int) -> void:
 func _on_hit_defended(hit_damage: int, _chip: int) -> void:
 	_data.blocks += 1
 	_data.damage_blocked += hit_damage
-
-func _names(abilities: Array[Ability]) -> Array:
-	return abilities.map(func(a: Ability) -> String: return a.ability_name)

@@ -19,13 +19,13 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 - Relics only last for one run.
 - The player can put status effects on enemies, and these count as solves.
 - Ticks of damage over time don't count as hits. They only take away health, so they don't set off Thorns, stop Regenerator from healing, or change what Adapter resists.
-- The player sees the next fight's enemies before they build their sequence. Setup shows the enemies themselves, not a name for the test.
+- The player sees the next fight's enemies before they build their chains. Setup shows the enemies themselves, not a name for the test.
 - A fight without the right answer is much harder, but never impossible. Designing how to win it the hard way isn't a priority.
 - Some enemies are hard counters: they resist or ignore a kind of move (see Hard counters).
 - Resistant means less damage, not none.
 - Flying enemies land now and then, so a player with no aerial moves can still fight them.
 
-- The hero can't dodge. Every solve has to come from the sequence.
+- The hero can't dodge. Every solve has to come from the chains.
 - Elites punish a wrong answer: it does much less damage and can't stagger them, so they hit back through it.
 - Elites test the whole kit. They mix the boss types below with traits from regular enemies, and gain or swap traits as their health drops.
 - Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. They were designed for a player who dodges, so their solves need changing (see Open questions). The player should expect to lose the first few tries.
@@ -33,7 +33,7 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 | Elite | Made from | Solve |
 |---|---|---|
 | Juggernaut | Rushdown + Armored | Heavy hits, which also stop its slam. Knocking it away and shields help |
-| Mirror | Adapter + Thorns | A sequence that switches types |
+| Mirror | Adapter + Thorns | Chains that switch types |
 | Hive | Swarm + Regenerator | Hitting several at once: each Swarm alive protects and heals it |
 | Champion | Marathon + Armored, Thorns and Adapter in turn | An all-round kit |
 
@@ -61,9 +61,9 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 | Interrupter | Regular | Can you keep attacking while quick, weak hits interrupt you? | Attacks that can't be interrupted, shields, stagger |
 | Drainer | Regular | Can you fight on low stamina? Its hits take yours. | Cheap attacks, getting stamina back |
 | Rushdown | Boss | Can you make space? It stays on top of you. | Knockback, zoning |
-| Adapter | Boss | Can you mix your moves? It resists the last type that hit it. | A sequence that switches types often |
+| Adapter | Boss | Can you mix your moves? It resists the last type that hit it. | Chains that switch types often |
 | Regenerator | Boss | Can you do a lot of damage at once? It heals when it isn't being hit. | Burst damage (such as burn + detonate), stagger |
-| Marathon | Boss | Can your sequence last? It has a lot of health. | Lifesteal, damage over time |
+| Marathon | Boss | Can your chains last? It has a lot of health. | Lifesteal, damage over time |
 
 Pack, Blocker and Rushdown are the original three. The tiers are a first guess.
 

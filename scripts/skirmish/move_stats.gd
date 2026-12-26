@@ -16,7 +16,5 @@ var healing := 0
 var fatigue_recovered := 0
 ## Attacks whose second hit landed
 var doubled := 0
-## Added to every hit by the end
-var damage_boost := 0
 var speed_boosts := 0
 var breaks_prevented := 0

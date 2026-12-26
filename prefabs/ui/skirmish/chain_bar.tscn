@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/chain_bar.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/ability_slot.tscn" id="2_slot"]
+
+[sub_resource type="StyleBoxFlat" id="background"]
+bg_color = Color(0.0862745, 0.117647, 0.172549, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.960784, 0.627451, 0.290196, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[node name="ChainBar" type="VBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("1_script")
+slot_scene = ExtResource("2_slot")
+
+[node name="CooldownBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("background")
+theme_override_styles/fill = SubResource("fill")
+max_value = 1.0
+step = 0.001
+show_percentage = false
+
+[node name="Slots" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10

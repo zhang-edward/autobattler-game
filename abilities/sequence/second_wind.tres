@@ -33,6 +33,7 @@ script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Second Wind"
 state_scene = ExtResource("5_state")
+cooldown = 1.75
 prevents_break = true
 min_range = 40.0
 ability_range = 80.0

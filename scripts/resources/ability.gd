@@ -29,21 +29,21 @@ const GROUNDED_HEIGHT := 40.0
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
-## Not for the player, who does their moves in order instead (see PlayerBrain).
+## In the player's chains, the slowest move's is the whole chain's (see Chain).
 @export var cooldown := 0.0
 @export var combo_bonus: ComboBonus
 ## Added to the user's fatigue once the move is out. Below 0, it takes fatigue away.
 @export var fatigue := 0
 ## How many times the player can use the move in a fight. 0: unlimited.
-## After the last use it exhausts: it becomes `turns_into`, or leaves the
-## sequence if that's empty.
+## After the last use it exhausts: it becomes `turns_into`, or leaves its
+## chain if that's empty.
 @export var uses := 0
 @export var turns_into: Ability
-## Damage added to all the player's moves for the rest of the fight, every
-## time their sequence loops.
-@export var loop_damage := 0
-## The player's next attack hits twice if this one lands.
+## The next attack in the player's chain hits twice if this one lands.
 @export var doubles_next := false
+## Every use adds this to the damage of every move in its chain for the rest
+## of the fight.
+@export var chain_damage := 0
 ## Does twice the damage for every move the player has exhausted this fight.
 @export var doubles_per_exhaust := false
 ## When the player's guard would break, their fatigue goes to 0 instead and
@@ -77,12 +77,12 @@ static func attack_type_name(type: AttackType) -> String:
 func get_hit_count() -> int:
 	return 1
 
-## What the move does with the player's sequence, apart from its combo bonus.
-func get_sequence_text() -> String:
-	if loop_damage > 0:
-		return "Every loop: +%d damage to all your moves" % loop_damage
+## What the move does with the player's chain, apart from its combo bonus.
+func get_chain_text() -> String:
 	if doubles_next:
 		return "Next attack hits twice"
+	if chain_damage > 0:
+		return "+%d damage to every move in the chain, each time it's used" % chain_damage
 	if doubles_per_exhaust:
 		return "Doubles its damage each time a move exhausts"
 	if prevents_break:

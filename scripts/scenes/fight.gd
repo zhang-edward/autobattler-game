@@ -2,7 +2,6 @@ class_name Fight
 extends Node2D
 
 const REWARD_SCENE := "res://scenes/move_reward.tscn"
-const MAP_SCENE := "res://scenes/run_map.tscn"
 const RUN_END_SCENE := "res://scenes/run_end.tscn"
 # As shares of the screen: both sides, so the player starts between them
 const SPAWN_POINTS: Array[Vector2] = [
@@ -12,6 +11,11 @@ const SPAWN_POINTS: Array[Vector2] = [
 
 # TUNE: the next wave comes when this many enemies are left
 const NEXT_WAVE_AT := 1
+# TUNE: then overtime starts
+const FIGHT_SECONDS := 60.0
+# TUNE: overtime hurts everyone this often, and the damage doubles after this many hits
+const OVERTIME_HIT_SECONDS := 0.25
+const OVERTIME_HITS_PER_STEP := 8
 
 @export var hero: SkirmishEntity
 @export var villain_scene: PackedScene
@@ -32,6 +36,9 @@ var _waves: Array[Array] = []
 var _wave := 0
 var _seconds := 0.0
 var _is_wave_coming := false
+var _time_left := FIGHT_SECONDS
+var _is_overtime := false
+var _overtime_hits := 0
 
 @onready var hero_combo_counter: ComboCounter = %HeroComboCounter
 @onready var villain_combo_counter: ComboCounter = %VillainComboCounter
@@ -39,6 +46,7 @@ var _is_wave_coming := false
 @onready var _hero_bar: HeroBar = %HeroBar
 @onready var _boss_bar: BossBar = %BossBar
 @onready var _wave_label: Label = %WaveLabel
+@onready var _timer_label: Label = %TimerLabel
 @onready var _fight_log: FightLog = %FightLog
 @onready var _speed_controls: FightSpeedControls = %SpeedControls
 @onready var _stats_panel: FightStatsPanel = %StatsPanel
@@ -52,7 +60,7 @@ func _ready() -> void:
 		run.node = run.next_nodes()[0]
 	var hero_config := EntityConfig.new()
 	hero_config.entity_type = EntityConfig.EntityType.HERO
-	hero_config.abilities = run.sequence.duplicate()
+	hero_config.abilities = run.chain_moves()
 	hero_config.max_health_override = Run.MAX_HEALTH
 	hero_config.curr_health = run.health
 	hero_config.startup_scale = hero_startup_scale
@@ -62,7 +70,7 @@ func _ready() -> void:
 	hero.took_hit.connect(_on_took_hit.bind(villain_combo_counter))
 	hero.combo_ended.connect(villain_combo_counter.end_combo)
 	hero.died.connect(_finish)
-	(hero.brain as PlayerBrain).configure()
+	(hero.brain as PlayerBrain).configure(run.chains)
 	_ability_bar.configure(hero.brain as PlayerBrain)
 	_hero_bar.configure(hero)
 
@@ -125,6 +133,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		_finished = true
 		get_tree().change_scene_to_file(Run.current().debug_scene)
 
+func _physics_process(delta: float) -> void:
+	if _finished:
+		return
+	_time_left -= delta
+	if not _is_overtime:
+		_timer_label.text = str(ceili(_time_left))
+	if _time_left > 0.0:
+		return
+	_timer_label.text = "Overtime"
+	_timer_label.add_theme_color_override("font_color", UIStyle.LOSS)
+	_time_left += OVERTIME_HIT_SECONDS
+	_is_overtime = true
+	_deal_overtime_damage()
+
+func _deal_overtime_damage() -> void:
+	var damage := 1 << (_overtime_hits / OVERTIME_HITS_PER_STEP)
+	_overtime_hits += 1
+	for fighter: SkirmishEntity in villains.duplicate() + [hero]:
+		fighter.take_thorns(damage)
+
 func _process(delta: float) -> void:
 	if not _finished:
 		_seconds += delta
@@ -167,7 +195,7 @@ func _finish() -> void:
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
 	_speed_controls.queue_free()
-	await _stats_panel.open(Run.current().sequence, _fight_log.stats)
+	await _stats_panel.open(Run.current().chain_moves(), _fight_log.stats)
 	if Run.current().debug_scene != "":
 		_finish_debug()
 		return
@@ -179,7 +207,7 @@ func _finish() -> void:
 	if Run.current().is_won():
 		get_tree().change_scene_to_file(RUN_END_SCENE)
 	else:
-		get_tree().change_scene_to_file(REWARD_SCENE if Run.current().has_reward() else MAP_SCENE)
+		get_tree().change_scene_to_file(REWARD_SCENE)
 
 func _finish_debug() -> void:
 	var run := Run.current()
@@ -190,7 +218,7 @@ func _finish_debug() -> void:
 		"boss_max_health": boss.entity_config.get_max_health(),
 		"health": hero.entity_config.curr_health,
 		"seconds": _seconds,
-		"moves": run.sequence.map(func(a: Ability) -> String: return a.ability_name),
+		"moves": run.chain_moves().map(func(a: Ability) -> String: return a.ability_name),
 	})
 	get_tree().change_scene_to_file(run.debug_scene)
 
