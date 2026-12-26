@@ -1,11 +1,7 @@
 class_name ChainRow
 extends PanelContainer
 
-## One of the player's chains in setup. Moves can be dropped anywhere in it.
-## Hovering a combo move dims the moves that don't charge it.
-
 signal dropped(ability: Ability, chain: Chain, index: int)
-## Null when no move is hovered
 signal hovered(slot: SequenceSlot)
 
 const MAX_DIAMETER := 108.0

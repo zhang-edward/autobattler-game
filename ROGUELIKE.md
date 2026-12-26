@@ -2,14 +2,14 @@
 
 As of December 2026, the game is changing direction. It was an auto-battler inside a league management sim. It is becoming a roguelike auto-battler: the player builds the hero's chains of moves, and the hero fights by itself. For a while it was a beat 'em up with direct control, which is gone.
 
-This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its map, and `ENEMY_DESIGN.md` on the enemies. Both say which parts are built. `GAME_DESIGN_SPEC.md` describes the old league game.
+This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its map, and `ENEMY_DESIGN.md` on the enemies. Both say which parts are built. `GAME_DESIGN_SPEC.md` describes the old league game, whose code is gone.
 
 ## The idea
 
 - The player's only job in a fight is done before it: building the chains. Targeting, moving and attacking are automatic.
 - A chain is moves the hero does in order. After the last one, the chain is on cooldown.
 - Every move adds its own cooldown to the chain's. So a longer chain takes longer to come back.
-- The player starts with 1 chain and gets 2 more during a run.
+- The player starts with 2 chains and gets 2 more during a run.
 - Moves that aren't in a chain are in the inventory. Before each fight, the player can put any of their moves in any chain, in any order. The order matters because of combo bonuses, and because some moves help the next one.
 - A chain can have any number of moves.
 - Think in setup, glance in the fight. Numbers and rules are for setup. In a fight, whether a move is ready to do something extra should be a yes or no the player can see.
@@ -23,7 +23,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 | 2. One enemy at a time, side-scrolling | Done, being playtested |
 | 3. Move bar showing the moves and the next one | Done |
 | 4. Setup screen and combo bonuses | Done, being playtested |
-| 5. Moves with limited uses, and junk moves that hurt the player | Done, being playtested |
+| 5. Moves with limited uses | Done, being playtested |
 | 6. Moves that add, remove or change other moves | Started: Rally and Warm Up |
 | 7. Defense: fatigue and guard breaks | Done, being playtested |
 | 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Nodes are regular fights, elites, a campfire and the act boss |
@@ -54,9 +54,9 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - 2 or 3 nodes from the 3rd column on are elites, a harder fight. There's always a path around one, and never two in a row.
 - The player has 200 health for the whole run. Between fights, beating an elite heals 40 and a campfire heals 80. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
 - After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory.
-- The player starts with 1 chain, and gets another after winning 2 and 5 fights.
+- The player starts with 2 chains, and gets another after winning 2 and 5 fights.
 - The chains are kept from fight to fight.
-- A run starts with 4 moves in the chain: 3 different ones at random from Jab, One-Two, Lead Jab, Warm Up, Uppercut, Air Jab and Breather, and 1 from Big Punch, Dash Kick, Haymaker and Piledriver.
+- A run starts with 4 moves in the first chain: 3 different ones at random from Jab, One-Two, Lead Jab, Warm Up, Uppercut, Air Jab and Breather, and 1 from Big Punch, Dash Kick, Haymaker and Piledriver.
 - The three rewards are fully random.
 - Runs aren't saved when the game closes.
 
@@ -81,7 +81,7 @@ Some moves do something extra when the moves landed right before them in the sam
 | Air Finisher | 2 aerials | Double damage |
 | Dash Kick | 2 aerials | Moves and attacks 1.5 times as fast for 4s |
 
-- A miss starts the count over. Waiting, getting hit, or using Breather, Empower or a junk move doesn't.
+- A miss starts the count over. Waiting, getting hit, or using a move that doesn't attack doesn't.
 - Nothing carries over to the next chain.
 - A move that hits several times counts once. A projectile counts as landed when it's fired.
 - In setup, a combo move has its bonus icon on it. It glows and the icon lights up if the moves before it would charge it. Hovering it dims the moves that don't charge it.
@@ -92,7 +92,7 @@ Some moves do something extra when the moves landed right before them in the sam
 
 4 damage. If it lands, the next attack in the chain hits twice.
 
-- It skips over Breather, Empower and junk moves to the next attack.
+- It skips over moves that don't attack.
 - The next move's tile burns when it will hit twice, the same as for combo bonuses.
 
 ### Empower
@@ -127,14 +127,14 @@ Every move adds this to its chain's cooldown:
 | 3s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
 | 5s | Piledriver |
 
-- A move that's spent no longer counts for its chain's cooldown, and one that turns into another move counts as the new one. Junk moves have none.
+- A move that's spent no longer counts for its chain's cooldown, and one that turns into another move counts as the new one.
 - A speed boost makes the chains recharge faster too.
 - A move should have one clear job.
 
 ### Stats after a fight
 
 - Every fight ends with a row for each move: the damage its own hits did, and how many of its uses hit. A blocked hit counts as a hit.
-- Moves that help the player also show how much: fatigue recovered, healing, speed boosts, attacks doubled, recoveries from exhaustion, and damage added to the chain.
+- Moves that help the player also show how much: fatigue recovered, speed boosts, attacks doubled, recoveries from exhaustion, and damage added to the chain.
 - Fatigue is what the move added to enemies who blocked. It only shows if there was any.
 - A wall slam's damage counts for the move that launched the enemy.
 
@@ -150,12 +150,8 @@ A move with "Limited 2" works twice per fight. After that it's spent, and leaves
 
 - Last One Standing does 6 damage, and twice as much for every move spent so far in the fight.
 - Some moves turn into another one in the same place instead, for the rest of the fight. That doesn't count as spent. Warm Up (8 damage) turns into Hook (14) after one use, and Hook into Big Punch.
-- A move can also turn into a junk move, which does nothing. None of the player's moves do now.
-- A junk move can't be cut short. It cuts off the recovery of a move that hit, like any other move would.
-- It waits while the hero is in the air.
-- A chain with only junk moves left isn't used anymore.
 - When a move leaves, the moves around it close up. If there are no attacks left in any chain, the hero does nothing.
-- The number on a limited move in the move bar is its uses left. Junk moves are red.
+- The number on a limited move in the move bar is its uses left.
 
 ### Attacks
 
@@ -265,7 +261,7 @@ Each elite has one fighting style, and it never changes during the fight:
 
 ### Boss attacks
 
-Act bosses have these. Each marks the floor in red where it will hit, and the mark fills up until it does. A boss only starts one between chains. Only breaking its guard stops a boss during an attack. They can all be blocked. All but the lightning are knockdowns.
+Act bosses have these. Each marks the floor in red where it will hit, and the mark fills up until it does. A boss only starts one between chains. Only exhaustion stops a boss during an attack. They can all be blocked. All but the lightning are knockdowns.
 
 - **Slam:** hits all around the boss, then sends a shockwave both ways.
 - **Charge:** runs across the screen. The boss is stunned for 1.6s at the end, which is the time to hit it.
@@ -281,9 +277,7 @@ The player can get 22:
 - **Aerials:** Uppercut, Rising Uppercut, Air Jab, Air Finisher.
 - **Others:** Big Punch (wall slam), Grab, Piledriver, Lightning Strike (projectile), Breather, Empower and Rally (don't attack).
 
-The ones made for the roguelike are in `abilities/sequence/`, which keeps them out of the league. Hook is in `abilities/evolved/`, as the player only gets it from Warm Up. The rest are in `abilities/`, along with the moves that were cut from the player's pool (`CUT_MOVES` in `Run`). Enemies and the league can still use those.
-
-Supers, assists, reactions and the old poise bar are not part of the prototype.
+Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only gets it from Warm Up. The player can't get the ones in `CUT_MOVES` in `Run`, but enemies use them.
 
 ## Where the code is
 
@@ -297,13 +291,12 @@ Supers, assists, reactions and the old poise bar are not part of the prototype.
 | Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/boss_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/fight.tscn` |
 | Map, reward, campfire and end screens | `scenes/run_map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
-| Combo bonuses | `scripts/resources/combo_bonuses/`, and the count in `chain_brain.gd` |
-| Junk moves | `abilities/junk/`, `scripts/resources/junk_ability.gd`, `scripts/skirmish/states/junk_state.gd` |
+| What moves do besides hitting, combo bonuses included | `scripts/resources/effects/`. `ability_effect.gd` lists everything an effect can do |
 | Fight setup, and when a fight ends | `scenes/fight.tscn`, `scripts/scenes/fight.gd` |
-| How the hero moves, dashes and uses up moves | `scripts/skirmish/brains/player_brain.gd` |
-| The chain rules both sides share | `scripts/skirmish/brains/chain_brain.gd` |
-| Enemy AI | `scripts/skirmish/brains/enemy_brain.gd`. The league's is `ai_brain.gd` and `states/` next to it |
-| Fighter: movement, hits, health | `scripts/skirmish/skirmish_entity.gd` |
+| How the hero moves between chains and dashes | `scripts/skirmish/brains/player_brain.gd` |
+| The chain rules both sides share, moves being spent or replaced | `scripts/skirmish/brains/chain_brain.gd` |
+| Enemy AI | `scripts/skirmish/brains/enemy_brain.gd` |
+| Fighter: movement, hits, health, fatigue | `scripts/skirmish/skirmish_entity.gd`, with its stats and boosts in `scripts/resources/entity_config.gd` |
 | Starting a move, air steering | `scripts/skirmish/states/skirmish_state.gd` |
 | Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
 | Dash | `scripts/skirmish/states/magnet_state.gd` |
@@ -314,27 +307,26 @@ Supers, assists, reactions and the old poise bar are not part of the prototype.
 
 How it fits together:
 
-- A fighter is a `SkirmishEntity` with a `Brain`. Each tick, the current state asks the brain for an `Intent` and acts on it. The player and the enemies share the same states and most of their brain (`ChainBrain`).
-- `skirmish_entity.tscn` is the base fighter and has no brain. `player_skirmish_entity.tscn`, `enemy_skirmish_entity.tscn` and the league's `ai_skirmish_entity.tscn` inherit from it and add one.
-- `Fight` doesn't use `Skirmish`, which is the old team fight. In a `Fight`, `SkirmishEntity.skirmish` is null.
+- A fighter is a `SkirmishEntity` with a `ChainBrain`. Each tick, the current state asks the brain for an `Intent` and acts on it. The player and the enemies share the same states and most of their brain.
+- `skirmish_entity.tscn` is the base fighter and has no brain. `player_skirmish_entity.tscn` and `enemy_skirmish_entity.tscn` inherit from it and add one.
+- An `Ability` is how a move hits: melee, rapid jab, multi-hit, grab, projectile, or nothing. Everything else it does is in its list of `effects`. The brain, the states and the screens ask every effect the same questions and never check for a certain move.
 
 ## Common changes
 
 - **Trying a moveset against an elite or boss:** run `scenes/debug/boss_test.tscn`. It has every move to pick from, and shows how the last 3 fights went. Escape leaves a fight. The code is `scripts/debug/boss_test.gd`.
 - **Whether a hit staggers, and for how long:** `staggers` and `hitstun` on the hit in the move's file. `is_stagger_immune` in an enemy's file makes it immune.
 - **Which moves the player can't get:** `CUT_MOVES` in `Run`. Enemies can still use them.
-- **A move's uses and what it becomes:** `uses` and `turns_into` in its file in `abilities/`. Leave `turns_into` empty for a move that leaves its chain.
-- **How much cooldown a move adds:** `chain_cooldown` in its file in `abilities/`. Enemies use the same number. `cooldown` is for the league.
+- **What a move does besides hitting:** `effects` in its file in `abilities/`. A move can have several.
+- **A new kind of effect:** extend `AbilityEffect`, or `ComboBonus` if the moves before it have to charge it. Override what it needs, including the text on the card. Nothing else has to change, unless it needs something no effect does yet.
+- **A move's uses and what it becomes:** `LimitedEffect` and `TurnIntoEffect` in its effects.
+- **How much cooldown a move adds:** `chain_cooldown` in its file in `abilities/`. Enemies use the same number.
 - **How many chains the player has:** `STARTING_CHAINS` and `CHAIN_FIGHTS` in `Run`.
 - **When overtime starts:** `FIGHT_SECONDS` in `Fight`.
 - **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Fight`.
 - **How far the hero keeps away between chains:** `BACK_OFF_START` and `BACK_OFF_STOP` in `PlayerBrain`.
-- **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
 - **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIALS` in `Run`.
-- **How much Empower and Rally add:** `chain_damage` and `neighbor_damage` in their files.
+- **How much Empower and Rally add:** `damage` in the effect in their files.
 - **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
-- **Doubling the next move:** `doubles_next` in a move's file. What it does is in `chain_brain.gd` and `ability_state.gd`.
-- **A new kind of bonus:** extend `ComboBonus`. On projectile moves only bonus damage works so far.
 - **Health and number of rewards:** the constants in `Run`.
 - **Run length and number of paths:** the constants in `RunMap`.
 - **Which enemies show up and when:** `ENEMIES`, `ELITES` and `BOSSES` in `RunMap`.
@@ -347,16 +339,10 @@ How it fits together:
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Fight node. Both are 0.5, and lower is faster.
 - **Health and damage of all enemies:** `HEALTH_SCALE`, `HEALTH_PER_FLOOR` and `DAMAGE_SCALE` in `EnemyType`. Health in `enemies/` is before scaling.
 - **Enemy wind-up:** `villain_min_startup` on the Fight node.
-- **How much fatigue a move adds or takes away:** `fatigue` in its file in `abilities/`.
+- **How much fatigue a move adds or takes away:** `FatigueEffect` in its effects.
 - **How much fatigue is full:** `MAX_FATIGUE` in `Run` for the hero, and `max_fatigue` in the enemy's file.
 - **How much more fatigue blocked knockdowns add, and how far they push:** `KNOCKDOWN_FATIGUE_SCALE` and `KNOCKDOWN_BLOCK_PUSHBACK` in `SkirmishEntity`.
-- **How long exhaustion lasts:** `hero_break_seconds` and `villain_break_seconds` on the Fight node.
-
-## The old league game
-
-- The league code is still in the project but the new game doesn't use it. Its title screen is `scenes/title.tscn`.
-- It shares the fighter code, so league fights are off balance on this branch: there are fewer moves and fighters there no longer block.
-- What happens to it isn't decided. Don't delete it without asking.
+- **How long exhaustion lasts:** `hero_exhausted_seconds` and `villain_exhausted_seconds` on the Fight node.
 
 ## Not decided yet
 

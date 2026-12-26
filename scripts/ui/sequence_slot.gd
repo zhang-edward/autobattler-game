@@ -31,14 +31,12 @@ func configure(ability_: Ability) -> void:
 	set_diameter(custom_minimum_size.x)
 	_update_style()
 
-## Smaller when there are many moves in the chain
 func set_diameter(diameter: float) -> void:
 	custom_minimum_size = Vector2(diameter, diameter)
 	_name_label.add_theme_font_size_override("font_size", roundi(diameter * FONT_SHARE))
 	if _badge != null:
 		_badge.position = Vector2(diameter * 0.5, diameter - 4.0)
 
-## Glows, with its bonus icon lit
 func set_charged(charged: bool) -> void:
 	is_charged = charged
 	if _badge != null:
@@ -49,7 +47,6 @@ func set_dimmed(dimmed: bool) -> void:
 	_dimmed = dimmed
 	modulate.a = DIMMED_ALPHA if dimmed else 1.0
 
-# The border shows the move's type
 func _update_style() -> void:
 	var box := style.duplicate() as StyleBoxFlat
 	box.border_color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]

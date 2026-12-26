@@ -1,8 +1,6 @@
 class_name ChainBar
 extends VBoxContainer
 
-## One of the player's chains in a fight. The line on top fills up as it recharges.
-
 const RECHARGING_ALPHA := 0.45
 
 @export var slot_scene: PackedScene

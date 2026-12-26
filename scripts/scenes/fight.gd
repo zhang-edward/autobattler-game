@@ -3,7 +3,6 @@ extends Node2D
 
 const REWARD_SCENE := "res://scenes/move_reward.tscn"
 const RUN_END_SCENE := "res://scenes/run_end.tscn"
-# As shares of the screen. Both fighters stand on the floor's one line.
 const FLOOR_Y := 0.73
 const HERO_X := 0.3
 const VILLAIN_X := 0.7
@@ -75,7 +74,6 @@ func _spawn_villain(node: MapNode) -> void:
 	villain = villain_scene.instantiate() as SkirmishEntity
 	villain.entity_type = EntityConfig.EntityType.VILLAIN
 	$Battlefield.add_child(villain)
-	# Behind the hero
 	$Battlefield.move_child(villain, 0)
 	_place(villain, VILLAIN_X)
 	var config := type.create_config(node.floor_index)

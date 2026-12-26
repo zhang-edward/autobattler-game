@@ -1,8 +1,6 @@
 class_name SlamAttack
 extends BossAttack
 
-## Hits the ground around itself. Can send out a shockwave to jump over.
-
 @export var seconds := 1.0
 @export var radius := 260.0
 @export var damage := 25

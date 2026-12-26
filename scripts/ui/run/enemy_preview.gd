@@ -1,9 +1,6 @@
 class_name EnemyPreview
 extends HBoxContainer
 
-## The enemy in the coming fight: what it looks like, its health, what's special
-## about it and its chains.
-
 const ICON_SIZE := 80.0
 const CHAIN_GAP := 18
 

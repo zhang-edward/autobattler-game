@@ -6,7 +6,6 @@ signal hit_connected(target: SkirmishEntity, damage: int)
 const EFFECT_ANGLE_RANGE := PI / 4
 
 var _life_timer := 0.5
-# Dictionary used as hash set, with dummy values (true) for each key
 var _collision_exceptions := {}
 var _source: SkirmishEntity
 var _hit: HitConfig
@@ -15,7 +14,6 @@ var _hit_smear_ramp: GradientTexture1D
 var _attack_type := -1
 ## Which move it's from (SkirmishEntity.move_use)
 var _use := -1
-## Multiplies the hit's damage
 var _power := 1.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
@@ -48,11 +46,9 @@ func _handle_area_entered(body: Area2D):
 	if body is not Hurtbox:
 		return
 	var target := (body as Hurtbox).parent as SkirmishEntity
-	# Only hit the other side
 	if target == null or target.entity_type == _source.entity_type:
 		return
 
-	# The target owns the outcome, including whether it warrants hitstop or shake
 	var dealt_before := _source.entity_config.damage_dealt
 	if target.take_hit(_hit, _source, _attack_type, _power, _use):
 		var damage := _source.entity_config.damage_dealt - dealt_before

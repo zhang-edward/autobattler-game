@@ -1,8 +1,6 @@
 class_name FightSpeedControls
 extends HBoxContainer
 
-## Pause and speed for a Fight: Space, and 1 to 3. The speed is kept between fights.
-
 const SPEED_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 const SPEEDS: Array[float] = [1.0, 2.0, 3.0]
 

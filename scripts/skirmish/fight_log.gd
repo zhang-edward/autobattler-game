@@ -13,7 +13,6 @@ var _data := {}
 var _seconds := 0.0
 var _damage := 0
 var _waiting_seconds := 0.0
-## Each copy of a move has its own
 var stats: Dictionary[Ability, MoveStats] = {}
 # Each use of a move, by SkirmishEntity.move_use
 var _uses: Dictionary[int, Dictionary] = {}
@@ -147,7 +146,6 @@ func _count_hit(hit: HitConfig, use: int, is_second_hit: bool) -> void:
 func _on_chain_ended(chain: Chain, was_interrupted: bool) -> void:
 	_data.chains[_brain.chains.find(chain)]["interrupted" if was_interrupted else "finished"] += 1
 
-# The move the hero is doing
 func _add_recovered(amount: int) -> void:
 	var state := _fight.hero.state_machine.state as AbilityState
 	if state != null:

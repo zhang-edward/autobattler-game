@@ -1,12 +1,8 @@
 class_name FatigueBar
 extends ProgressBar
 
-## Fills up as a fighter tires. When their guard breaks it changes colour, and
-## empties until they're back up.
-
 @export var fill_style: StyleBox
 @export var broken_style: StyleBox
-## Optional
 @export var label: Label
 
 var _entity: SkirmishEntity

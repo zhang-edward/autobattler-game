@@ -1,11 +1,8 @@
 class_name Projectile
 extends Area2D
 
-## Moves by its config's motion and hits each fighter once. Behaviors run on
-## hits, side walls and when it ends. Without a behavior that keeps it going,
-## a hit or a side wall ends it.
+## Without a behavior that keeps it going, a hit or a side wall ends it.
 
-# The visual diamond is this many px across
 const VISUAL_SIZE := 30.0
 
 var config: ProjectileConfig
@@ -18,7 +15,6 @@ var z := 0.0
 var hit_smear_ramp: GradientTexture1D
 ## The move's Ability.AttackType, or -1 for none.
 var attack_type := -1
-## Multiplies its hits' damage
 var power := 1.0
 ## Which move it's from (SkirmishEntity.move_use)
 var use := -1
@@ -100,7 +96,6 @@ func end() -> void:
 		behavior.on_end(self)
 	queue_free()
 
-## Its height above the floor (negative is up).
 func height() -> float:
 	return config.height * SkirmishEntity.BODY_SCALE + z
 

@@ -8,7 +8,6 @@ extends HBoxContainer
 @onready var _fatigue_label: Label = %FatigueLabel
 @onready var _effect_label: Label = %EffectLabel
 
-## `most` is the most damage any move did
 func configure(ability: Ability, stats: MoveStats, most: int, shows_fatigue: bool) -> void:
 	_name_label.text = ability.ability_name
 	_bar.anchor_right = float(stats.damage) / most

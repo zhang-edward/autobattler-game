@@ -2,15 +2,12 @@ class_name Ability
 extends Resource
 
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
-## What kind of attack a move is. NONE doesn't attack at all.
 enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE, NONE}
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
 @export var attack_type: AttackType = AttackType.STRIKE
-## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
-## Added to the cooldown of its chain (see Chain)
 @export var chain_cooldown := 0.0
 @export var effects: Array[AbilityEffect] = []
 @export var user_state: UserState = UserState.GROUNDED
@@ -65,24 +62,19 @@ func chain_damage() -> int:
 func neighbor_damage() -> int:
 	return effects.reduce(func(total: int, e: AbilityEffect) -> int: return total + e.neighbor_damage(), 0)
 
-## How close and how far the move can be used from, for fighters of
-## SkirmishEntity.BODY_SCALE. Projectiles fly the same distance whatever
-## their size.
+## Reach is for fighters of BODY_SCALE. Projectiles fly the same distance at any size.
 func get_range_band() -> Vector2:
 	var band := Vector2(min_range, ability_range)
 	return band if self is ProjectileAbility else band * SkirmishEntity.BODY_SCALE
 
-# Determines whether this entity can use an ability, based on their current grounded or aerial state
 func can_use_from_state(user: SkirmishEntity) -> bool:
 	return user_state != UserState.GROUNDED or not user.is_airborne()
 
-# Determines whether this ability can target the entity, based on the target's grounded or aerial state
 func can_target(target: SkirmishEntity) -> bool:
 	if target.z >= -GROUNDED_HEIGHT:
 		return hits_grounded
 	return hits_aerial
 
-# Determines whether the ability is in range
 func in_reach(user: SkirmishEntity, target: SkirmishEntity, ignore_min_range := false) -> bool:
 	if not can_target(target):
 		return false

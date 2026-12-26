@@ -1,8 +1,6 @@
 class_name Shockwave
 extends Node2D
 
-## Runs along the floor both ways and hits everyone it passes who isn't in the air.
-
 const SPEED := 750.0
 const MAX_RADIUS := 1500.0
 const THICKNESS := 26.0

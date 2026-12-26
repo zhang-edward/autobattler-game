@@ -8,7 +8,6 @@ signal chain_ended(chain: Chain, was_interrupted: bool)
 signal ability_used(ability: Ability, was_empowered: bool)
 signal exhaustion_recovered(ability: Ability)
 
-# How close to a wall counts as being against it
 const WALL_DISTANCE := 10.0
 const SPEED := 2.5
 # TUNE: how much closer than needed it gets before it stops, so it doesn't
@@ -19,7 +18,6 @@ const FACING_DEADZONE := 8.0
 var entity: SkirmishEntity
 # Copies, as moves can leave them during the fight
 var chains: Array[Chain] = []
-# The place in the current chain of the next move
 var ability_index := 0
 # Types of the moves landed in a row in the current chain. A miss clears it.
 var landed_types: Array[Ability.AttackType] = []
@@ -28,9 +26,7 @@ var _chain: Chain
 # Every move used or not this fight, with the ones they turned into
 var moves: Array[Ability] = []
 var times_used: Dictionary[Ability, int] = {}
-# Moves spent this fight
 var spent := 0
-# For the move in use
 var extra_damage := 0
 var damage_scale := 1.0
 # The move that makes this one hit twice, or null
@@ -54,7 +50,6 @@ func _can_reach(ability: Ability, target: SkirmishEntity) -> bool:
 	return ability.in_reach(entity, target, true)
 
 func _physics_process(delta: float) -> void:
-	# Speed boosts recharge chains faster too
 	var recharge := delta * entity.hitstop_scale * entity.entity_config.speed_multiplier()
 	for chain in chains:
 		chain.cooldown_left = maxf(chain.cooldown_left - recharge, 0.0)
@@ -62,7 +57,6 @@ func _physics_process(delta: float) -> void:
 	if _chain != null and (state == entity.hurt_state or state == entity.ragdoll_state or entity.is_exhausted()):
 		_end_chain()
 
-## The current chain, or the first ready one. Null if there is none.
 func next_chain() -> Chain:
 	if _chain != null:
 		return _chain
@@ -166,7 +160,6 @@ func ability_missed(_ability: Ability) -> void:
 func double_next(by: Ability) -> void:
 	_next_doubler = by
 
-## The move leaves its chain
 func spend(ability: Ability) -> void:
 	spent += 1
 	var chain := _chain_of(ability)
@@ -188,7 +181,6 @@ func _chain_of(ability: Ability) -> Chain:
 func uses_left(ability: Ability) -> int:
 	return ability.effects.reduce(func(left: int, e: AbilityEffect) -> int: return maxi(left, e.uses_left(self, ability)), -1)
 
-## Whether one of its moves gets the fighter up at once
 func recovers_from_exhaustion() -> bool:
 	for chain in chains:
 		for ability in chain.abilities:
@@ -205,11 +197,9 @@ func opponents() -> Array[SkirmishEntity]:
 			found.append(other)
 	return found
 
-## Who they're fighting, or null
 func opponent() -> SkirmishEntity:
 	var others := opponents()
 	return null if others.is_empty() else others[0]
 
-## Whether there's a wall right next to them on that side (-1 or 1)
 func is_against_wall(side: float) -> bool:
 	return entity.test_move(entity.global_transform, Vector2(side * WALL_DISTANCE, 0.0))

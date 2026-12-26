@@ -1,9 +1,6 @@
 class_name Run
 extends RefCounted
 
-## Everything that lasts from one encounter to the next. Gone when the player
-## loses or wins.
-
 # TUNE
 const MAX_HEALTH := 200
 const MAX_FATIGUE := 40
@@ -22,7 +19,6 @@ const STARTING_BASICS := 3
 const CUT_MOVES: Array[String] = [
 	"light_kick", "body_blow", "drop_kick", "repulse", "fireball", "triple_shot", "energy_blast_default",
 ]
-## And with one of these
 const STARTING_SPECIALS: Array[String] = ["big_punch", "dash_kick", "sequence/haymaker", "sequence/piledriver"]
 
 static var _current: Run
@@ -31,17 +27,14 @@ var started_at := Time.get_datetime_string_from_system(false, true)
 var health := MAX_HEALTH
 ## The first ready one goes first. Each copy of a move is its own resource.
 var chains: Array[Chain] = []
-## Moves that aren't in a chain
 var inventory: Array[Ability] = []
 var map := RunMap.new()
-## The encounter being set up or fought
 var node: MapNode
 ## The last node finished, or null at the start
 var last_cleared: MapNode
 var fights_won := 0
 ## Set when it's not a real run but a test (see BossTest): the scene fights go back to.
 var debug_scene := ""
-## How the test fights went, newest first
 var debug_results: Array[Dictionary] = []
 
 func _init() -> void:

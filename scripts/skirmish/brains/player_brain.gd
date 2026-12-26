@@ -1,9 +1,6 @@
 class_name PlayerBrain
 extends ChainBrain
 
-## Fights for the player with their chains. It dashes into reach, and keeps away from the
-## enemy while every chain is on cooldown.
-
 # TUNE: while no chain is ready, it backs off when the enemy is closer than the first,
 # until they're as far as the second
 const BACK_OFF_START := 315.0

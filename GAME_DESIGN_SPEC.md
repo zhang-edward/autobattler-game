@@ -1,6 +1,6 @@
 # Game Design Spec
 
-> This describes the old league game. The current direction is in `ROGUELIKE.md`.
+> This describes the old league game. Its code was deleted in December 2026; the git tag `before-cleanup` still has it. The current direction is in `ROGUELIKE.md`.
 
 Working title: **Superhero Battle League**.
 

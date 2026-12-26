@@ -1,8 +1,6 @@
 class_name BoostIcon
 extends Node2D
 
-## A round badge. The ring around it empties as what it shows runs out.
-
 const RADIUS := 16.0
 const RING_WIDTH := 3.0
 const STYLES := {
@@ -14,7 +12,6 @@ const STYLES := {
 }
 
 var boost_name := ""
-## 1.0 when the boost starts, 0.0 when it ends.
 var fraction := 1.0:
 	set(value):
 		fraction = value
@@ -38,13 +35,11 @@ func _draw() -> void:
 			_draw_star()
 
 func _draw_sword() -> void:
-	# Blade, crossguard and grip, pointing up
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -11), Vector2(2.5, -8), Vector2(2.5, 4), Vector2(-2.5, 4), Vector2(-2.5, -8)]), Color.WHITE)
 	draw_rect(Rect2(-7, 4, 14, 2.5), Color.WHITE)
 	draw_rect(Rect2(-1.5, 6.5, 3, 5), Color.WHITE)
 
 func _draw_broken_shield() -> void:
-	# A shield split by a crack: two halves, pushed apart
 	draw_colored_polygon(PackedVector2Array([Vector2(-9, -9), Vector2(-1, -9), Vector2(-3, -3), Vector2(0, 1), Vector2(-2, 9), Vector2(-9, 1)]), Color.WHITE)
 	draw_colored_polygon(PackedVector2Array([Vector2(2, -9), Vector2(9, -9), Vector2(9, 1), Vector2(1, 10), Vector2(3, 2), Vector2(0, -3)]), Color.WHITE)
 

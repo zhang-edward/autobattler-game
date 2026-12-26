@@ -1,8 +1,6 @@
 class_name PullBehavior
 extends ProjectileBehavior
 
-## Drags the target toward the user instead of knocking them away
-
 @export var strength := 500.0
 
 func on_hit(projectile: Projectile, target: SkirmishEntity) -> bool:

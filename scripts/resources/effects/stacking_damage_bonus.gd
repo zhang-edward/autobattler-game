@@ -1,8 +1,6 @@
 class_name StackingDamageBonus
 extends ComboBonus
 
-## More damage for every move in a row that charged it, starting from one.
-
 @export var damage_per_move := 8
 
 func is_charged(progress_: int) -> bool:

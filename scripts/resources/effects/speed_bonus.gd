@@ -1,8 +1,6 @@
 class_name SpeedBonus
 extends ComboBonus
 
-## Moves and attacks faster for a while.
-
 @export var scale := 1.5
 @export var seconds := 4.0
 

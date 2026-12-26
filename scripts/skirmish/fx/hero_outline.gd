@@ -19,7 +19,6 @@ var color := Color.WHITE
 var _entity: SkirmishEntity
 var _parts: Array[Sprite2D] = []
 
-
 static func create(entity: SkirmishEntity) -> HeroOutline:
 	var outline := HeroOutline.new()
 	outline._entity = entity
@@ -32,7 +31,6 @@ static func create(entity: SkirmishEntity) -> HeroOutline:
 	outline.material = _material
 	return outline
 
-
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return
@@ -41,7 +39,6 @@ func _process(_delta: float) -> void:
 	var body_alpha := _entity.rig.modulate.a
 	modulate.a = pow(body_alpha, 3.0) * pow(_entity.modulate.a, 2.0)
 	queue_redraw()
-
 
 func _draw() -> void:
 	var to_local := get_global_transform().affine_inverse()

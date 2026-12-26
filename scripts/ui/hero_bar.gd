@@ -1,8 +1,6 @@
 class_name HeroBar
 extends HBoxContainer
 
-## The hero's health and fatigue at the top of the screen.
-
 var _hero: SkirmishEntity
 
 @onready var _fatigue_bar: FatigueBar = %HeroFatigueBar

@@ -88,7 +88,6 @@ func _phase_anim() -> String:
 
 func _apply_velocity(velocity: Vector2) -> void:
 	if velocity.x != 0.0:
-		# Covers the same share of their body at any size
 		e.absolute_velocity = Vector2(e.facing() * velocity.x * SkirmishEntity.BODY_SCALE, 0.0)
 	if velocity.y != 0.0:
 		e.z_velocity = velocity.y

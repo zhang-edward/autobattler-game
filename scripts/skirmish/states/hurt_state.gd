@@ -2,7 +2,6 @@ class_name HurtState
 extends SkirmishState
 
 const BASE_KNOCKBACK := 100.0
-## Hitstun for a hit that doesn't set its own (HitConfig.hitstun).
 const HITSTUN_SECONDS := 0.3
 
 @export var move_state: MoveState

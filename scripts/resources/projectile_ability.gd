@@ -4,7 +4,6 @@ extends Ability
 enum SpawnPoint {USER, TARGET}
 
 @export var projectile: ProjectileConfig
-## Projectiles fired per use
 @export var count := 1
 ## Seconds between shots. 0 fires them all at once.
 @export var burst_interval := 0.0

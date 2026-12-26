@@ -16,7 +16,6 @@ func configure(brain: PlayerBrain) -> void:
 		add_child(bar)
 		bar.configure(brain, chain)
 
-# A move can leave its chain
 func _process(_delta: float) -> void:
 	var bars := get_children().filter(func(bar: ChainBar) -> bool: return bar.visible)
 	var slot_count := 0

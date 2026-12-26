@@ -1,9 +1,6 @@
 class_name BossBar
 extends HBoxContainer
 
-## An elite's or boss's health and fatigue at the top of the screen, with a mark where each
-## phase starts, and which type of move it resists.
-
 const MARK_WIDTH := 4.0
 const ICON_SIZE := 72.0
 

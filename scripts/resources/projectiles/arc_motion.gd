@@ -1,8 +1,6 @@
 class_name ArcMotion
 extends ProjectileMotion
 
-## A lob. Ends when it comes back down to the floor.
-
 @export var speed := 350.0
 @export var rise_speed := 450.0
 @export var gravity := 1200.0

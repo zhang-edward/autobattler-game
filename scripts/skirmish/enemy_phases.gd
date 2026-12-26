@@ -1,9 +1,6 @@
 class_name EnemyPhases
 extends Node
 
-## Runs an enemy's phases: its traits and its boss attacks. Also keeps bosses from
-## being hit without end.
-
 # TUNE
 const BREAK_OUT_SECONDS := 2.5
 const REGEN_DELAY := 2.0

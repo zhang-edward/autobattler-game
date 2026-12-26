@@ -4,7 +4,7 @@ extends Resource
 enum Kind {
 	STRIKE,
 	PROJECTILE,
-	## Can't be blocked. Throws the target toward their nearest side wall.
+	## Can't be blocked. Throws the target.
 	GRAB,
 }
 
@@ -16,11 +16,8 @@ enum Kind {
 @export var pushback: float = HurtState.BASE_KNOCKBACK
 ## Interrupts the target and holds them for `hitstun`. Other hits only do damage.
 @export var staggers := false
-## Sends the target flying into a ragdoll instead of ordinary hitstun.
 @export var knocks_down := false
 @export var hitstop: float = Hitstop.DEFAULT_DURATION
-## How long a grounded hit that staggers stuns (and a blocked hit holds the blocker in
-## blockstun).
 @export var hitstun: float = HurtState.HITSTUN_SECONDS
 static func create(
 	damage_: int,

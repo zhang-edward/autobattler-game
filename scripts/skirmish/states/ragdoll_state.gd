@@ -1,44 +1,32 @@
 class_name RagdollState
 extends SkirmishState
 
-"""
-Knocked-down entity: a physics object that tumbles along the floor.
-
-Not a RigidBody2D on purpose. Altitude is faked in SkirmishEntity.z, so we integrate it
-ourselves and let move_and_slide() handle only the side walls.
-"""
+# Not a RigidBody2D, as height is faked with `z`. move_and_slide only handles the side walls.
 
 enum Phase {AIRBORNE, SLIDING, RECOVERING}
 
 @export var move_state: MoveState
 
 @export_group("Physics")
-# Ragdolls fall faster than the entity gravity, so hangtime doesn't drag
 @export var gravity_scale := 1.0
-# Fraction of altitude speed kept per floor bounce
 @export var floor_restitution := 0.65
-# Fraction of floor-plane speed kept when hitting the floor
 @export var floor_skid_retention := 0.8
 @export var air_drag := 40.0
 @export var ground_friction := 800.0
-# Below this altitude speed, stop bouncing and start sliding
 @export var min_bounce_speed := 300.0
 @export var wall_restitution := 0.6
 @export var min_wall_bounce_speed := 200.0
 @export var wall_damage_per_speed := 0.02
-# Below this floor speed, stop sliding and lie down
 @export var settle_speed := 40.0
 
 @export_group("Timing")
 @export var recovering_seconds := 0.5
-# Seconds of hitstop per unit of sideways speed when hitting a side wall
 @export var wall_hitstop_per_speed := 0.0004
 
 const ANIM_THROWN := "male-rig/is_thrown"
 const ANIM_WALL_SLAM := "male-rig/wall_slam"
 const ANIM_BOUNCE := "male-rig/bounce"
 const ANIM_CRUMPLE := "male-rig/ground_crumple"
-# How long after an impact that bounces it switches to ANIM_BOUNCE
 const BOUNCE_ANIM_DELAY := 0.12
 const MAX_WALL_SLAM_HITSTOP = 0.4
 
@@ -54,7 +42,6 @@ func enter(msg := {}) -> void:
 	relaunch(msg.get("impulse", Vector2.ZERO), msg.get("launch", 0.0))
 	launched_by = msg["launched_by"]
 
-# Applied on a fresh knockdown, and again on every hit that lands mid-ragdoll
 func relaunch(impulse: Vector2, launch: float) -> void:
 	e.absolute_velocity = impulse
 	e.z_velocity = launch
@@ -105,13 +92,10 @@ func _enter_phase(next_phase: Phase) -> void:
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
 			recovering_timer = recovering_seconds
-			## Recovering entities are safe until they're back in play
-			# e.hurtbox.set_deferred("monitorable", false)
 			if e.is_dead:
 				e.despawn()
 
 func _bounce_off_side_walls() -> void:
-	# usually this is only 1 collision, but can be 2 collisions in the case of a corner
 	for i in e.get_slide_collision_count():
 		var wall_normal := e.get_slide_collision(i).get_normal()
 		var is_side_wall := absf(wall_normal.x) > 0.5
@@ -124,14 +108,13 @@ func _bounce_off_side_walls() -> void:
 		e.absolute_velocity.x *= -wall_restitution
 
 		# Hold the wall slam animation's first frame for the hitstop. Faster impacts freeze longer.
-		e.rig_wrapper.scale.x = signf(wall_normal.x) # set flipX so slam animation plays in the right direction
+		e.rig_wrapper.scale.x = signf(wall_normal.x)
 		e.rig.play_animation(ANIM_WALL_SLAM)
 		e.rig.anim_player.seek(0.0, true)
 		e.rig.anim_player.pause()
 		_bounce_anim_timer = 0.0
-		var hitstop := minf(MAX_WALL_SLAM_HITSTOP, impact_speed * wall_hitstop_per_speed) # More speed = more hitstop
+		var hitstop := minf(MAX_WALL_SLAM_HITSTOP, impact_speed * wall_hitstop_per_speed)
 		Hitstop.freeze([e], hitstop)
-		# Resume wall slam animation (from "bounce_off" frame) right after hitstop
 		_wall_slam_animation_resume_tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 		_wall_slam_animation_resume_tween.tween_callback(
 			e.rig.anim_player.play_section_with_markers.bind(ANIM_WALL_SLAM, &"bounce_off")
@@ -139,7 +122,6 @@ func _bounce_off_side_walls() -> void:
 		ScreenShake.shake_horizontal(12, 0.1, 12)
 		_spawn_dust()
 
-		# Wall impact damage calculation
 		if not e.is_dead:
 			var damage := roundi(impact_speed * wall_damage_per_speed)
 			if launched_by != null and is_instance_valid(launched_by):
@@ -173,7 +155,6 @@ func _land() -> void:
 		Hitstop.freeze([e], 0.04)
 		return
 
-	# Final impact: nothing left to bounce, so the body crumples instead of slamming
 	e.rig.play_animation(ANIM_CRUMPLE)
 	_bounce_anim_timer = 0.0
 	e.z_velocity = 0.0

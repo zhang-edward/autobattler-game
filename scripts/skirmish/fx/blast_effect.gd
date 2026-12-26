@@ -1,8 +1,6 @@
 class_name BlastEffect
 extends Node2D
 
-## A dome that spreads from a point on the floor.
-
 const SECONDS := 0.35
 const COLOR := Color(1.0, 0.75, 0.35)
 const WIDTH := 28.0
