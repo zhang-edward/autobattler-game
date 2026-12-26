@@ -2,6 +2,7 @@ class_name RunMapScreen
 extends Control
 
 const SETUP_SCENE := "res://scenes/sequence_setup.tscn"
+const CAMPFIRE_SCENE := "res://scenes/campfire.tscn"
 const LINE_WIDTH := 5.0
 
 @export var node_scene: PackedScene
@@ -25,12 +26,8 @@ func _ready() -> void:
 	_layout()
 
 func _choose(node: MapNode) -> void:
-	if node.is_campfire:
-		Run.current().rest(node)
-		get_tree().reload_current_scene()
-		return
 	Run.current().node = node
-	get_tree().change_scene_to_file(SETUP_SCENE)
+	get_tree().change_scene_to_file(CAMPFIRE_SCENE if node.is_campfire else SETUP_SCENE)
 
 func _layout() -> void:
 	for node in _buttons:

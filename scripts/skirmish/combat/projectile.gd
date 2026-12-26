@@ -25,8 +25,7 @@ var power := 1.0
 var mastery_key := ""
 ## Which move it's from (SkirmishEntity.move_use)
 var use := -1
-## What the thrower gets the first time it hits (Ability.shields).
-var shields := 0
+var is_second_hit := false
 ## The benched hero who reflected it, who gets credit for its damage.
 var _reflected_by: EntityConfig
 var _life_left := 0.0
@@ -164,16 +163,15 @@ func _try_hit(area: Area2D) -> void:
 		return
 	_hit_targets.append(target)
 	var dealt_before := source.entity_config.damage_dealt
-	if not target.take_hit(config.hit, source, attack_type, power, use):
+	if not target.take_hit(config.hit, source, attack_type, power, use, is_second_hit):
 		end()
 		return
 	if _reflected_by != null:
 		_reflected_by.assist_utility += source.entity_config.damage_dealt - dealt_before
 	elif mastery_key != "":
 		source.entity_config.add_mastery(mastery_key, Mastery.ATTACK_POINTS)
-	source.add_shields(shields)
-	shields = 0
-	_spawn_hit_effect(area as Hurtbox, target)
+	if source.entity_config.damage_dealt > dealt_before:
+		_spawn_hit_effect(area as Hurtbox, target)
 	var keeps_going := false
 	for behavior in behaviors:
 		keeps_going = behavior.on_hit(self, target) or keeps_going

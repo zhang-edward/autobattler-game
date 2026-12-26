@@ -21,6 +21,7 @@ extends Resource
 @export_group("Traits")
 ## See EntityConfig
 @export var flinch_damage := 0
+@export var is_stagger_immune := false
 @export var light_resistance := 0.0
 @export var has_attack_armor := false
 @export var thorns_damage := 0

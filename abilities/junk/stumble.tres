@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="JunkAbility" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/junk_ability.gd" id="1_junk"]
+[ext_resource type="PackedScene" path="res://abilities/junk_state.tscn" id="2_state"]
+[ext_resource type="Script" path="res://scripts/resources/phase_config.gd" id="3_phase"]
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("3_phase")
+duration = 0.8
+
+[resource]
+script = ExtResource("1_junk")
+ability_name = "Stumble"
+attack_type = 5
+state_scene = ExtResource("2_state")
+hits_grounded = false
+anim = "male-rig/hurt_2"
+recovery = SubResource("Resource_recovery")

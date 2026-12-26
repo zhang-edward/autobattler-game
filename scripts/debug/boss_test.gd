@@ -21,7 +21,6 @@ func _ready() -> void:
 		_set_boss(types[0])
 	super()
 	_map_button.hide()
-	_library_count_label.text = str(run.library.size())
 	for type in types:
 		_add_boss_button(type)
 	for result in run.debug_results.slice(0, RESULTS_SHOWN):

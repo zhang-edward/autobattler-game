@@ -197,18 +197,18 @@ func _ready() -> void:
 	_time_left = time_limit
 	if ai_side_a or auto_play:
 		_ai_sides.append(Skirmish.Side.A)
-	_run_engine_at(game_speed)
+	run_engine_at(game_speed)
 	_build_hud()
 
 
 func _exit_tree() -> void:
 	get_tree().paused = false
-	_run_engine_at(1.0)
+	run_engine_at(1.0)
 
 
 ## A physics tick stays 1/60 of a game second at every speed. Faster speeds run
 ## more ticks per drawn frame, so a fight plays out the same at 4x as at 1x.
-static func _run_engine_at(speed: float) -> void:
+static func run_engine_at(speed: float) -> void:
 	Engine.time_scale = speed
 	Engine.physics_ticks_per_second = roundi(BASE_PHYSICS_TICKS * speed)
 	Engine.max_physics_steps_per_frame = maxi(8, ceili(speed * 8.0))
@@ -228,7 +228,7 @@ func set_auto_play(value: bool) -> void:
 
 func set_paused(paused: bool) -> void:
 	is_paused = paused
-	_run_engine_at(game_speed)
+	run_engine_at(game_speed)
 	# Cutscenes run while the tree is paused, so a time scale of 0 is what holds them
 	if paused:
 		Engine.time_scale = 0.0

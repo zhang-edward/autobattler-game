@@ -3,10 +3,9 @@
 [ext_resource type="Script" path="res://scripts/ui/ability_bar.gd" id="1_script"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/ability_slot.tscn" id="2_slot"]
 
-[node name="AbilityBar" type="HFlowContainer"]
+[node name="AbilityBar" type="HBoxContainer"]
 mouse_filter = 2
-theme_override_constants/h_separation = 10
-theme_override_constants/v_separation = 10
+theme_override_constants/separation = 10
 alignment = 1
 script = ExtResource("1_script")
 slot_scene = ExtResource("2_slot")

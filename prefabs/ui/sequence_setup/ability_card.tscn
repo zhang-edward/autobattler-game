@@ -29,7 +29,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [node name="AbilityCard" type="Button"]
-custom_minimum_size = Vector2(212, 148)
+custom_minimum_size = Vector2(212, 174)
 focus_mode = 0
 mouse_filter = 1
 theme = ExtResource("2_theme")
@@ -45,13 +45,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 14.0
-offset_top = 12.0
+offset_top = 10.0
 offset_right = -14.0
-offset_bottom = -12.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="NameLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
@@ -80,11 +80,18 @@ mouse_filter = 2
 text = "Knockdown"
 font_size = 13
 
-[node name="ShieldPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+[node name="StaggerPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-text = "+1 Shield"
+text = "Stagger"
+font_size = 13
+
+[node name="FatiguePill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "-15 Fatigue"
 font_size = 13
 
 [node name="BonusLabel" type="Label" parent="VBox"]
@@ -93,23 +100,20 @@ layout_mode = 2
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 15
 text = "3 strikes → AOE blast"
+autowrap_mode = 3
 
-[node name="Numbers" type="HBoxContainer" parent="VBox"]
-layout_mode = 2
-size_flags_vertical = 10
-mouse_filter = 2
-
-[node name="DamageLabel" type="Label" parent="VBox/Numbers"]
+[node name="UsesLabel" type="Label" parent="VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"MutedLabel"
+theme_override_constants/line_spacing = 0
+theme_override_font_sizes/font_size = 14
+
+[node name="DamageLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 10
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 15
 text = "20 dmg"
-
-[node name="StaminaLabel" type="Label" parent="VBox/Numbers"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"MutedLabel"
-theme_override_font_sizes/font_size = 15
-text = "20 stamina"

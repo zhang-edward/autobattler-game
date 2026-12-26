@@ -6,20 +6,37 @@ extends RefCounted
 
 # TUNE
 const MAX_HEALTH := 200
-const LIBRARY_LIMIT := 20
+const MAX_FATIGUE := 40
 const REWARD_OPTIONS := 3
+## A reward after the first fight, then after every this many
+const FIGHTS_PER_REWARD := 2
 const ELITE_HEAL := 40
 const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"
-const STARTING_MOVES: Array[String] = ["armored_jab", "light_kick", "uppercut"]
+const REWARD_FOLDERS: Array[String] = ["", "sequence/"]
+## A run starts with some of these, at random
+const BASIC_MOVES: Array[String] = ["jab", "sequence/breather", "uppercut", "air_jab", "dash_kick"]
+const STARTING_BASICS := 3
+## Only enemies and the league still use these.
+const CUT_MOVES: Array[String] = [
+	"light_kick", "air_jab_2", "body_blow", "overhead_throw", "hammer_throw", "web_line",
+	"jab_kick", "dive_kick", "drop_kick", "side_kick", "repulse", "shield_toss", "fireball", "triple_shot", "energy_blast_default",
+]
+## A run also starts with one of these. One of the rewards is always a move that
+## goes well with it.
+const STARTING_SPECIALS := {
+	"sequence/snowball": ["rapid_jab_default", "air_jab", "sequence/lead_jab"],
+	"big_punch": ["rapid_jab_default", "dash_kick", "sequence/lead_jab", "sequence/snowball"],
+}
 
 static var _current: Run
 
+var started_at := Time.get_datetime_string_from_system(false, true)
 var health := MAX_HEALTH
-## The moves the player owns, one copy of each
-var library: Array[Ability] = []
-## The moves they take into the next fight, in order. Kept between fights.
+## Every move the player has, in order. Each copy of a move is its own resource.
 var sequence: Array[Ability] = []
+## The moves to pick from in a test. Empty in a real run.
+var library: Array[Ability] = []
 var map := RunMap.new()
 ## The encounter being set up or fought
 var node: MapNode
@@ -30,10 +47,19 @@ var fights_won := 0
 var debug_scene := ""
 ## How the test fights went, newest first
 var debug_results: Array[Dictionary] = []
+var _good_rewards: Array[Ability] = []
 
 func _init() -> void:
-	for move_name in STARTING_MOVES:
-		library.append(load(ABILITIES_PATH + move_name + ".tres"))
+	var special: String = STARTING_SPECIALS.keys().pick_random()
+	var basics := BASIC_MOVES.duplicate()
+	basics.shuffle()
+	for move_name: String in basics.slice(0, STARTING_BASICS) + [special]:
+		add_move(_load_move(move_name))
+	for move_name in STARTING_SPECIALS[special]:
+		_good_rewards.append(_load_move(move_name))
+
+static func _load_move(move_name: String) -> Ability:
+	return load(ABILITIES_PATH + move_name + ".tres")
 
 static func current() -> Run:
 	if _current == null:
@@ -48,12 +74,14 @@ static func start_debug(scene: String) -> void:
 	_current = Run.new()
 	_current.debug_scene = scene
 	_current.library = all_moves()
+	_current.sequence.clear()
 
 static func all_moves() -> Array[Ability]:
 	var moves: Array[Ability] = []
-	for file in ResourceLoader.list_directory(ABILITIES_PATH):
-		if file.ends_with(".tres"):
-			moves.append(load(ABILITIES_PATH + file) as Ability)
+	for folder in REWARD_FOLDERS:
+		for file in ResourceLoader.list_directory(ABILITIES_PATH + folder):
+			if file.ends_with(".tres") and not CUT_MOVES.has(file.trim_suffix(".tres")):
+				moves.append(_load_move(folder + file.trim_suffix(".tres")))
 	return moves
 
 func next_nodes() -> Array[MapNode]:
@@ -72,25 +100,22 @@ func clear_node(health_left: int) -> void:
 	if not node.is_campfire:
 		fights_won += 1
 
-func rest(campfire: MapNode) -> void:
-	node = campfire
-	clear_node(mini(health + CAMPFIRE_HEAL, MAX_HEALTH))
+func has_reward() -> bool:
+	return (fights_won - 1) % FIGHTS_PER_REWARD == 0
 
 func is_won() -> bool:
 	return last_cleared != null and last_cleared.next.is_empty()
 
-## Moves the player doesn't own yet
+## Different moves, which the player may already own
 func reward_options() -> Array[Ability]:
-	var options := all_moves().filter(func(a: Ability) -> bool: return not library.has(a))
+	var options := all_moves()
 	options.shuffle()
-	return options.slice(0, REWARD_OPTIONS)
+	var good := options.filter(func(a: Ability) -> bool: return _good_rewards.has(a))
+	options.erase(good[0])
+	options.push_front(good[0])
+	options = options.slice(0, REWARD_OPTIONS)
+	options.shuffle()
+	return options
 
-func is_library_full() -> bool:
-	return library.size() >= LIBRARY_LIMIT
-
-## `replaced` leaves the library, and the sequence if it's in there
-func add_move(ability: Ability, replaced: Ability = null) -> void:
-	if replaced != null:
-		library.erase(replaced)
-		sequence.erase(replaced)
-	library.append(ability)
+func add_move(ability: Ability) -> void:
+	sequence.append(ability.duplicate())

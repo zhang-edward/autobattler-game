@@ -10,7 +10,7 @@ var next: Array[MapNode] = []
 ## The EnemyTypes that come at once, for each wave
 var waves: Array[Array] = []
 var is_cleared := false
-## Heals instead of being a fight
+## Heals or removes a move, instead of being a fight
 var is_campfire := false
 
 func _init(floor_index_: int, lane_: float) -> void:

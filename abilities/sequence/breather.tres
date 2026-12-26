@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="Ability" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="1_ability"]
+[ext_resource type="PackedScene" path="res://abilities/breather_state.tscn" id="2_state"]
+[ext_resource type="Script" path="res://scripts/resources/phase_config.gd" id="3_phase"]
+
+[sub_resource type="Resource" id="Resource_recovery"]
+script = ExtResource("3_phase")
+duration = 0.8
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Breather"
+attack_type = 5
+state_scene = ExtResource("2_state")
+fatigue = -15
+anim = "male-rig/level_up"
+recovery = SubResource("Resource_recovery")

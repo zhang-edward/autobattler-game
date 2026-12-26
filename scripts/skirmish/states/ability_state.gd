@@ -3,6 +3,8 @@ extends SkirmishState
 
 enum Phase {STARTUP, ACTIVE, RECOVERY}
 
+# TUNE: between a hit's freeze and its second hit (Brain.hits_twice)
+const SECOND_HIT_DELAY := 0.06
 const HIT_SMEAR_EFFECT := preload("res://prefabs/hit_smear_effect.tscn")
 
 var ability: Ability
@@ -11,6 +13,7 @@ var phase_timer := 0.0
 var hit_connected := false
 var bonus: ComboBonus
 var _damage_dealt := 0
+var _hitbox: Hitbox
 var _hit_smear: HitSmearEffect
 
 func init(ability_: Ability) -> void:
@@ -63,6 +66,7 @@ func _enter_phase(next_phase: Phase) -> void:
 			_spawn_hit_smear()
 			_active_entered()
 		Phase.RECOVERY:
+			e.add_fatigue(ability.fatigue)
 			if ability.recovery.duration <= 0.0:
 				_end_move()
 				return
@@ -113,10 +117,29 @@ func _end_move() -> void:
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 
 func _spawn_hitbox(config: HitboxConfig) -> void:
-	e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, _power(), e.entity_config.rank_for(ability)).hit_connected.connect(_handle_hit_connected)
+	_hitbox = e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, _power(config.hit), e.entity_config.rank_for(ability))
+	_hitbox.hit_connected.connect(_handle_hit_connected)
+	if e.brain.hits_twice():
+		_hitbox.hit_connected.connect(_queue_second_hit.bind(_hitbox, config.hit, _power(config.hit), bonus, e.move_use))
 
-func _power() -> float:
-	return e.entity_config.power_of(ability) * (bonus.damage_scale() if bonus != null else 1.0)
+func _power(hit: HitConfig) -> float:
+	var extra := float(e.brain.extra_damage()) / hit.damage if hit.damage > 0 else 0.0
+	return e.entity_config.power_of(ability) * (1.0 + extra) * e.brain.damage_scale() * (bonus.damage_scale() if bonus != null else 1.0)
+
+func _queue_second_hit(target: SkirmishEntity, _damage: int, hitbox: Hitbox, hit: HitConfig, power: float, bonus_: ComboBonus, use: int) -> void:
+	var offset := hitbox.global_position - target.global_position
+	get_tree().create_timer(hit.hitstop + SECOND_HIT_DELAY, true, true).timeout.connect(_second_hit.bind(target, offset, hit, power, bonus_, use))
+
+func _second_hit(target: SkirmishEntity, offset: Vector2, hit: HitConfig, power: float, bonus_: ComboBonus, use: int) -> void:
+	var dealt_before := e.entity_config.damage_dealt
+	if not target.take_hit(hit, e, ability.attack_type, power, use, true):
+		return
+	var damage := e.entity_config.damage_dealt - dealt_before
+	if damage > 0:
+		EffectManager.spawn_hit_spark(target.global_position + offset, target.global_position - e.global_position, ability.hit_smear_ramp)
+	if bonus_ != null:
+		bonus_.on_hit(e, target, damage, _damage_dealt)
+	_damage_dealt += damage
 
 func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
 	# A move earns its mastery once per use, on its first hit. An assist
@@ -127,7 +150,6 @@ func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
 	hit_connected = true
 	if is_first_hit:
 		e.brain.ability_landed(ability)
-		e.add_shields(ability.shields)
 	if bonus != null:
 		if is_first_hit:
 			bonus.on_landed(e, target)

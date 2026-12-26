@@ -1,8 +1,8 @@
 [gd_resource type="Theme" format=3 uid="uid://bqk711m4d6lb3"]
 
-[ext_resource type="SystemFont" path="res://themes/fonts/ui_regular.tres" id="1_reg"]
-[ext_resource type="SystemFont" path="res://themes/fonts/ui_semibold.tres" id="2_semi"]
-[ext_resource type="SystemFont" path="res://themes/fonts/ui_bold.tres" id="3_bold"]
+[ext_resource type="SystemFont" uid="uid://cnnudt02bgaql" path="res://themes/fonts/ui_regular.tres" id="1_reg"]
+[ext_resource type="SystemFont" uid="uid://k81nt6f8scqd" path="res://themes/fonts/ui_semibold.tres" id="2_semi"]
+[ext_resource type="SystemFont" uid="uid://ddh8wfypk6d0y" path="res://themes/fonts/ui_bold.tres" id="3_bold"]
 
 [sub_resource type="StyleBoxFlat" id="card"]
 content_margin_left = 20.0

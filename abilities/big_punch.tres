@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="3_pstate"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4_hitbox"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5_phase"]
-[ext_resource type="Script" path="res://scripts/resources/combo_bonuses/blast_bonus.gd" id="bonus"]
+[ext_resource type="Script" path="res://scripts/resources/combo_bonuses/stacking_damage_bonus.gd" id="bonus"]
 
 [sub_resource type="Resource" id="Resource_bigpn"]
 script = ExtResource("1_hitcfg")
@@ -36,7 +36,7 @@ velocity = Vector2(50, 0)
 [sub_resource type="Resource" id="Resource_bonus"]
 script = ExtResource("bonus")
 attack_type = 0
-count = 3
+count = 5
 
 [resource]
 script = ExtResource("2_punchab")
@@ -52,5 +52,4 @@ anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("1_msbg5")
-stamina_cost = 20.0
 combo_bonus = SubResource("Resource_bonus")

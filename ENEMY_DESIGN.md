@@ -26,7 +26,7 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 - Flying enemies land now and then, so a player with no aerial moves can still fight them.
 
 - The hero can't dodge. Every solve has to come from the sequence.
-- Elites punish a wrong answer: it does much less damage and doesn't make them flinch, so they hit back through it.
+- Elites punish a wrong answer: it does much less damage and can't stagger them, so they hit back through it.
 - Elites test the whole kit. They mix the boss types below with traits from regular enemies, and gain or swap traits as their health drops.
 - Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. They were designed for a player who dodges, so their solves need changing (see Open questions). The player should expect to lose the first few tries.
 
@@ -50,9 +50,9 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 | Enemy type | Tier | Test | Solve |
 |---|---|---|---|
 | Pack | Regular | Can you fight enemies on every side? | Hitting all around the player |
-| Swarm | Regular | Can you clear many weak enemies without running out of stamina? | Hitting several at once, cheap attacks |
+| Swarm | Regular | Can you clear many weak enemies? | Hitting several at once |
 | Blocker | Regular | Can you get through a guard? | Breaking poise, grabs |
-| Armored | Regular | Can you hurt something that light hits don't make flinch? | Heavy hits, grabs, stagger, damage over time |
+| Armored | Regular | Can you hurt something that can't be staggered? | Knockdowns, grabs, damage over time |
 | Thorns | Regular | Can you win with few hits? Each one you land hurts you a little. | A few big hits instead of many small ones, damage over time |
 | Flyer | Regular | Can you hit something in the air? It lands now and then. | Aerials, launchers |
 | Shooter | Regular | Can you close the distance? It keeps away and fires. | Gap closers, projectiles |
@@ -63,7 +63,7 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 | Rushdown | Boss | Can you make space? It stays on top of you. | Knockback, zoning |
 | Adapter | Boss | Can you mix your moves? It resists the last type that hit it. | A sequence that switches types often |
 | Regenerator | Boss | Can you do a lot of damage at once? It heals when it isn't being hit. | Burst damage (such as burn + detonate), stagger |
-| Marathon | Boss | Can your sequence last? It has a lot of health. | Lifesteal, getting stamina back, damage over time |
+| Marathon | Boss | Can your sequence last? It has a lot of health. | Lifesteal, damage over time |
 
 Pack, Blocker and Rushdown are the original three. The tiers are a first guess.
 
@@ -81,8 +81,8 @@ The player has to be able to see a counter on the enemy, since setup only shows 
 
 ## What the game is missing
 
-- **Pack:** pressure. Enemies attack one at a time unless their type says otherwise (`max_attackers`). Only Swarm does, with three.
-- **Blocker:** enemies who block, and poise. The old league game had a poise bar and a broken guard state, and that code is still there, but blocked hits don't drain poise any more.
+- **Pack:** pressure. Up to two enemies attack at once unless their type says otherwise (`max_attackers`). Swarm has three.
+- **Blocker:** a regular enemy who blocks. Elites and bosses block until their fatigue breaks their guard, so a `max_fatigue` in a regular enemy's file would do it.
 - **Rushdown:** the Juggernaut and Berserker have a first version of it. The player also dashes to the nearest enemy when they attack, which works against keeping a boss away.
 
 ## Open questions

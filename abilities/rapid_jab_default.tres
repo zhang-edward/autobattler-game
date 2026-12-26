@@ -5,11 +5,12 @@
 [ext_resource type="Script" uid="uid://0afl0nub06ah" path="res://scripts/skirmish/combat/hit_config.gd" id="3"]
 [ext_resource type="Script" uid="uid://ccia8gkelijet" path="res://scripts/skirmish/combat/hitbox_config.gd" id="4"]
 [ext_resource type="Script" uid="uid://bv5f3qxixt2qr" path="res://scripts/resources/phase_config.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/resources/combo_bonuses/lifesteal_bonus.gd" id="bonus"]
+[ext_resource type="Resource" path="res://abilities/junk/cramp.tres" id="junk"]
 
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("3")
 damage = 3
+hitstop = 0.03
 hitstun = 0.6
 
 [sub_resource type="Resource" id="Resource_hitbox"]
@@ -27,11 +28,6 @@ duration = 0.4
 script = ExtResource("5")
 duration = 0.15
 
-[sub_resource type="Resource" id="Resource_bonus"]
-script = ExtResource("bonus")
-attack_type = 0
-count = 2
-
 [resource]
 script = ExtResource("1")
 archetypes = Array[int]([4])
@@ -43,5 +39,5 @@ cooldown = 5.5
 min_range = 40.0
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
-stamina_cost = 15.0
-combo_bonus = SubResource("Resource_bonus")
+uses = 3
+turns_into = ExtResource("junk")

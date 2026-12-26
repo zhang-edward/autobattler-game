@@ -59,26 +59,6 @@ layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="Replace" type="VBoxContainer" parent="Center/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="Title" type="Label" parent="Center/VBox/Replace"]
-layout_mode = 2
-theme_type_variation = &"HeadingLabel"
-theme_override_font_sizes/font_size = 20
-text = "REPLACE"
-horizontal_alignment = 1
-
-[node name="Library" type="GridContainer" parent="Center/VBox/Replace"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
-columns = 7
-
 [node name="SkipButton" type="Button" parent="Center/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 64)
@@ -88,13 +68,3 @@ focus_mode = 0
 theme_type_variation = &"SecondaryButton"
 theme_override_font_sizes/font_size = 22
 text = "Skip"
-
-[node name="BackButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 64)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-theme_type_variation = &"SecondaryButton"
-theme_override_font_sizes/font_size = 22
-text = "Back"

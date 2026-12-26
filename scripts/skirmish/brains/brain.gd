@@ -18,6 +18,22 @@ func ability_started(_ability: Ability) -> void:
 func charged_bonus(_ability: Ability) -> ComboBonus:
 	return null
 
+# Virtual. Added to every hit of the ability in use.
+func extra_damage() -> int:
+	return 0
+
+# Virtual. Multiplies every hit of the ability in use.
+func damage_scale() -> float:
+	return 1.0
+
+# Virtual. Whether something stops the entity's guard from breaking this time.
+func prevents_break() -> bool:
+	return false
+
+# Virtual. Whether the ability in use hits everyone twice.
+func hits_twice() -> bool:
+	return false
+
 # Virtual. Called once per use, on the ability's first hit.
 func ability_landed(_ability: Ability) -> void:
 	pass

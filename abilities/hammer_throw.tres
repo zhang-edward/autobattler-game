@@ -58,4 +58,3 @@ anim = "male-rig/punch_big"
 startup = SubResource("startup")
 recovery = SubResource("recovery")
 hit_smear_ramp = ExtResource("ice")
-stamina_cost = 15.0

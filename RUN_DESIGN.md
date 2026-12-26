@@ -13,7 +13,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 | Regular enemy | A fight against regular enemy types | Yes |
 | Elite | A harder fight that gives a move and 40 health | Yes |
 | Random event | Could give a relic, upgrade a move, remove a move, heal the player, or give a move | No |
-| Campfire | Choose one: heal, or upgrade a move | Healing only |
+| Campfire | Choose one: heal, or upgrade a move | Heal or remove a move |
 | Boss | A fight against a boss enemy type | Yes |
 
 ## Decided
@@ -23,7 +23,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 - Elites are optional: there's always a path around one.
 - Beating an elite gives a move and some health back. It could give a relic once there are relics.
 - Health carries over between fights. At 0, the run is lost.
-- After a fight, the player picks 1 of 3 moves for their library, which holds 20.
+- After every other fight, the player picks 1 of 3 moves. It goes into their sequence, which holds every move they have.
 - The player sees the next fight's enemies and their moves before they build their sequence.
 - Relics last for one run, so every run starts without any.
 
@@ -34,7 +34,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 - What does upgrading a move change?
 - Are random events the only way to get relics?
 - Are there more acts after the first? If so, what does the player get for beating a boss?
-- Should a run give more moves? With 3 to start and 7 rewards, the library ends at 10 at most, so the limit of 20 is never reached.
+- Should a run give more moves? With 4 to start and a reward after every other fight, the sequence ends at 8 at most.
 
 ## Ideas to consider
 
@@ -42,5 +42,5 @@ Suggestions, not decisions.
 
 - Show the enemies on the nodes the player can pick next, and only the node type further ahead.
 - Removing a move could get rid of a junk move: one that hurts the player and has to be in the sequence.
-- An upgrade could do more than add damage: cost less stamina, make its combo effect easier to charge, or add a status effect.
+- An upgrade could do more than add damage: make its combo effect easier to charge, or add a status effect.
 - Make sure paths differ in what they test, so there's a real choice.

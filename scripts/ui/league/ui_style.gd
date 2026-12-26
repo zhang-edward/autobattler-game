@@ -60,6 +60,7 @@ const ATTACK_TYPE_COLORS := {
 	Ability.AttackType.WALL_SLAM: GOLD,
 	Ability.AttackType.GRAB: Color("f07fb0"),
 	Ability.AttackType.PROJECTILE: PSYCHIC,
+	Ability.AttackType.NONE: MUTED,
 }
 
 const RADIUS := 12

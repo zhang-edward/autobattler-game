@@ -1,16 +1,19 @@
 class_name BossBar
-extends VBoxContainer
+extends HBoxContainer
 
-## An elite's or boss's health at the top of the screen, with a mark where each
+## An elite's or boss's health and fatigue at the top of the screen, with a mark where each
 ## phase starts, and whether it's guarded or which type of move it resists.
 
 const MARK_WIDTH := 4.0
+const ICON_SIZE := 72.0
 
 var _boss: SkirmishEntity
 
 @onready var _name_label: Label = %NameLabel
 @onready var _pill: Pill = %Pill
 @onready var _bar: ProgressBar = %Bar
+@onready var _fatigue_bar: FatigueBar = %BossFatigueBar
+@onready var _icon_frame: CenterContainer = %BossIcon
 
 func _ready() -> void:
 	visible = false
@@ -19,7 +22,9 @@ func configure(type: EnemyType, boss: SkirmishEntity) -> void:
 	_boss = boss
 	visible = true
 	_name_label.text = type.enemy_name
-	_bar.max_value = type.health
+	_icon_frame.add_child(EnemyIcon.create(type, ICON_SIZE))
+	_bar.max_value = type.get_max_health()
+	_fatigue_bar.configure(boss)
 	for phase in type.phases:
 		if phase.below_health < 1.0:
 			var mark := ColorRect.new()

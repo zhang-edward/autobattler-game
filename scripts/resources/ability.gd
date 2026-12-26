@@ -3,8 +3,8 @@ extends Resource
 
 enum Role {OPENER, COMBO}
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
-## What kind of attack a move is.
-enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE}
+## What kind of attack a move is. NONE doesn't attack at all.
+enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE, NONE}
 ## A hero's type, which decides the moves they can have (see MoveRules).
 enum Archetype {AERIAL, WALL_SLAMMER, GRAPPLER, ZONER, COMBO}
 
@@ -29,11 +29,26 @@ const GROUNDED_HEIGHT := 40.0
 @export var roles: Array[Role] = [Role.OPENER]
 ## State scene instantiated under the entity's StateMachine at spawn.
 @export var state_scene: PackedScene
+## Not for the player, who does their moves in order instead (see PlayerBrain).
 @export var cooldown := 0.0
-@export var stamina_cost := 10.0
 @export var combo_bonus: ComboBonus
-## Shields the user gets when the move hits, once per use. Each blocks one hit.
-@export var shields := 0
+## Added to the user's fatigue once the move is out. Below 0, it takes fatigue away.
+@export var fatigue := 0
+## How many times the player can use the move in a fight. 0: unlimited.
+## After the last use it exhausts: it becomes `turns_into`, or leaves the
+## sequence if that's empty.
+@export var uses := 0
+@export var turns_into: Ability
+## Damage added to all the player's moves for the rest of the fight, every
+## time their sequence loops.
+@export var loop_damage := 0
+## The player's next attack hits twice if this one lands.
+@export var doubles_next := false
+## Does twice the damage for every move the player has exhausted this fight.
+@export var doubles_per_exhaust := false
+## When the player's guard would break, their fatigue goes to 0 instead and
+## this move exhausts.
+@export var prevents_break := false
 @export var user_state: UserState = UserState.GROUNDED
 @export var min_range := 0.0
 @export var ability_range := 150.0
@@ -61,6 +76,18 @@ static func attack_type_name(type: AttackType) -> String:
 
 func get_hit_count() -> int:
 	return 1
+
+## What the move does with the player's sequence, apart from its combo bonus.
+func get_sequence_text() -> String:
+	if loop_damage > 0:
+		return "Every loop: +%d damage to all your moves" % loop_damage
+	if doubles_next:
+		return "Next attack hits twice"
+	if doubles_per_exhaust:
+		return "Doubles its damage each time a move exhausts"
+	if prevents_break:
+		return "When you would break, clears your fatigue and exhausts"
+	return ""
 
 func get_description() -> String:
 	var hit := get_hit()

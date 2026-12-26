@@ -46,4 +46,3 @@ anim = "male-rig/backarm_jab"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("6_ramp")
-stamina_cost = 15.0
