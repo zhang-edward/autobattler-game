@@ -2,12 +2,10 @@ class_name RagdollState
 extends SkirmishState
 
 """
-Knocked-down entity: a physics object that tumbles across the floor plane.
+Knocked-down entity: a physics object that tumbles along the floor.
 
-Not a RigidBody2D on purpose. Screen-Y is a depth axis here (squashed by
-IsometryUtils.DEPTH_SCALE) and altitude is faked in SkirmishEntity.z, so Godot's 2D
-gravity would pull bodies toward the front of the screen instead of down. We integrate
-the three axes ourselves and let move_and_slide() handle only the floor-plane collisions.
+Not a RigidBody2D on purpose. Altitude is faked in SkirmishEntity.z, so we integrate it
+ourselves and let move_and_slide() handle only the side walls.
 """
 
 enum Phase {AIRBORNE, SLIDING, RECOVERING}

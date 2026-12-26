@@ -35,43 +35,44 @@ static func can_reach(user: SkirmishEntity, target: SkirmishEntity, ability: Abi
 	if ability.user_state == Ability.UserState.GROUNDED and user.is_airborne():
 		return false
 	var offset := travel(user, target, ability)
-	if ability.user_state == Ability.UserState.AERIAL and user.z + offset.z >= 0.0:
+	if ability.user_state == Ability.UserState.AERIAL and user.z + offset.y >= 0.0:
 		return false
-	var height := offset.z if predicted_z(target, dash_seconds(user)) < 0.0 else 0.0
-	return Vector3(offset.x, offset.y, height).length() <= max_travel(user)
+	var height := offset.y if predicted_z(target, dash_seconds(user)) < 0.0 else 0.0
+	return Vector2(offset.x, height).length() <= max_travel(user)
 
 static func predicted_z(target: SkirmishEntity, seconds: float) -> float:
 	if target.is_airborne() or target.z_velocity != 0.0:
 		return minf(target.z + target.z_velocity * seconds + 0.5 * SkirmishEntity.GRAVITY * seconds * seconds, 0.0)
 	return target.z
 
-static func travel(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> Vector3:
-	var predicted := target.global_position + IsometryUtils.scale_velocity(target.absolute_velocity) * dash_seconds(user)
+# Along the floor, and up
+static func travel(user: SkirmishEntity, target: SkirmishEntity, ability: Ability) -> Vector2:
+	var predicted_x := target.global_position.x + target.absolute_velocity.x * dash_seconds(user)
 	var target_z := predicted_z(target, dash_seconds(user))
-	var side := signf(user.global_position.x - predicted.x)
+	var side := signf(user.global_position.x - predicted_x)
 	if side == 0.0:
 		side = - user.facing()
 	var band := ability.get_range_band()
-	var gap := clampf(absf(user.global_position.x - predicted.x), band.x, band.y)
+	var gap := clampf(absf(user.global_position.x - predicted_x), band.x, band.y)
 	var dz := 0.0
 	if ability.user_state == Ability.UserState.AERIAL:
 		if target_z < 0.0:
 			dz = target_z - user.z
 		elif not user.is_airborne():
 			dz = - LEAP_HEIGHT
-	return Vector3(predicted.x + side * gap - user.global_position.x, predicted.y - user.global_position.y, dz)
+	return Vector2(predicted_x + side * gap - user.global_position.x, dz)
 
 func enter(msg := {}) -> void:
 	_ability = msg["ability"]
 	_target = msg["target"]
 	var seconds := dash_seconds(e)
-	var offset := travel(e, _target, _ability) if is_instance_valid(_target) else Vector3(0.0, 0.0, - LEAP_HEIGHT)
-	e.absolute_velocity = Vector2(offset.x / seconds, offset.y / (seconds * IsometryUtils.DEPTH_SCALE))
-	if offset.z != 0.0:
-		e.z_velocity = offset.z / seconds - 0.5 * SkirmishEntity.GRAVITY * seconds
+	var offset := travel(e, _target, _ability) if is_instance_valid(_target) else Vector2(0.0, - LEAP_HEIGHT)
+	e.absolute_velocity = Vector2(offset.x / seconds, 0.0)
+	if offset.y != 0.0:
+		e.z_velocity = offset.y / seconds - 0.5 * SkirmishEntity.GRAVITY * seconds
 	_timer = seconds
 	_face_target()
-	if -offset.z > Vector2(offset.x, offset.y).length():
+	if -offset.y > absf(offset.x):
 		e.rig.play_animation("male-rig/jump")
 		_spawn_dash_dust(1.0)
 		_spawn_dash_dust(-1.0)
@@ -81,18 +82,16 @@ func enter(msg := {}) -> void:
 	else:
 		e.rig.play_animation("male-rig/dash_forward")
 		_spawn_dash_dust(e.facing())
-	var dash_direction := Vector2(offset.x, offset.y + offset.z)
-	speed_lines.angle_min = - rad_to_deg(dash_direction.angle())
+	speed_lines.angle_min = - rad_to_deg(offset.angle())
 	speed_lines.angle_max = speed_lines.angle_min
-	speed_lines.direction = speed_lines.global_transform.basis_xform_inv(-dash_direction)
+	speed_lines.direction = speed_lines.global_transform.basis_xform_inv(-offset)
 	var stretch := clampf(offset.length() / seconds / SPEED_LINE_BASE_SPEED, SPEED_LINE_MIN_STRETCH, SPEED_LINE_MAX_STRETCH)
 	for i in _speed_line_stretch.size():
 		speed_lines.scale_curve_x.set_point_value(i, _speed_line_stretch[i] * stretch)
 	var distance := offset.length()
 	if is_instance_valid(_target):
-		var to_target := _target.global_position - e.global_position
-		distance = Vector3(to_target.x, to_target.y, _target.z - e.z).length()
-	var min_distance := SPEED_LINE_AIR_MIN_DISTANCE if e.is_airborne() or offset.z != 0.0 else SPEED_LINE_MIN_DISTANCE
+		distance = Vector2(_target.global_position.x - e.global_position.x, _target.z - e.z).length()
+	var min_distance := SPEED_LINE_AIR_MIN_DISTANCE if e.is_airborne() or offset.y != 0.0 else SPEED_LINE_MIN_DISTANCE
 	speed_lines.emitting = distance >= min_distance
 
 func exit() -> void:

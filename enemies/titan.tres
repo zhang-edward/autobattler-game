@@ -1,15 +1,19 @@
 [gd_resource type="Resource" script_class="EnemyType" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
-[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
 [ext_resource type="Script" path="res://scripts/resources/boss_attacks/boss_attack.gd" id="attack"]
 [ext_resource type="Script" path="res://scripts/resources/boss_attacks/charge_attack.gd" id="charge"]
 [ext_resource type="Script" path="res://scripts/resources/boss_attacks/leap_attack.gd" id="leap"]
 [ext_resource type="Script" path="res://scripts/resources/boss_attacks/slam_attack.gd" id="slam"]
-[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/run/chain.gd" id="chain"]
 [ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
 [ext_resource type="Resource" path="res://abilities/body_blow.tres" id="body_blow"]
+[ext_resource type="Resource" path="res://abilities/sequence/breather.tres" id="breather"]
+[ext_resource type="Resource" path="res://abilities/sequence/empower.tres" id="empower"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
 
 [sub_resource type="Resource" id="phase_1_slam_1"]
 script = ExtResource("slam")
@@ -74,15 +78,22 @@ rushes = true
 attack_seconds = 3.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_3_slam_1"), SubResource("phase_3_charge_2"), SubResource("phase_3_leap_3")])
 
+[sub_resource type="Resource" id="chain_1"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("empower"), ExtResource("jab"), ExtResource("light_kick"), ExtResource("jab"), ExtResource("body_blow"), ExtResource("big_punch")])
+
+[sub_resource type="Resource" id="chain_2"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("jab"), ExtResource("breather"), ExtResource("light_kick"), ExtResource("jab"), ExtResource("body_blow")])
+
 [resource]
 script = ExtResource("type")
 enemy_name = "Titan"
 tier = 2
 health = 380
 max_fatigue = 100
-abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("body_blow")])
+chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
 tint = Color(0.85, 0.6, 0.4, 1)
-size = 1.75
-max_attackers = 9
+size = 1.1
 phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])
 hits_to_break_out = 5

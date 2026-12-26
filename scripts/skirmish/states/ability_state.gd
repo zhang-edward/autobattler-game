@@ -20,7 +20,7 @@ func init(ability_: Ability) -> void:
 	ability = ability_
 
 func can_cancel_into(other: Ability) -> bool:
-	return e.brain is PlayerBrain or other.roles.has(Ability.Role.COMBO)
+	return e.brain is ChainBrain or other.roles.has(Ability.Role.COMBO)
 
 func enter(_msg := {}) -> void:
 	hit_connected = false

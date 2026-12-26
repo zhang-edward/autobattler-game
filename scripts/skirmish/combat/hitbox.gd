@@ -84,9 +84,6 @@ func _resolve(body: Area2D) -> void:
 	# Only hit the other side
 	if target == null or target.entity_type == _source.entity_type:
 		return
-	# Attack out of range (not on the same horizontal axis)
-	if abs(_source.position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
-		return
 
 	# The target owns the outcome, including whether it warrants hitstop or shake
 	var dealt_before := _source.entity_config.damage_dealt

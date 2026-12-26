@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/run/chain.gd" id="chain"]
+[ext_resource type="Resource" path="res://abilities/sequence/breather.tres" id="breather"]
+[ext_resource type="Resource" path="res://abilities/sequence/empower.tres" id="empower"]
+[ext_resource type="Resource" path="res://abilities/fireball.tres" id="fireball"]
+[ext_resource type="Resource" path="res://abilities/triple_shot.tres" id="triple_shot"]
+
+[sub_resource type="Resource" id="style"]
+script = ExtResource("phase")
+trait_text = "Keeps its distance, and only attacks with projectiles"
+distance = 550.0
+
+[sub_resource type="Resource" id="chain_1"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("empower"), ExtResource("triple_shot"), ExtResource("fireball"), ExtResource("triple_shot")])
+
+[sub_resource type="Resource" id="chain_2"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("triple_shot"), ExtResource("breather"), ExtResource("triple_shot"), ExtResource("fireball")])
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Marksman"
+tier = 1
+health = 160
+max_fatigue = 30
+chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
+tint = Color(0.8, 0.95, 0.35, 1)
+size = 1.0
+phases = Array[ExtResource("phase")]([SubResource("style")])
+hits_to_break_out = 99

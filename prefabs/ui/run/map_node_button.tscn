@@ -61,7 +61,7 @@ style = SubResource("style")
 available_style = SubResource("available")
 cleared_style = SubResource("cleared")
 
-[node name="Enemies" type="HBoxContainer" parent="."]
+[node name="Content" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15

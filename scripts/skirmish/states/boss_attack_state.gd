@@ -9,7 +9,6 @@ func enter(msg := {}) -> void:
 	_attack = (msg["attack"] as BossAttack).duplicate()
 	e.absolute_velocity = Vector2.ZERO
 	e.is_committed = true
-	e.is_interruptible = _attack.can_be_interrupted
 	_attack.start(e)
 
 func exit() -> void:

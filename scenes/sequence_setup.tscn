@@ -18,7 +18,6 @@ theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 card_scene = ExtResource("3_card")
 chain_scene = ExtResource("4_chain")
-enemy_preview_scene = ExtResource("5_preview")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -111,23 +110,17 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 24
 
-[node name="EnemiesCard" type="PanelContainer" parent="HBox/Right"]
+[node name="EnemyCard" type="PanelContainer" parent="HBox/Right"]
 layout_mode = 2
 theme_type_variation = &"Card"
 
-[node name="VBox" type="VBoxContainer" parent="HBox/Right/EnemiesCard"]
+[node name="VBox" type="VBoxContainer" parent="HBox/Right/EnemyCard"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Waves" type="HBoxContainer" parent="HBox/Right/EnemiesCard/VBox"]
+[node name="Enemy" parent="HBox/Right/EnemyCard/VBox" instance=ExtResource("5_preview")]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 36
-
-[node name="Enemies" type="HBoxContainer" parent="HBox/Right/EnemiesCard/VBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_constants/separation = 24
 
 [node name="Bottom" type="HBoxContainer" parent="HBox/Right"]
 layout_mode = 2

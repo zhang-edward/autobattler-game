@@ -1,11 +1,12 @@
 [gd_resource type="Resource" script_class="EnemyType" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
-[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
-[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/run/chain.gd" id="chain"]
 [ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
 [ext_resource type="Resource" path="res://abilities/body_blow.tres" id="body_blow"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
@@ -13,13 +14,21 @@ trait_text = "Can't be staggered. Knockdowns still work. Each hit you land costs
 is_stagger_immune = true
 thorns_damage = 2
 
+[sub_resource type="Resource" id="chain_1"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("body_blow")])
+
+[sub_resource type="Resource" id="chain_2"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("jab"), ExtResource("big_punch")])
+
 [resource]
 script = ExtResource("type")
 enemy_name = "Warden"
 tier = 0
-health = 90
-abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("big_punch"), ExtResource("body_blow")])
+health = 240
+chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
 tint = Color(0.35, 0.8, 0.8, 1)
-size = 1.25
+size = 1.05
 phases = Array[ExtResource("phase")]([SubResource("phase_1")])
 hits_to_break_out = 99

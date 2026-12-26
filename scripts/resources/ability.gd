@@ -133,8 +133,6 @@ func can_target(target: SkirmishEntity) -> bool:
 func in_reach(user: SkirmishEntity, target: SkirmishEntity, ignore_min_range := false) -> bool:
 	if not can_target(target):
 		return false
-	var to_target := target.global_position - user.global_position
 	var band := get_range_band()
-	var gap := absf(to_target.x)
-	return (ignore_min_range or gap >= band.x) and gap <= band.y \
-			and absf(to_target.y) <= IsometryUtils.Y_AXIS_HIT_RANGE
+	var gap := absf(target.global_position.x - user.global_position.x)
+	return (ignore_min_range or gap >= band.x) and gap <= band.y

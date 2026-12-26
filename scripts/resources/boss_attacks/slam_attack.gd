@@ -21,7 +21,7 @@ func _begin() -> void:
 
 func _wind_up() -> void:
 	_left = seconds
-	_warning = _mark(Telegraph.circle(e, e.global_position, radius))
+	_warning = _mark(Telegraph.around(e, e.global_position.x, radius))
 	if _target() != null:
 		_face(_target().global_position.x)
 	_play_windup(seconds)

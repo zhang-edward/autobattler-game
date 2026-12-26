@@ -42,20 +42,12 @@ var flinch_damage := 0
 var is_stagger_immune := false
 ## How much less damage those same light hits do, 0 to 1. Grabs are never light.
 var light_resistance := 0.0
-## Light hits that knock down can't stop an attack it has started.
-var has_attack_armor := false
 ## Damage an attacker takes for each hit they land on this fighter.
 var thorns_damage := 0
 ## How much less damage the type of the last move that hit them does, 0 to 1.
 ## Those hits don't make them flinch or fall either.
 var type_resistance := 0.0
-## Damage an attacker takes for hitting with that same type.
-var repeat_damage := 0
 var cooldown_scale := 1.0
-## Takes far less damage (SkirmishEntity.GUARDED_DAMAGE).
-var is_guarded := false
-## How much less damage they take while what they called in is alive, 0 to 1.
-var summon_protection := 0.0
 var tint := Color.TRANSPARENT
 var size := 1.0
 ## Attacks take at least this long to wind up.

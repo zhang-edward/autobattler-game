@@ -1,8 +1,8 @@
 class_name SkirmishEntity
 extends CharacterBody2D
 
-# 2.5D beat-em-up entity. Screen Y is a depth axis (squashed by IsometryUtils.DEPTH_SCALE)
-# and altitude is faked in `z`, so gravity is integrated by the states, not the physics engine.
+# A side-scrolling fighter. Everyone stands on the same line, so they only move along X, and
+# altitude is faked in `z`: gravity is integrated by the states, not the physics engine.
 
 signal died
 signal took_hit(combo_hits: int, is_punish: bool)
@@ -43,8 +43,6 @@ const EXHAUSTED_SECONDS := 5.0
 const EXHAUSTED_DOWNED_SECONDS := 2.5
 const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
-# Max depth-axis spread on a knockdown
-const LAUNCH_Y_SPREAD := 0.25
 
 const HERO_LAYER_INDEX = 9
 const VILLAIN_LAYER_INDEX = 10
@@ -60,10 +58,11 @@ const BOOST_ICON_HEIGHT := -210.0 * BODY_SCALE
 const BOOST_ICON_SPACING := 42.0
 const POISE_BREAK_ICON := "poise_break"
 const STAGGER_ICON := "stagger"
-# TUNE: the share of damage a boss takes while its guards are alive
-const GUARDED_DAMAGE := 0.25
 const BLOCK_ANIM := "male-rig/block"
 const BREAK_HITSTOP := 0.3
+# The shadow shrinks to this as they reach this height
+const SHADOW_MIN_SCALE := 0.45
+const SHADOW_HEIGHT_RANGE := 400.0
 # TUNE: how much more fatigue a blocked knockdown adds
 const KNOCKDOWN_FATIGUE_SCALE := 1.5
 # TUNE: how fast it pushes them back, and the speed kept per tick
@@ -166,9 +165,8 @@ var is_resisting := false
 var _resisted_popup_use := -1
 ## Their health shows at the top of the screen instead of over their head.
 var has_top_bar := false
-## In the middle of a BossAttack, which nothing interrupts, or only heavy hits.
+## In the middle of a BossAttack, which nothing interrupts.
 var is_committed := false
-var is_interruptible := false
 # The animation a block cut into: name, position, section and speed
 var _blocked_anim := {}
 ## A staggered fighter stays in hitstun until this runs out.
@@ -356,7 +354,7 @@ func _physics_process(delta: float) -> void:
 		if z >= 0.0 and z_velocity > 0.0:
 			z = 0.0
 			z_velocity = 0.0
-	velocity = IsometryUtils.scale_velocity(absolute_velocity + _block_pushback) * hitstop_scale
+	velocity = Vector2(absolute_velocity.x + _block_pushback.x, 0.0) * hitstop_scale
 	if hitstop_scale > 0.0:
 		_block_pushback *= BLOCK_PUSHBACK_FRICTION
 	move_and_slide()
@@ -364,7 +362,7 @@ func _physics_process(delta: float) -> void:
 func _process(_delta: float) -> void:
 	# Altitude plus shift that keeps the sprite's center planted when it spins
 	rig_wrapper.position.y = z
-	shadow.scale = _shadow_base_scale * IsometryUtils.scale_shadow_from(z)
+	shadow.scale = _shadow_base_scale * lerpf(1.0, SHADOW_MIN_SCALE, clampf(absf(z) / SHADOW_HEIGHT_RANGE, 0.0, 1.0))
 	if super_state != null and state_machine.state == super_state:
 		rig_wrapper.modulate = SUPER_GLOW
 	elif entity_config != null and entity_config.is_boosted():
@@ -472,23 +470,19 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	var base_damage := hit.damage * power * entity_config.damage_taken_multiplier()
 	var damage := roundi(base_damage * source.entity_config.damage_multiplier())
 	var is_light := damage < entity_config.flinch_damage and hit.kind != HitConfig.Kind.GRAB
-	var resists_type := _adapt(attack_type, use, source)
+	var resists_type := _adapt(attack_type, use)
 	var resists_light := is_light and entity_config.light_resistance > 0.0
 	if resists_type:
 		damage = maxi(roundi(damage * (1.0 - entity_config.type_resistance)), 1)
 	if resists_light:
 		damage = maxi(roundi(damage * (1.0 - entity_config.light_resistance)), 1)
-	if entity_config.summon_protection > 0.0:
-		damage = maxi(roundi(damage * (1.0 - entity_config.summon_protection)), 1)
-	if entity_config.is_guarded:
-		damage = maxi(roundi(damage * GUARDED_DAMAGE), 1)
-	var is_unstoppable := (is_committed and (is_light or not is_interruptible)) or entity_config.is_unstoppable() or resists_type
+	var is_unstoppable := is_committed or entity_config.is_unstoppable() or resists_type
 	var dir := Vector2(signf(position.x - source.position.x), 0.0)
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
 	var is_attacking := ability_state != null and ability_state.phase != AbilityState.Phase.RECOVERY
-	var knocks_down := hit.knocks_down and not is_unstoppable and not (is_light and is_attacking and entity_config.has_attack_armor)
+	var knocks_down := hit.knocks_down and not is_unstoppable
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
 	# Super armor: hits still hurt but don't interrupt (a super, a move with
 	# super armor before its recovery, or a boost like Power Up). A knockdown
@@ -566,15 +560,13 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 
 # They resist the type of the last move that hit them. Returns whether this
 # hit is resisted, which is the same for every hit of one move.
-func _adapt(attack_type: int, use: int, source: SkirmishEntity) -> bool:
+func _adapt(attack_type: int, use: int) -> bool:
 	if entity_config.type_resistance <= 0.0 or attack_type < 0:
 		return false
 	if use < 0 or use != _resisted_use:
 		_resists_use = attack_type == resisted_type
 		resisted_type = attack_type
 		_resisted_use = use
-		if _resists_use and entity_config.repeat_damage > 0:
-			source.take_thorns(entity_config.repeat_damage)
 	return _resists_use
 
 # Once for all the hits of one move
@@ -734,8 +726,6 @@ func can_block() -> bool:
 	return poise == null or poise.can_block()
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
-	impulse.y += impulse.length() * randf_range(-LAUNCH_Y_SPREAD, LAUNCH_Y_SPREAD)
-
 	if state_machine.state == ragdoll_state:
 		# Already ragdolling: relaunch in place rather than re-entering the state,
 		# which would reset the altitude we're trying to add to

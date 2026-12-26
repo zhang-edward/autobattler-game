@@ -1,6 +1,9 @@
 class_name Brain
 extends Node
 
+# How close to a wall counts as being against it
+const WALL_DISTANCE := 10.0
+
 # Decides what a SkirmishEntity wants to do. The entity assigns itself to `entity` when the
 # brain is attached. States that need an intent call get_intent() from their own
 # physics_update, so the brain only runs when the entity can act on the result.
@@ -51,3 +54,12 @@ func opponents() -> Array[SkirmishEntity]:
 			continue
 		found.append(other)
 	return found
+
+## Who they're fighting, or null.
+func opponent() -> SkirmishEntity:
+	var others := opponents()
+	return null if others.is_empty() else others[0]
+
+## Whether there's a wall right next to them on that side (-1 or 1).
+func is_against_wall(side: float) -> bool:
+	return entity.test_move(entity.global_transform, Vector2(side * WALL_DISTANCE, 0.0))

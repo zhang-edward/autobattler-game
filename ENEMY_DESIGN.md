@@ -1,10 +1,10 @@
 # Enemy design notes
 
-Notes for the roguelike in `ROGUELIKE.md`. Swarm, Armored and Thorns have a first version, without art of their own: they're tinted and resized for now. Brawler, a plain enemy with no test, is also in the game. Three act bosses and four elites are built too, and `ROGUELIKE.md` lists them. Nothing else here is built yet.
+Notes for the roguelike in `ROGUELIKE.md`. Every fight is one on one. Armored, Thorns, Berserker (Rushdown), Regenerator and Warden (Armored + Thorns) have a first version, without art of their own: they're tinted and resized for now. Brawler, a plain enemy with no test, is also in the game. Three act bosses and four elites are built too, and `ROGUELIKE.md` lists them. Nothing else here is built yet.
 
 ## The idea
 
-Each kind of enemy or fight is a test, and the player's build has to hold the answer. The fight asks a question ("can you deal with being surrounded?"), and the player can answer it in three ways:
+Each kind of enemy or fight is a test, and the player's build has to hold the answer. The fight asks a question ("can you hurt something that can't be staggered?"), and the player can answer it in three ways:
 
 - **Moves:** what a move does by itself.
 - **Combo effects:** what a move does when the moves before it charge it. This is about the order, not just which moves they have.
@@ -27,21 +27,22 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 
 - The hero can't dodge. Every solve has to come from the chains.
 - Elites punish a wrong answer: it does much less damage and can't stagger them, so they hit back through it.
-- Elites test the whole kit. They mix the boss types below with traits from regular enemies, and gain or swap traits as their health drops.
+- Every fight is one on one.
+- An elite has one fighting style, such as armor or projectiles, and it never changes during the fight. Only act bosses change as their health drops.
 - Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. They were designed for a player who dodges, so their solves need changing (see Open questions). The player should expect to lose the first few tries.
 
-| Elite | Made from | Solve |
+| Elite | Style | Solve |
 |---|---|---|
-| Juggernaut | Rushdown + Armored | Heavy hits, which also stop its slam. Knocking it away and shields help |
-| Mirror | Adapter + Thorns | Chains that switch types |
-| Hive | Swarm + Regenerator | Hitting several at once: each Swarm alive protects and heals it |
-| Champion | Marathon + Armored, Thorns and Adapter in turn | An all-round kit |
+| Juggernaut | Armor | Heavy hits, grabs |
+| Marksman | Projectiles | Gap closers |
+| Mirror | Adapter | Chains that switch types |
+| Champion | Rushdown | Knockback, stagger |
 
 | Act boss | Made from | Solve |
 |---|---|---|
 | Titan | Armored + Marathon | Dodging, heavy hits, saving damage for when it's stunned |
 | Stormcaller | Shooter | Dodging, gap closers |
-| Warlord | Bodyguard + Rushdown | Killing guards fast, burst damage while it's alone |
+| Warlord | Rushdown | Blocking or outlasting its leaps |
 
 ## Enemies
 
@@ -49,14 +50,11 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 
 | Enemy type | Tier | Test | Solve |
 |---|---|---|---|
-| Pack | Regular | Can you fight enemies on every side? | Hitting all around the player |
-| Swarm | Regular | Can you clear many weak enemies? | Hitting several at once |
 | Blocker | Regular | Can you get through a guard? | Breaking poise, grabs |
 | Armored | Regular | Can you hurt something that can't be staggered? | Knockdowns, grabs, damage over time |
 | Thorns | Regular | Can you win with few hits? Each one you land hurts you a little. | A few big hits instead of many small ones, damage over time |
 | Flyer | Regular | Can you hit something in the air? It lands now and then. | Aerials, launchers |
 | Shooter | Regular | Can you close the distance? It keeps away and fires. | Gap closers, projectiles |
-| Bodyguard | Regular | Can you reach the weaker partner it protects, who heals or buffs? | Knocking the guard away, hitting past it |
 | Bomber | Regular | Can you stop it before it reaches you and explodes? | Knockback, killing it fast |
 | Interrupter | Regular | Can you keep attacking while quick, weak hits interrupt you? | Attacks that can't be interrupted, shields, stagger |
 | Drainer | Regular | Can you fight on low stamina? Its hits take yours. | Cheap attacks, getting stamina back |
@@ -65,7 +63,7 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 | Regenerator | Boss | Can you do a lot of damage at once? It heals when it isn't being hit. | Burst damage (such as burn + detonate), stagger |
 | Marathon | Boss | Can your chains last? It has a lot of health. | Lifesteal, damage over time |
 
-Pack, Blocker and Rushdown are the original three. The tiers are a first guess.
+Pack, Swarm and Bodyguard were cut because they need several enemies. The tiers are a first guess.
 
 ## Hard counters
 
@@ -81,9 +79,8 @@ The player has to be able to see a counter on the enemy, since setup only shows 
 
 ## What the game is missing
 
-- **Pack:** pressure. Up to two enemies attack at once unless their type says otherwise (`max_attackers`). Swarm has three.
 - **Blocker:** a regular enemy who blocks. Elites and bosses block until their fatigue breaks their guard, so a `max_fatigue` in a regular enemy's file would do it.
-- **Rushdown:** the Juggernaut and Berserker have a first version of it. The player also dashes to the nearest enemy when they attack, which works against keeping a boss away.
+- **Rushdown:** the Champion and Berserker have a first version of it. The player also dashes to the enemy when they attack, which works against keeping one away.
 
 ## Open questions
 
@@ -102,7 +99,7 @@ Suggestions, not decisions.
 
 - Give each test at least two answers from different sources, such as a move and a relic, so it doesn't come down to owning one thing.
 - Have relics help with a test rather than solve it alone. They're always on, so a full solve would switch that test off for good.
-- Statuses that do more than damage could cover other tests: a slow for Rushdown and Bomber, a burn that spreads for Pack and Swarm, or one that weakens a guard for Blocker.
+- Statuses that do more than damage could cover other tests: a slow for Rushdown and Bomber, or one that weakens a guard for Blocker.
 - Teach a test with a weak version early in a run, then bring it back harder or mixed with another.
 - Offer an answer to a test, as a move or a relic, before the fight that needs it.
 

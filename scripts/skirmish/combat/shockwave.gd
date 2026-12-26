@@ -1,12 +1,12 @@
 class_name Shockwave
 extends Node2D
 
-## A ring that spreads along the ground and hits everyone it passes who isn't
-## in the air.
+## Runs along the floor both ways and hits everyone it passes who isn't in the air.
 
 const SPEED := 750.0
 const MAX_RADIUS := 1500.0
 const THICKNESS := 26.0
+const HEIGHT := 90.0
 # TUNE: how high a jump has to be to clear it
 const CLEAR_HEIGHT := 25.0
 
@@ -37,13 +37,12 @@ func _physics_process(delta: float) -> void:
 			target.take_hit(HitConfig.create(_damage, Vector2(250.0, -300.0), true), _source)
 	queue_redraw()
 
-## Along the ground
 func distance_to(target: SkirmishEntity) -> float:
-	var offset := target.global_position - global_position
-	offset.y /= IsometryUtils.DEPTH_SCALE
-	return offset.length()
+	return absf(target.global_position.x - global_position.x)
 
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, IsometryUtils.DEPTH_SCALE))
-	draw_circle(Vector2.ZERO, radius, Color(Telegraph.COLOR, 0.8), false, THICKNESS, true)
-	draw_circle(Vector2.ZERO, radius, Color.WHITE, false, 6.0, true)
+	for side: float in [-1.0, 1.0]:
+		var front := side * (radius + THICKNESS)
+		var back := side * (radius - THICKNESS * 2.0)
+		draw_colored_polygon([Vector2(back, 0.0), Vector2(front, -HEIGHT), Vector2(front, 0.0)], Color(Telegraph.COLOR, 0.8))
+		draw_line(Vector2(back, 0.0), Vector2(front, -HEIGHT), Color.WHITE, 6.0, true)

@@ -645,8 +645,7 @@ func _ai_wants_super(side: Skirmish.Side) -> bool:
 		return false
 	if not AI_SUPER_RANGE.has(power_type):
 		return true
-	var gap := target.position - hero.position
-	return absf(gap.x) <= AI_SUPER_RANGE[power_type] and absf(gap.y) <= IsometryUtils.Y_AXIS_HIT_RANGE
+	return absf(target.position.x - hero.position.x) <= AI_SUPER_RANGE[power_type]
 
 
 ## The super's cutscene (the hero calls its name), then the super itself.

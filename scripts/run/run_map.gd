@@ -2,7 +2,7 @@ class_name RunMap
 extends RefCounted
 
 ## Branching paths from the first floor to a campfire and then the act's boss.
-## The rest are fights in waves, elites and more campfires. There's always a
+## The rest are fights, elites and more campfires. There's always a
 ## path around an elite.
 
 const FLOORS := 9
@@ -15,28 +15,21 @@ const MAX_ELITES := 3
 const CAMPFIRES := 2
 const CAMPFIRE_FLOORS: Array[int] = [4, 5, 6]
 
-# TUNE: [first floor, last floor, waves of enemies by file name in enemies/]
-const ENCOUNTERS := [
-	[1, 2, [{"brawler": 1}, {"brawler": 2}]],
-	[1, 3, [{"swarm": 2}, {"swarm": 3}]],
-	[1, 3, [{"brawler": 1}, {"thorns": 1, "brawler": 1}]],
-	[1, 3, [{"swarm": 2}, {"armored": 1}]],
-	[2, 3, [{"thorns": 1}, {"swarm": 2}]],
-	[4, 5, [{"brawler": 2}, {"brawler": 2}, {"armored": 1}]],
-	[4, 6, [{"swarm": 3}, {"swarm": 3}, {"armored": 1}]],
-	[4, 6, [{"thorns": 1}, {"brawler": 2}, {"thorns": 1, "brawler": 1}]],
-	[4, 6, [{"armored": 1}, {"brawler": 2}, {"armored": 1}]],
-	[4, 7, [{"swarm": 3}, {"swarm": 4}, {"swarm": 4}]],
-	[5, 7, [{"brawler": 2}, {"thorns": 1}, {"armored": 1, "brawler": 1}]],
-	[6, 7, [{"brawler": 2}, {"swarm": 3}, {"berserker": 1}]],
-	[6, 7, [{"armored": 1}, {"brawler": 2}, {"warden": 1}]],
-	[6, 7, [{"swarm": 3}, {"thorns": 1}, {"regenerator": 1, "swarm": 2}]],
+# TUNE: [first floor, last floor, file name in enemies/]
+const ENEMIES := [
+	[1, 5, "brawler"],
+	[1, 5, "armored"],
+	[1, 5, "thorns"],
+	[4, 7, "berserker"],
+	[4, 7, "warden"],
+	[4, 7, "regenerator"],
 ]
-const ELITE_ENCOUNTERS := [
-	[3, 7, {"juggernaut": 1}],
-	[3, 7, {"mirror": 1}],
-	[3, 7, {"hive": 1}],
-	[5, 7, {"champion": 1}],
+# [first floor, file name in enemies/]
+const ELITES := [
+	[3, "juggernaut"],
+	[3, "marksman"],
+	[3, "mirror"],
+	[5, "champion"],
 ]
 const FIRST_ELITE_FLOOR := 3
 const BOSSES: Array[String] = ["titan", "stormcaller", "warlord"]
@@ -58,17 +51,17 @@ func _init() -> void:
 		_add_enemies(floor_nodes.filter(func(n: MapNode) -> bool: return not elites.has(n) and not n.is_campfire))
 	_add_elites(elites)
 	floors[CAMPFIRE_FLOOR][0].is_campfire = true
-	_fill(floors[-1][0], [{BOSSES.pick_random(): 1}])
+	floors[-1][0].enemy = _load_enemy(BOSSES.pick_random())
 
 # Each one different, starting with the first since it has the fewest options
 func _add_elites(elites: Array[MapNode]) -> void:
 	elites.sort_custom(func(a: MapNode, b: MapNode) -> bool: return a.floor_index < b.floor_index)
-	var options := ELITE_ENCOUNTERS.duplicate()
+	var options := ELITES.duplicate()
 	options.shuffle()
 	for node in elites:
 		var encounter: Array = options.filter(func(o: Array) -> bool: return o[0] <= node.floor_index + 1).front()
 		options.erase(encounter)
-		_fill(node, [encounter[2]])
+		node.enemy = _load_enemy(encounter[1])
 
 # Only where every node leading to it also leads somewhere else, and never two in a row
 func _pick_elites() -> Array[MapNode]:
@@ -137,19 +130,14 @@ func _crosses(from: MapNode, lane: int) -> bool:
 			return node.next.any(func(n: MapNode) -> bool: return int(n.lane) == int(from.lane))
 	return false
 
-# Nodes on the same floor get different encounters while there are enough
+# Nodes on the same floor get different enemies while there are enough
 func _add_enemies(floor_nodes: Array) -> void:
 	var options: Array = []
 	for node: MapNode in floor_nodes:
 		if options.is_empty():
-			options = ENCOUNTERS.filter(func(e: Array) -> bool: return e[0] <= node.floor_index + 1 and node.floor_index + 1 <= e[1])
+			options = ENEMIES.filter(func(e: Array) -> bool: return e[0] <= node.floor_index + 1 and node.floor_index + 1 <= e[1])
 			options.shuffle()
-		_fill(node, options.pop_back()[2])
+		node.enemy = _load_enemy(options.pop_back()[2])
 
-func _fill(node: MapNode, waves: Array) -> void:
-	for wave: Dictionary in waves:
-		var enemies: Array[EnemyType] = []
-		for enemy_name in wave:
-			for i in wave[enemy_name]:
-				enemies.append(load("res://enemies/%s.tres" % enemy_name))
-		node.waves.append(enemies)
+func _load_enemy(enemy_name: String) -> EnemyType:
+	return load("res://enemies/%s.tres" % enemy_name)

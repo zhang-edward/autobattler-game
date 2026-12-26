@@ -17,7 +17,5 @@ func get_icon() -> String:
 func on_landed(user: SkirmishEntity, target: SkirmishEntity) -> void:
 	EffectManager.spawn_blast(target.global_position, radius)
 	for other in user.brain.opponents():
-		var offset := other.global_position - target.global_position
-		offset.y /= IsometryUtils.DEPTH_SCALE
-		if other != target and offset.length() <= radius:
+		if other != target and absf(other.global_position.x - target.global_position.x) <= radius:
 			other.take_hit(HitConfig.create(damage, LAUNCH, true), user)

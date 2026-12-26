@@ -1,9 +1,9 @@
 class_name Chain
-extends RefCounted
+extends Resource
 
-## Moves the hero does in a row. After the last one, the chain is on cooldown.
+## Moves a fighter does in a row. After the last one, the chain is on cooldown.
 
-var abilities: Array[Ability] = []
+@export var abilities: Array[Ability] = []
 ## Only in a fight
 var cooldown_left := 0.0
 ## Added to every hit of its moves. Only in a fight.

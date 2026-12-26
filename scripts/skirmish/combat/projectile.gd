@@ -156,8 +156,6 @@ func _try_hit(area: Area2D) -> void:
 	var target := (area as Hurtbox).parent as SkirmishEntity
 	if target == null or not is_instance_valid(source) or target.entity_type == source.entity_type or _hit_targets.has(target):
 		return
-	if absf(position.y - target.position.y) > IsometryUtils.Y_AXIS_HIT_RANGE:
-		return
 	if target.skirmish != null and target.skirmish.try_reaction(target, ReactionAbility.Trigger.PROJECTILE, source,
 			target.hit_value(config.hit, source, attack_type, false, power), target.combo_hits, self):
 		return
