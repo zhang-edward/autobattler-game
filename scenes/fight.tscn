@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://scripts/skirmish/fight_log.gd" id="fight_log"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/speed_controls.tscn" id="speed_controls"]
 [ext_resource type="Script" path="res://scripts/ui/fight_speed_controls.gd" id="fight_speed_controls"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/fight_stats_panel.tscn" id="stats_panel"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u42sw"]
 size = Vector2(20, 1080)
@@ -335,6 +336,7 @@ text = "Wave 1 / 3"
 horizontal_alignment = 1
 
 [node name="SpeedControls" parent="HUD/Root" instance=ExtResource("speed_controls")]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -345,6 +347,10 @@ offset_right = 105.0
 offset_bottom = 164.0
 grow_horizontal = 2
 script = ExtResource("fight_speed_controls")
+
+[node name="StatsPanel" parent="HUD/Root" instance=ExtResource("stats_panel")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="VWall" type="StaticBody2D" parent="."]
 collision_layer = 2048

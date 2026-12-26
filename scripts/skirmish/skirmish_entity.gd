@@ -10,9 +10,13 @@ signal combo_ended
 signal character_moment_rolled
 signal hit_defended(damage: int, chip: int)
 signal damage_taken(damage: int)
-# This fighter's hit damaged someone
-signal hit_landed(hit: HitConfig, damage: int)
+# This fighter's hit damaged someone. `use` is which move it's from (move_use). `hit` is null for a wall slam.
+signal hit_landed(hit: HitConfig, damage: int, use: int, is_second_hit: bool)
+signal hit_blocked(hit: HitConfig, damage: int, use: int, is_second_hit: bool)
 signal guard_broke
+signal healed(amount: int)
+# By a move, not after a break
+signal fatigue_recovered(amount: int)
 
 const GRAVITY := 1000.0
 
@@ -142,6 +146,9 @@ var _outline: HeroOutline
 var exhausted_time_left := 0.0
 var exhausted_seconds := EXHAUSTED_SECONDS
 var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
+## The move that last damaged them, for wall slams
+var last_hit_use := -1
+var was_second_hit := false
 ## Goes up by the damage of every hit they block. At `max_fatigue` their guard
 ## breaks. 0: they can't block.
 var fatigue := 0
@@ -254,6 +261,7 @@ func add_fatigue(amount: int) -> void:
 	fatigue = maxi(fatigue + amount, 0)
 	if fatigue < fatigue_before:
 		_show_recovered_fatigue(fatigue_before - fatigue)
+		fatigue_recovered.emit(fatigue_before - fatigue)
 	if fatigue < max_fatigue:
 		return
 	fatigue = 0
@@ -445,7 +453,7 @@ func _build_move_map() -> void:
 # Returns whether or not the hit connected. A blocked hit does.
 ## `attack_type` is the move's Ability.AttackType (-1 for none). `power`
 ## multiplies its damage, for the mastery rank of the move it came from.
-func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0, use := -1) -> bool:
+func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0, use := -1, is_second_hit := false) -> bool:
 	if is_dead or not is_active:
 		return false
 	# If hitbox owner somehow transitioned into a state which invalidates its hitbox, we don't need to process this hit anymore
@@ -502,6 +510,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 				_block_pushback = dir * KNOCKDOWN_BLOCK_PUSHBACK
 		_spawn_shield_effect(dir)
 		hit_defended.emit(damage, 0)
+		source.hit_blocked.emit(hit, damage, use, is_second_hit)
 		Hitstop.freeze(frozen, hit.hitstop)
 		if not is_committed:
 			_play_block(dir)
@@ -519,6 +528,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 		if in_combo and _reacted(ReactionAbility.Trigger.COMBO, source, hit, frozen, damage, in_combo):
 			return false
 
+	last_hit_use = use
+	was_second_hit = is_second_hit
 	source.entity_config.damage_dealt += damage
 	_credit_hit(source, damage, in_combo)
 	combo_hits = combo_hits + 1 if in_combo else 1
@@ -550,7 +561,7 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	if entity_config.thorns_damage > 0:
 		source.take_thorns(entity_config.thorns_damage)
 	took_hit.emit(combo_hits, is_punish)
-	source.hit_landed.emit(hit, damage)
+	source.hit_landed.emit(hit, damage, use, is_second_hit)
 	return true
 
 # They resist the type of the last move that hit them. Returns whether this
@@ -697,6 +708,7 @@ func heal(amount: int) -> void:
 	if amount <= 0 or is_dead:
 		return
 	entity_config.curr_health += amount
+	healed.emit(amount)
 	EffectManager.spawn_popup(global_position + Vector2(0.0, z) + SkirmishEntityUI.DAMAGE_NUMBER_OFFSET, "+%d" % amount, UIStyle.WIN)
 
 ## The body's colour when nothing's tinting it.

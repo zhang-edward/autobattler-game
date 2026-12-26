@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/move_stats_row.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+
+[node name="MoveStatsRow" type="HBoxContainer"]
+theme = ExtResource("2_theme")
+theme_override_constants/separation = 16
+script = ExtResource("1_script")
+
+[node name="NameLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 20
+text = "Big Punch"
+
+[node name="BarArea" type="Control" parent="."]
+custom_minimum_size = Vector2(360, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Bar" type="ColorRect" parent="BarArea"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_right = 0.6
+anchor_bottom = 1.0
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.541176, 0.580392, 0.658824, 1)
+
+[node name="DamageLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 0)
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 20
+text = "212"
+horizontal_alignment = 2
+
+[node name="HitLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 0)
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 20
+text = "5 / 6"
+horizontal_alignment = 2
+
+[node name="FatigueLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_colors/font_color = Color(0.960784, 0.627451, 0.290196, 1)
+theme_override_font_sizes/font_size = 20
+text = "120"
+horizontal_alignment = 2
+
+[node name="EffectLabel" type="Label" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 20
+text = "Fatigue recovered: 105 in 10 uses"
+horizontal_alignment = 2

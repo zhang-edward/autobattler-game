@@ -26,7 +26,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 | 7. Defense: fatigue and guard breaks | Done, being playtested |
 | 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Nodes are regular fights, elites, a campfire and the act boss |
 
-Run the project to play. It opens the map, `scenes/run_map.tscn`. The loop is map, setup, fight, a move reward after every other fight, and back to the map.
+Run the project to play. It opens the map, `scenes/run_map.tscn`. The loop is map, setup, fight, stats, a move reward after every other fight, and back to the map.
 
 ## Rules in the game now
 
@@ -95,6 +95,13 @@ These are the first moves made for the MVP. Each one teaches one thing about the
 - The hero never stops attacking. After the last move of the sequence it goes straight back to the first.
 - The player's moves have no cooldowns, stamina or rest. Rest was a pause after each loop, and was removed.
 - A move should have one clear job.
+
+### Stats after a fight
+
+- Every fight ends with a row for each move: the damage its own hits did, and how many of its uses hit. A blocked hit counts as a hit.
+- Moves that help the player also show how much: fatigue recovered, healing, speed boosts, attacks doubled, Snowball's damage boost, and breaks prevented.
+- Fatigue is what the move added to enemies who blocked. It only shows if there was any.
+- A wall slam's damage counts for the move that launched the enemy.
 
 ### Limited uses and junk moves
 
@@ -256,6 +263,7 @@ Supers, assists, reactions and the old poise bar are not part of the prototype.
 | Dash | `scripts/skirmish/states/magnet_state.gd` |
 | Setup wheel | `scripts/ui/sequence_wheel.gd`, `scripts/ui/sequence_slot.gd` |
 | Stats about every fight | `scripts/skirmish/fight_log.gd`, which adds a line to `telemetry/fights.jsonl`. The file isn't in git |
+| Stats screen after a fight | `prefabs/ui/skirmish/fight_stats_panel.tscn`, `scripts/ui/fight_stats_panel.gd`, with the numbers from `fight_log.gd` |
 | Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd`, `scripts/ui/ability_slot.gd` |
 
 How it fits together:

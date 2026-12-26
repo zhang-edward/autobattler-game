@@ -25,6 +25,7 @@ var power := 1.0
 var mastery_key := ""
 ## Which move it's from (SkirmishEntity.move_use)
 var use := -1
+var is_second_hit := false
 ## The benched hero who reflected it, who gets credit for its damage.
 var _reflected_by: EntityConfig
 var _life_left := 0.0
@@ -162,7 +163,7 @@ func _try_hit(area: Area2D) -> void:
 		return
 	_hit_targets.append(target)
 	var dealt_before := source.entity_config.damage_dealt
-	if not target.take_hit(config.hit, source, attack_type, power, use):
+	if not target.take_hit(config.hit, source, attack_type, power, use, is_second_hit):
 		end()
 		return
 	if _reflected_by != null:

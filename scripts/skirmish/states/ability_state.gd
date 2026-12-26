@@ -132,7 +132,7 @@ func _queue_second_hit(target: SkirmishEntity, _damage: int, hitbox: Hitbox, hit
 
 func _second_hit(target: SkirmishEntity, offset: Vector2, hit: HitConfig, power: float, bonus_: ComboBonus, use: int) -> void:
 	var dealt_before := e.entity_config.damage_dealt
-	if not target.take_hit(hit, e, ability.attack_type, power, use):
+	if not target.take_hit(hit, e, ability.attack_type, power, use, true):
 		return
 	var damage := e.entity_config.damage_dealt - dealt_before
 	if damage > 0:

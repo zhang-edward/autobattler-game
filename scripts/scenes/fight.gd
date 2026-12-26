@@ -40,6 +40,8 @@ var _is_wave_coming := false
 @onready var _boss_bar: BossBar = %BossBar
 @onready var _wave_label: Label = %WaveLabel
 @onready var _fight_log: FightLog = %FightLog
+@onready var _speed_controls: FightSpeedControls = %SpeedControls
+@onready var _stats_panel: FightStatsPanel = %StatsPanel
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -164,6 +166,8 @@ func _finish() -> void:
 		return
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
+	_speed_controls.queue_free()
+	await _stats_panel.open(Run.current().sequence, _fight_log.stats)
 	if Run.current().debug_scene != "":
 		_finish_debug()
 		return

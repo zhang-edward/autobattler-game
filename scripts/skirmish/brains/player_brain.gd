@@ -4,9 +4,9 @@ extends Brain
 ## Fights for the player: does the moves of their sequence in order, each on
 ## the nearest enemy it can hit.
 
-# Sent before the ability changes anything, so the brain can still be asked about it
-signal ability_used(ability: Ability)
+signal ability_used(ability: Ability, was_empowered: bool)
 signal looped
+signal break_prevented(ability: Ability)
 
 const SPEED := 2.5
 # TUNE: how much closer than needed it gets before it stops, so it doesn't
@@ -109,13 +109,14 @@ func _approach(ability: Ability, to_target: Vector2) -> Vector2:
 	return direction.normalized() * SPEED
 
 func ability_started(ability: Ability) -> void:
-	ability_used.emit(ability)
+	var was_empowered := is_next_empowered()
 	_extra_damage = _loop_damage
 	if ability.combo_bonus != null:
 		_extra_damage += ability.combo_bonus.extra_damage(bonus_progress(ability))
 	_hits_twice = _next_doubled and _attacks(ability)
 	_next_doubled = _next_doubled and not _attacks(ability)
 	_damage_scale = pow(2.0, _exhausts) if ability.doubles_per_exhaust else 1.0
+	ability_used.emit(ability, was_empowered)
 	var index := ability_index
 	_times_used[index] += 1
 	ability_index += 1
@@ -148,6 +149,7 @@ func prevents_break() -> bool:
 	var index := entity.entity_config.abilities.find_custom(func(a: Ability) -> bool: return a.prevents_break)
 	if index == -1:
 		return false
+	break_prevented.emit(entity.entity_config.abilities[index])
 	_exhaust(index)
 	_end_loop_if_over()
 	return true
