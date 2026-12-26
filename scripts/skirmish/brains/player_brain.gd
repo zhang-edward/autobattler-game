@@ -5,7 +5,7 @@ extends ChainBrain
 ## enemy while every chain is on cooldown, and its moves can have limited uses.
 
 signal ability_used(ability: Ability, was_empowered: bool)
-signal break_prevented(ability: Ability)
+signal exhaustion_recovered(ability: Ability)
 
 # TUNE: while no chain is ready, it backs off when the enemy is closer than the first,
 # until they're as far as the second
@@ -13,11 +13,18 @@ const BACK_OFF_START := 315.0
 const BACK_OFF_STOP := 405.0
 const KEEP_AWAY_SPEED := 0.95
 
+# Every move used or not this fight, with the ones they turned into
+var moves: Array[Ability] = []
 var _times_used: Dictionary[Ability, int] = {}
 var _damage_scale := 1.0
-# Moves exhausted this fight
-var _exhausts := 0
+# Moves spent this fight
+var _spent := 0
 var _backing_off := false
+
+func configure(chains_: Array[Chain]) -> void:
+	super(chains_)
+	for chain in chains:
+		moves.append_array(chain.abilities)
 
 func uses_left(ability: Ability) -> int:
 	return ability.uses - _times_used.get(ability, 0)
@@ -33,28 +40,32 @@ func _move_between_chains(to_target: float) -> Vector2:
 func ability_started(ability: Ability) -> void:
 	var was_empowered := is_next_empowered()
 	super(ability)
-	_damage_scale = pow(2.0, _exhausts) if ability.doubles_per_exhaust else 1.0
+	_damage_scale = pow(2.0, _spent) if ability.doubles_per_spent else 1.0
 	ability_used.emit(ability, was_empowered)
-	_times_used[ability] = _times_used.get(ability, 0) + 1
-	if ability.uses > 0 and uses_left(ability) <= 0:
-		_exhaust(_chain, ability_index - 1)
+	if not ability.recovers_from_exhaustion:
+		_count_use(_chain, ability_index - 1)
 
-# It becomes a junk move or leaves its chain
-func _exhaust(chain: Chain, index: int) -> void:
-	_exhausts += 1
-	if chain.abilities[index].turns_into != null:
-		chain.abilities[index] = chain.abilities[index].turns_into
+# After the last one it turns into another move, or is spent and leaves its chain
+func _count_use(chain: Chain, index: int) -> void:
+	var ability := chain.abilities[index]
+	_times_used[ability] = _times_used.get(ability, 0) + 1
+	if ability.uses == 0 or uses_left(ability) > 0:
 		return
+	if ability.turns_into != null:
+		chain.abilities[index] = ability.turns_into.duplicate()
+		moves.insert(moves.find(ability) + 1, chain.abilities[index])
+		return
+	_spent += 1
 	chain.abilities.remove_at(index)
 	if chain == _chain and index < ability_index:
 		ability_index -= 1
 
-func prevents_break() -> bool:
+func recovers_from_exhaustion() -> bool:
 	for chain in chains:
-		var index := chain.abilities.find_custom(func(a: Ability) -> bool: return a.prevents_break)
+		var index := chain.abilities.find_custom(func(a: Ability) -> bool: return a.recovers_from_exhaustion)
 		if index != -1:
-			break_prevented.emit(chain.abilities[index])
-			_exhaust(chain, index)
+			exhaustion_recovered.emit(chain.abilities[index])
+			_count_use(chain, index)
 			return true
 	return false
 
@@ -64,4 +75,5 @@ func damage_scale() -> float:
 func is_next_empowered() -> bool:
 	var ability := next_ability()
 	return ability != null and _attacks(ability) \
-			and (_next_doubled or charged_bonus(ability) != null or (ability.doubles_per_exhaust and _exhausts > 0))
+			and (_next_doubled or charged_bonus(ability) != null or (ability.doubles_per_spent and _spent > 0) \
+			or (ability.full_fatigue_damage > 0 and _is_fatigue_full()))

@@ -145,7 +145,7 @@ func _finish() -> void:
 	_finished = true
 	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
 	_speed_controls.queue_free()
-	await _stats_panel.open(Run.current().chain_moves(), _fight_log.stats)
+	await _stats_panel.open((hero.brain as PlayerBrain).moves, _fight_log.stats)
 	if Run.current().debug_scene != "":
 		_finish_debug()
 		return

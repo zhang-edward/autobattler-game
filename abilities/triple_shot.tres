@@ -47,6 +47,7 @@ active_duration = 0.3
 ability_name = "Triple Shot"
 state_scene = ExtResource("state")
 cooldown = 6.0
+chain_cooldown = 2.0
 min_range = 200.0
 ability_range = 500.0
 anim = "male-rig/frontarm_jab"

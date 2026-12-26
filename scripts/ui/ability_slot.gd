@@ -43,7 +43,7 @@ func configure(ability: Ability) -> void:
 		return
 	_ability = ability
 	_name_label.text = ability.ability_name
-	_uses_label.visible = ability.uses > 0
+	_uses_label.visible = ability.uses > 0 and ability.turns_into == null
 	for pip in _pips.get_children():
 		pip.free()
 	if ability.combo_bonus == null:

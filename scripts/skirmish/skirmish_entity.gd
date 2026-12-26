@@ -148,8 +148,8 @@ var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 ## The move that last damaged them, for wall slams
 var last_hit_use := -1
 var was_second_hit := false
-## Goes up by the damage of every hit they block. At `max_fatigue` their guard
-## breaks. 0: they can't block.
+## Goes up by the damage of every hit they block. Once it's at `max_fatigue`,
+## the next hit they block exhausts them. If that's 0, they can't block.
 var fatigue := 0
 var max_fatigue := 0
 # On top of their own movement, so blocking doesn't stop what they're doing
@@ -256,16 +256,16 @@ func add_fatigue(amount: int) -> void:
 	if max_fatigue <= 0 or is_poise_broken():
 		return
 	var fatigue_before := fatigue
-	fatigue = maxi(fatigue + amount, 0)
+	fatigue = clampi(fatigue + amount, 0, max_fatigue)
 	if fatigue < fatigue_before:
 		_show_recovered_fatigue(fatigue_before - fatigue)
 		fatigue_recovered.emit(fatigue_before - fatigue)
-	if fatigue < max_fatigue:
-		return
+
+func _exhaust() -> void:
 	fatigue = 0
 	Hitstop.freeze([self], BREAK_HITSTOP)
 	ScreenShake.shake_horizontal(12, 0.1, 12)
-	if brain.prevents_break():
+	if brain.recovers_from_exhaustion():
 		_show_recovered_fatigue(max_fatigue)
 		return
 	guard_broken = true
@@ -508,7 +508,10 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 		Hitstop.freeze(frozen, hit.hitstop)
 		if not is_committed:
 			_play_block(dir)
-		add_fatigue(damage)
+		if fatigue >= max_fatigue:
+			_exhaust()
+		else:
+			add_fatigue(damage)
 		return true
 
 	# A benched teammate's reaction can cancel the hit (supers, and

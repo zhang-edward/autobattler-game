@@ -8,8 +8,8 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 
 - The player's only job in a fight is done before it: building the chains. Targeting, moving and attacking are automatic.
 - A chain is moves the hero does in order. After the last one, the chain is on cooldown.
-- The slowest move in a chain sets its cooldown. So fast moves can go in a slow chain for free, but a slow move makes a fast chain slow.
-- The player starts with 2 chains and gets a 3rd during a run.
+- Every move adds its own cooldown to the chain's. So a longer chain takes longer to come back.
+- The player starts with 1 chain and gets 2 more during a run.
 - Moves that aren't in a chain are in the inventory. Before each fight, the player can put any of their moves in any chain, in any order. The order matters because of combo bonuses, and because some moves help the next one.
 - A chain can have any number of moves.
 - Think in setup, glance in the fight. Numbers and rules are for setup. In a fight, whether a move is ready to do something extra should be a yes or no the player can see.
@@ -24,7 +24,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 | 3. Move bar showing the moves and the next one | Done |
 | 4. Setup screen and combo bonuses | Done, being playtested |
 | 5. Moves with limited uses, and junk moves that hurt the player | Done, being playtested |
-| 6. Moves that add, remove or change other moves | Not started |
+| 6. Moves that add, remove or change other moves | Started: Rally and Warm Up |
 | 7. Defense: fatigue and guard breaks | Done, being playtested |
 | 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Nodes are regular fights, elites, a campfire and the act boss |
 | 9. Chains, cooldowns and the inventory | Done, being playtested |
@@ -40,7 +40,7 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - Every fight is one on one, seen from the side. Both fighters stand on the same line, so they only move left and right, and up when they jump or get launched.
 - It does the first chain that's ready, from the top one in setup. Once a chain starts, no other chain cuts it off.
 - Every chain is ready at the start of a fight. A chain's cooldown starts when its last move is over.
-- A stagger, a knockdown or a broken guard interrupts the chain. It goes on its full cooldown, and starts from the beginning the next time.
+- A stagger, a knockdown or exhaustion interrupts the chain. It goes on its full cooldown, and starts from the beginning the next time.
 - While every chain is on cooldown, the hero keeps away from the enemy and doesn't attack.
 - It walks only as close as that move needs, so ranged moves are used from a distance. It attacks as soon as it's in reach.
 - If the next move only hits enemies on the ground and the enemy is in the air, it waits for them to land. If it only hits enemies in the air and the enemy is on the ground, it misses and the chain goes on.
@@ -54,9 +54,9 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - 2 or 3 nodes from the 3rd column on are elites, a harder fight. There's always a path around one, and never two in a row.
 - The player has 200 health for the whole run. Between fights, beating an elite heals 40 and a campfire heals 80. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
 - After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory.
-- The player starts with 2 chains, and gets a 3rd after winning 5 fights.
+- The player starts with 1 chain, and gets another after winning 2 and 5 fights.
 - The chains are kept from fight to fight.
-- A run starts with 4 moves in the first chain: 3 different ones at random from Jab, Breather, Uppercut, Air Jab and Dash Kick, and Big Punch.
+- A run starts with 4 moves in the chain: 3 different ones at random from Jab, Breather, Uppercut, Air Jab and Dash Kick, and Big Punch.
 - The three rewards are fully random.
 - Runs aren't saved when the game closes.
 
@@ -66,7 +66,7 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - The player can go back to the map and pick another node until the fight starts.
 - Each chain is a row, with its cooldown on the right. The top one goes first in a fight. The inventory is below.
 - Drag moves between the chains and the inventory, or around in a chain.
-- Every move shows its own cooldown. The one that sets the chain's cooldown is orange.
+- Every move shows how much cooldown it adds.
 - Hovering a move in a chain shows its card.
 - The player can't start a fight without an attack in a chain.
 - Moves used to have placement rules, such as "right after 2 strikes". They were removed.
@@ -102,42 +102,60 @@ Doesn't attack. Every use adds 1 damage to every move in its chain, for the rest
 - It counts for moves before and after it. A move that hits several times gets it on every hit.
 - It stays when the chain is interrupted. Two copies in a chain add up.
 
+### Rally
+
+Doesn't attack. The moves right before and after it in the chain do 4 more damage on every hit. It works as long as they're next to it, whether or not Rally has been used yet.
+
+### Rapid Jab and its variations
+
+| Move | Hits |
+|---|---|
+| One-Two | 2 × 7 |
+| Rapid Jab | 8 × 3 |
+| Flurry | 16 × 1 |
+
 ### Cooldowns
 
-| Cooldown | Moves |
-|---|---|
-| 1.75s | Jab, Lead Jab, Second Wind |
-| 3s | Air Jab, Air Finisher, Last One Standing |
-| 5s | Grab, Rising Uppercut, Breather, Empower |
-| 5.5s | Rapid Jab |
-| 6s | Uppercut |
-| 8s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
+Every move adds this to its chain's cooldown:
 
-- A move that exhausts and leaves no longer counts for its chain's cooldown. Junk moves have none.
+| Adds | Moves |
+|---|---|
+| 0.5s | Jab, Lead Jab, Second Wind, Warm Up |
+| 1s | Air Jab, Air Finisher, Last One Standing, One-Two, Breaking Point |
+| 1.5s | Breather, Empower, Rally, Hook |
+| 2s | Grab, Rising Uppercut, Uppercut, Rapid Jab, Flurry |
+| 3s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
+| 5s | Piledriver |
+
+- A move that's spent no longer counts for its chain's cooldown, and one that turns into another move counts as the new one. Junk moves have none.
 - A speed boost makes the chains recharge faster too.
 - A move should have one clear job.
 
 ### Stats after a fight
 
 - Every fight ends with a row for each move: the damage its own hits did, and how many of its uses hit. A blocked hit counts as a hit.
-- Moves that help the player also show how much: fatigue recovered, healing, speed boosts, attacks doubled, breaks prevented, and damage added to the chain.
+- Moves that help the player also show how much: fatigue recovered, healing, speed boosts, attacks doubled, recoveries from exhaustion, and damage added to the chain.
 - Fatigue is what the move added to enemies who blocked. It only shows if there was any.
 - A wall slam's damage counts for the move that launched the enemy.
 
-### Limited uses and junk moves
+### Limited moves
 
-Some moves only work a few times per fight. After the last use, the move exhausts: it becomes a junk move in the same place, or leaves its chain. Uses count whether the move hits or misses, and everything resets after the fight.
+A move with "Limited 2" works twice per fight. After that it's spent, and leaves its chain. Uses count whether the move hits or misses, and everything resets after the fight.
 
-| Move | Uses | Then |
+| Move | Limited | What it does |
 |---|---|---|
-| Grab | 3 | Leaves its chain |
+| Piledriver | 1 | A grab for 60 damage |
+| Grab | 3 | A grab for 10 damage |
+| Second Wind | 3 | Only recovering from exhaustion counts as a use (see Defense) |
 
-- Last One Standing does 6 damage, and twice as much for every move exhausted so far in the fight. Second Wind counts, and so does a move that becomes junk.
+- Last One Standing does 6 damage, and twice as much for every move spent so far in the fight.
+- Some moves turn into another one in the same place instead, for the rest of the fight. That doesn't count as spent. Warm Up (8 damage) turns into Hook (14) after one use, and Hook into Big Punch.
+- A move can also turn into a junk move, which does nothing. None of the player's moves do now.
 - A junk move can't be cut short. It cuts off the recovery of a move that hit, like any other move would.
 - It waits while the hero is in the air.
 - A chain with only junk moves left isn't used anymore.
 - When a move leaves, the moves around it close up. If there are no attacks left in any chain, the hero does nothing.
-- The number on a move in the move bar is its uses left. Junk moves are red.
+- The number on a limited move in the move bar is its uses left. Junk moves are red.
 
 ### Attacks
 
@@ -161,9 +179,9 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 
 - A blocked hit does no damage to health. Its damage is added to the fighter's fatigue instead.
 - Fatigue starts at 0 every fight and never goes down by itself. Only moves lower it.
-- When it's full, their guard breaks: they go down and can't block or act. After that their fatigue is back at 0. The hero is down for 4s, elites and bosses for 6s. Hits that freeze them make it a little longer.
+- It stops at full. They still block, but the next hit they block exhausts them: they go down and can't block or act. After that their fatigue is back at 0. The hero is down for 4s, elites and bosses for 6s. Hits that freeze them make it a little longer.
 - Hits on someone who is down do normal damage to health, and nothing gets them up early.
-- A blocked knockdown adds 1.5 times its damage as fatigue and pushes the blocker back, except a boss in the middle of a boss attack. It only knocks down someone whose guard is broken.
+- A blocked knockdown adds 1.5 times its damage as fatigue and pushes the blocker back, except a boss in the middle of a boss attack. It only knocks down someone who is exhausted.
 - Only grabs go through a block. No enemy has one yet.
 - Nobody can block while they're staggered or knocked down.
 - A blocked hit counts as landed for combo bonuses and for cutting off the recovery. It doesn't stagger, and doesn't set off Thorns.
@@ -173,12 +191,13 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 | Move | What it does |
 |---|---|
 | Breather | Doesn't attack. Takes away 15 fatigue |
-| Haymaker | 35 damage. Adds 10 fatigue, which can break the hero's own guard |
-| Second Wind | 6 damage. When the hero's guard would break, their fatigue goes to 0 instead and this move exhausts, whichever chain it is in. Each copy stops one break |
+| Haymaker | 35 damage. Adds 10 fatigue |
+| Breaking Point | 5 damage, or 50 while fatigue is full. It doesn't use the fatigue up |
+| Second Wind | 6 damage. When the hero is exhausted, they get up at once with 0 fatigue and the chain goes on. Works from any chain, 3 times per copy |
 
 - A move changes fatigue whether it hits or misses.
 - When a fighter loses fatigue, the amount shows above their head in the fatigue bar's colour.
-- The bars are under the health bars at the top. When a guard breaks, the bar turns grey and empties until the fighter is back up.
+- The bars are under the health bars at the top. When someone is exhausted, the bar turns grey and empties until the fighter is back up.
 
 ### Overtime
 
@@ -198,7 +217,7 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 - Regular enemies also get more health the later their column is (see The run).
 - Every enemy has 1.5 times the health in the tables below, and its hits do 0.67 times the damage of their moves. This was set when the hero attacked without a break, before cooldowns.
 - Their attacks take at least 0.5s to wind up.
-- They fight with chains, by the same rules as the hero: they do the first ready one in order, its slowest move sets its cooldown, combo bonuses count, and a stagger, a knockdown or a broken guard interrupts it. A chain in the tables is moves joined by →.
+- They fight with chains, by the same rules as the hero: they do the first ready one in order, every move adds its cooldown, combo bonuses count, and a stagger, a knockdown or exhaustion interrupts it. A chain in the tables is moves joined by →.
 - Their moves don't have limited uses, and while every chain is on cooldown they keep to a set distance.
 - Regular enemies never block.
 
@@ -256,13 +275,13 @@ Act bosses have these. Each marks the floor in red where it will hit, and the ma
 
 ### Moves
 
-The player can get 16:
+The player can get 22:
 
-- **Strikes:** Jab, Lead Jab, Rapid Jab, Dash Kick, Haymaker, Last One Standing, Second Wind.
+- **Strikes:** Jab, Lead Jab, Rapid Jab, Dash Kick, Haymaker, Last One Standing, Second Wind, One-Two, Flurry, Warm Up, Breaking Point.
 - **Aerials:** Uppercut, Rising Uppercut, Air Jab, Air Finisher.
-- **Others:** Big Punch (wall slam), Grab, Lightning Strike (projectile), Breather and Empower (don't attack).
+- **Others:** Big Punch (wall slam), Grab, Piledriver, Lightning Strike (projectile), Breather, Empower and Rally (don't attack).
 
-Breather, Empower, Lead Jab, Haymaker, Last One Standing and Second Wind are in `abilities/sequence/`, which keeps them out of the league. The rest are in `abilities/`, along with the moves that were cut from the player's pool (`CUT_MOVES` in `Run`). Enemies and the league can still use those.
+The ones made for the roguelike are in `abilities/sequence/`, which keeps them out of the league. Hook is in `abilities/evolved/`, as the player only gets it from Warm Up. The rest are in `abilities/`, along with the moves that were cut from the player's pool (`CUT_MOVES` in `Run`). Enemies and the league can still use those.
 
 Supers, assists, reactions and the old poise bar are not part of the prototype.
 
@@ -305,14 +324,15 @@ How it fits together:
 - **Whether a hit staggers, and for how long:** `staggers` and `hitstun` on the hit in the move's file. `is_stagger_immune` in an enemy's file makes it immune.
 - **Which moves the player can't get:** `CUT_MOVES` in `Run`. Enemies can still use them.
 - **A move's uses and what it becomes:** `uses` and `turns_into` in its file in `abilities/`. Leave `turns_into` empty for a move that leaves its chain.
-- **A move's cooldown:** `cooldown` in its file in `abilities/`. Enemies and the league use the same number.
+- **How much cooldown a move adds:** `chain_cooldown` in its file in `abilities/`. Enemies use the same number. `cooldown` is for the league.
 - **How many chains the player has:** `STARTING_CHAINS` and `CHAIN_FIGHTS` in `Run`.
 - **When overtime starts:** `FIGHT_SECONDS` in `Fight`.
 - **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Fight`.
 - **How far the hero keeps away between chains:** `BACK_OFF_START` and `BACK_OFF_STOP` in `PlayerBrain`.
 - **A move's combo bonus:** `combo_bonus` in its file in `abilities/`.
 - **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIAL` in `Run`.
-- **How much Empower adds:** `chain_damage` in its file.
+- **How much Empower and Rally add:** `chain_damage` and `neighbor_damage` in their files.
+- **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
 - **Doubling the next move:** `doubles_next` in a move's file. What it does is in `chain_brain.gd` and `ability_state.gd`.
 - **A new kind of bonus:** extend `ComboBonus`. On projectile moves only bonus damage works so far.
 - **Health and number of rewards:** the constants in `Run`.
@@ -328,9 +348,9 @@ How it fits together:
 - **Health and damage of all enemies:** `HEALTH_SCALE`, `HEALTH_PER_FLOOR` and `DAMAGE_SCALE` in `EnemyType`. Health in `enemies/` is before scaling.
 - **Enemy wind-up:** `villain_min_startup` on the Fight node.
 - **How much fatigue a move adds or takes away:** `fatigue` in its file in `abilities/`.
-- **How much fatigue breaks a guard:** `MAX_FATIGUE` in `Run` for the hero, and `max_fatigue` in the enemy's file.
+- **How much fatigue is full:** `MAX_FATIGUE` in `Run` for the hero, and `max_fatigue` in the enemy's file.
 - **How much more fatigue blocked knockdowns add, and how far they push:** `KNOCKDOWN_FATIGUE_SCALE` and `KNOCKDOWN_BLOCK_PUSHBACK` in `SkirmishEntity`.
-- **How long a break lasts:** `hero_break_seconds` and `villain_break_seconds` on the Fight node.
+- **How long exhaustion lasts:** `hero_break_seconds` and `villain_break_seconds` on the Fight node.
 
 ## The old league game
 

@@ -42,6 +42,7 @@ ability_name = "Uppercut"
 roles = Array[int]([0, 1])
 state_scene = ExtResource("3_dewhk")
 cooldown = 6.0
+chain_cooldown = 2.0
 ability_range = 80.0
 hits_aerial = true
 anim = "male-rig/backarm_uppercut"

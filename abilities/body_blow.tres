@@ -40,6 +40,7 @@ hitbox = SubResource("Resource_hitbox")
 ability_name = "Body Blow"
 state_scene = ExtResource("3_state")
 cooldown = 7.0
+chain_cooldown = 2.0
 min_range = 40.0
 ability_range = 70.0
 anim = "male-rig/backarm_jab"
