@@ -18,10 +18,9 @@ const REWARD_FOLDERS: Array[String] = ["", "sequence/"]
 ## A run starts with some of these, at random
 const BASIC_MOVES: Array[String] = ["jab", "sequence/one_two", "sequence/lead_jab", "sequence/warm_up", "uppercut", "air_jab", "sequence/breather"]
 const STARTING_BASICS := 3
-## Only enemies and the league still use these.
+## Only enemies use these.
 const CUT_MOVES: Array[String] = [
-	"light_kick", "air_jab_2", "body_blow", "overhead_throw", "hammer_throw", "web_line",
-	"jab_kick", "dive_kick", "drop_kick", "side_kick", "repulse", "shield_toss", "fireball", "triple_shot", "energy_blast_default",
+	"light_kick", "body_blow", "drop_kick", "repulse", "fireball", "triple_shot", "energy_blast_default",
 ]
 ## And with one of these
 const STARTING_SPECIALS: Array[String] = ["big_punch", "dash_kick", "sequence/haymaker", "sequence/piledriver"]

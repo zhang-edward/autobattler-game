@@ -16,18 +16,13 @@ var direction := 1.0
 ## Height on top of the config's height; negative is up
 var z := 0.0
 var hit_smear_ramp: GradientTexture1D
-## The move's Ability.AttackType, or -1 for none (supers).
+## The move's Ability.AttackType, or -1 for none.
 var attack_type := -1
-## Multiplies its hits' damage: the mastery rank of the move that threw it.
+## Multiplies its hits' damage
 var power := 1.0
-## The rank key of the attack that threw it, credited when it lands. Empty
-## for supers and assists, which earn their mastery when they're used.
-var mastery_key := ""
 ## Which move it's from (SkirmishEntity.move_use)
 var use := -1
 var is_second_hit := false
-## The benched hero who reflected it, who gets credit for its damage.
-var _reflected_by: EntityConfig
 var _life_left := 0.0
 var _delay_left := 0.0
 var _hit_targets: Array[SkirmishEntity] = []
@@ -36,9 +31,7 @@ var _ended := false
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _visual: Polygon2D = $Polygon2D
 
-## `speed_scale` multiplies how fast it flies (a rank IV projectile,
-## Mastery.projectile_speed).
-func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0, speed_scale := 1.0) -> void:
+func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0) -> void:
 	config = config_
 	source = source_
 	use = source.move_use
@@ -48,8 +41,6 @@ func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, dire
 	attack_type = attack_type_
 	power = power_
 	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
-	if speed_scale != 1.0 and "speed" in motion:
-		motion.set("speed", motion.get("speed") * speed_scale)
 	for behavior in config.behaviors:
 		behaviors.append(behavior.duplicate())
 	_life_left = config.lifespan
@@ -98,23 +89,6 @@ func turn_around() -> void:
 	_hit_targets.clear()
 	motion.turn_around(self)
 
-## A Reflect assist: becomes `new_source`'s projectile and starts its own
-## motion over from where it is, aimed back at the side that threw it (a
-## lob lobs back, a stationary strike stays put).
-func reflect(new_source: SkirmishEntity, by: EntityConfig) -> void:
-	_reflected_by = by
-	if is_instance_valid(source) and source.position.x != position.x:
-		direction = signf(source.position.x - position.x)
-	else:
-		direction = -direction
-	source = new_source
-	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
-	motion.start(self)
-	_hit_targets.clear()
-	if motion is not StationaryMotion:
-		_life_left = config.lifespan
-	_delay_left = 0.0
-
 func has_hit(target: SkirmishEntity) -> bool:
 	return _hit_targets.has(target)
 
@@ -138,7 +112,7 @@ func _reached_side_wall() -> bool:
 	var width := get_viewport_rect().size.x
 	var wall_x := 0.0 if position.x < width * 0.5 else width
 	var inward := signf(width * 0.5 - wall_x)
-	var edge := wall_x + inward * Skirmish.SIDE_WALL_THICKNESS * 0.5
+	var edge := wall_x + inward * Fight.SIDE_WALL_THICKNESS * 0.5
 	return direction == -inward and (position.x - edge) * inward <= 0.0
 
 func _keeps_going_at_wall() -> bool:
@@ -156,18 +130,11 @@ func _try_hit(area: Area2D) -> void:
 	var target := (area as Hurtbox).parent as SkirmishEntity
 	if target == null or not is_instance_valid(source) or target.entity_type == source.entity_type or _hit_targets.has(target):
 		return
-	if target.skirmish != null and target.skirmish.try_reaction(target, ReactionAbility.Trigger.PROJECTILE, source,
-			target.hit_value(config.hit, source, attack_type, false, power), target.combo_hits, self):
-		return
 	_hit_targets.append(target)
 	var dealt_before := source.entity_config.damage_dealt
 	if not target.take_hit(config.hit, source, attack_type, power, use, is_second_hit):
 		end()
 		return
-	if _reflected_by != null:
-		_reflected_by.assist_utility += source.entity_config.damage_dealt - dealt_before
-	elif mastery_key != "":
-		source.entity_config.add_mastery(mastery_key, Mastery.ATTACK_POINTS)
 	if source.entity_config.damage_dealt > dealt_before:
 		_spawn_hit_effect(area as Hurtbox, target)
 	var keeps_going := false

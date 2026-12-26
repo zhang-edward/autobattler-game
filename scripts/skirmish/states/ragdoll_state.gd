@@ -92,7 +92,7 @@ func physics_update(delta: float) -> void:
 	if phase == Phase.RECOVERING:
 		recovering_timer -= delta
 		if recovering_timer <= 0.0:
-			if e.exhausted_time_left > e.exhausted_slowed_seconds:
+			if e.exhausted_time_left > 0.0:
 				state_machine.transition_to(e.exhausted_state)
 			else:
 				state_machine.transition_to(move_state)
@@ -141,21 +141,16 @@ func _bounce_off_side_walls() -> void:
 		_spawn_dust()
 
 		# Wall impact damage calculation
-		if not e.is_dead and not e.entity_config.negates_hits():
+		if not e.is_dead:
 			var damage := roundi(impact_speed * wall_damage_per_speed)
 			if launched_by != null and is_instance_valid(launched_by):
 				launched_by.entity_config.damage_dealt += damage
-				e.credit_wall_slam(launched_by, damage)
 				launched_by.hit_landed.emit(null, damage, e.last_hit_use, e.was_second_hit)
-			e.lose_health(damage, launched_by if launched_by != null and is_instance_valid(launched_by) else null)
+			e.lose_health(damage)
 			e.damage_taken.emit(damage)
 			e.hit_shake = SkirmishEntity.HitShake.VERTICAL
 			e.combo_hits += 1
-			if launched_by != null and is_instance_valid(launched_by):
-				launched_by.entity_config.best_combo = maxi(launched_by.entity_config.best_combo, e.combo_hits)
 			e.took_hit.emit(e.combo_hits, false)
-			if e.skirmish != null and is_instance_valid(launched_by):
-				e.skirmish.try_reaction(e, ReactionAbility.Trigger.WALL_SLAM, launched_by, 0.0, e.combo_hits)
 		return
 
 func _spawn_dust() -> void:

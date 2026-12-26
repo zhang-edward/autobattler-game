@@ -2,6 +2,7 @@ class_name MagnetState
 extends SkirmishState
 
 const SECONDS := 0.2
+const SPEED := 800.0
 const LEAP_HEIGHT := 100.0
 # TUNE: how far past a move's min range the player dashes back
 const DASH_BACK_MARGIN := 10.0
@@ -24,7 +25,7 @@ func _ready() -> void:
 		_speed_line_stretch.append(speed_lines.scale_curve_x.get_point_position(i).y)
 
 static func max_travel(user: SkirmishEntity) -> float:
-	return CombatStats.LUNGE_SPEED * user.entity_config.move_speed_multiplier() * SECONDS
+	return SPEED * user.entity_config.speed_multiplier() * SECONDS
 
 static func dash_seconds(user: SkirmishEntity) -> float:
 	return SECONDS * user.entity_config.dash_time_scale
@@ -119,10 +120,7 @@ func physics_update(delta: float) -> void:
 	_face_target()
 	var next_state: State = e.ability_to_state.get(_ability)
 	if next_state == null or not _ability.can_use_from_state(e):
-		if e.is_helping:
-			state_machine.transition_to(e.assist_state, {"leave": true})
-		else:
-			state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
+		state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 		return
 	state_machine.transition_to(next_state, {"target": _target})
 

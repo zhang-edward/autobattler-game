@@ -32,5 +32,5 @@ func physics_update(_delta: float) -> void:
 	# A pull (Web Line, Web Pull) drags them a little way, then they stop,
 	# as in hitstun.
 	e.absolute_velocity *= HURT_FRICTION
-	if e.exhausted_time_left <= e.exhausted_slowed_seconds:
+	if e.exhausted_time_left <= 0.0:
 		state_machine.transition_to(move_state)

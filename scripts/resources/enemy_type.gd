@@ -56,8 +56,8 @@ func create_config(floor_index: int) -> EntityConfig:
 	config.entity_name = enemy_name
 	for chain in chains:
 		config.abilities.append_array(chain.abilities)
-	config.max_health_override = get_max_health(floor_index)
-	config.curr_health = config.max_health_override
+	config.max_health = get_max_health(floor_index)
+	config.curr_health = config.max_health
 	config.damage_scale = DAMAGE_SCALE
 	config.tint = tint
 	config.size = size

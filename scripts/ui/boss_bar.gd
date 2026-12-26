@@ -23,7 +23,7 @@ func configure(type: EnemyType, boss: SkirmishEntity) -> void:
 	visible = true
 	_name_label.text = type.enemy_name
 	_icon_frame.add_child(EnemyIcon.create(type, ICON_SIZE))
-	_bar.max_value = boss.entity_config.get_max_health()
+	_bar.max_value = boss.entity_config.max_health
 	_fatigue_bar.configure(boss)
 	for phase in type.phases:
 		if phase.below_health < 1.0:

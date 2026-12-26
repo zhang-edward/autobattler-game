@@ -40,14 +40,11 @@ count = 5
 
 [resource]
 script = ExtResource("2_punchab")
-archetypes = Array[int]([1, 2])
 min_range = 40.0
 attack_type = 2
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Big Punch"
-roles = Array[int]([0, 1])
 state_scene = ExtResource("3_pstate")
-cooldown = 8.0
 chain_cooldown = 3.0
 anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")

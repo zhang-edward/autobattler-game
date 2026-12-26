@@ -36,13 +36,11 @@ duration = 1.2
 
 [resource]
 script = ExtResource("ability")
-archetypes = Array[int]([3])
 attack_type = 4
 projectile = SubResource("projectile")
 active_duration = 0.5
 ability_name = "Energy Blast"
 state_scene = ExtResource("state")
-cooldown = 8.0
 chain_cooldown = 3.0
 min_range = 250.0
 ability_range = 500.0

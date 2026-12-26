@@ -26,7 +26,7 @@ func physics_update(delta: float) -> void:
 	if hitstun_timer <= 0 and e.stagger_left <= 0.0:
 		if e.z < 0:
 			state_machine.transition_to(fall_state)
-		elif e.exhausted_time_left > e.exhausted_slowed_seconds:
+		elif e.exhausted_time_left > 0.0:
 			state_machine.transition_to(e.exhausted_state)
 		else:
 			state_machine.transition_to(move_state)

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cnkdc0bc14g8l"]
 
 [ext_resource type="Script" uid="uid://ngj6xlhru5ji" path="res://scripts/scenes/run_map_screen.gd" id="1_script"]
-[ext_resource type="Theme" uid="uid://bqk711m4d6lb3" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="Theme" uid="uid://bqk711m4d6lb3" path="res://themes/ui_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/run/map_node_button.tscn" id="3_node"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/run/run_health_bar.tscn" id="4_health"]
 

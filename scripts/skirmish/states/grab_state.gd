@@ -53,22 +53,13 @@ func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
 	_throwing = false
 	_hold_left = HOLD_SECONDS
 	_throw_dir = e.facing()
-	if e.skirmish != null:
-		_throw_dir = signf(e.skirmish.nearest_side_wall_x(_held.global_position.x) - _held.global_position.x)
 	_held.rig_wrapper.scale.x = -e.facing()
 	_held.rig.play_animation(ANIM_IS_GRABBED)
 	_hold_in_fist()
 
 func _hold_in_fist() -> void:
 	var fist := e.rig.back_fist.global_position
-	var x := fist.x + HOLD_OFFSET.x * e.facing()
-	if e.skirmish != null:
-		var wall_x := e.skirmish.nearest_side_wall_x(e.global_position.x)
-		var inward := signf(e.global_position.x - wall_x)
-		var limit := wall_x + inward * Skirmish.SIDE_WALL_THICKNESS
-		if (x - limit) * inward < 0.0:
-			x = limit
-	_held.global_position = Vector2(x, e.global_position.y)
+	_held.global_position = Vector2(fist.x + HOLD_OFFSET.x * e.facing(), e.global_position.y)
 	# Kept off the floor, or the ragdoll lands and gets back up
 	_held.z = minf(fist.y - e.global_position.y + HOLD_OFFSET.y, -1.0)
 	_held.z_velocity = 0.0

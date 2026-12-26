@@ -13,4 +13,4 @@ func get_icon() -> String:
 	return "speed_boost"
 
 func on_landed(user: SkirmishEntity, _target: SkirmishEntity) -> void:
-	user.entity_config.add_boost("speed_boost", seconds, 1.0, scale, 1.0, 1.0, false, scale)
+	user.entity_config.add_boost("speed_boost", seconds, scale)

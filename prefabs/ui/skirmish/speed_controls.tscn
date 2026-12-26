@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/speed_controls.gd" id="1_script"]
-[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://scripts/ui/fight_speed_controls.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="normal"]
 bg_color = Color(0.0549, 0.0745, 0.1137, 0.85)
@@ -135,17 +135,3 @@ position = Vector2(24, 18)
 color = Color(0.9098, 0.9255, 0.949, 1)
 polygon = PackedVector2Array(-16, -6, -6, 0, -16, 6, -5, -6, 5, 0, -5, 6, 6, -6, 16, 0, 6, 6)
 polygons = [PackedInt32Array(0, 1, 2), PackedInt32Array(3, 4, 5), PackedInt32Array(6, 7, 8)]
-
-[node name="AutoButton" type="Button" parent="."]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(64, 36)
-layout_mode = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("normal")
-theme_override_styles/hover = SubResource("normal")
-theme_override_styles/pressed = SubResource("pressed")
-theme_override_styles/hover_pressed = SubResource("pressed")
-toggle_mode = true
-text = "Auto"

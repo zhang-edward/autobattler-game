@@ -40,7 +40,7 @@ func _physics_process(delta: float) -> void:
 	delta *= _entity.hitstop_scale
 	if _entity.is_dead or delta == 0.0:
 		return
-	var share := float(_entity.entity_config.curr_health) / _entity.entity_config.get_max_health()
+	var share := float(_entity.entity_config.curr_health) / _entity.entity_config.max_health
 	if _next < _type.phases.size() and share <= _type.phases[_next].below_health:
 		_enter_next()
 		_pop_up(_phase.popup)
@@ -128,7 +128,7 @@ func _on_took_hit(combo_hits: int, _is_punish: bool) -> void:
 
 # Hits still hurt it, but for a moment nothing makes it flinch or fall
 func _break_out() -> void:
-	_entity.entity_config.add_boost(EntityConfig.UNSTOPPABLE, BREAK_OUT_SECONDS, 1.0, 1.0, 1.0, 1.0, true)
+	_entity.entity_config.add_boost(EntityConfig.UNSTOPPABLE, BREAK_OUT_SECONDS)
 	_entity.stagger_left = 0.0
 	if _entity.state_machine.state == _entity.hurt_state:
 		_entity.state_machine.transition_to(_entity.move_state)

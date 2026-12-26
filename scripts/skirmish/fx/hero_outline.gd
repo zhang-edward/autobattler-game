@@ -30,8 +30,6 @@ static func create(entity: SkirmishEntity) -> HeroOutline:
 		_material = ShaderMaterial.new()
 		_material.shader = SILHOUETTE
 	outline.material = _material
-	# The fighter changes pose as a super's cutscene pauses the fight
-	outline.process_mode = Node.PROCESS_MODE_ALWAYS
 	return outline
 
 

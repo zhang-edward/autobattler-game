@@ -78,13 +78,6 @@ text = "state"
 horizontal_alignment = 1
 script = ExtResource("4_debug")
 
-[node name="DebugBrainStateLabel" type="Label" parent="DebugLabels/VBoxContainer" unique_id=1619534647]
-unique_name_in_owner = true
-layout_mode = 2
-text = "state"
-horizontal_alignment = 1
-script = ExtResource("4_debug")
-
 [node name="DebugPositionLabel" type="Label" parent="DebugLabels/VBoxContainer" unique_id=1619534648]
 unique_name_in_owner = true
 layout_mode = 2

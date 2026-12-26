@@ -20,7 +20,7 @@ func init(ability_: Ability) -> void:
 	ability = ability_
 
 func can_cancel_into(other: Ability) -> bool:
-	return e.brain is ChainBrain or other.roles.has(Ability.Role.COMBO)
+	return true
 
 func enter(_msg := {}) -> void:
 	hit_connected = false
@@ -31,7 +31,7 @@ func enter(_msg := {}) -> void:
 	_enter_phase(Phase.STARTUP)
 
 func physics_update(delta: float) -> void:
-	if phase == Phase.RECOVERY and hit_connected and not e.is_helping:
+	if phase == Phase.RECOVERY and hit_connected:
 		var intent := e.brain.get_intent(delta)
 		if intent != null and intent.ability != null and can_cancel_into(intent.ability) and _try_start_ability(intent):
 			return
@@ -110,21 +110,17 @@ func _spawn_hit_smear() -> void:
 	e.rig_wrapper.add_child(_hit_smear)
 
 func _end_move() -> void:
-	# An assist is one move, then back to the bench.
-	if e.is_helping:
-		state_machine.transition_to(e.assist_state, {"leave": true})
-		return
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 
 func _spawn_hitbox(config: HitboxConfig) -> void:
-	_hitbox = e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, _power(config.hit), e.entity_config.rank_for(ability))
+	_hitbox = e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, _power(config.hit))
 	_hitbox.hit_connected.connect(_handle_hit_connected)
 	if e.brain.hits_twice():
 		_hitbox.hit_connected.connect(_queue_second_hit.bind(_hitbox, config.hit, _power(config.hit), bonus, e.move_use))
 
 func _power(hit: HitConfig) -> float:
 	var extra := float(e.brain.extra_damage()) / hit.damage if hit.damage > 0 else 0.0
-	return e.entity_config.power_of(ability) * (1.0 + extra) * e.brain.damage_scale() * (bonus.damage_scale() if bonus != null else 1.0)
+	return (1.0 + extra) * e.brain.damage_scale() * (bonus.damage_scale() if bonus != null else 1.0)
 
 func _queue_second_hit(target: SkirmishEntity, _damage: int, hitbox: Hitbox, hit: HitConfig, power: float, bonus_: ComboBonus, use: int) -> void:
 	var offset := hitbox.global_position - target.global_position
@@ -142,10 +138,6 @@ func _second_hit(target: SkirmishEntity, offset: Vector2, hit: HitConfig, power:
 	_damage_dealt += damage
 
 func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
-	# A move earns its mastery once per use, on its first hit. An assist
-	# earns it when it's called (Skirmish.request_assist).
-	if not hit_connected and not e.is_helping:
-		e.entity_config.add_mastery(Mastery.move_key(ability), Mastery.ATTACK_POINTS)
 	var is_first_hit := not hit_connected
 	hit_connected = true
 	if is_first_hit:

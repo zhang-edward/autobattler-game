@@ -11,7 +11,7 @@ func _try_start_ability(intent: Intent) -> bool:
 	if intent == null or intent.ability == null:
 		return false
 	var next_state: State = e.ability_to_state.get(intent.ability)
-	if next_state == null or e.ability_cooldowns.get(intent.ability, 0.0) > 0.0:
+	if next_state == null:
 		return false
 	if not intent.ability.can_use_from_state(e):
 		return false
@@ -30,4 +30,4 @@ func _try_start_ability(intent: Intent) -> bool:
 
 func _steer_in_air(intent: Intent) -> void:
 	if intent != null and e.brain is PlayerBrain:
-		e.absolute_velocity = intent.direction * e.move_speed * e.entity_config.move_speed_multiplier()
+		e.absolute_velocity = intent.direction * e.move_speed * e.entity_config.speed_multiplier()

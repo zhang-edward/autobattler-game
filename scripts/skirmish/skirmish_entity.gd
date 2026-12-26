@@ -7,7 +7,6 @@ extends CharacterBody2D
 signal died
 signal took_hit(combo_hits: int, is_punish: bool)
 signal combo_ended
-signal character_moment_rolled
 signal hit_defended(damage: int, chip: int)
 signal damage_taken(damage: int)
 # This fighter's hit damaged someone. `use` is which move it's from (move_use). `hit` is null for a wall slam.
@@ -32,16 +31,7 @@ const JUGGLE_LAUNCH := -100.0
 const DEATH_KNOCKBACK_MIN := 260.0
 # TUNE: how far hits knock fighters (times each hit's own launch).
 const LAUNCH_SCALE := 1.25
-# TUNE: each fighter's poise bar (see PoiseBar).
-const POISE_RECOVERY_DELAY := 2.0
-const POISE_RECOVERY_RATE := 5.0
-const AERIAL_CHIP_SCALE := 0.5
-# TUNE: a broken guard: knocked down for EXHAUSTED_DOWNED_SECONDS, then
-# slowed until EXHAUSTED_SECONDS. (About what a typical Recovery stat gave
-# before it was removed.)
 const EXHAUSTED_SECONDS := 5.0
-const EXHAUSTED_DOWNED_SECONDS := 2.5
-const EXHAUSTED_SPEED_SCALE := 0.7
 const EXHAUSTED_TINT := Color(0.55, 0.6, 0.8)
 
 const HERO_LAYER_INDEX = 9
@@ -87,7 +77,6 @@ enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 @export var ragdoll_state: RagdollState
 @export var exhausted_state: ExhaustedState
 @export var magnet_state: MagnetState
-@export var character_moment_state: CharacterMomentState
 @export var brain: Brain:
 	set(value):
 		brain = value
@@ -95,14 +84,7 @@ enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 
 var entity_config: EntityConfig
 var is_active := true
-var skirmish: Skirmish
-## Which team this fighter is on: side A is the HERO entity type, side B
-## the VILLAIN.
-var side: Skirmish.Side:
-	get:
-		return Skirmish.side_of(entity_type)
 var ability_to_state: Dictionary = {}
-var ability_cooldowns: Dictionary = {}
 
 var hitstop_scale := 1.0:
 	set(value):
@@ -122,29 +104,14 @@ var z := 0.0
 var z_velocity := 0.0
 var is_dead := false
 var combo_hits := 0
-## The opposing benched hero whose hit started (or extended) the combo this
-## fighter is in, if any: they get credit for what their lead adds to it.
-var set_up_by: EntityConfig
-## Drained by blocked hits (see PoiseBar).
-var poise: PoiseBar
 ## Set when this fighter's poise bar broke: they go exhausted
 ## as soon as they're on their feet and free.
 var guard_broken := false
-## The hero's super (see SuperState), added in code since every hero has one.
-var super_state: SuperState
-## Plays this hero's reactions from the bench (see ReactionState).
-var reaction_state: ReactionState
-## Plays this hero's assist from the bench (see AssistState).
-var assist_state: AssistState
-## A benched hero on the field for a reaction or an assist: can't be hit or
-## targeted, and comes straight back out.
-var is_helping := false
 var _boost_icons := {}
 var _boost_icon_root: Node2D
 var _outline: HeroOutline
 var exhausted_time_left := 0.0
 var exhausted_seconds := EXHAUSTED_SECONDS
-var exhausted_slowed_seconds := EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 ## The move that last damaged them, for wall slams
 var last_hit_use := -1
 var was_second_hit := false
@@ -196,19 +163,6 @@ func _ready() -> void:
 	_shadow_base_scale = shadow.scale
 	_rig_base_position = rig.position
 	damage_taken.connect(func(_damage: int): hit_shake = HitShake.ALL if is_airborne() else HitShake.HORIZONTAL)
-	super_state = SuperState.new()
-	super_state.name = "SuperState"
-	state_machine.add_child(super_state)
-	# StateMachine._ready already ran, so wire manually.
-	super_state.state_machine = state_machine
-	reaction_state = ReactionState.new()
-	reaction_state.name = "ReactionState"
-	state_machine.add_child(reaction_state)
-	reaction_state.state_machine = state_machine
-	assist_state = AssistState.new()
-	assist_state.name = "AssistState"
-	state_machine.add_child(assist_state)
-	assist_state.state_machine = state_machine
 	_boost_icon_root = Node2D.new()
 	_boost_icon_root.z_index = 40
 	add_child(_boost_icon_root)
@@ -223,34 +177,28 @@ func _on_state_transitioned(_state_name: String) -> void:
 	combo_hits = 0
 	combo_ended.emit()
 
-## `power` multiplies the hit's damage (the move's mastery rank, Mastery);
-## at `rank` IV the hit gets its attack type's effect (Mastery.rank_iv_hit).
-func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0, rank := Mastery.MIN_RANK) -> Hitbox:
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0) -> Hitbox:
 	var hitbox = hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, Mastery.rank_iv_hit(config.hit, attack_type, rank), hit_smear_ramp, attack_type, power)
+	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type, power)
 	return hitbox
 
 func configure_from_entity_config(ec: EntityConfig) -> void:
 	entity_config = ec
 	entity_type = ec.entity_type
-	poise = PoiseBar.create(ec.max_poise(), POISE_RECOVERY_RATE)
-	exhausted_seconds = EXHAUSTED_SECONDS
-	exhausted_slowed_seconds = EXHAUSTED_SECONDS - EXHAUSTED_DOWNED_SECONDS
 	var layer_index = HERO_LAYER_INDEX if entity_type == EntityConfig.EntityType.HERO else VILLAIN_LAYER_INDEX
 	set_collision_layer_value(layer_index, true)
 	if entity_type == EntityConfig.EntityType.VILLAIN:
 		rig.modulate = base_tint()
 	_resize(ec.size)
 	# Same colour as their side's health bar
-	_outline.color = UIStyle.PLAYER if side == Skirmish.Side.A else UIStyle.OPPONENT
+	_outline.color = UIStyle.PLAYER if entity_type == EntityConfig.EntityType.HERO else UIStyle.OPPONENT
 	_build_move_map()
 
 ## Lets them block, and be down for `break_seconds` when their guard breaks.
 func set_fatigue(max_fatigue_: int, break_seconds: float) -> void:
 	max_fatigue = max_fatigue_
 	exhausted_seconds = break_seconds
-	exhausted_slowed_seconds = 0.0
 
 func add_fatigue(amount: int) -> void:
 	if max_fatigue <= 0 or is_poise_broken():
@@ -284,7 +232,7 @@ func fatigue_share() -> float:
 	return float(fatigue) / max_fatigue if max_fatigue > 0 else 0.0
 
 func _blocks(hit: HitConfig) -> bool:
-	if max_fatigue <= 0 or is_poise_broken() or hit.kind == HitConfig.Kind.GRAB or hit.kind == HitConfig.Kind.SUPER:
+	if max_fatigue <= 0 or is_poise_broken() or hit.kind == HitConfig.Kind.GRAB:
 		return false
 	return state_machine.state != ragdoll_state and state_machine.state != hurt_state
 
@@ -295,24 +243,6 @@ func _resize(factor: float) -> void:
 	shadow.scale *= factor
 	_shadow_base_scale = shadow.scale
 	_rig_base_position = rig.position
-
-## How ready `ability` is: 0 just after it was used, 1 once its cooldown has
-## passed.
-func ability_charge(ability: Ability) -> float:
-	var cooldown := entity_config.cooldown_of(ability)
-	if cooldown <= 0.0:
-		return 1.0
-	return 1.0 - clampf(ability_cooldowns.get(ability, 0.0) / cooldown, 0.0, 1.0)
-
-## How many of this hero's moves are on cooldown.
-func moves_on_cooldown() -> int:
-	return entity_config.abilities.filter(func(a: Ability) -> bool: return ability_cooldowns.get(a, 0.0) > 0.0).size()
-
-## Takes all their moves off cooldown, for the benched hero `by`'s assist.
-func refresh_moves(by: EntityConfig) -> void:
-	for ability in ability_cooldowns:
-		by.assist_utility += ability_cooldowns[ability] * EntityConfig.REFRESH_UTILITY
-		ability_cooldowns[ability] = 0.0
 
 func set_active(value: bool) -> void:
 	is_active = value
@@ -330,10 +260,6 @@ func _physics_process(delta: float) -> void:
 	rig_wrapper.position.y = z
 	if not is_active or brain == null:
 		return
-	# Speed boosts (Speed Boost, Power Up) recharge moves faster too.
-	var recharge := delta * hitstop_scale * (entity_config.speed_multiplier() if entity_config != null else 1.0)
-	for ability in ability_cooldowns:
-		ability_cooldowns[ability] = maxf(ability_cooldowns[ability] - recharge, 0.0)
 	if entity_config != null:
 		entity_config.tick_boosts(delta * hitstop_scale)
 	stagger_left = maxf(stagger_left - delta * hitstop_scale, 0.0)
@@ -363,9 +289,7 @@ func _process(_delta: float) -> void:
 	# Altitude plus shift that keeps the sprite's center planted when it spins
 	rig_wrapper.position.y = z
 	shadow.scale = _shadow_base_scale * lerpf(1.0, SHADOW_MIN_SCALE, clampf(absf(z) / SHADOW_HEIGHT_RANGE, 0.0, 1.0))
-	if super_state != null and state_machine.state == super_state:
-		rig_wrapper.modulate = SUPER_GLOW
-	elif entity_config != null and entity_config.is_boosted():
+	if entity_config != null and entity_config.is_boosted():
 		rig_wrapper.modulate = BOOST_GLOW
 	else:
 		rig_wrapper.modulate = Color.WHITE
@@ -418,23 +342,11 @@ func _update_boost_icons() -> void:
 		_boost_icons[names[i]].position.x = (i - (names.size() - 1) * 0.5) * BOOST_ICON_SPACING
 	_boost_icon_root.position.y = BOOST_ICON_HEIGHT + z
 
-## Drops whatever they're doing (an attack, hitstun, a knockdown) and puts
-## them on their feet, to start their super.
-func stand_ready() -> void:
-	state_machine.transition_to(move_state)
-	absolute_velocity = Vector2.ZERO
-	z = 0.0
-	z_velocity = 0.0
-	# The super's cutscene pauses the fight, so show it now.
-	rig_wrapper.position.y = 0.0
-	rig.play_animation("male-rig/idle")
-	rig.anim_player.advance(0.0)
-
 func _build_move_map() -> void:
 	ability_to_state.clear()
 	if entity_config == null:
 		return
-	for ability in entity_config.abilities + [entity_config.assist_move]:
+	for ability in entity_config.abilities:
 		add_ability(ability)
 
 ## Sets up the state that does the ability. Needed for any they get during a fight.
@@ -464,13 +376,8 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 		if source_state == source.ragdoll_state or source_state == source.death_state:
 			return false
 
-	if entity_config.negates_hits():
-		entity_config.credit_guards(hit_value(hit, source, attack_type, hit.knocks_down, power))
-		hit_defended.emit(0, 0)
-		return false
-
-	var base_damage := hit.damage * power * entity_config.damage_taken_multiplier()
-	var damage := roundi(base_damage * source.entity_config.damage_multiplier())
+	var base_damage := hit.damage * power
+	var damage := roundi(base_damage * source.entity_config.damage_scale)
 	var is_light := damage < entity_config.flinch_damage and hit.kind != HitConfig.Kind.GRAB
 	var resists_type := _adapt(attack_type, use)
 	var resists_light := is_light and entity_config.light_resistance > 0.0
@@ -483,21 +390,13 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	var in_combo := state_machine.state == hurt_state or state_machine.state == ragdoll_state \
 		or state_machine.state == exhausted_state
 	var ability_state := state_machine.state as AbilityState
-	var is_attacking := ability_state != null and ability_state.phase != AbilityState.Phase.RECOVERY
 	var knocks_down := hit.knocks_down and not is_unstoppable
 	var is_punish := ability_state != null and ability_state.phase == AbilityState.Phase.RECOVERY
-	# Super armor: hits still hurt but don't interrupt (a super, a move with
-	# super armor before its recovery, or a boost like Power Up). A knockdown
-	# still knocks down through move and boost armor.
-	var is_armored := state_machine.state == super_state or (not knocks_down and (is_unstoppable or entity_config.has_armor() or is_light \
-		or (is_attacking and ability_state.ability.super_armor)))
+	var is_armored := not knocks_down and (is_unstoppable or is_light)
 	var hitstun := hit.hitstun
 	var pushback := hit.pushback
 	var frozen: Array = [self] if hit.kind == HitConfig.Kind.PROJECTILE else [source, self]
 	var is_knocked_down := not is_unstoppable and (state_machine.state == ragdoll_state or (is_airborne() and hit.staggers and not is_armored))
-
-	if hit.kind == HitConfig.Kind.GRAB and not hit.unbreakable and _reacted(ReactionAbility.Trigger.GRAB, source, hit, frozen, damage, in_combo):
-		return false
 
 	if _blocks(hit):
 		if hit.knocks_down:
@@ -516,29 +415,16 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 			add_fatigue(damage)
 		return true
 
-	# A benched teammate's reaction can cancel the hit (supers, and
-	# reactions' own hits, never set one off).
-	if hit.kind != HitConfig.Kind.SUPER:
-		if attack_type == Ability.AttackType.AERIAL and _reacted(ReactionAbility.Trigger.AERIAL_HIT, source, hit, frozen, damage, in_combo):
-			return false
-		# Launched: knocked down, or hit again while already in the air.
-		if (knocks_down or is_knocked_down) and hit.kind != HitConfig.Kind.GRAB and _reacted(ReactionAbility.Trigger.LAUNCH, source, hit, frozen, damage, in_combo):
-			return false
-		if in_combo and _reacted(ReactionAbility.Trigger.COMBO, source, hit, frozen, damage, in_combo):
-			return false
-
 	last_hit_use = use
 	was_second_hit = is_second_hit
 	source.entity_config.damage_dealt += damage
-	_credit_hit(source, damage, in_combo)
 	combo_hits = combo_hits + 1 if in_combo else 1
-	source.entity_config.best_combo = maxi(source.entity_config.best_combo, combo_hits)
 	is_resisting = resists_type or resists_light
 	damage_taken.emit(damage)
 	if is_resisting:
 		_pop_up_resisted(use)
 	is_resisting = false
-	lose_health(damage, source, hit.kind != HitConfig.Kind.SUPER)
+	lose_health(damage)
 
 	if is_dead and not (knocks_down or is_knocked_down):
 		state_machine.transition_to(death_state)
@@ -624,71 +510,16 @@ func take_thorns(damage: int) -> void:
 	if is_dead:
 		state_machine.transition_to(death_state)
 
-## Whether a benched teammate's reaction answers `trigger` from
-## `source`'s hit (see Skirmish.try_reaction), which cancels the hit.
-func _reacted(trigger: ReactionAbility.Trigger, source: SkirmishEntity, hit: HitConfig, frozen: Array, damage: int, in_combo: bool) -> bool:
-	if skirmish == null or not skirmish.try_reaction(self, trigger, source, damage, combo_hits if in_combo else 0):
-		return false
-	Hitstop.freeze(frozen, hit.hitstop)
-	return true
-
-func _is_support(fighter: SkirmishEntity) -> bool:
-	return skirmish != null and skirmish.is_support(fighter)
-
-## Assist utility (EntityConfig) for `damage` done to this fighter: all of it
-## if `source` came off the bench, otherwise their boosters' part, and all of
-## it again for whoever set up the combo.
-func _credit_hit(source: SkirmishEntity, damage: float, in_combo: bool) -> void:
-	if not in_combo:
-		set_up_by = null
-	if _is_support(source):
-		source.entity_config.assist_utility += damage
-		set_up_by = source.entity_config
-		return
-	source.entity_config.credit_boosts(damage)
-	if set_up_by != null:
-		set_up_by.assist_utility += damage
-
-## The same for a wall slam: boosts don't add to those.
-func credit_wall_slam(launched_by: SkirmishEntity, damage: int) -> void:
-	if _is_support(launched_by):
-		launched_by.entity_config.assist_utility += damage
-	elif set_up_by != null:
-		set_up_by.assist_utility += damage
-
-## The damage `hit` would do if nothing stopped it: to poise if this fighter
-## would block it, otherwise to health. Leaves out boosts on damage taken.
-func hit_value(hit: HitConfig, source: SkirmishEntity, attack_type: int, knocks_down: bool, power := 1.0) -> float:
-	var unblockable := hit.kind == HitConfig.Kind.SUPER or hit.kind == HitConfig.Kind.GRAB \
-		or (knocks_down and attack_type == Ability.AttackType.WALL_SLAM)
-	if unblockable or not can_block() or is_airborne() or state_machine.state == ragdoll_state or state_machine.state == super_state:
-		return roundi(hit.damage * power * source.entity_config.damage_multiplier())
-	return hit.damage * power * source.entity_config.pressure_multiplier() * EntityConfig.POISE_UTILITY
-
-## Takes `amount` off this fighter's team health (their own health outside
-## a skirmish), and fills both teams' super meters. A super's own hits
-## (`builds_meter` false) don't refill the meter of the side that used it.
-## Returns true if that knocked them out, which ends the round.
-func lose_health(amount: int, source: SkirmishEntity = null, builds_meter := true) -> bool:
+## Returns true if that killed them.
+func lose_health(amount: int) -> bool:
 	if amount <= 0:
 		return false
-	entity_config.damage_taken += amount
-	var knocked_out := false
-	if skirmish != null and skirmish.health_for(side) != null:
-		var share := float(amount) / skirmish.health_for(side).max_value
-		skirmish.add_meter(side, share * SuperMeter.PER_HEALTH_BAR_TAKEN)
-		if builds_meter and source != null and is_instance_valid(source):
-			skirmish.add_meter(source.side, share * SuperMeter.PER_HEALTH_BAR_DEALT)
-		knocked_out = skirmish.deal_team_damage(side, amount)
-		if knocked_out and source != null and is_instance_valid(source):
-			source.entity_config.knockout = true
-	else:
-		entity_config.curr_health = maxi(entity_config.curr_health - amount, 0)
-		knocked_out = entity_config.curr_health <= 0
-	if knocked_out:
-		is_dead = true
-		died.emit()
-	return knocked_out
+	entity_config.curr_health = maxi(entity_config.curr_health - amount, 0)
+	if entity_config.curr_health > 0:
+		return false
+	is_dead = true
+	died.emit()
+	return true
 
 func stagger(seconds: float) -> void:
 	if is_committed or entity_config.is_unstoppable():
@@ -699,9 +530,8 @@ func stagger(seconds: float) -> void:
 	if not is_dead and not is_airborne() and state_machine.state != hurt_state and state_machine.state != ragdoll_state:
 		state_machine.transition_to(hurt_state)
 
-## Heals their own health, not a team's (see Skirmish.heal_team).
 func heal(amount: int) -> void:
-	amount = mini(amount, entity_config.get_max_health() - entity_config.curr_health)
+	amount = mini(amount, entity_config.max_health - entity_config.curr_health)
 	if amount <= 0 or is_dead:
 		return
 	entity_config.curr_health += amount
@@ -714,21 +544,9 @@ func base_tint() -> Color:
 		return entity_config.tint
 	return VILLAIN_TINT if entity_type == EntityConfig.EntityType.VILLAIN else Color.WHITE
 
-## Whether they're down on one knee from a broken guard (the first part of
-## a poise break, before they get up slowed).
-func is_kneeling() -> bool:
-	return state_machine.state == exhausted_state
-
 ## Whether their poise bar broke and hasn't refilled yet.
 func is_poise_broken() -> bool:
 	return exhausted_time_left > 0.0 or guard_broken
-
-## Whether a grounded hit on this fighter would be blocked: not exhausted,
-## and their poise bar isn't broken.
-func can_block() -> bool:
-	if is_poise_broken():
-		return false
-	return poise == null or poise.can_block()
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
 	if state_machine.state == ragdoll_state:

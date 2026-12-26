@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/ability_card.gd" id="1_script"]
-[ext_resource type="Theme" path="res://themes/league_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://prefabs/ui/league/pill.tscn" id="3_pill"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/pill.tscn" id="3_pill"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_normal"]
 bg_color = Color(0.109804, 0.145098, 0.211765, 1)

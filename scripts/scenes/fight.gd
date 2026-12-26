@@ -7,6 +7,8 @@ const RUN_END_SCENE := "res://scenes/run_end.tscn"
 const FLOOR_Y := 0.73
 const HERO_X := 0.3
 const VILLAIN_X := 0.7
+const SIDE_WALL_THICKNESS := 80.0 * SkirmishEntity.BODY_SCALE
+const OUTRO_SECONDS := 1.5
 
 # TUNE: then overtime starts
 const FIGHT_SECONDS := 90.0
@@ -51,7 +53,7 @@ func _ready() -> void:
 	var hero_config := EntityConfig.new()
 	hero_config.entity_type = EntityConfig.EntityType.HERO
 	hero_config.abilities = run.chain_moves()
-	hero_config.max_health_override = Run.MAX_HEALTH
+	hero_config.max_health = Run.MAX_HEALTH
 	hero_config.curr_health = run.health
 	hero_config.startup_scale = hero_startup_scale
 	hero_config.dash_time_scale = hero_dash_time_scale
@@ -143,7 +145,7 @@ func _finish() -> void:
 	if _finished:
 		return
 	_finished = true
-	await get_tree().create_timer(Skirmish.OUTRO_SECONDS).timeout
+	await get_tree().create_timer(OUTRO_SECONDS).timeout
 	_speed_controls.queue_free()
 	await _stats_panel.open((hero.brain as PlayerBrain).moves, _fight_log.stats)
 	if Run.current().debug_scene != "":
@@ -165,7 +167,7 @@ func _finish_debug() -> void:
 		"won": not hero.is_dead,
 		"boss": villain.entity_config.entity_name,
 		"boss_health": villain.entity_config.curr_health,
-		"boss_max_health": villain.entity_config.get_max_health(),
+		"boss_max_health": villain.entity_config.max_health,
 		"health": hero.entity_config.curr_health,
 		"seconds": _seconds,
 		"moves": run.chain_moves().map(func(a: Ability) -> String: return a.ability_name),
@@ -174,8 +176,8 @@ func _finish_debug() -> void:
 
 func _update_walls() -> void:
 	var vp := get_viewport_rect().size
-	_place_wall($VWall, Vector2(0.0, vp.y * 0.5), Vector2(Skirmish.SIDE_WALL_THICKNESS, vp.y))
-	_place_wall($VWall2, Vector2(vp.x, vp.y * 0.5), Vector2(Skirmish.SIDE_WALL_THICKNESS, vp.y))
+	_place_wall($VWall, Vector2(0.0, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
+	_place_wall($VWall2, Vector2(vp.x, vp.y * 0.5), Vector2(SIDE_WALL_THICKNESS, vp.y))
 	for fighter: SkirmishEntity in [hero, villain]:
 		if fighter != null:
 			fighter.position.y = vp.y * FLOOR_Y

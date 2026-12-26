@@ -1,0 +1,64 @@
+class_name UIStyle
+extends RefCounted
+
+## Colours, fonts and helpers for UI built in code. Panels, buttons and labels in
+## scenes get their look from themes/ui_theme.tres.
+
+const FONTS: Dictionary[int, Font] = {
+	400: preload("res://themes/fonts/ui_regular.tres"),
+	600: preload("res://themes/fonts/ui_semibold.tres"),
+	700: preload("res://themes/fonts/ui_bold.tres"),
+}
+
+const BG := Color("0e131d")
+const PANEL := Color("161e2c")
+const BORDER := Color("252f42")
+const TEXT := Color("e8ecf2")
+const MUTED := Color("8a94a8")
+const DIM := Color("5b6578")
+const PLAYER := Color("f5a04a")
+const OPPONENT := Color("5aa8f5")
+const WIN := Color("6fd3a8")
+const LOSS := Color("f28b7a")
+const GOLD := Color("f2c94c")
+const DARK_TEXT := Color("1a1407")
+
+const ATTACK_TYPE_COLORS := {
+	Ability.AttackType.STRIKE: WIN,
+	Ability.AttackType.AERIAL: Color("6ec6f5"),
+	Ability.AttackType.WALL_SLAM: GOLD,
+	Ability.AttackType.GRAB: Color("f07fb0"),
+	Ability.AttackType.PROJECTILE: Color("b49cf5"),
+	Ability.AttackType.NONE: MUTED,
+}
+
+const RADIUS := 12
+
+static func box(color := PANEL, radius := RADIUS, border := BORDER, border_width := 1) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = color
+	s.set_corner_radius_all(radius)
+	s.border_color = border
+	s.set_border_width_all(border_width)
+	s.anti_aliasing = true
+	return s
+
+static func hbox(separation := 10) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", separation)
+	return h
+
+static func label(text: String, size := 16, color := TEXT, weight := 400) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", FONTS[weight])
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+## Lets clicks and hovers through `node` and everything in it
+static func ignore_mouse(node: Control) -> void:
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for child in node.get_children():
+		if child is Control:
+			ignore_mouse(child)
