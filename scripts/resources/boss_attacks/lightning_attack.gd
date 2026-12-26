@@ -36,7 +36,7 @@ func _mark_strike() -> void:
 	var target := _target()
 	if target == null:
 		return
-	var at := target.global_position
+	var at := target.global_position.x
 	if (strikes - _strikes_left) % 2 == 0:
-		at += Vector2(randf_range(-spread, spread), randf_range(-spread, spread) * IsometryUtils.DEPTH_SCALE)
-	_mark(Telegraph.circle(e, at, radius))
+		at += randf_range(-spread, spread)
+	_mark(Telegraph.around(e, at, radius))

@@ -15,6 +15,5 @@ func on_end(projectile: Projectile) -> void:
 	for target in source.brain.opponents():
 		if projectile.has_hit(target):
 			continue
-		if absf(target.position.x - projectile.position.x) <= radius * SkirmishEntity.BODY_SCALE \
-				and absf(target.position.y - projectile.position.y) <= IsometryUtils.Y_AXIS_HIT_RANGE:
+		if absf(target.position.x - projectile.position.x) <= radius * SkirmishEntity.BODY_SCALE:
 			target.take_hit(hit, source, projectile.attack_type, projectile.power, projectile.use, projectile.is_second_hit)

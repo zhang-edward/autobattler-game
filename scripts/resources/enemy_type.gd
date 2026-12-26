@@ -5,6 +5,8 @@ enum Tier {REGULAR, ELITE, BOSS}
 
 # TUNE: for every enemy. More health means more loops in a fight.
 const HEALTH_SCALE := 1.5
+# TUNE: how much more health regular enemies have for every column of the map
+const HEALTH_PER_FLOOR := 0.15
 const DAMAGE_SCALE := 0.67
 
 ## A kind of enemy (see ENEMY_DESIGN.md).
@@ -16,19 +18,18 @@ const DAMAGE_SCALE := 0.67
 @export var health := 60
 ## Elites and bosses block until their guard breaks (see SkirmishEntity). 0: never blocks.
 @export var max_fatigue := 0
-@export var abilities: Array[Ability] = []
+## The first ready one goes first, the same as the player's
+@export var chains: Array[Chain] = []
 @export var tint := Color.WHITE
 @export var size := 1.0
 ## See EntityConfig
 @export var flinch_damage := 0
 @export var is_stagger_immune := false
 @export var thorns_damage := 0
-## See AIBrain
-@export var max_attackers := 2
-## Elites and bosses: their traits, which can change as their health drops.
-## The first one starts at full health.
+## Their traits and boss attacks. The first one starts at full health. An elite has
+## one, for its fighting style. A boss's change as its health drops.
 @export var phases: Array[EnemyPhase] = []
-## Elites and bosses: how many hits in a row until they shrug the rest off
+## Bosses: how many hits in a row until they shrug the rest off
 @export var hits_to_break_out := 5
 
 ## Everything special about it, one line for each phase
@@ -45,16 +46,18 @@ func get_trait_text() -> String:
 			lines.append("At %d%% health: %s" % [roundi(phase.below_health * 100.0), phase.trait_text])
 	return "\n".join(lines)
 
-func get_max_health() -> int:
-	return roundi(health * HEALTH_SCALE)
+func get_max_health(floor_index: int) -> int:
+	var growth := 1.0 + HEALTH_PER_FLOOR * floor_index if tier == Tier.REGULAR else 1.0
+	return roundi(health * HEALTH_SCALE * growth)
 
-func create_config() -> EntityConfig:
+func create_config(floor_index: int) -> EntityConfig:
 	var config := EntityConfig.new()
 	config.entity_type = EntityConfig.EntityType.VILLAIN
 	config.entity_name = enemy_name
-	config.abilities = abilities
-	config.max_health_override = get_max_health()
-	config.curr_health = get_max_health()
+	for chain in chains:
+		config.abilities.append_array(chain.abilities)
+	config.max_health_override = get_max_health(floor_index)
+	config.curr_health = config.max_health_override
 	config.damage_scale = DAMAGE_SCALE
 	config.tint = tint
 	config.size = size

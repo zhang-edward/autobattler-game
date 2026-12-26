@@ -3,20 +3,17 @@ extends Control
 
 const FIGHT_SCENE := "res://scenes/fight.tscn"
 const MAP_SCENE := "res://scenes/run_map.tscn"
-const WAVE_ICON_SIZE := 34.0
 const HOVER_CARD_GAP := 10.0
 
 @export var card_scene: PackedScene
 @export var chain_scene: PackedScene
-@export var enemy_preview_scene: PackedScene
 
 @onready var _chains: Container = %Chains
 @onready var _inventory_section: Control = %InventoryCard
 @onready var _inventory_list: Container = %InventoryList
 @onready var _clear_button: Button = %ClearButton
 @onready var _hover_card: AbilityCard = %HoverCard
-@onready var _waves: Container = %Waves
-@onready var _enemies: Container = %Enemies
+@onready var _enemy: EnemyPreview = %Enemy
 @onready var _map_button: Button = %MapButton
 @onready var _fight_button: Button = %FightButton
 
@@ -25,17 +22,7 @@ func _ready() -> void:
 	if run.node == null:
 		# The setup scene was run on its own
 		run.node = run.next_nodes()[0]
-	var has_waves := run.node.waves.size() > 1
-	_waves.visible = has_waves
-	if has_waves:
-		for i in run.node.waves.size():
-			_waves.add_child(_wave_row(i + 1, run.node.waves[i]))
-	var counts := MapNode.count(run.node.all_enemies())
-	for type in counts:
-		var preview := enemy_preview_scene.instantiate() as EnemyPreview
-		_enemies.add_child(preview)
-		# The waves already show how many
-		preview.configure(type, 1 if has_waves else counts[type])
+	_enemy.configure(run.node)
 	for chain in run.chains:
 		var row := chain_scene.instantiate() as ChainRow
 		_chains.add_child(row)
@@ -49,15 +36,6 @@ func _ready() -> void:
 	_map_button.pressed.connect(func() -> void: get_tree().change_scene_to_file(MAP_SCENE))
 	UIStyle.ignore_mouse(_hover_card)
 	_update()
-
-func _wave_row(number: int, enemies: Array) -> Control:
-	var row := UIStyle.hbox(10)
-	row.add_child(UIStyle.label("Wave %d" % number, 16, UIStyle.MUTED, 700))
-	var counts := MapNode.count(enemies)
-	for type in counts:
-		row.add_child(EnemyIcon.create(type, WAVE_ICON_SIZE))
-		row.add_child(UIStyle.label("×%d" % counts[type], 16, UIStyle.TEXT, 700))
-	return row
 
 func _can_drop_in_inventory(_at_position: Vector2, data: Variant) -> bool:
 	return data is SequenceSlot

@@ -40,12 +40,11 @@ func _boss_types() -> Array[EnemyType]:
 
 func _set_boss(type: EnemyType) -> void:
 	var node := MapNode.new(0, 0.0)
-	var wave: Array[EnemyType] = [type]
-	node.waves.append(wave)
+	node.enemy = type
 	Run.current().node = node
 
 func _add_boss_button(type: EnemyType) -> void:
-	var is_selected: bool = Run.current().node.waves[0][0] == type
+	var is_selected: bool = Run.current().node.enemy == type
 	var button := Button.new()
 	button.text = type.enemy_name
 	button.custom_minimum_size = BUTTON_SIZE

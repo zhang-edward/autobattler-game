@@ -5,7 +5,7 @@ extends BrainState
 @export var idle_state: BrainState
 
 func get_intent(_delta: float) -> Intent:
-	var target := brain.nearest_opponent()
+	var target := brain.opponent()
 	if target == null:
 		return null
 

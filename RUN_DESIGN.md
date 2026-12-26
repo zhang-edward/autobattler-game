@@ -10,7 +10,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 
 | Node | What happens | Built |
 |---|---|---|
-| Regular enemy | A fight against regular enemy types | Yes |
+| Regular enemy | A fight against one regular enemy | Yes |
 | Elite | A harder fight that gives a move and 40 health | Yes |
 | Random event | Could give a relic, upgrade a move, remove a move, heal the player, or give a move | No |
 | Campfire | Choose one: heal, or upgrade a move | Heal |
@@ -19,13 +19,13 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 ## Decided
 
 - A run is one act of up to 8 fights, and the last is the act boss. There's always a campfire right before it, and 2 more on the way that the player can rest at instead of fighting.
-- Regular fights come in 2 or 3 waves. The map shows which boss it is from the start.
+- Every fight is one on one. The map shows which boss it is from the start.
 - Elites are optional: there's always a path around one.
 - Beating an elite gives a move and some health back. It could give a relic once there are relics.
 - Health carries over between fights. At 0, the run is lost.
 - After every fight, the player picks 1 of 3 moves. It goes to their inventory.
 - The player starts with 2 chains, and gets a 3rd after winning 5 fights.
-- The player sees the next fight's enemies and their moves before they build their chains.
+- The player sees the next fight's enemy and its chains before they build their chains.
 - Relics last for one run, so every run starts without any.
 
 ## Open questions

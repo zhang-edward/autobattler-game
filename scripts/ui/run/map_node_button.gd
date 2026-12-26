@@ -12,7 +12,7 @@ const UNREACHABLE_ALPHA := 0.45
 
 var node: MapNode
 
-@onready var _enemies: HBoxContainer = %Enemies
+@onready var _content: HBoxContainer = %Content
 
 func configure(node_: MapNode, is_available: bool) -> void:
 	node = node_
@@ -20,9 +20,9 @@ func configure(node_: MapNode, is_available: bool) -> void:
 	var box := cleared_style if node.is_cleared else (available_style if is_available else style)
 	for state in ["normal", "pressed", "disabled"]:
 		add_theme_stylebox_override(state, box)
-	# Only the enemies fade, or the paths would show through the box. The boss
+	# Only the icon fades, or the paths would show through the box. The boss
 	# never does, so the player can plan for it.
-	_enemies.modulate.a = 1.0 if is_available or node.next.is_empty() else UNREACHABLE_ALPHA
+	_content.modulate.a = 1.0 if is_available or node.next.is_empty() else UNREACHABLE_ALPHA
 	if node.is_campfire:
 		var fire := TextureRect.new()
 		fire.texture = CAMPFIRE
@@ -30,20 +30,9 @@ func configure(node_: MapNode, is_available: bool) -> void:
 		fire.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		fire.custom_minimum_size = Vector2.ONE * CAMPFIRE_SIZE
 		fire.mouse_filter = MOUSE_FILTER_IGNORE
-		_enemies.add_child(fire)
+		_content.add_child(fire)
 		tooltip_text = "+%d health, or remove a move" % Run.CAMPFIRE_HEAL
-	var counts := MapNode.count(node.all_enemies())
-	for type in counts:
-		var column := VBoxContainer.new()
-		column.mouse_filter = MOUSE_FILTER_IGNORE
-		column.alignment = BoxContainer.ALIGNMENT_CENTER
-		column.add_theme_constant_override("separation", 2)
-		var icon := EnemyIcon.create(type, ICON_SIZES[type.tier])
-		icon.enable_tooltip()
-		column.add_child(icon)
-		_enemies.add_child(column)
-		if type.tier != EnemyType.Tier.REGULAR:
-			continue
-		var count := UIStyle.label("×%d" % counts[type], 16, UIStyle.TEXT, 700)
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		column.add_child(count)
+		return
+	var icon := EnemyIcon.create(node.enemy, ICON_SIZES[node.enemy.tier])
+	icon.enable_tooltip()
+	_content.add_child(icon)

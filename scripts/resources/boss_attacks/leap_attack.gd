@@ -18,12 +18,11 @@ func _begin() -> void:
 
 func _leap() -> void:
 	var target := _target()
-	var to := target.global_position if target != null else e.global_position
-	var offset := to - e.global_position
+	var to_x := target.global_position.x if target != null else e.global_position.x
 	_left = seconds
-	_warning = _mark(Telegraph.circle(e, to, radius))
-	_face(to.x)
-	e.absolute_velocity = Vector2(offset.x, offset.y / IsometryUtils.DEPTH_SCALE) / seconds
+	_warning = _mark(Telegraph.around(e, to_x, radius))
+	_face(to_x)
+	e.absolute_velocity = Vector2((to_x - e.global_position.x) / seconds, 0.0)
 	e.z_velocity = -0.5 * SkirmishEntity.GRAVITY * seconds
 	e.rig.play_animation("male-rig/jump")
 

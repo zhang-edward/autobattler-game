@@ -1,8 +1,7 @@
 class_name BossAttack
 extends Resource
 
-## An attack for bosses and some elites. It warns the player where it hits, and nothing
-## interrupts it unless it says so. BossAttackState runs a copy, so it can keep its own state.
+## An attack for bosses. It warns the player where it hits, and nothing interrupts it. BossAttackState runs a copy, so it can keep its own state.
 
 const WINDUP_ANIM := "male-rig/punch_big"
 
@@ -10,8 +9,6 @@ const WINDUP_ANIM := "male-rig/punch_big"
 @export var max_range := 0.0
 ## How long the boss is stunned afterwards
 @export var stun_seconds := 0.0
-## Whether a stagger or knockdown that isn't light (EntityConfig.flinch_damage) stops it
-@export var can_be_interrupted := false
 
 var e: SkirmishEntity
 var _telegraphs: Array[Telegraph] = []
@@ -33,7 +30,7 @@ func stop() -> void:
 	_telegraphs.clear()
 
 func _target() -> SkirmishEntity:
-	return (e.brain as AIBrain).nearest_opponent()
+	return e.brain.opponent()
 
 func _face(x: float) -> void:
 	if x != e.global_position.x:
@@ -57,5 +54,5 @@ func _play_strike() -> void:
 
 func _hit(telegraph: Telegraph, damage: int, launch: Vector2, knocks_down: bool) -> void:
 	for target in e.brain.opponents():
-		if telegraph.covers(target.global_position):
+		if telegraph.covers(target.global_position.x):
 			target.take_hit(HitConfig.create(damage, launch, knocks_down), e)

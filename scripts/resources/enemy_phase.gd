@@ -23,20 +23,5 @@ extends Resource
 @export var flinch_damage := 0
 @export var is_stagger_immune := false
 @export var light_resistance := 0.0
-@export var has_attack_armor := false
 @export var thorns_damage := 0
 @export var type_resistance := 0.0
-@export var repeat_damage := 0
-@export_group("Summons")
-@export var summon: EnemyType
-@export var summon_count := 2
-@export var summon_seconds := 12.0
-## No more than this many at once
-@export var summon_limit := 4
-## Takes far less damage while any of them are alive, and enrages once they're
-## all dead. New ones only come `summon_seconds` after that.
-@export var is_guarded := false
-## How much less damage it takes for each of them alive, 0 to 1
-@export var protection_per_summon := 0.0
-## How much it heals a second for each of them alive
-@export var regen_per_summon := 0
