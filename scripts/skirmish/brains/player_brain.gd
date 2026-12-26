@@ -53,6 +53,7 @@ func _count_use(chain: Chain, index: int) -> void:
 		return
 	if ability.turns_into != null:
 		chain.abilities[index] = ability.turns_into.duplicate()
+		entity.add_ability(chain.abilities[index])
 		moves.insert(moves.find(ability) + 1, chain.abilities[index])
 		return
 	_spent += 1

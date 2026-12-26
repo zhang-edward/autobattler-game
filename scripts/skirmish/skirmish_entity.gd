@@ -434,19 +434,21 @@ func _build_move_map() -> void:
 	ability_to_state.clear()
 	if entity_config == null:
 		return
-	var abilities: Array = entity_config.abilities + [entity_config.assist_move]
-	abilities += entity_config.abilities.filter(func(a: Ability) -> bool: return a != null).map(func(a: Ability) -> Ability: return a.turns_into)
-	for ability in abilities:
-		if ability == null or ability.state_scene == null or ability_to_state.has(ability):
-			continue
-		var instance := ability.state_scene.instantiate() as AbilityState
-		if instance == null:
-			continue
-		state_machine.add_child(instance)
-		# StateMachine._ready already ran, so wire manually.
-		instance.state_machine = state_machine
-		instance.init(ability)
-		ability_to_state[ability] = instance
+	for ability in entity_config.abilities + [entity_config.assist_move]:
+		add_ability(ability)
+
+## Sets up the state that does the ability. Needed for any they get during a fight.
+func add_ability(ability: Ability) -> void:
+	if ability == null or ability.state_scene == null or ability_to_state.has(ability):
+		return
+	var instance := ability.state_scene.instantiate() as AbilityState
+	if instance == null:
+		return
+	state_machine.add_child(instance)
+	# StateMachine._ready already ran, so wire manually.
+	instance.state_machine = state_machine
+	instance.init(ability)
+	ability_to_state[ability] = instance
 
 # Returns whether or not the hit connected. A blocked hit does.
 ## `attack_type` is the move's Ability.AttackType (-1 for none). `power`
