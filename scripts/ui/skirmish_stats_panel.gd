@@ -1,4 +1,4 @@
-class_name FightStatsPanel
+class_name SkirmishStatsPanel
 extends Control
 
 @export var row_scene: PackedScene

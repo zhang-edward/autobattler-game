@@ -301,8 +301,8 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
 | Dash | `scripts/skirmish/states/magnet_state.gd` |
 | Chains in setup | `scripts/ui/chain_row.gd`, `scripts/ui/sequence_slot.gd` |
-| Stats about every fight | `scripts/skirmish/fight_log.gd`, which adds a line to `telemetry/fights.jsonl`. The file isn't in git |
-| Stats screen after a fight | `prefabs/ui/skirmish/fight_stats_panel.tscn`, `scripts/ui/fight_stats_panel.gd`, with the numbers from `fight_log.gd` |
+| Stats about every fight | `scripts/skirmish/skirmish_log.gd`, which adds a line to `telemetry/fights.jsonl`. The file isn't in git |
+| Stats screen after a fight | `prefabs/ui/skirmish/skirmish_stats_panel.tscn`, `scripts/ui/skirmish_stats_panel.gd`, with the numbers from `skirmish_log.gd` |
 | Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd`, `scripts/ui/chain_bar.gd`, `scripts/ui/ability_slot.gd` |
 
 How it fits together:

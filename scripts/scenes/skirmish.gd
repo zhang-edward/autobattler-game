@@ -38,9 +38,9 @@ var _overtime_hits := 0
 @onready var _hero_bar: HeroBar = %HeroBar
 @onready var _boss_bar: BossBar = %BossBar
 @onready var _timer_label: Label = %TimerLabel
-@onready var _fight_log: FightLog = %FightLog
-@onready var _speed_controls: FightSpeedControls = %SpeedControls
-@onready var _stats_panel: FightStatsPanel = %StatsPanel
+@onready var _skirmish_log: SkirmishLog = %SkirmishLog
+@onready var _speed_controls: SkirmishSpeedControls = %SpeedControls
+@onready var _stats_panel: SkirmishStatsPanel = %StatsPanel
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -65,7 +65,7 @@ func _ready() -> void:
 	_ability_bar.configure(hero.brain as PlayerBrain)
 	_hero_bar.configure(hero)
 
-	_fight_log.start(self)
+	_skirmish_log.start(self)
 	_spawn_villain(run.node)
 	_place(hero, HERO_X)
 
@@ -92,7 +92,7 @@ func _spawn_villain(node: MapNode) -> void:
 	villain.took_hit.connect(_on_took_hit.bind(hero_combo_counter))
 	villain.combo_ended.connect(hero_combo_counter.end_combo)
 	villain.died.connect(_finish)
-	_fight_log.add_enemy(villain)
+	_skirmish_log.add_enemy(villain)
 
 func _place(fighter: SkirmishEntity, x: float) -> void:
 	fighter.position = Vector2(x, FLOOR_Y) * get_viewport_rect().size
@@ -145,7 +145,7 @@ func _finish() -> void:
 	_finished = true
 	await get_tree().create_timer(OUTRO_SECONDS).timeout
 	_speed_controls.queue_free()
-	await _stats_panel.open((hero.brain as PlayerBrain).moves, _fight_log.stats)
+	await _stats_panel.open((hero.brain as PlayerBrain).moves, _skirmish_log.stats)
 	if Run.current().debug_scene != "":
 		_finish_debug()
 		return
