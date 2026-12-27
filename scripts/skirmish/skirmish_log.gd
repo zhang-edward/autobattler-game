@@ -1,4 +1,4 @@
-class_name FightLog
+class_name SkirmishLog
 extends Node
 
 ## Adds a line of stats about each fight to a file, to help balance the game.
@@ -7,7 +7,7 @@ extends Node
 const FOLDER := "res://telemetry"
 const FILE := "fights.jsonl"
 
-var _fight: Fight
+var _skirmish: Skirmish
 var _brain: PlayerBrain
 var _data := {}
 var _seconds := 0.0
@@ -16,9 +16,9 @@ var _waiting_seconds := 0.0
 var stats: Dictionary[Ability, MoveStats] = {}
 # Each use of a move, by SkirmishEntity.move_use
 var _uses: Dictionary[int, Dictionary] = {}
-func start(fight: Fight) -> void:
-	_fight = fight
-	_brain = fight.hero.brain as PlayerBrain
+func start(skirmish: Skirmish) -> void:
+	_skirmish = skirmish
+	_brain = skirmish.hero.brain as PlayerBrain
 	var run := Run.current()
 	_data = {
 		"time": Time.get_datetime_string_from_system(false, true),
@@ -41,12 +41,12 @@ func start(fight: Fight) -> void:
 		"breaks": 0,
 		"enemies": [],
 	}
-	fight.hero.hit_landed.connect(_on_hit_landed)
-	fight.hero.hit_blocked.connect(_on_hit_blocked)
-	fight.hero.hit_defended.connect(_on_hit_defended)
-	fight.hero.got_exhausted.connect(func() -> void: _data.breaks += 1)
+	skirmish.hero.hit_landed.connect(_on_hit_landed)
+	skirmish.hero.hit_blocked.connect(_on_hit_blocked)
+	skirmish.hero.hit_defended.connect(_on_hit_defended)
+	skirmish.hero.got_exhausted.connect(func() -> void: _data.breaks += 1)
 	_brain.ability_used.connect(_on_ability_used)
-	fight.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_recovered(amount))
+	skirmish.hero.fatigue_recovered.connect(func(amount: int) -> void: _add_recovered(amount))
 	_brain.exhaustion_recovered.connect(func(ability: Ability) -> void: _stats(ability).recoveries += 1)
 	_brain.chain_ended.connect(_on_chain_ended)
 
@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 func _exit_tree() -> void:
 	if _data.is_empty():
 		return
-	var hero := _fight.hero
+	var hero := _skirmish.hero
 	_data.result = "lost" if hero.is_dead else ("won" if _is_over() else "left")
 	_data.seconds = _now()
 	_data.health_after = hero.entity_config.curr_health
@@ -88,7 +88,7 @@ func _write(line: String) -> void:
 	file.store_line(line)
 
 func _is_over() -> bool:
-	return _fight.hero.is_dead or _fight.is_won()
+	return _skirmish.hero.is_dead or _skirmish.is_won()
 
 func _now() -> float:
 	return snappedf(_seconds, 0.1)
@@ -112,7 +112,7 @@ func _on_ability_used(ability: Ability, was_empowered: bool) -> void:
 	move.uses += 1
 	move.powered_up += int(was_empowered)
 	var bonus := ability.get_combo_bonus()
-	_uses[_fight.hero.move_use] = {
+	_uses[_skirmish.hero.move_use] = {
 		"ability": ability,
 		"has_bonus": bonus != null and bonus.is_active(_brain),
 		"doubler": _brain.doubler,
@@ -147,7 +147,7 @@ func _on_chain_ended(chain: Chain, was_interrupted: bool) -> void:
 	_data.chains[_brain.chains.find(chain)]["interrupted" if was_interrupted else "finished"] += 1
 
 func _add_recovered(amount: int) -> void:
-	var state := _fight.hero.state_machine.state as AbilityState
+	var state := _skirmish.hero.state_machine.state as AbilityState
 	if state != null:
 		_stats(state.ability).fatigue_recovered += amount
 

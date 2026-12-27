@@ -1,7 +1,7 @@
 class_name RunEnd
 extends Control
 
-const MAP_SCENE := "res://scenes/run_map.tscn"
+const MAP_SCENE := "res://scenes/map.tscn"
 
 func _ready() -> void:
 	var run := Run.current()

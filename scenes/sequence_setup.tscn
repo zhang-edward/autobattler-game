@@ -1,13 +1,13 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bk3db8ejpo3tf"]
 
-[ext_resource type="Script" path="res://scripts/scenes/sequence_setup.gd" id="1_script"]
-[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="Script" uid="uid://cw2g51bwn76hm" path="res://scripts/scenes/sequence_setup.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://bqk711m4d6lb3" path="res://themes/ui_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/chain_row.tscn" id="4_chain"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/run/enemy_preview.tscn" id="5_preview"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/run/run_health_bar.tscn" id="6_health"]
 
-[node name="SequenceSetup" type="Control"]
+[node name="SequenceSetup" type="Control" unique_id=1254245073]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,7 +19,7 @@ script = ExtResource("1_script")
 card_scene = ExtResource("3_card")
 chain_scene = ExtResource("4_chain")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1171688870]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,7 +29,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.054902, 0.0745098, 0.113725, 1)
 
-[node name="HBox" type="HBoxContainer" parent="."]
+[node name="HBox" type="HBoxContainer" parent="." unique_id=319037159]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -43,44 +43,42 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/separation = 24
 
-[node name="Left" type="VBoxContainer" parent="HBox"]
+[node name="Left" type="VBoxContainer" parent="HBox" unique_id=967970846]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 24
 
-[node name="ChainsCard" type="PanelContainer" parent="HBox/Left"]
+[node name="ChainsCard" type="PanelContainer" parent="HBox/Left" unique_id=1483613494]
 layout_mode = 2
 theme_type_variation = &"Card"
 
-[node name="Chains" type="VBoxContainer" parent="HBox/Left/ChainsCard"]
+[node name="Chains" type="VBoxContainer" parent="HBox/Left/ChainsCard" unique_id=1445447562]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="InventoryCard" type="PanelContainer" parent="HBox/Left"]
+[node name="InventoryCard" type="PanelContainer" parent="HBox/Left" unique_id=313468464]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_type_variation = &"Card"
 
-[node name="VBox" type="VBoxContainer" parent="HBox/Left/InventoryCard"]
+[node name="VBox" type="VBoxContainer" parent="HBox/Left/InventoryCard" unique_id=1487194802]
 layout_mode = 2
-mouse_filter = 1
 theme_override_constants/separation = 14
 
-[node name="Header" type="HBoxContainer" parent="HBox/Left/InventoryCard/VBox"]
+[node name="Header" type="HBoxContainer" parent="HBox/Left/InventoryCard/VBox" unique_id=30692033]
 layout_mode = 2
-mouse_filter = 1
 
-[node name="Title" type="Label" parent="HBox/Left/InventoryCard/VBox/Header"]
+[node name="Title" type="Label" parent="HBox/Left/InventoryCard/VBox/Header" unique_id=477221028]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"HeadingLabel"
 theme_override_font_sizes/font_size = 16
 text = "INVENTORY"
 
-[node name="ClearButton" type="Button" parent="HBox/Left/InventoryCard/VBox/Header"]
+[node name="ClearButton" type="Button" parent="HBox/Left/InventoryCard/VBox/Header" unique_id=615865084]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(90, 40)
 layout_mode = 2
@@ -89,50 +87,48 @@ theme_type_variation = &"SecondaryButton"
 theme_override_font_sizes/font_size = 17
 text = "Clear"
 
-[node name="Scroll" type="ScrollContainer" parent="HBox/Left/InventoryCard/VBox"]
+[node name="Scroll" type="ScrollContainer" parent="HBox/Left/InventoryCard/VBox" unique_id=770187185]
 layout_mode = 2
 size_flags_vertical = 3
-mouse_filter = 1
 horizontal_scroll_mode = 0
 
-[node name="InventoryList" type="HFlowContainer" parent="HBox/Left/InventoryCard/VBox/Scroll"]
+[node name="InventoryList" type="HFlowContainer" parent="HBox/Left/InventoryCard/VBox/Scroll" unique_id=854363455]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-mouse_filter = 1
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 
-[node name="Right" type="VBoxContainer" parent="HBox"]
+[node name="Right" type="VBoxContainer" parent="HBox" unique_id=1424075860]
 custom_minimum_size = Vector2(860, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 24
 
-[node name="EnemyCard" type="PanelContainer" parent="HBox/Right"]
+[node name="EnemyCard" type="PanelContainer" parent="HBox/Right" unique_id=40219189]
 layout_mode = 2
 theme_type_variation = &"Card"
 
-[node name="VBox" type="VBoxContainer" parent="HBox/Right/EnemyCard"]
+[node name="VBox" type="VBoxContainer" parent="HBox/Right/EnemyCard" unique_id=203088729]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="Enemy" parent="HBox/Right/EnemyCard/VBox" instance=ExtResource("5_preview")]
+[node name="Enemy" parent="HBox/Right/EnemyCard/VBox" unique_id=368960699 instance=ExtResource("5_preview")]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Bottom" type="HBoxContainer" parent="HBox/Right"]
+[node name="Bottom" type="HBoxContainer" parent="HBox/Right" unique_id=220817193]
 layout_mode = 2
 size_flags_vertical = 10
 theme_override_constants/separation = 16
 
-[node name="HealthBar" parent="HBox/Right/Bottom" instance=ExtResource("6_health")]
+[node name="HealthBar" parent="HBox/Right/Bottom" unique_id=178251245 instance=ExtResource("6_health")]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 
-[node name="MapButton" type="Button" parent="HBox/Right/Bottom"]
+[node name="MapButton" type="Button" parent="HBox/Right/Bottom" unique_id=1558435090]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 64)
 layout_mode = 2
@@ -141,7 +137,7 @@ theme_type_variation = &"SecondaryButton"
 theme_override_font_sizes/font_size = 22
 text = "Map"
 
-[node name="FightButton" type="Button" parent="HBox/Right/Bottom"]
+[node name="FightButton" type="Button" parent="HBox/Right/Bottom" unique_id=84413843]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 64)
 layout_mode = 2
@@ -150,7 +146,7 @@ theme_type_variation = &"PrimaryButton"
 theme_override_font_sizes/font_size = 24
 text = "Fight"
 
-[node name="HoverCard" parent="." instance=ExtResource("3_card")]
+[node name="HoverCard" parent="." unique_id=305595748 instance=ExtResource("3_card")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0

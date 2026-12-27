@@ -1,15 +1,13 @@
-class_name RunMapScreen
+class_name MapArea
 extends Control
 
-const SETUP_SCENE := "res://scenes/sequence_setup.tscn"
-const CAMPFIRE_SCENE := "res://scenes/campfire.tscn"
+signal node_chosen(node: MapNode)
+
 const LINE_WIDTH := 5.0
 
 @export var node_scene: PackedScene
 
 var _buttons: Dictionary[MapNode, MapNodeButton] = {}
-
-@onready var _area: Control = %MapArea
 
 func _ready() -> void:
 	var run := Run.current()
@@ -17,27 +15,25 @@ func _ready() -> void:
 	for floor_nodes in run.map.floors:
 		for node: MapNode in floor_nodes:
 			var button := node_scene.instantiate() as MapNodeButton
-			_area.add_child(button)
+			add_child(button)
 			button.configure(node, available.has(node))
-			button.pressed.connect(_choose.bind(node))
+			button.pressed.connect(node_chosen.emit.bind(node))
 			_buttons[node] = button
-	_area.draw.connect(_draw_paths)
-	_area.resized.connect(_layout)
 	_layout()
 
-func _choose(node: MapNode) -> void:
-	Run.current().node = node
-	get_tree().change_scene_to_file(CAMPFIRE_SCENE if node.is_campfire else SETUP_SCENE)
+# Resizing also redraws it
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_layout()
 
 func _layout() -> void:
 	for node in _buttons:
 		_buttons[node].position = _center(node) - _buttons[node].custom_minimum_size * 0.5
-	_area.queue_redraw()
 
 func _center(node: MapNode) -> Vector2:
-	return Vector2((node.floor_index + 0.5) / RunMap.FLOORS, (node.lane + 0.5) / RunMap.LANES) * _area.size
+	return Vector2((node.floor_index + 0.5) / Map.FLOORS, (node.lane + 0.5) / Map.LANES) * size
 
-func _draw_paths() -> void:
+func _draw() -> void:
 	var last := Run.current().last_cleared
 	for node in _buttons:
 		for following in node.next:
@@ -46,4 +42,4 @@ func _draw_paths() -> void:
 				color = UIStyle.WIN
 			elif node == last:
 				color = UIStyle.PLAYER
-			_area.draw_line(_center(node), _center(following), color, LINE_WIDTH, true)
+			draw_line(_center(node), _center(following), color, LINE_WIDTH, true)

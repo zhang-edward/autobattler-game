@@ -28,7 +28,7 @@ var health := MAX_HEALTH
 ## The first ready one goes first. Each copy of a move is its own resource.
 var chains: Array[Chain] = []
 var inventory: Array[Ability] = []
-var map := RunMap.new()
+var map := Map.new()
 var node: MapNode
 ## The last node finished, or null at the start
 var last_cleared: MapNode

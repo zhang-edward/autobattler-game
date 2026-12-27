@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://scripts/scenes/fight.gd" id="1_fight"]
+[ext_resource type="Script" path="res://scripts/scenes/skirmish.gd" id="1_skirmish"]
 [ext_resource type="PackedScene" path="res://prefabs/player_skirmish_entity.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://prefabs/enemy_skirmish_entity.tscn" id="3_enemy"]
 [ext_resource type="Script" uid="uid://rufam8hg02of" path="res://scripts/ui/screen_band_rect.gd" id="3_u42sw"]
@@ -13,9 +13,9 @@
 [ext_resource type="Script" path="res://scripts/ui/hero_bar.gd" id="hero_bar"]
 [ext_resource type="Script" path="res://scripts/ui/fatigue_bar.gd" id="fatigue_bar"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/portrait.tscn" id="portrait"]
-[ext_resource type="Script" path="res://scripts/skirmish/fight_log.gd" id="fight_log"]
+[ext_resource type="Script" path="res://scripts/skirmish/skirmish_log.gd" id="skirmish_log"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/speed_controls.tscn" id="speed_controls"]
-[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/fight_stats_panel.tscn" id="stats_panel"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/skirmish_stats_panel.tscn" id="stats_panel"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_u42sw"]
 size = Vector2(20, 1080)
@@ -65,8 +65,8 @@ corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
-[node name="Fight" type="Node2D" node_paths=PackedStringArray("hero")]
-script = ExtResource("1_fight")
+[node name="Skirmish" type="Node2D" node_paths=PackedStringArray("hero")]
+script = ExtResource("1_skirmish")
 hero = NodePath("Battlefield/Hero")
 villain_scene = ExtResource("3_enemy")
 
@@ -94,9 +94,9 @@ top_fraction = 0.7
 [node name="Hero" parent="Battlefield" instance=ExtResource("2_player")]
 position = Vector2(576, 788)
 
-[node name="FightLog" type="Node" parent="."]
+[node name="SkirmishLog" type="Node" parent="."]
 unique_name_in_owner = true
-script = ExtResource("fight_log")
+script = ExtResource("skirmish_log")
 
 [node name="EffectManager" type="Node2D" parent="."]
 z_index = 100

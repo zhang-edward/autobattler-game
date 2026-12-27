@@ -1,4 +1,4 @@
-class_name FightSpeedControls
+class_name SkirmishSpeedControls
 extends HBoxContainer
 
 const SPEED_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]

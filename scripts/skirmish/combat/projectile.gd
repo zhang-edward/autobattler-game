@@ -107,7 +107,7 @@ func _reached_side_wall() -> bool:
 	var width := get_viewport_rect().size.x
 	var wall_x := 0.0 if position.x < width * 0.5 else width
 	var inward := signf(width * 0.5 - wall_x)
-	var edge := wall_x + inward * Fight.SIDE_WALL_THICKNESS * 0.5
+	var edge := wall_x + inward * Skirmish.SIDE_WALL_THICKNESS * 0.5
 	return direction == -inward and (position.x - edge) * inward <= 0.0
 
 func _keeps_going_at_wall() -> bool:
