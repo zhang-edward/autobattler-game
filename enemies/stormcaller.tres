@@ -28,8 +28,10 @@ launch = Vector2(750, -350)
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
-trait_text = "Keeps away and calls lightning. Blasts you back when you get close"
-distance = 600.0
+trait_text = "Heals 8 a second when you stop hitting it for 1 second. You do 10% less damage every 5 seconds. Keeps away, calls lightning, and blasts you when you get close"
+regen_per_second = 8
+decay = 0.1
+distance = 400.0
 attack_seconds = 3.5
 attacks = Array[ExtResource("attack")]([SubResource("phase_1_lightning_1"), SubResource("phase_1_slam_2")])
 
@@ -53,7 +55,9 @@ script = ExtResource("phase")
 below_health = 0.6
 popup = "Storm"
 trait_text = "more lightning, faster"
-distance = 600.0
+regen_per_second = 8
+decay = 0.1
+distance = 400.0
 attack_seconds = 3.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_2_lightning_1"), SubResource("phase_2_slam_2")])
 
@@ -77,9 +81,11 @@ launch = Vector2(750, -350)
 script = ExtResource("phase")
 below_health = 0.25
 popup = "Tempest"
-trait_text = "even more, all around you"
+trait_text = "even more lightning, all around you"
+regen_per_second = 8
+decay = 0.1
 tint = Color(0.8, 0.9, 1, 1)
-distance = 600.0
+distance = 400.0
 attack_seconds = 2.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_3_lightning_1"), SubResource("phase_3_slam_2")])
 
@@ -97,7 +103,7 @@ enemy_name = "Stormcaller"
 tier = 2
 health = 320
 max_fatigue = 80
-chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
+chains = Array[ExtResource("chain")]([SubResource("chain_2"), SubResource("chain_1")])
 tint = Color(0.45, 0.75, 1, 1)
 size = 1.05
 phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])

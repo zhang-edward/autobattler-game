@@ -14,7 +14,6 @@ kind = 2
 damage = 60
 hitstop = 0.25
 launch = Vector2(100, -700)
-knocks_down = true
 hitstun = 0.55
 
 [sub_resource type="Resource" id="Resource_hitbox"]

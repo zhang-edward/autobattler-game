@@ -8,7 +8,6 @@ var is_draggable := true
 
 @onready var _name_label: Label = %NameLabel
 @onready var _type_pill: Pill = %TypePill
-@onready var _knockdown_pill: Pill = %KnockdownPill
 @onready var _stagger_pill: Pill = %StaggerPill
 @onready var _effect_pill: Pill = %EffectPill
 @onready var _effect_label: Label = %EffectLabel
@@ -23,7 +22,6 @@ func configure(ability_: Ability) -> void:
 	_type_pill.visible = hit != null
 	_type_pill.text = Ability.attack_type_name(ability.attack_type)
 	_type_pill.color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
-	_knockdown_pill.visible = hit != null and hit.knocks_down
 	_stagger_pill.visible = hit != null and hit.staggers
 	_effect_pill.text = ability.get_pill_text()
 	_effect_pill.visible = _effect_pill.text != ""

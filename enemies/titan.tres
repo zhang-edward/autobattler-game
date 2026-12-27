@@ -14,6 +14,11 @@
 [ext_resource type="Resource" path="res://abilities/sequence/empower.tres" id="empower"]
 [ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
 [ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="rapid_jab"]
+
+[sub_resource type="Resource" id="punish_chain"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("light_kick"), ExtResource("jab"), ExtResource("rapid_jab"), ExtResource("light_kick"), ExtResource("big_punch")])
 
 [sub_resource type="Resource" id="phase_1_slam_1"]
 script = ExtResource("slam")
@@ -25,8 +30,9 @@ stun_seconds = 1.6
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
-trait_text = "Can't be staggered. Slams the ground, sending out a shockwave, and charges"
-is_stagger_immune = true
+trait_text = "Its shell blocks 20 hits. Once it breaks, hits do 50% more damage. Does a huge combo if you get exhausted. Slams the ground, sending out a shockwave, and charges"
+shell_hits = 20
+punish_chain = SubResource("punish_chain")
 attack_seconds = 5.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_1_slam_1"), SubResource("phase_1_charge_2")])
 
@@ -46,7 +52,7 @@ script = ExtResource("phase")
 below_health = 0.6
 popup = "Enraged"
 trait_text = "slams twice in a row, and charges back and forth"
-is_stagger_immune = true
+punish_chain = SubResource("punish_chain")
 attack_seconds = 4.5
 attacks = Array[ExtResource("attack")]([SubResource("phase_2_slam_1"), SubResource("phase_2_charge_2")])
 
@@ -72,8 +78,8 @@ script = ExtResource("phase")
 below_health = 0.25
 popup = "Furious"
 trait_text = "also leaps, and rushes"
+punish_chain = SubResource("punish_chain")
 tint = Color(1, 0.4, 0.3, 1)
-is_stagger_immune = true
 rushes = true
 attack_seconds = 3.0
 attacks = Array[ExtResource("attack")]([SubResource("phase_3_slam_1"), SubResource("phase_3_charge_2"), SubResource("phase_3_leap_3")])
@@ -92,7 +98,7 @@ enemy_name = "Titan"
 tier = 2
 health = 380
 max_fatigue = 100
-chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
+chains = Array[ExtResource("chain")]([SubResource("chain_2"), SubResource("chain_1")])
 tint = Color(0.85, 0.6, 0.4, 1)
 size = 1.1
 phases = Array[ExtResource("phase")]([SubResource("phase_1"), SubResource("phase_2"), SubResource("phase_3")])

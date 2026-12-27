@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://wb0ebrob2lgi" path="res://scripts/skirmish/fx/effect_manager.gd" id="5_effects"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/combo_counter.tscn" id="10_combo"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/skirmish/ability_bar.tscn" id="10_ability_bar"]
-[ext_resource type="Script" path="res://scripts/ui/boss_bar.gd" id="11_boss_bar"]
+[ext_resource type="Script" path="res://scripts/ui/enemy_bar.gd" id="11_enemy_bar"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/pill.tscn" id="12_pill"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="13_theme"]
 [ext_resource type="Script" path="res://scripts/ui/hero_bar.gd" id="hero_bar"]
@@ -30,7 +30,14 @@ corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shell_fill"]
+bg_color = Color(0.74902, 0.788235, 0.866667, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_fill"]
 bg_color = Color(0.94902, 0.545098, 0.478431, 1)
 corner_radius_top_left = 7
 corner_radius_top_right = 7
@@ -229,7 +236,7 @@ text = "0 / 50"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BossBar" type="HBoxContainer" parent="HUD/Root"]
+[node name="EnemyBar" type="HBoxContainer" parent="HUD/Root"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 1
@@ -243,26 +250,26 @@ grow_horizontal = 0
 mouse_filter = 2
 theme = ExtResource("13_theme")
 theme_override_constants/separation = 24
-script = ExtResource("11_boss_bar")
+script = ExtResource("11_enemy_bar")
 
-[node name="VBox" type="VBoxContainer" parent="HUD/Root/BossBar"]
+[node name="VBox" type="VBoxContainer" parent="HUD/Root/EnemyBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Bar" type="ProgressBar" parent="HUD/Root/BossBar/VBox"]
+[node name="Bar" type="ProgressBar" parent="HUD/Root/EnemyBar/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 24)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+theme_override_styles/fill = SubResource("StyleBoxFlat_enemy_fill")
 value = 100.0
 show_percentage = false
 
-[node name="BossFatigueBar" type="ProgressBar" parent="HUD/Root/BossBar/VBox"]
+[node name="EnemyFatigueBar" type="ProgressBar" parent="HUD/Root/EnemyBar/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 12)
 layout_mode = 2
@@ -276,14 +283,24 @@ script = ExtResource("fatigue_bar")
 fill_style = SubResource("StyleBoxFlat_fatigue_fill")
 broken_style = SubResource("StyleBoxFlat_broken_fill")
 
-[node name="Row" type="HBoxContainer" parent="HUD/Root/BossBar/VBox"]
+[node name="ShellBar" type="ProgressBar" parent="HUD/Root/EnemyBar/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_shell_fill")
+step = 0.0
+show_percentage = false
+
+[node name="Row" type="HBoxContainer" parent="HUD/Root/EnemyBar/VBox"]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 alignment = 2
 
-[node name="Pill" parent="HUD/Root/BossBar/VBox/Row" instance=ExtResource("12_pill")]
+[node name="Pill" parent="HUD/Root/EnemyBar/VBox/Row" instance=ExtResource("12_pill")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
@@ -292,20 +309,20 @@ text = "Resists Strike"
 filled = true
 font_size = 16
 
-[node name="NameLabel" type="Label" parent="HUD/Root/BossBar/VBox/Row"]
+[node name="NameLabel" type="Label" parent="HUD/Root/EnemyBar/VBox/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"BoldLabel"
 theme_override_font_sizes/font_size = 24
 text = "Champion"
 
-[node name="Portrait" type="PanelContainer" parent="HUD/Root/BossBar"]
+[node name="Portrait" type="PanelContainer" parent="HUD/Root/EnemyBar"]
 custom_minimum_size = Vector2(96, 96)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_frame")
 
-[node name="BossIcon" type="CenterContainer" parent="HUD/Root/BossBar/Portrait"]
+[node name="EnemyIcon" type="CenterContainer" parent="HUD/Root/EnemyBar/Portrait"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2

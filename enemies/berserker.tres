@@ -4,9 +4,8 @@
 [ext_resource type="Script" path="res://scripts/resources/enemy_phase.gd" id="phase"]
 [ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
 [ext_resource type="Script" path="res://scripts/run/chain.gd" id="chain"]
-[ext_resource type="Resource" path="res://abilities/dash_kick.tres" id="dash_kick"]
-[ext_resource type="Resource" path="res://abilities/drop_kick.tres" id="drop_kick"]
 [ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
@@ -15,18 +14,14 @@ rushes = true
 
 [sub_resource type="Resource" id="chain_1"]
 script = ExtResource("chain")
-abilities = Array[ExtResource("ability")]([ExtResource("dash_kick"), ExtResource("jab"), ExtResource("jab")])
-
-[sub_resource type="Resource" id="chain_2"]
-script = ExtResource("chain")
-abilities = Array[ExtResource("ability")]([ExtResource("drop_kick"), ExtResource("jab")])
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("jab"), ExtResource("light_kick")])
 
 [resource]
 script = ExtResource("type")
 enemy_name = "Berserker"
 tier = 0
 health = 300
-chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
+chains = Array[ExtResource("chain")]([SubResource("chain_1")])
 tint = Color(1, 0.6, 0.25, 1)
 size = 1.0
 phases = Array[ExtResource("phase")]([SubResource("phase_1")])

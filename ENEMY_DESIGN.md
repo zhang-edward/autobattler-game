@@ -1,10 +1,10 @@
 # Enemy design notes
 
-Notes for the roguelike in `ROGUELIKE.md`. Every fight is one on one. Armored, Thorns, Berserker (Rushdown), Regenerator and Warden (Armored + Thorns) have a first version, without art of their own: they're tinted and resized for now. Brawler, a plain enemy with no test, is also in the game. Three act bosses and four elites are built too, and `ROGUELIKE.md` lists them. Nothing else here is built yet.
+Notes for the roguelike in `ROGUELIKE.md`. Every fight is one on one. The regular enemies are Thorns, Shell, Regenerator, Interruptor, Decay and Exhaust Punisher. They have a first version, without art of their own: they're tinted for now. Three act bosses and four elites are built too, and `ROGUELIKE.md` lists them. Nothing else here is built yet.
 
 ## The idea
 
-Each kind of enemy or fight is a test, and the player's build has to hold the answer. The fight asks a question ("can you hurt something that can't be staggered?"), and the player can answer it in three ways:
+Each kind of enemy or fight is a test, and the player's build has to hold the answer. The fight asks a question ("can you win with few hits?"), and the player can answer it in three ways:
 
 - **Moves:** what a move does by itself.
 - **Combo effects:** what a move does when the moves before it charge it. This is about the order, not just which moves they have.
@@ -26,23 +26,24 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 - Flying enemies land now and then, so a player with no aerial moves can still fight them.
 
 - The hero can't dodge. Every solve has to come from the chains.
-- Elites punish a wrong answer: it does much less damage and can't stagger them, so they hit back through it.
 - Every fight is one on one.
-- An elite has one fighting style, such as armor or projectiles, and it never changes during the fight. Only act bosses change as their health drops.
-- Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. They were designed for a player who dodges, so their solves need changing (see Open questions). The player should expect to lose the first few tries.
+- Regular enemies test the player with one rule each, not with their attacks. Rules aren't combined.
+- The player's moves are all work in progress. Enemies are designed first, and the moves are made to fit them.
+- An elite has one regular enemy's rule, with longer chains and a block. An act boss has two at once, and its attacks change as its health drops.
+- Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. The player should expect to lose the first few tries.
 
-| Elite | Style | Solve |
+| Elite | Rule | Solve |
 |---|---|---|
-| Juggernaut | Armor | Heavy hits, grabs |
-| Marksman | Projectiles | Gap closers |
-| Mirror | Adapter | Chains that switch types |
-| Champion | Rushdown | Knockback, stagger |
+| Juggernaut | Shell | Multi-hit moves |
+| Marksman | Decay, from a distance | A lot of damage early |
+| Mirror | Thorns | A few big hits |
+| Champion | Exhaust Punisher, and it rushes | Keeping fatigue down |
 
 | Act boss | Made from | Solve |
 |---|---|---|
-| Titan | Armored + Marathon | Dodging, heavy hits, saving damage for when it's stunned |
-| Stormcaller | Shooter | Dodging, gap closers |
-| Warlord | Rushdown | Blocking or outlasting its leaps |
+| Titan | Shell and Exhaust Punisher | Multi-hit moves, and keeping fatigue down |
+| Stormcaller | Regenerator and Decay | Steady attacks, and a lot of damage fast |
+| Warlord | Interruptor and Thorns | Short chains, and a few big hits |
 
 ## Enemies
 
@@ -50,17 +51,18 @@ The Solve column says what the player needs to be able to do. A move, a combo ef
 
 | Enemy type | Tier | Test | Solve |
 |---|---|---|---|
-| Blocker | Regular | Can you get through a guard? | Breaking poise, grabs |
-| Armored | Regular | Can you hurt something that can't be staggered? | Knockdowns, grabs, damage over time |
 | Thorns | Regular | Can you win with few hits? Each one you land hurts you a little. | A few big hits instead of many small ones, damage over time |
+| Shell | Regular | Can you hit many times? Its shell takes a number of hits to break, and then it's weaker. | Multi-hit moves |
+| Regenerator | Regular | Can you keep attacking? It heals when it isn't being hit. | Good cooldown management |
+| Interruptor | Regular | Can you do without long chains? It cuts them off. | Several short chains |
+| Decay | Regular | Can you win fast? It weakens you over time. | A lot of damage early |
+| Exhaust Punisher | Regular | Can you manage your fatigue? It does a huge combo if you get exhausted. | Keeping fatigue down |
 | Flyer | Regular | Can you hit something in the air? It lands now and then. | Aerials, launchers |
 | Shooter | Regular | Can you close the distance? It keeps away and fires. | Gap closers, projectiles |
 | Bomber | Regular | Can you stop it before it reaches you and explodes? | Knockback, killing it fast |
-| Interrupter | Regular | Can you keep attacking while quick, weak hits interrupt you? | Attacks that can't be interrupted, shields, stagger |
 | Drainer | Regular | Can you fight on low stamina? Its hits take yours. | Cheap attacks, getting stamina back |
 | Rushdown | Boss | Can you make space? It stays on top of you. | Knockback, zoning |
 | Adapter | Boss | Can you mix your moves? It resists the last type that hit it. | Chains that switch types often |
-| Regenerator | Boss | Can you do a lot of damage at once? It heals when it isn't being hit. | Burst damage (such as burn + detonate), stagger |
 | Marathon | Boss | Can your chains last? It has a lot of health. | Lifesteal, damage over time |
 
 Pack, Swarm and Bodyguard were cut because they need several enemies. The tiers are a first guess.
@@ -79,12 +81,10 @@ The player has to be able to see a counter on the enemy, since setup only shows 
 
 ## What the game is missing
 
-- **Blocker:** a regular enemy who blocks. Elites and bosses block until their fatigue breaks their guard, so a `max_fatigue` in a regular enemy's file would do it.
-- **Rushdown:** the Champion and Berserker have a first version of it. The player also dashes to the enemy when they attack, which works against keeping one away.
+- **Rushdown:** the Champion has a first version of it. The player also dashes to the enemy when they attack, which works against keeping one away.
 
 ## Open questions
 
-- What are the act bosses' solves, now that dodging isn't one? The ones in the table are from when the player could dodge.
 - How much less damage does a resistance do?
 - How many different answers should each test have?
 - Which hard counters can a relic get around? Maybe some, but be careful: getting around a counter could break an enemy entirely. This goes for any counter, not just grabs, so check each relic against every enemy that has the counter it gets around.
@@ -99,7 +99,7 @@ Suggestions, not decisions.
 
 - Give each test at least two answers from different sources, such as a move and a relic, so it doesn't come down to owning one thing.
 - Have relics help with a test rather than solve it alone. They're always on, so a full solve would switch that test off for good.
-- Statuses that do more than damage could cover other tests: a slow for Rushdown and Bomber, or one that weakens a guard for Blocker.
+- Statuses that do more than damage could cover other tests: a slow for Rushdown and Bomber, or one that weakens a shell.
 - Teach a test with a weak version early in a run, then bring it back harder or mixed with another.
 - Offer an answer to a test, as a move or a relic, before the fight that needs it.
 

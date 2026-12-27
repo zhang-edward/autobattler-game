@@ -17,8 +17,8 @@ hitstun = 0.4
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("2_gh2va")
-offset = Vector2(55, -109)
-size = Vector2(80, 90)
+offset = Vector2(55, -50)
+size = Vector2(80, 210)
 lifetime = 0.1
 hit = SubResource("Resource_airjab")
 
@@ -46,7 +46,6 @@ state_scene = ExtResource("5_h1r51")
 chain_cooldown = 1.0
 user_state = 1
 ability_range = 100.0
-hits_grounded = false
 hits_aerial = true
 anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")

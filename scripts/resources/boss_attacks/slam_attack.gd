@@ -31,7 +31,7 @@ func update(delta: float) -> bool:
 	_warning.progress = 1.0 - _left / seconds
 	if _left > 0.0:
 		return false
-	_hit(_warning, damage, launch, true)
+	_hit(_warning, damage, launch)
 	_unmark(_warning)
 	_warning = null
 	EffectManager.spawn_blast(e.global_position, radius)

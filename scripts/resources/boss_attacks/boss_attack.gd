@@ -51,7 +51,7 @@ func _play_windup(seconds: float) -> void:
 func _play_strike() -> void:
 	e.rig.anim_player.play_section_with_markers(WINDUP_ANIM, &"active")
 
-func _hit(telegraph: Telegraph, damage: int, launch: Vector2, knocks_down: bool) -> void:
+func _hit(telegraph: Telegraph, damage: int, launch: Vector2) -> void:
 	for target in e.brain.opponents():
 		if telegraph.covers(target.global_position.x):
-			target.take_hit(HitConfig.create(damage, launch, knocks_down), e)
+			target.take_hit(HitConfig.create(damage, launch), e)

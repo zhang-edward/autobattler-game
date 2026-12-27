@@ -18,6 +18,7 @@ const STARTING_BASICS := 3
 ## Only enemies use these.
 const CUT_MOVES: Array[String] = [
 	"light_kick", "body_blow", "drop_kick", "repulse", "fireball", "triple_shot", "energy_blast_default",
+	"enemy_grab",
 ]
 const STARTING_SPECIALS: Array[String] = ["big_punch", "dash_kick", "sequence/haymaker", "sequence/piledriver"]
 

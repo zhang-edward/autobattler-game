@@ -10,10 +10,17 @@
 [ext_resource type="Resource" path="res://abilities/sequence/empower.tres" id="empower"]
 [ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
 [ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+[ext_resource type="Resource" path="res://abilities/rapid_jab_default.tres" id="rapid_jab"]
+[ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
+
+[sub_resource type="Resource" id="punish_chain"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("light_kick"), ExtResource("jab"), ExtResource("rapid_jab"), ExtResource("light_kick"), ExtResource("big_punch")])
 
 [sub_resource type="Resource" id="style"]
 script = ExtResource("phase")
-trait_text = "Rushes: stays on top of you, and attacks twice as often"
+trait_text = "Does a huge combo if you get exhausted. Stays on top of you, and attacks twice as often"
+punish_chain = SubResource("punish_chain")
 rushes = true
 
 [sub_resource type="Resource" id="chain_1"]
@@ -30,7 +37,7 @@ enemy_name = "Champion"
 tier = 1
 health = 180
 max_fatigue = 45
-chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
+chains = Array[ExtResource("chain")]([SubResource("chain_2"), SubResource("chain_1")])
 tint = Color(0.95, 0.77, 0.36, 1)
 size = 1.0
 phases = Array[ExtResource("phase")]([SubResource("style")])

@@ -40,10 +40,10 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - Every fight is one on one, seen from the side. Both fighters stand on the same line, so they only move left and right, and up when they jump or get launched.
 - It does the first chain that's ready, from the top one in setup. Once a chain starts, no other chain cuts it off.
 - Every chain is ready at the start of a fight. A chain's cooldown starts when its last move is over.
-- A stagger, a knockdown or exhaustion interrupts the chain. It goes on its full cooldown, and starts from the beginning the next time.
+- A stagger, a grab or exhaustion interrupts the chain. It goes on its full cooldown, and starts from the beginning the next time.
 - While every chain is on cooldown, the hero keeps away from the enemy and doesn't attack.
 - It walks only as close as that move needs, so ranged moves are used from a distance. It attacks as soon as it's in reach.
-- If the next move only hits enemies on the ground and the enemy is in the air, it waits for them to land. If it only hits enemies in the air and the enemy is on the ground, it misses and the chain goes on.
+- If the next move only hits enemies on the ground and the enemy is in the air, it waits for them to land. If a move only hits enemies in the air and the enemy is on the ground, it misses and the chain goes on. No move is like that now.
 - It doesn't dodge, back away or jump. It blocks by itself (see Defense).
 
 ### The run
@@ -176,12 +176,11 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 
 - A blocked hit does no damage to health. Its damage is added to the fighter's fatigue instead.
 - Fatigue starts at 0 every fight and never goes down by itself. Only moves lower it.
-- It stops at full. They still block, but the next hit they block exhausts them: they go down and can't block or act. After that their fatigue is back at 0. The hero is down for 4s, elites and bosses for 6s. Hits that freeze them make it a little longer.
+- It stops at full. They still block, but the next hit they block exhausts them: they go down and can't block or act. After that their fatigue is back at 0. The hero is down for 4s, elites and bosses for 3s. Hits that freeze them make it a little longer.
 - Hits on someone who is down do normal damage to health, and nothing gets them up early.
-- A blocked knockdown adds 1.5 times its damage as fatigue and pushes the blocker back, except a boss in the middle of a boss attack. It only knocks down someone who is exhausted.
-- Only grabs go through a block. No enemy has one yet.
-- Nobody can block while they're staggered or knocked down.
-- A blocked hit counts as landed for combo bonuses and for cutting off the recovery. It doesn't stagger, and doesn't set off Thorns.
+- Only grabs go through a block. No enemy on the map has one.
+- Nobody can block while they're staggered or grabbed.
+- A blocked hit counts as landed for combo bonuses and for cutting off the recovery. It doesn't stagger, but it does set off Thorns.
 - The hero has 40 fatigue (`Run.MAX_FATIGUE`). Setup shows how much elites and bosses have.
 - A break can interrupt a boss attack.
 
@@ -206,69 +205,70 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 
 - A normal hit does damage but doesn't interrupt the target. This goes for the hero and the enemies.
 - Only a move that staggers interrupts, and its card says "Stagger". For now that's just Dash Kick, for 1.1s.
-- Knockdowns and grabs interrupt too.
-- A move always knocks down or never does. There is no knockdown chance.
+- Grabs interrupt too. They hold the target, then let go.
+- There are no knockdowns, launches or knockback. Only running out of fatigue puts a fighter on the floor.
 
 ### Enemies
 
 - Regular enemies also get more health the later their column is (see The run).
 - Every enemy has 1.125 times the health in the tables below, and its hits do 0.67 times the damage of their moves. This was set when the hero attacked without a break, before cooldowns.
 - Their attacks take at least 0.5s to wind up.
-- They fight with chains, by the same rules as the hero: they do the first ready one in order, every move adds its cooldown, combo bonuses count, and a stagger, a knockdown or exhaustion interrupts it. A chain in the tables is moves joined by →.
-- Their moves don't have limited uses, and while every chain is on cooldown they keep to a set distance.
+- They fight with chains, by the same rules as the hero: they do the first ready one in order, every move adds its cooldown, combo bonuses count, and a stagger, a grab or exhaustion interrupts it. Their chains recharge twice as fast as the player's. A chain in the tables is moves joined by →.
+- Their moves don't have limited uses, and while every chain is on cooldown they stay close.
 - Regular enemies never block.
+- Every regular enemy is a test of how the player built their chains. It has one rule that asks for something, and one short chain of plain Jabs and Light Kicks.
 
-| Enemy | Health | Chains | Special |
-|---|---|---|---|
-| Brawler | 280 | Jab → Jab → Big Punch; Light Kick → Jab | |
-| Armored | 260 | Jab → Body Blow; Jab → Big Punch | Can't be staggered. Knockdowns still work |
-| Thorns | 230 | Light Kick → Uppercut; Jab → Light Kick → Jab | Each hit the player lands costs them 2 health |
+| Enemy | Health | Chain | Rule | Asks for |
+|---|---|---|---|---|
+| Thorns | 230 | Light Kick → Jab → Light Kick | Each hit the player lands costs them 2 health | A few big hits |
+| Shell | 200 | Jab → Light Kick → Jab | Its shell takes 15 hits to break. Until then, hits do nothing else. After that, hits do 50% more damage | Many hits |
+| Regenerator | 260 | Light Kick → Light Kick → Jab | Heals 12 a second once it hasn't been hit for 1s | No gaps between attacks |
+| Interruptor | 240 | Light Kick → Jab → Jab | Staggers the player when they start a 4th move in a row in a chain, which puts the chain on its full cooldown | Short chains |
+| Decay | 240 | Jab → Jab → Light Kick | The player does 10% less damage every 5s, down to 20% of it | A lot of damage early |
+| Exhaust Punisher | 240 | Jab → Light Kick → Jab | When the player gets exhausted, it drops what it's doing for a long combo: Jab → Light Kick → Jab → Rapid Jab → Light Kick → Big Punch, about 75 to 90 damage | Keeping fatigue down |
+
+- The shell only counts hits, not damage. How much is left shows under the enemy's health.
+- Overtime damage goes through the shell.
+- Brawler, Berserker and Grappler are still in `enemies/`, but they aren't on the map.
 
 Thorns damage doesn't interrupt the player, but it can kill them.
 
 ### Elites and bosses
 
-| Late regular enemy | Health | Chains | Special |
-|---|---|---|---|
-| Berserker | 300 | Dash Kick → Jab → Jab; Drop Kick → Jab | Rushes |
-| Warden | 240 | Jab → Body Blow; Jab → Jab → Big Punch | Armored and Thorns |
-| Regenerator | 260 | Light Kick → Repulse; Light Kick → Jab | Regenerates 6 |
+Every enemy is about the hero's size. Elites and bosses have longer chains than regular enemies. The first one has a Breather in it, and the second starts with Empower.
 
-Every enemy is about the hero's size. Elites and bosses have longer chains than regular enemies. One of each elite's and boss's chains starts with Empower, and the other has a Breather in it.
+Each elite has the rule of one regular enemy (in bold), and it never changes during the fight:
 
-Each elite has one fighting style, and it never changes during the fight:
-
-| Elite | Health | Fatigue | Chains | Style |
+| Elite | Health | Fatigue | Chains | Rule |
 |---|---|---|---|---|
-| Juggernaut | 160 | 40 | Empower → Jab → Light Kick → Jab → Big Punch; Jab → Light Kick → Breather → Jab → Body Blow | Armor: resists light hits |
-| Marksman | 160 | 30 | Empower → Triple Shot → Fireball → Triple Shot; Triple Shot → Breather → Triple Shot → Fireball | Projectiles: keeps its distance |
-| Mirror | 160 | 40 | Empower → Light Kick → Jab → Light Kick → Uppercut; Jab → Light Kick → Breather → Jab → Dash Kick | Adapts |
-| Champion | 180 | 45 | Empower → Dash Kick → Jab → Light Kick → Drop Kick; Jab → Jab → Breather → Light Kick → Dash Kick | Rushes |
+| Juggernaut | 160 | 40 | Empower → Jab → Light Kick → Jab → Big Punch; Jab → Light Kick → Breather → Jab → Body Blow | **Shell**, 20 hits |
+| Marksman | 160 | 30 | Empower → Triple Shot → Fireball → Triple Shot; Triple Shot → Breather → Triple Shot → Fireball | **Decay**. Keeps its distance |
+| Mirror | 160 | 40 | Empower → Light Kick → Jab → Light Kick → Uppercut; Jab → Light Kick → Breather → Jab → Dash Kick | **Thorns** |
+| Champion | 180 | 45 | Empower → Dash Kick → Jab → Light Kick → Drop Kick; Jab → Jab → Breather → Light Kick → Dash Kick | **Exhaust Punisher**. Rushes |
 
 | Act boss | Health | Fatigue | Chains | At first | Later |
 |---|---|---|---|---|---|
-| Titan | 380 | 100 | Empower → Jab → Light Kick → Jab → Body Blow → Big Punch; Jab → Jab → Breather → Light Kick → Jab → Body Blow | Armored. Slams and charges | 60% health: slams twice in a row and charges back and forth. 25%: also leaps, and rushes |
-| Stormcaller | 320 | 80 | Empower → Triple Shot → Energy Blast → Triple Shot → Fireball; Triple Shot → Breather → Triple Shot → Energy Blast → Triple Shot | Keeps away. Calls lightning, and blasts the player back when they're close | 60% health: more lightning, faster. 25%: even more |
-| Warlord | 360 | 80 | Empower → Jab → Dash Kick → Jab → Light Kick → Big Punch; Jab → Light Kick → Breather → Jab → Jab → Dash Kick | Leaps | Half health: leaps 3 times in a row |
+| Titan | 380 | 100 | Empower → Jab → Light Kick → Jab → Body Blow → Big Punch; Jab → Jab → Breather → Light Kick → Jab → Body Blow | **Shell**, 20 hits, and **Exhaust Punisher**. Slams and charges | 60% health: slams twice in a row and charges back and forth. 25%: also leaps, and rushes |
+| Stormcaller | 320 | 80 | Empower → Triple Shot → Energy Blast → Triple Shot → Fireball; Triple Shot → Breather → Triple Shot → Energy Blast → Triple Shot | **Regenerator**, 8 a second, and **Decay**. Keeps away. Calls lightning, and blasts the player when they're close | 60% health: more lightning, faster. 25%: even more |
+| Warlord | 360 | 80 | Empower → Jab → Dash Kick → Jab → Light Kick → Big Punch; Jab → Light Kick → Breather → Jab → Jab → Dash Kick | **Interruptor** and **Thorns**. Leaps | Half health: leaps 3 times in a row |
 
+- Each act boss has the rules of two regular enemies (in bold) for the whole fight. Only its attacks change as its health drops.
+- A boss's shell comes before its block: hits on it don't cause fatigue. The shell shows in place of the fatigue bar until it breaks.
 - **Rushes:** stays close and attacks twice as often.
-- **Adapts:** takes 80% less damage from the type of the last move that hit it, and can't be staggered, knocked down or grabbed by it. All the hits of one move count as one.
-- **Resists light hits:** hits under 15 damage do 50% less and can't stagger it. Knockdowns still work, and grabs do full damage.
-- A resisted hit shows a grey number and "Resisted".
-- **Regenerates:** heals that much a second once it hasn't been hit for 2s.
+- Resisting light hits (`light_resistance`) or the last type that hit them (`type_resistance`) still works in an `EnemyPhase`, but no enemy uses either.
 - Setup and the map say all of this, including what changes later for a boss. When it changes, the new trait's name pops up and the body turns that trait's colour.
-- After 4 or 5 hits in a row while it's staggered or knocked down, a boss breaks out: for 2.5s hits still hurt it, but it can't be staggered, knocked down or grabbed. It also does this when its traits change. An icon over its head shows how long is left.
-- An elite's or boss's health is at the top right, with a mark where a boss's traits change, and which type it resists.
+- After 4 or 5 hits in a row while it's staggered or grabbed, a boss breaks out: for 2.5s hits still hurt it, but it can't be staggered or grabbed. It also does this when its traits change. An icon over its head shows how long is left.
+- Every enemy's health is at the top right, with its fatigue if it can block. For elites and bosses, it also marks where a boss's attacks change.
 
 ### Boss attacks
 
-Act bosses have these. Each marks the floor in red where it will hit, and the mark fills up until it does. A boss only starts one between chains. Only exhaustion stops a boss during an attack. They can all be blocked. All but the lightning are knockdowns.
+Act bosses have these. Each marks the floor in red where it will hit, and the mark fills up until it does. A boss only starts one between chains. Only exhaustion stops a boss during an attack. They can all be blocked. 
 
 - **Slam:** hits all around the boss, then sends a shockwave both ways.
 - **Charge:** runs across the screen. The boss is stunned for 1.6s at the end, which is the time to hit it.
 - **Leap:** jumps onto where the player was.
 - **Lightning:** strikes several marked spots, every other one on the player.
-- **Blast:** a quick slam with no shockwave that throws the player far back. The Stormcaller uses it when the player is close.
+- **Blast:** a quick slam with no shockwave. The Stormcaller uses it when the player is close.
 
 ### Moves
 
@@ -288,8 +288,9 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | Making a map, and which enemies are on it | `scripts/run/map.gd`, `scripts/run/map_node.gd` |
 | Enemy types | `enemies/`, `scripts/resources/enemy_type.gd` |
 | Elite and boss traits, bosses breaking out | `scripts/resources/enemy_phase.gd`, `scripts/skirmish/enemy_phases.gd` |
+| Regular enemies' rules | `scripts/skirmish/enemy_traits.gd`. The shell is in `skirmish_entity.gd`, the punish combo in `enemy_brain.gd`, and healing in `enemy_phases.gd` |
 | Boss attacks | `scripts/resources/boss_attacks/`, `scripts/skirmish/states/boss_attack_state.gd`, `scripts/skirmish/fx/telegraph.gd`, `scripts/skirmish/combat/shockwave.gd` |
-| Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/boss_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/skirmish.tscn` |
+| Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/enemy_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/skirmish.tscn` |
 | Map, reward, campfire and end screens | `scenes/map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/`, `scripts/ui/screen_popup.gd` |
 | The map, on its own screen and on the reward screen | `scripts/ui/run/map_area.gd`, `scripts/ui/run/map_node_button.gd` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
@@ -316,7 +317,7 @@ How it fits together:
 ## Common changes
 
 - **Trying a moveset against an elite or boss:** run `scenes/debug/boss_test.tscn`. It has every move to pick from, and shows how the last 3 fights went. Escape leaves a fight. The code is `scripts/debug/boss_test.gd`.
-- **Whether a hit staggers, and for how long:** `staggers` and `hitstun` on the hit in the move's file. `is_stagger_immune` in an enemy's file makes it immune.
+- **Whether a hit staggers, and for how long:** `staggers` and `hitstun` on the hit in the move's file.
 - **Which moves the player can't get:** `CUT_MOVES` in `Run`. Enemies can still use them.
 - **What a move does besides hitting:** `effects` in its file in `abilities/`. A move can have several.
 - **A new kind of effect:** extend `AbilityEffect`, or `ComboBonus` if the moves before it have to charge it. Override what it needs, including the text on the card. Nothing else has to change, unless it needs something no effect does yet.
@@ -331,6 +332,7 @@ How it fits together:
 - **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
 - **Health and number of rewards:** the constants in `Run`.
 - **Run length and number of paths:** the constants in `Map`.
+- **A regular enemy's rule:** `thorns_damage`, `shell_hits`, `interrupts_after`, `decay` and `punish_chain` in its file in `enemies/`. A boss has them in its phases. The numbers that aren't there are in `EnemyTraits`, `EnemyPhases` (`REGEN_DELAY`) and `SkirmishEntity` (`BROKEN_SHELL_DAMAGE_SCALE`).
 - **Which enemies show up and when:** `ENEMIES`, `ELITES` and `BOSSES` in `Map`.
 - **An elite's or boss's traits:** `phases` in its file in `enemies/`. Elites only have one. Each of a boss's phases replaces the one before.
 - **A boss's attacks:** `attacks` and `attack_seconds` in its phases. For a new kind of attack, extend `BossAttack`.
@@ -343,7 +345,8 @@ How it fits together:
 - **Enemy wind-up:** `villain_min_startup` on the Skirmish node.
 - **How much fatigue a move adds or takes away:** `FatigueEffect` in its effects.
 - **How much fatigue is full:** `MAX_FATIGUE` in `Run` for the hero, and `max_fatigue` in the enemy's file.
-- **How much more fatigue blocked knockdowns add, and how far they push:** `KNOCKDOWN_FATIGUE_SCALE` and `KNOCKDOWN_BLOCK_PUSHBACK` in `SkirmishEntity`.
+- **How far a stagger pushes:** `KNOCKBACK_SCALE` in `SkirmishEntity`. It's 0, so it doesn't.
+- **How often enemies attack:** `COOLDOWN_SCALE` in `EnemyType`, and `DISTANCE` in `EnemyBrain` for how close they stay in between.
 - **How long exhaustion lasts:** `hero_exhausted_seconds` and `villain_exhausted_seconds` on the Skirmish node.
 
 ## Not decided yet

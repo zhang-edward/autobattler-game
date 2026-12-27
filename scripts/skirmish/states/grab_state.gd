@@ -9,7 +9,6 @@ const HOLD_OFFSET := Vector2(20.0, 160.0) * SkirmishEntity.BODY_SCALE
 
 var _target: SkirmishEntity
 var _held: SkirmishEntity
-var _throw_dir := 1.0
 var _hold_left := 0.0
 var _release_left := 0.0
 var _throwing := false
@@ -50,7 +49,6 @@ func _handle_hit_connected(target: SkirmishEntity, damage: int) -> void:
 	_held = _target
 	_throwing = false
 	_hold_left = HOLD_SECONDS
-	_throw_dir = e.facing()
 	_held.rig_wrapper.scale.x = -e.facing()
 	_held.rig.play_animation(ANIM_IS_GRABBED)
 	_hold_in_fist()
@@ -66,9 +64,7 @@ func _hold_in_fist() -> void:
 func _release() -> void:
 	if _held == null:
 		return
-	var hit := melee_ability.hitbox.hit
-	var launch_x := hit.launch.x * SkirmishEntity.LAUNCH_SCALE
-	_held.launch_entity(Vector2(_throw_dir * launch_x, 0.0), hit.launch.y, e)
+	_held.launch_entity(Vector2.ZERO, 0.0, e)
 	_held = null
 	_enter_phase(Phase.RECOVERY)
 
