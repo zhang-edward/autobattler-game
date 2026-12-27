@@ -1,8 +1,6 @@
 class_name ChainBar
 extends VBoxContainer
 
-const RECHARGING_ALPHA := 0.45
-
 @export var slot_scene: PackedScene
 
 var _brain: PlayerBrain
@@ -37,15 +35,15 @@ func _update() -> void:
 	visible = slot_count() > 0
 	var is_recharging := _chain.cooldown_left > 0.0
 	_cooldown_bar.value = 1.0 - _chain.cooldown_left / _chain.cooldown() if is_recharging else 1.0
-	_slots.modulate.a = RECHARGING_ALPHA if is_recharging else 1.0
 	var is_current := _brain.next_chain() == _chain
 	for i in slot_count():
 		var ability := _chain.abilities[i]
 		var slot := _slots.get_child(i) as AbilitySlot
-		var is_next := is_current and i == _brain.ability_index
+		var is_in_use := _brain.is_using(ability)
+		var is_used := is_current and i < _brain.ability_index
 		slot.configure(ability)
 		slot.set_uses_left(_brain.uses_left(ability))
-		slot.set_next(is_next)
-		slot.set_empowered(is_next and _brain.is_next_empowered())
+		slot.set_in_use(is_in_use, is_in_use and _brain.is_empowered)
+		slot.set_dimmed(not is_in_use and (is_used or is_recharging))
 		var bonus := ability.get_combo_bonus()
 		slot.set_progress(bonus.progress(_brain.landed_types) if is_current and bonus != null else 0)

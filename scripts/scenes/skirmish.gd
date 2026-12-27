@@ -23,7 +23,7 @@ const OVERTIME_HITS_PER_STEP := 8
 @export var villain_min_startup := 0.5
 # TUNE: how long exhaustion keeps them down
 @export var hero_exhausted_seconds := 4.0
-@export var villain_exhausted_seconds := 6.0
+@export var villain_exhausted_seconds := 3.0
 
 var villain: SkirmishEntity
 var _finished := false
@@ -36,7 +36,7 @@ var _overtime_hits := 0
 @onready var villain_combo_counter: ComboCounter = %VillainComboCounter
 @onready var _ability_bar: AbilityBar = %AbilityBar
 @onready var _hero_bar: HeroBar = %HeroBar
-@onready var _boss_bar: BossBar = %BossBar
+@onready var _enemy_bar: EnemyBar = %EnemyBar
 @onready var _timer_label: Label = %TimerLabel
 @onready var _skirmish_log: SkirmishLog = %SkirmishLog
 @onready var _speed_controls: SkirmishSpeedControls = %SpeedControls
@@ -80,15 +80,17 @@ func _spawn_villain(node: MapNode) -> void:
 	config.min_startup = villain_min_startup
 	villain.configure_from_entity_config(config)
 	(villain.brain as EnemyBrain).configure(type.chains)
+	villain.shell_left = type.shell_hits
+	var traits := EnemyTraits.new()
+	villain.add_child(traits)
+	traits.start(type, villain, hero)
 	if type.max_fatigue > 0:
 		villain.set_fatigue(type.max_fatigue, villain_exhausted_seconds)
 	if not type.phases.is_empty():
 		var phases := EnemyPhases.new()
 		villain.add_child(phases)
-		phases.start(type, villain)
-	if type.tier != EnemyType.Tier.REGULAR:
-		villain.has_top_bar = true
-		_boss_bar.configure(type, villain)
+		phases.start(type, villain, traits)
+	_enemy_bar.configure(type, villain)
 	villain.took_hit.connect(_on_took_hit.bind(hero_combo_counter))
 	villain.combo_ended.connect(hero_combo_counter.end_combo)
 	villain.died.connect(_finish)

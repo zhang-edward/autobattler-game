@@ -51,4 +51,4 @@ func _effect_text(ability: Ability, landed: Array[Ability.AttackType], extra_dam
 	var text := str(roundi(damage * EnemyType.DAMAGE_SCALE))
 	if ability.get_hit_count() > 1:
 		text = "%d × %s" % [ability.get_hit_count(), text]
-	return text + (" dmg · Knockdown" if hit.knocks_down else " dmg")
+	return text + " dmg"

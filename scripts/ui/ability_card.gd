@@ -1,12 +1,13 @@
 class_name AbilityCard
 extends Button
 
+const HOVER_GAP := 10.0
+
 var ability: Ability
 var is_draggable := true
 
 @onready var _name_label: Label = %NameLabel
 @onready var _type_pill: Pill = %TypePill
-@onready var _knockdown_pill: Pill = %KnockdownPill
 @onready var _stagger_pill: Pill = %StaggerPill
 @onready var _effect_pill: Pill = %EffectPill
 @onready var _effect_label: Label = %EffectLabel
@@ -21,7 +22,6 @@ func configure(ability_: Ability) -> void:
 	_type_pill.visible = hit != null
 	_type_pill.text = Ability.attack_type_name(ability.attack_type)
 	_type_pill.color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
-	_knockdown_pill.visible = hit != null and hit.knocks_down
 	_stagger_pill.visible = hit != null and hit.staggers
 	_effect_pill.text = ability.get_pill_text()
 	_effect_pill.visible = _effect_pill.text != ""
@@ -34,6 +34,20 @@ func configure(ability_: Ability) -> void:
 	if hit != null:
 		var hits := ability.get_hit_count()
 		_damage_label.text = "%s%d dmg" % ["%d × " % hits if hits > 1 else "", hit.damage]
+
+## Shows the slot's move right below it, or above if there's no room. Hides without a slot.
+func show_next_to(slot: SequenceSlot) -> void:
+	visible = slot != null
+	if slot == null:
+		return
+	configure(slot.ability)
+	set_charged(slot.is_charged)
+	reset_size()
+	var rect := slot.get_global_rect()
+	var y := rect.end.y + HOVER_GAP
+	if y + size.y > get_viewport_rect().size.y:
+		y = rect.position.y - HOVER_GAP - size.y
+	global_position = Vector2(maxf(rect.get_center().x - size.x * 0.5, 0.0), y)
 
 static func seconds(amount: float) -> String:
 	return String.num(amount).trim_suffix(".0") + "s"

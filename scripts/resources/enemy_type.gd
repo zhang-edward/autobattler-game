@@ -8,6 +8,8 @@ const HEALTH_SCALE := 1.125
 # TUNE: how much more health regular enemies have for every column of the map
 const HEALTH_PER_FLOOR := 0.15
 const DAMAGE_SCALE := 0.67
+# TUNE: lower makes every enemy attack more often
+const COOLDOWN_SCALE := 0.5
 
 @export var enemy_name := ""
 @export var tier := Tier.REGULAR
@@ -20,8 +22,15 @@ const DAMAGE_SCALE := 0.67
 @export var size := 1.0
 ## See EntityConfig
 @export var flinch_damage := 0
-@export var is_stagger_immune := false
 @export var thorns_damage := 0
+## How many hits its shell takes. Until it breaks, hits do nothing else. 0: no shell.
+@export var shell_hits := 0
+## Cuts the player's chain off when they start another move after this many. 0: never.
+@export var interrupts_after := 0
+## How much of the player's damage goes away every EnemyTraits.DECAY_SECONDS, 0 to 1
+@export var decay := 0.0
+## What it does when the player gets exhausted, or null
+@export var punish_chain: Chain
 ## Their traits and boss attacks. The first one starts at full health. An elite has
 ## one, for its fighting style. A boss's change as its health drops.
 @export var phases: Array[EnemyPhase] = []
@@ -54,9 +63,9 @@ func create_config(floor_index: int) -> EntityConfig:
 	config.max_health = get_max_health(floor_index)
 	config.curr_health = config.max_health
 	config.damage_scale = DAMAGE_SCALE
+	config.cooldown_scale = COOLDOWN_SCALE
 	config.tint = tint
 	config.size = size
 	config.flinch_damage = flinch_damage
-	config.is_stagger_immune = is_stagger_immune
 	config.thorns_damage = thorns_damage
 	return config

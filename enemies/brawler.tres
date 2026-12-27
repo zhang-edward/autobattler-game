@@ -5,20 +5,15 @@
 [ext_resource type="Script" path="res://scripts/run/chain.gd" id="chain"]
 [ext_resource type="Resource" path="res://abilities/big_punch.tres" id="big_punch"]
 [ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
-[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
 
 [sub_resource type="Resource" id="chain_1"]
 script = ExtResource("chain")
 abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("jab"), ExtResource("big_punch")])
 
-[sub_resource type="Resource" id="chain_2"]
-script = ExtResource("chain")
-abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResource("jab")])
-
 [resource]
 script = ExtResource("type")
 enemy_name = "Brawler"
 health = 280
-chains = Array[ExtResource("chain")]([SubResource("chain_1"), SubResource("chain_2")])
+chains = Array[ExtResource("chain")]([SubResource("chain_1")])
 tint = Color(1, 0.45, 0.45, 1)
 size = 1.0

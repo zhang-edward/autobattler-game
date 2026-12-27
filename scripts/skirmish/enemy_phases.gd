@@ -3,17 +3,16 @@ extends Node
 
 # TUNE
 const BREAK_OUT_SECONDS := 2.5
-const REGEN_DELAY := 2.0
+const REGEN_DELAY := 1.0
 const RUSH_DISTANCE := 120.0
 const RUSH_DEADZONE := 40.0
 const RUSH_SPEED := 2.5
 const RUSH_COOLDOWN_SCALE := 0.5
 const KEEP_AWAY_SPEED := 2.0
-const DEFAULT_DISTANCE := 500.0
-const DEFAULT_DEADZONE := 200.0
 
 var _type: EnemyType
 var _entity: SkirmishEntity
+var _traits: EnemyTraits
 var _attack_state: BossAttackState
 var _last_attack: BossAttack
 var _attack_timer := 0.0
@@ -22,10 +21,12 @@ var _next := 0
 var _since_hit := 0.0
 var _regen_timer := 0.0
 
-func start(type: EnemyType, entity: SkirmishEntity) -> void:
+func start(type: EnemyType, entity: SkirmishEntity, traits: EnemyTraits) -> void:
 	_type = type
 	_entity = entity
+	_traits = traits
 	_entity.took_hit.connect(_on_took_hit)
+	_entity.hit_defended.connect(func(_damage: int) -> void: _since_hit = 0.0)
 	_attack_state = BossAttackState.new()
 	_attack_state.name = "BossAttackState"
 	_entity.add_state(_attack_state)
@@ -50,10 +51,12 @@ func _enter_next() -> void:
 	_next += 1
 	var config := _entity.entity_config
 	config.flinch_damage = _phase.flinch_damage
-	config.is_stagger_immune = _phase.is_stagger_immune
 	config.light_resistance = _phase.light_resistance
 	config.thorns_damage = _phase.thorns_damage
 	config.type_resistance = _phase.type_resistance
+	if _phase.shell_hits > 0:
+		_entity.shell_left = _phase.shell_hits
+	_traits.set_rules(_phase.interrupts_after, _phase.decay, _phase.punish_chain)
 	if _phase.type_resistance <= 0.0:
 		_entity.resisted_type = -1
 	if _phase.tint.a > 0.0:
@@ -64,13 +67,13 @@ func _enter_next() -> void:
 
 func _set_pace() -> void:
 	var brain := _entity.brain as EnemyBrain
-	_entity.entity_config.cooldown_scale = RUSH_COOLDOWN_SCALE if _phase.rushes else 1.0
+	_entity.entity_config.cooldown_scale = EnemyType.COOLDOWN_SCALE * (RUSH_COOLDOWN_SCALE if _phase.rushes else 1.0)
 	if _phase.rushes:
 		brain.keep_distance(RUSH_DISTANCE, RUSH_DEADZONE, RUSH_SPEED)
 	elif _phase.distance > 0.0:
 		brain.keep_distance(_phase.distance, RUSH_DEADZONE, KEEP_AWAY_SPEED)
 	else:
-		brain.keep_distance(DEFAULT_DISTANCE, DEFAULT_DEADZONE, EnemyBrain.WALK_SPEED)
+		brain.keep_distance(EnemyBrain.DISTANCE, EnemyBrain.DEADZONE, EnemyBrain.WALK_SPEED)
 
 func _attack(delta: float) -> void:
 	var state := _entity.state_machine.state

@@ -15,7 +15,6 @@ kind = 1
 damage = 18
 launch = Vector2(50, -400)
 hitstun = 0.65
-knocks_down = true
 
 [sub_resource type="Resource" id="motion"]
 script = ExtResource("stationary_motion")

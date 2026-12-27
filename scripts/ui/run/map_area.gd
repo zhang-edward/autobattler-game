@@ -6,6 +6,8 @@ signal node_chosen(node: MapNode)
 const LINE_WIDTH := 5.0
 
 @export var node_scene: PackedScene
+## Off: it's only for looking at, but hovering an enemy still shows what it is
+@export var can_choose := true
 
 var _buttons: Dictionary[MapNode, MapNodeButton] = {}
 
@@ -17,6 +19,7 @@ func _ready() -> void:
 			var button := node_scene.instantiate() as MapNodeButton
 			add_child(button)
 			button.configure(node, available.has(node))
+			button.disabled = button.disabled or not can_choose
 			button.pressed.connect(node_chosen.emit.bind(node))
 			_buttons[node] = button
 	_layout()

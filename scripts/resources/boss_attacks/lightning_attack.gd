@@ -26,7 +26,7 @@ func update(delta: float) -> bool:
 		if telegraph.progress >= 1.0:
 			LightningBolt.spawn(telegraph.global_position)
 			EffectManager.spawn_blast(telegraph.global_position, radius)
-			_hit(telegraph, damage, Vector2.ZERO, false)
+			_hit(telegraph, damage, Vector2.ZERO)
 			_unmark(telegraph)
 	return _strikes_left == 0 and _telegraphs.is_empty()
 

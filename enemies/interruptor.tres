@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyType" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_type.gd" id="type"]
+[ext_resource type="Script" path="res://scripts/resources/ability.gd" id="ability"]
+[ext_resource type="Script" path="res://scripts/run/chain.gd" id="chain"]
+[ext_resource type="Resource" path="res://abilities/jab.tres" id="jab"]
+[ext_resource type="Resource" path="res://abilities/light_kick.tres" id="light_kick"]
+
+[sub_resource type="Resource" id="chain_1"]
+script = ExtResource("chain")
+abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResource("jab"), ExtResource("jab")])
+
+[resource]
+script = ExtResource("type")
+enemy_name = "Interruptor"
+trait_text = "Interrupts your chain on the 4th move in a row"
+health = 240
+chains = Array[ExtResource("chain")]([SubResource("chain_1")])
+tint = Color(1, 0.85, 0.35, 1)
+interrupts_after = 3

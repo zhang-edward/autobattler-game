@@ -14,6 +14,7 @@ var max_health := 0
 var curr_health := 0
 var damage_dealt := 0
 var damage_scale := 1.0
+var damage_taken_scale := 1.0
 var cooldown_scale := 1.0
 var tint := Color.TRANSPARENT
 var size := 1.0
@@ -25,14 +26,12 @@ var dash_time_scale := 1.0
 
 ## Hits that do less damage than this are light: they don't stagger them.
 var flinch_damage := 0
-## No hit staggers them. Knockdowns still work.
-var is_stagger_immune := false
 ## How much less damage light hits do, 0 to 1. Grabs are never light.
 var light_resistance := 0.0
 ## Damage an attacker takes for each hit they land on this fighter.
 var thorns_damage := 0
 ## How much less damage the type of the last move that hit them does, 0 to 1.
-## Those hits don't make them flinch or fall either.
+## Those hits don't make them flinch either.
 var type_resistance := 0.0
 
 # Name -> {left, total, speed}
@@ -59,7 +58,7 @@ func boost_fraction(boost_name: String) -> float:
 	var boost: Dictionary = _boosts.get(boost_name, {})
 	return 0.0 if boost.is_empty() else boost.left / boost.total
 
-## Nothing makes them flinch, knocks them down or holds them.
+## Nothing makes them flinch or holds them.
 func is_unstoppable() -> bool:
 	return _boosts.has(UNSTOPPABLE)
 

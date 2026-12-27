@@ -32,7 +32,7 @@ func update(delta: float) -> bool:
 	e.absolute_velocity = Vector2.ZERO
 	e.z = 0.0
 	e.z_velocity = 0.0
-	_hit(_warning, damage, Vector2(400.0, -400.0), true)
+	_hit(_warning, damage, Vector2(400.0, -400.0))
 	EffectManager.spawn_blast(_warning.global_position, radius)
 	ScreenShake.shake_horizontal(16, 0.15, 14)
 	_unmark(_warning)

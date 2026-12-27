@@ -32,7 +32,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		if target.z > -CLEAR_HEIGHT:
 			_passed.append(target)
-			target.take_hit(HitConfig.create(_damage, Vector2(250.0, -300.0), true), _source)
+			target.take_hit(HitConfig.create(_damage, Vector2(250.0, -300.0)), _source)
 	queue_redraw()
 
 func distance_to(target: SkirmishEntity) -> float:

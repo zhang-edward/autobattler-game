@@ -9,7 +9,6 @@ var _hero: SkirmishEntity
 
 func configure(hero: SkirmishEntity) -> void:
 	_hero = hero
-	hero.has_top_bar = true
 	_bar.max_value = hero.entity_config.max_health
 	_fatigue_bar.configure(hero)
 

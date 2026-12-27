@@ -15,7 +15,6 @@ damage = 20
 launch = Vector2(500, -350)
 hitstop = 0.18
 hitstun = 0.9
-knocks_down = true
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("4_hitbox")

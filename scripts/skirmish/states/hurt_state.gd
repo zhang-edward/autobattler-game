@@ -12,7 +12,7 @@ var hitstun_timer := 0.0
 
 func enter(msg := {}) -> void:
 	var dir: Vector2 = msg.get("dir", Vector2.ZERO)
-	e.absolute_velocity = dir.normalized() * msg.get("pushback", BASE_KNOCKBACK)
+	e.absolute_velocity = dir.normalized() * msg.get("pushback", BASE_KNOCKBACK) * SkirmishEntity.KNOCKBACK_SCALE
 	hitstun_timer = msg.get("hitstun", HITSTUN_SECONDS)
 	e.rig.play_animation("male-rig/hurt")
 

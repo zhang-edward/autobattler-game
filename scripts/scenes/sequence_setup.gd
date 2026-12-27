@@ -3,7 +3,6 @@ extends Control
 
 const SKIRMISH_SCENE := "res://scenes/skirmish.tscn"
 const MAP_SCENE := "res://scenes/map.tscn"
-const HOVER_CARD_GAP := 10.0
 
 @export var card_scene: PackedScene
 @export var chain_scene: PackedScene
@@ -74,15 +73,7 @@ func _update() -> void:
 	_fight_button.disabled = Run.current().chain_moves().all(func(a: Ability) -> bool: return a.attack_type == Ability.AttackType.NONE)
 
 func _update_hover_card(slot: SequenceSlot) -> void:
-	_hover_card.visible = slot != null and not get_viewport().gui_is_dragging()
-	if slot == null:
-		return
-	_hover_card.configure(slot.ability)
-	_hover_card.set_charged(slot.is_charged)
-	_hover_card.reset_size()
-	var rect := slot.get_global_rect()
-	_hover_card.global_position = Vector2(
-		maxf(rect.get_center().x - _hover_card.size.x * 0.5, 0.0), rect.end.y + HOVER_CARD_GAP)
+	_hover_card.show_next_to(null if get_viewport().gui_is_dragging() else slot)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_BEGIN:

@@ -20,16 +20,15 @@ enum HitShake {NONE, HORIZONTAL, VERTICAL, ALL}
 const GRAVITY := 1000.0
 # TUNE: scales bodies, reach, forward speed, hitboxes and effects. Not walking, dashes or knockback.
 const BODY_SCALE := 1.35
-# TUNE: how far hits knock fighters
-const LAUNCH_SCALE := 1.25
-# For hits that knock down without a launch of their own
+# TUNE: how far any hit pushes fighters sideways. 0: not at all, so there are no wall slams either.
+const KNOCKBACK_SCALE := 0.0
+# For hits without a launch of their own
 const JUGGLE_LAUNCH := -100.0
 const EXHAUSTED_HITSTOP := 0.3
-# TUNE: how much more fatigue a blocked knockdown adds
-const KNOCKDOWN_FATIGUE_SCALE := 1.5
-# TUNE: how fast it pushes them back, and the speed kept per tick
-const KNOCKDOWN_BLOCK_PUSHBACK := 900.0
-const BLOCK_PUSHBACK_FRICTION := 0.9
+
+# TUNE: how much more damage hits do once the shell is broken
+const BROKEN_SHELL_DAMAGE_SCALE := 1.5
+const BROKEN_SHELL_TINT := Color(0.85, 0.88, 0.95)
 
 const HERO_LAYER_INDEX := 9
 const VILLAIN_LAYER_INDEX := 10
@@ -65,15 +64,11 @@ var is_active := true
 var is_dead := false
 # In the middle of a BossAttack, which nothing interrupts
 var is_committed := false
-# Their health shows at the top of the screen instead of over their head
-var has_top_bar := false
 
 var absolute_velocity := Vector2.ZERO
 # Negative is up, 0 is the floor
 var z := 0.0
 var z_velocity := 0.0
-# On top of their own movement, so blocking doesn't stop what they're doing
-var _block_pushback := Vector2.ZERO
 var hitstop_scale := 1.0:
 	set(value):
 		hitstop_scale = value
@@ -100,6 +95,9 @@ var exhausted_seconds := 0.0
 var exhausted_time_left := 0.0
 # They go down once they're on the floor and free
 var _is_about_to_go_down := false
+
+# Hits until their shell breaks. Until then, hits do nothing else.
+var shell_left := 0
 
 # The Ability.AttackType they resist (EntityConfig.type_resistance), or -1
 var resisted_type := -1
@@ -187,9 +185,7 @@ func _physics_process(delta: float) -> void:
 	_update_exhaustion(delta)
 	if state_machine.state != ragdoll_state and (z < 0.0 or z_velocity != 0.0):
 		_fall(delta)
-	velocity = Vector2(absolute_velocity.x + _block_pushback.x, 0.0) * hitstop_scale
-	if hitstop_scale > 0.0:
-		_block_pushback *= BLOCK_PUSHBACK_FRICTION
+	velocity = Vector2(absolute_velocity.x, 0.0) * hitstop_scale
 	move_and_slide()
 
 func _fall(delta: float) -> void:
@@ -249,7 +245,7 @@ func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attac
 func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0, use := -1, is_second_hit := false) -> bool:
 	if not _can_be_hit_by(source, hit):
 		return false
-	var damage := roundi(hit.damage * power * source.entity_config.damage_scale)
+	var damage := roundi(hit.damage * power * source.entity_config.damage_scale * entity_config.damage_taken_scale)
 	var is_light := damage < entity_config.flinch_damage and hit.kind != HitConfig.Kind.GRAB
 	var resists_light := is_light and entity_config.light_resistance > 0.0
 	var resists_type := _resists_type(attack_type, use)
@@ -261,9 +257,15 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	if hit.kind != HitConfig.Kind.PROJECTILE:
 		frozen.append(source)
 
+	if shell_left > 0:
+		Hitstop.freeze(frozen, hit.hitstop)
+		_hit_shell(hit, source, use, is_second_hit)
+		return true
+
 	if _blocks(hit):
 		Hitstop.freeze(frozen, hit.hitstop)
 		_block(hit, source, damage, use, is_second_hit)
+		_hurt_with_thorns(source)
 		return true
 
 	var ability_state := state_machine.state as AbilityState
@@ -278,11 +280,14 @@ func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power :
 	lose_health(damage)
 	_react_to_hit(hit, source, is_light, is_committed or entity_config.is_unstoppable() or resists_type)
 	Hitstop.freeze(frozen, hit.hitstop)
-	if entity_config.thorns_damage > 0:
-		source.take_damage(entity_config.thorns_damage)
+	_hurt_with_thorns(source)
 	took_hit.emit(combo_hits, is_punish)
 	source.hit_landed.emit(hit, damage, use, is_second_hit)
 	return true
+
+func _hurt_with_thorns(source: SkirmishEntity) -> void:
+	if entity_config.thorns_damage > 0:
+		source.take_damage(entity_config.thorns_damage)
 
 func _can_be_hit_by(source: SkirmishEntity, hit: HitConfig) -> bool:
 	if is_dead or not is_active or not is_instance_valid(source) or source.is_dead or not source.is_active:
@@ -295,22 +300,19 @@ func _is_in_combo() -> bool:
 
 func _react_to_hit(hit: HitConfig, source: SkirmishEntity, is_light: bool, is_unstoppable: bool) -> void:
 	var dir := signf(position.x - source.position.x)
-	var knocks_down := hit.knocks_down and not is_unstoppable
 	var staggers := hit.staggers and not is_unstoppable and not is_light
 	var is_ragdoll := state_machine.state == ragdoll_state and not is_unstoppable
-	var goes_down := knocks_down or is_ragdoll or (is_airborne() and staggers)
-	if knocks_down:
-		ScreenShake.shake_horizontal(12, 0.1, 12)
+	var goes_down := is_ragdoll or (is_airborne() and staggers)
 	if is_dead and not goes_down:
 		state_machine.transition_to(death_state)
 	elif hit.kind == HitConfig.Kind.GRAB and not is_unstoppable:
-		# GrabState holds and throws them from here
+		# GrabState holds them from here
 		launch_entity(Vector2.ZERO, 0.0, source)
 	elif goes_down:
-		launch_entity(Vector2(dir * hit.launch.x * LAUNCH_SCALE, 0.0), hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
+		launch_entity(Vector2(dir * hit.launch.x * KNOCKBACK_SCALE, 0.0), hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif state_machine.state == exhausted_state:
 		exhausted_state.take_hit()
-	elif staggers and not entity_config.is_stagger_immune:
+	elif staggers:
 		state_machine.transition_to(hurt_state, {"dir": Vector2(dir, 0.0), "hitstun": hit.hitstun, "pushback": hit.pushback})
 
 func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
@@ -372,6 +374,20 @@ func heal(amount: int) -> void:
 	entity_config.curr_health += amount
 	pop_up("+%d" % amount, UIStyle.WIN)
 
+# ----- shell -----
+
+func _hit_shell(hit: HitConfig, source: SkirmishEntity, use: int, is_second_hit: bool) -> void:
+	shell_left -= 1
+	hit_shake = HitShake.HORIZONTAL
+	_spawn_shield_effect(signf(position.x - source.position.x))
+	source.hit_blocked.emit(hit, 0, use, is_second_hit)
+	if shell_left == 0:
+		entity_config.damage_taken_scale = BROKEN_SHELL_DAMAGE_SCALE
+		entity_config.tint = BROKEN_SHELL_TINT
+		rig.modulate = base_tint()
+		ScreenShake.shake_horizontal(12, 0.1, 12)
+		pop_up("Shell broken", UIStyle.GOLD, 1.25)
+
 # ----- blocking and fatigue -----
 
 func set_fatigue(max_fatigue_: int, exhausted_seconds_: float) -> void:
@@ -411,14 +427,10 @@ func _blocks(hit: HitConfig) -> bool:
 
 func _block(hit: HitConfig, source: SkirmishEntity, damage: int, use: int, is_second_hit: bool) -> void:
 	var dir := signf(position.x - source.position.x)
-	if hit.knocks_down:
-		damage = roundi(damage * KNOCKDOWN_FATIGUE_SCALE)
 	_spawn_shield_effect(dir)
 	hit_defended.emit(damage)
 	source.hit_blocked.emit(hit, damage, use, is_second_hit)
 	if not is_committed:
-		if hit.knocks_down:
-			_block_pushback.x = dir * KNOCKDOWN_BLOCK_PUSHBACK
 		if state_machine.state == move_state and dir != 0.0:
 			rig_wrapper.scale.x = -dir
 		rig.play_block()

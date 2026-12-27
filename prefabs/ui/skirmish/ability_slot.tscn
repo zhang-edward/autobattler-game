@@ -10,7 +10,7 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_next"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_in_use"]
 bg_color = Color(0.960784, 0.627451, 0.290196, 1)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
@@ -49,7 +49,7 @@ mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_slot")
 script = ExtResource("1_script")
 style = SubResource("StyleBoxFlat_slot")
-next_style = SubResource("StyleBoxFlat_next")
+in_use_style = SubResource("StyleBoxFlat_in_use")
 
 [node name="NameLabel" type="Label" parent="."]
 unique_name_in_owner = true

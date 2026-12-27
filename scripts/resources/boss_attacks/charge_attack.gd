@@ -43,7 +43,7 @@ func update(delta: float) -> bool:
 	for target in e.brain.opponents():
 		if not _hit_targets.has(target) and absf(target.global_position.x - e.global_position.x) <= REACH and target.z > -CLEAR_HEIGHT:
 			_hit_targets.append(target)
-			target.take_hit(HitConfig.create(damage, Vector2(600.0, -450.0), true), e)
+			target.take_hit(HitConfig.create(damage, Vector2(600.0, -450.0)), e)
 	if (_to_x - e.global_position.x) * e.facing() > 0.0:
 		return false
 	e.absolute_velocity = Vector2.ZERO
