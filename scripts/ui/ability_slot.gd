@@ -7,16 +7,17 @@ const SMALL_WIDTH := 120.0
 const FONT_SHARE := 0.13
 const MIN_FONT_SIZE := 13
 const MAX_FONT_SIZE := 22
-const PULSE_SCALE := 0.05
-const PULSES_PER_SECOND := 1.6
+const PULSE_SCALE := 0.1
+const PULSES_PER_SECOND := 2.0
+const DIMMED_ALPHA := 0.45
 
 @export var style: StyleBox
-@export var next_style: StyleBox
+@export var in_use_style: StyleBox
 
 var _ability: Ability
 var _pip_color: Color
 var _pip_size := PIP_SIZE
-var _is_empowered := false
+var _is_in_use := false
 var _pulse_time := 0.0
 
 @onready var _name_label: Label = %NameLabel
@@ -61,27 +62,29 @@ func set_uses_left(uses_left: int) -> void:
 	_uses_label.visible = uses_left >= 0
 	_uses_label.text = str(uses_left)
 
-func set_next(is_next: bool) -> void:
-	add_theme_stylebox_override("panel", next_style if is_next else style)
-	var color := UIStyle.DARK_TEXT if is_next else UIStyle.MUTED
+func set_in_use(in_use: bool, burns: bool) -> void:
+	_flames.emitting = burns
+	if in_use == _is_in_use:
+		return
+	_is_in_use = in_use
+	add_theme_stylebox_override("panel", in_use_style if in_use else style)
+	var color := UIStyle.DARK_TEXT if in_use else UIStyle.TEXT
 	_name_label.add_theme_color_override("font_color", color)
 	_uses_label.add_theme_color_override("font_color", color)
-
-func set_empowered(empowered: bool) -> void:
-	if empowered == _is_empowered:
-		return
-	_is_empowered = empowered
-	_flames.emitting = empowered
-	z_index = 1 if empowered else 0
+	z_index = 1 if in_use else 0
 	_pulse_time = 0.0
 	scale = Vector2.ONE
 	modulate = Color.WHITE
 
+func set_dimmed(dimmed: bool) -> void:
+	modulate.a = DIMMED_ALPHA if dimmed else 1.0
+
+# Starts at its biggest, so it shows on quick moves too
 func _process(delta: float) -> void:
-	if not _is_empowered:
+	if not _is_in_use:
 		return
+	var pulse := 0.5 + 0.5 * cos(_pulse_time * TAU * PULSES_PER_SECOND)
 	_pulse_time += delta
-	var pulse := 0.5 - 0.5 * cos(_pulse_time * TAU * PULSES_PER_SECOND)
 	pivot_offset = size * 0.5
-	scale = Vector2.ONE * (1.0 + PULSE_SCALE * (1.0 + pulse))
+	scale = Vector2.ONE * (1.0 + PULSE_SCALE * pulse)
 	modulate = Color.WHITE.lerp(Color(1.25, 1.2, 1.0), pulse)

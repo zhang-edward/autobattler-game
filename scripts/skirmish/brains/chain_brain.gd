@@ -19,6 +19,9 @@ var entity: SkirmishEntity
 # Copies, as moves can leave them during the fight
 var chains: Array[Chain] = []
 var ability_index := 0
+# The last one started
+var _ability_in_use: Ability
+var is_empowered := false
 # Types of the moves landed in a row in the current chain. A miss clears it.
 var landed_types: Array[Ability.AttackType] = []
 # Null between chains
@@ -127,6 +130,10 @@ func _approach(ability: Ability, to_target: float) -> Vector2:
 func active_effects(ability: Ability) -> Array[AbilityEffect]:
 	return ability.effects.filter(func(effect: AbilityEffect) -> bool: return effect.is_active(self))
 
+func is_using(ability: Ability) -> bool:
+	var state: State = entity.state_machine.state
+	return ability == _ability_in_use and (state is AbilityState or state == entity.magnet_state)
+
 func is_next_empowered() -> bool:
 	var ability := next_ability()
 	if ability == null or not _attacks(ability):
@@ -134,7 +141,8 @@ func is_next_empowered() -> bool:
 	return _next_doubler != null or active_effects(ability).any(func(effect: AbilityEffect) -> bool: return effect.burns())
 
 func ability_started(ability: Ability) -> void:
-	var was_empowered := is_next_empowered()
+	_ability_in_use = ability
+	is_empowered = is_next_empowered()
 	_chain = next_chain()
 	_chain.extra_damage += ability.chain_damage()
 	extra_damage = _chain.extra_damage + _chain.neighbor_damage(ability_index)
@@ -147,7 +155,7 @@ func ability_started(ability: Ability) -> void:
 		doubler = _next_doubler
 		_next_doubler = null
 	ability_index += 1
-	ability_used.emit(ability, was_empowered)
+	ability_used.emit(ability, is_empowered)
 	for effect in ability.effects:
 		effect.on_used(self, ability)
 
@@ -173,6 +181,8 @@ func replace(ability: Ability, next: Ability) -> void:
 	var chain := _chain_of(ability)
 	chain.abilities[chain.abilities.find(ability)] = next
 	moves.insert(moves.find(ability) + 1, next)
+	if ability == _ability_in_use:
+		_ability_in_use = next
 	entity.add_ability(next)
 
 func _chain_of(ability: Ability) -> Chain:

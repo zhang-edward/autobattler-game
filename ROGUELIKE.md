@@ -85,7 +85,8 @@ Some moves do something extra when the moves landed right before them in the sam
 - Nothing carries over to the next chain.
 - A move that hits several times counts once. A projectile counts as landed when it's fired.
 - In setup, a combo move has its bonus icon on it. It glows and the icon lights up if the moves before it would charge it. Hovering it dims the moves that don't charge it.
-- In a fight, the dots on a move in the bar fill as the combo builds. When the next move's bonus is ready, it burns and pulses.
+- In a fight, the dots on a move in the bar fill as the combo builds.
+- The move being used pulses in the bar, and burns if it has a bonus. Once it's over, it's dimmed until its chain has recharged.
 - The line above each chain in the bar fills up as the chain recharges.
 
 ### Lead Jab
@@ -93,7 +94,7 @@ Some moves do something extra when the moves landed right before them in the sam
 4 damage. If it lands, the next attack in the chain hits twice.
 
 - It skips over moves that don't attack.
-- The next move's tile burns when it will hit twice, the same as for combo bonuses.
+- A move that hits twice burns in the bar while it's used, the same as for combo bonuses.
 
 ### Empower
 
