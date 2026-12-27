@@ -3,6 +3,11 @@
 [ext_resource type="Script" path="res://scripts/scenes/move_reward.gd" id="1_script"]
 [ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/chain_row.tscn" id="4_chain"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/sequence_slot.tscn" id="5_slot"]
+[ext_resource type="Script" path="res://scripts/ui/run/map_area.gd" id="6_area"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/run/map_node_button.tscn" id="7_node"]
+[ext_resource type="Script" path="res://scripts/ui/screen_popup.gd" id="8_popup"]
 
 [node name="MoveReward" type="Control"]
 layout_mode = 3
@@ -14,6 +19,8 @@ grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 card_scene = ExtResource("3_card")
+chain_scene = ExtResource("4_chain")
+slot_scene = ExtResource("5_slot")
 
 [node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
@@ -59,12 +66,125 @@ layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="SkipButton" type="Button" parent="Center/VBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(220, 64)
+[node name="Buttons" type="HBoxContainer" parent="Center/VBox"]
 layout_mode = 2
-size_flags_horizontal = 4
+theme_override_constants/separation = 16
+
+[node name="MovesButton" type="Button" parent="Center/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 22
+text = "Moves"
+
+[node name="MapButton" type="Button" parent="Center/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"SecondaryButton"
+theme_override_font_sizes/font_size = 22
+text = "Map"
+
+[node name="SkipButton" type="Button" parent="Center/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 64)
+layout_mode = 2
+size_flags_horizontal = 10
 focus_mode = 0
 theme_type_variation = &"SecondaryButton"
 theme_override_font_sizes/font_size = 22
 text = "Skip"
+
+[node name="MovesPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+script = ExtResource("8_popup")
+
+[node name="Center" type="CenterContainer" parent="MovesPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="MovesPopup/Center"]
+custom_minimum_size = Vector2(900, 0)
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="ChainsCard" type="PanelContainer" parent="MovesPopup/Center/VBox"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="Chains" type="VBoxContainer" parent="MovesPopup/Center/VBox/ChainsCard"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="InventoryCard" type="PanelContainer" parent="MovesPopup/Center/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="MovesPopup/Center/VBox/InventoryCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="MovesPopup/Center/VBox/InventoryCard/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeadingLabel"
+theme_override_font_sizes/font_size = 16
+text = "INVENTORY"
+
+[node name="InventoryList" type="HFlowContainer" parent="MovesPopup/Center/VBox/InventoryCard/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+
+[node name="MapPopup" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.7)
+script = ExtResource("8_popup")
+
+[node name="Center" type="CenterContainer" parent="MapPopup"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="MapPopup/Center"]
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="MapArea" type="Control" parent="MapPopup/Center/Card"]
+custom_minimum_size = Vector2(1720, 860)
+layout_mode = 2
+script = ExtResource("6_area")
+node_scene = ExtResource("7_node")
+can_choose = false
+
+[node name="HoverCard" parent="." instance=ExtResource("3_card")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0

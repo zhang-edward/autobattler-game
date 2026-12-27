@@ -53,7 +53,7 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - Every fight is against one enemy. Regular enemies have 15% more health for every column after the first.
 - 2 or 3 nodes from the 3rd column on are elites, a harder fight. There's always a path around one, and never two in a row.
 - The player has 200 health for the whole run. Between fights, beating an elite heals 40 and a campfire heals 80. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
-- After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory.
+- After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory. Buttons there open popups with their chains and inventory, and with the map.
 - The player starts with 2 chains, and gets another after winning 2 and 5 fights.
 - The chains are kept from fight to fight.
 - A run starts with 4 moves in the first chain: 3 different ones at random from Jab, One-Two, Lead Jab, Warm Up, Uppercut, Air Jab and Breather, and 1 from Big Punch, Dash Kick, Haymaker and Piledriver.
@@ -290,7 +290,8 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | Elite and boss traits, bosses breaking out | `scripts/resources/enemy_phase.gd`, `scripts/skirmish/enemy_phases.gd` |
 | Boss attacks | `scripts/resources/boss_attacks/`, `scripts/skirmish/states/boss_attack_state.gd`, `scripts/skirmish/fx/telegraph.gd`, `scripts/skirmish/combat/shockwave.gd` |
 | Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/boss_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/skirmish.tscn` |
-| Map, reward, campfire and end screens | `scenes/map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/` |
+| Map, reward, campfire and end screens | `scenes/map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/`, `scripts/ui/screen_popup.gd` |
+| The map, on its own screen and on the reward screen | `scripts/ui/run/map_area.gd`, `scripts/ui/run/map_node_button.gd` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
 | What moves do besides hitting, combo bonuses included | `scripts/resources/effects/`. `ability_effect.gd` lists everything an effect can do |
 | Fight setup, and when a fight ends | `scenes/skirmish.tscn`, `scripts/scenes/skirmish.gd` |
@@ -301,7 +302,7 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | Starting a move, air steering | `scripts/skirmish/states/skirmish_state.gd` |
 | Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
 | Dash | `scripts/skirmish/states/magnet_state.gd` |
-| Chains in setup | `scripts/ui/chain_row.gd`, `scripts/ui/sequence_slot.gd` |
+| Chains in setup and on the reward screen | `scripts/ui/chain_row.gd`, `scripts/ui/sequence_slot.gd` |
 | Stats about every fight | `scripts/skirmish/skirmish_log.gd`, which adds a line to `telemetry/fights.jsonl`. The file isn't in git |
 | Stats screen after a fight | `prefabs/ui/skirmish/skirmish_stats_panel.tscn`, `scripts/ui/skirmish_stats_panel.gd`, with the numbers from `skirmish_log.gd` |
 | Move bar | `prefabs/ui/skirmish/ability_bar.tscn`, `scripts/ui/ability_bar.gd`, `scripts/ui/chain_bar.gd`, `scripts/ui/ability_slot.gd` |

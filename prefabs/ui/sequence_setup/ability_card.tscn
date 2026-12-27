@@ -109,6 +109,7 @@ size_flags_vertical = 3
 theme_type_variation = &"MutedLabel"
 theme_override_constants/line_spacing = 0
 theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
 
 [node name="Numbers" type="HBoxContainer" parent="VBox"]
 layout_mode = 2

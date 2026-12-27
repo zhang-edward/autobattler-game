@@ -1,6 +1,8 @@
 class_name AbilityCard
 extends Button
 
+const HOVER_GAP := 10.0
+
 var ability: Ability
 var is_draggable := true
 
@@ -34,6 +36,20 @@ func configure(ability_: Ability) -> void:
 	if hit != null:
 		var hits := ability.get_hit_count()
 		_damage_label.text = "%s%d dmg" % ["%d × " % hits if hits > 1 else "", hit.damage]
+
+## Shows the slot's move right below it, or above if there's no room. Hides without a slot.
+func show_next_to(slot: SequenceSlot) -> void:
+	visible = slot != null
+	if slot == null:
+		return
+	configure(slot.ability)
+	set_charged(slot.is_charged)
+	reset_size()
+	var rect := slot.get_global_rect()
+	var y := rect.end.y + HOVER_GAP
+	if y + size.y > get_viewport_rect().size.y:
+		y = rect.position.y - HOVER_GAP - size.y
+	global_position = Vector2(maxf(rect.get_center().x - size.x * 0.5, 0.0), y)
 
 static func seconds(amount: float) -> String:
 	return String.num(amount).trim_suffix(".0") + "s"
