@@ -17,3 +17,6 @@ func _next_names() -> Array[String]:
 
 func on_used(brain: ChainBrain, ability: Ability) -> void:
 	brain.replace(ability, next)
+
+func on_upgraded() -> void:
+	next = next.upgraded()

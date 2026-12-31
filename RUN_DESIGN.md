@@ -13,7 +13,7 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 | Regular enemy | A fight against one regular enemy | Yes |
 | Elite | A harder fight that gives a move and 40 health | Yes |
 | Random event | Could give a relic, upgrade a move, remove a move, heal the player, or give a move | No |
-| Campfire | Choose one: heal, or upgrade a move | Heal |
+| Campfire | Choose one: heal, or upgrade a move | Yes |
 | Boss | A fight against a boss enemy type | Yes |
 
 ## Decided
@@ -26,13 +26,14 @@ A run is a map with branching paths, like Slay the Spire. The player picks the n
 - After every fight, the player picks 1 of 3 moves. It goes to their inventory.
 - The player starts with 1 chain, and gets another after winning 2 and 5 fights.
 - The player sees the next fight's enemy and its chains before they build their chains.
+- Every move has one set upgrade, for its damage, how long its state lasts, or its cooldown.
+- The first 2 columns only have the basic enemy, without a rule.
 - Relics last for one run, so every run starts without any.
 
 ## Open questions
 
 - How far ahead does the map show the enemies? It shows all of them for now, since they're the only thing that makes paths differ.
 - What does removing a move do for the player? They already choose which moves go in their chains, so an unwanted move can just be left out.
-- What does upgrading a move change?
 - Are random events the only way to get relics?
 - Are there more acts after the first? If so, what does the player get for beating a boss?
 

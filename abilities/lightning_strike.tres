@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/resources/projectiles/stationary_motion.gd" id="stationary_motion"]
 [ext_resource type="Texture2D" uid="uid://c7onjaub0r4mm" path="res://prefabs/fx_ramps/fire.tres" id="fire"]
 [ext_resource type="Texture2D" uid="uid://w4hslm48jkqp" path="res://prefabs/fx_ramps/ice.tres" id="ice"]
+[ext_resource type="Script" path="res://scripts/resources/move_upgrade.gd" id="move_upgrade"]
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
@@ -36,6 +37,10 @@ duration = 0.3
 script = ExtResource("phase")
 duration = 0.6
 
+[sub_resource type="Resource" id="Resource_upgrade"]
+script = ExtResource("move_upgrade")
+less_cooldown = 1.0
+
 [resource]
 script = ExtResource("ability")
 attack_type = 4
@@ -51,3 +56,5 @@ anim = "male-rig/punch_big"
 startup = SubResource("startup")
 recovery = SubResource("recovery")
 hit_smear_ramp = ExtResource("ice")
+upgrade = SubResource("Resource_upgrade")
+hits_downed = true

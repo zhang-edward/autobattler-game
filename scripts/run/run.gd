@@ -105,6 +105,17 @@ func reward_options() -> Array[Ability]:
 func add_move(ability: Ability) -> void:
 	inventory.append(ability.duplicate())
 
+func upgradable_moves() -> Array[Ability]:
+	return (chain_moves() + inventory).filter(func(a: Ability) -> bool: return a.can_upgrade())
+
+## Puts the upgraded move where the old one was
+func upgrade_move(ability: Ability) -> void:
+	var lists: Array = chains.map(func(chain: Chain) -> Array: return chain.abilities) + [inventory]
+	for list: Array in lists:
+		var index := list.find(ability)
+		if index != -1:
+			list[index] = ability.upgraded()
+
 func chain_moves() -> Array[Ability]:
 	var moves: Array[Ability] = []
 	for chain in chains:

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/phase_config.gd" id="3_phase"]
 [ext_resource type="Script" path="res://scripts/resources/effects/neighbor_damage_effect.gd" id="neighbor_damage_effect"]
 [ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
+[ext_resource type="Script" path="res://scripts/resources/move_upgrade.gd" id="move_upgrade"]
 
 [sub_resource type="Resource" id="Resource_recovery"]
 script = ExtResource("3_phase")
@@ -13,6 +14,10 @@ duration = 0.8
 [sub_resource type="Resource" id="Resource_neighbor_damage_effect"]
 script = ExtResource("neighbor_damage_effect")
 damage = 4
+
+[sub_resource type="Resource" id="Resource_upgrade"]
+script = ExtResource("move_upgrade")
+less_cooldown = 1.0
 
 [resource]
 script = ExtResource("1_ability")
@@ -23,3 +28,4 @@ chain_cooldown = 1.5
 anim = "male-rig/level_up"
 recovery = SubResource("Resource_recovery")
 effects = Array[ExtResource("ability_effect")]([SubResource("Resource_neighbor_damage_effect")])
+upgrade = SubResource("Resource_upgrade")

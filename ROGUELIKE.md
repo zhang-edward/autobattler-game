@@ -53,6 +53,7 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - Every fight is against one enemy. Regular enemies have 15% more health for every column after the first.
 - 2 or 3 nodes from the 3rd column on are elites, a harder fight. There's always a path around one, and never two in a row.
 - The player has 200 health for the whole run. Between fights, beating an elite heals 40 and a campfire heals 80. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
+- A campfire is a choice: heal, or upgrade a move (see Upgrades).
 - After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory. Buttons there open popups with their chains and inventory, and with the map.
 - The player starts with 2 chains, and gets another after winning 2 and 5 fights.
 - The chains are kept from fight to fight.
@@ -139,6 +140,19 @@ Every move adds this to its chain's cooldown:
 - Fatigue is what the move added to enemies who blocked. It only shows if there was any.
 - A wall slam's damage counts for the move that launched the enemy.
 
+### Upgrades
+
+At a campfire, the player can upgrade a move instead of healing. Every move has one set upgrade, and gets it once. It raises the move's damage, makes its state last longer, or lowers the cooldown it adds. An upgraded move has a + after its name.
+
+| Upgrade | Moves |
+|---|---|
+| More damage on every hit | Flurry +1, Rapid Jab +1, Air Jab +2, One-Two +3, Last One Standing +3, Lead Jab +4, Jab +4, Warm Up +4, Second Wind +6, Haymaker +10, Piledriver +20 |
+| Longer state | Hook +0.4s, Uppercut +0.4s, Rising Uppercut +0.4s (both launch higher), Big Punch +1s, Air Finisher +1s |
+| Less cooldown | Breaking Point -0.5s, Dash Kick -1s, Grab -1s, Lightning Strike -1s, Breather -1s, Empower -1s, Rally -1s |
+
+- Only that copy of the move is upgraded.
+- An upgraded Warm Up turns into an upgraded Hook, and that into an upgraded Big Punch.
+
 ### Limited moves
 
 A move with "Limited 2" works twice per fight. After that it's spent, and leaves its chain. Uses count whether the move hits or misses, and everything resets after the fight.
@@ -179,7 +193,7 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 - It stops at full. They still block, but the next hit they block exhausts them: they go down and can't block or act. After that their fatigue is back at 0. The hero is down for 4s, elites and bosses for 3s. Hits that freeze them make it a little longer.
 - Hits on someone who is down do normal damage to health, and nothing gets them up early.
 - Only grabs go through a block. No enemy on the map has one.
-- Nobody can block while they're staggered or grabbed.
+- Nobody can block while they're staggered, airborne, knocked down or grabbed.
 - A blocked hit counts as landed for combo bonuses and for cutting off the recovery. It doesn't stagger, but it does set off Thorns.
 - The hero has 40 fatigue (`Run.MAX_FATIGUE`). Setup shows how much elites and bosses have.
 - A break can interrupt a boss attack.
@@ -204,9 +218,25 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 ### Hits
 
 - A normal hit does damage but doesn't interrupt the target. This goes for the hero and the enemies.
-- Only a move that staggers interrupts, and its card says "Stagger". For now that's just Dash Kick, for 1.1s.
-- Grabs interrupt too. They hold the target, then let go.
-- There are no knockdowns, launches or knockback. Only running out of fatigue puts a fighter on the floor.
+- Grabs interrupt. They hold the target, then let go.
+- There's no knockback.
+
+### States
+
+Some of the heavier moves put the target in a state, which interrupts its chain. Every hit of theirs that isn't blocked does it. Enemies' moves do it to the hero too. The move's card shows the state and how long it lasts. Light moves like Jab, One-Two and Rapid Jab only do damage, or they would lock an enemy down.
+
+| State | What it does | What it sets up | Moves |
+|---|---|---|---|
+| Stagger | A short stun, as long as the move's `hitstun` (0.35s to 1.1s) | Any move | Dash Kick, Hook |
+| Airborne | Thrown up until they land, 1s to 1.5s | Aerials do 1.5 times the damage. Moves that can't hit someone in the air wait for them to land | Uppercut, Rising Uppercut |
+| Knockdown | On the floor for 1.5s | Only some moves hit someone who is down: Haymaker, Lightning Strike, Grab and Piledriver. The others wait for them to get up | Big Punch, Air Finisher. Enemies: Body Blow, Drop Kick, Energy Blast |
+
+- A blocked hit never causes a state. A hit on a shell doesn't either.
+- So the hero, elites and bosses are only open to one while they can't block: exhausted, grabbed, or already in a state. Regular enemies always are.
+- A knockdown on someone in the air slams them down first. They count as down from the moment they're slammed.
+- Any hit on someone airborne keeps them up a little longer.
+- Someone who is exhausted is already down, so staggers and knockdowns do nothing more. Every move still hits them. They can be thrown up, and go back down if they're still exhausted when they land.
+- The rest of a move that has already started still hits someone who gets knocked down.
 
 ### Enemies
 
@@ -216,10 +246,12 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 - They fight with chains, by the same rules as the hero: they do the first ready one in order, every move adds its cooldown, combo bonuses count, and a stagger, a grab or exhaustion interrupts it. Their chains recharge twice as fast as the player's. A chain in the tables is moves joined by →.
 - Their moves don't have limited uses, and while every chain is on cooldown they stay close.
 - Regular enemies never block.
-- Every regular enemy is a test of how the player built their chains. It has one rule that asks for something, and one short chain of plain Jabs and Light Kicks.
+- The first 2 columns only have Thugs, the basic enemy, with nothing special about them.
+- From the 3rd column on, every regular enemy is a test of how the player built their chains. It has one rule that asks for something, and one short chain of plain Jabs and Light Kicks.
 
 | Enemy | Health | Chain | Rule | Asks for |
 |---|---|---|---|---|
+| Thug | 190 | Light Kick → Jab | None | |
 | Thorns | 230 | Light Kick → Jab → Light Kick | Each hit the player lands costs them 2 health | A few big hits |
 | Shell | 200 | Jab → Light Kick → Jab | Its shell takes 15 hits to break. Until then, hits do nothing else. After that, hits do 50% more damage | Many hits |
 | Regenerator | 260 | Light Kick → Light Kick → Jab | Heals 12 a second once it hasn't been hit for 1s | No gaps between attacks |
@@ -299,6 +331,8 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | How the hero moves between chains and dashes | `scripts/skirmish/brains/player_brain.gd` |
 | The chain rules both sides share, moves being spent or replaced | `scripts/skirmish/brains/chain_brain.gd` |
 | Enemy AI | `scripts/skirmish/brains/enemy_brain.gd` |
+| States hits cause | `scripts/skirmish/combat/hit_config.gd`, `_react_to_hit` in `skirmish_entity.gd`, and `hurt_state.gd`, `ragdoll_state.gd` (airborne) and `knockdown_state.gd` in `scripts/skirmish/states/` |
+| Upgrades | `scripts/resources/move_upgrade.gd`, `upgraded()` in `scripts/resources/ability.gd`, `scripts/scenes/campfire.gd` |
 | Fighter: movement, hits, health, fatigue | `scripts/skirmish/skirmish_entity.gd`, with its stats and boosts in `scripts/resources/entity_config.gd` |
 | Starting a move, air steering | `scripts/skirmish/states/skirmish_state.gd` |
 | Phases of a move, and cutting off recovery | `scripts/skirmish/states/ability_state.gd` |
@@ -317,7 +351,11 @@ How it fits together:
 ## Common changes
 
 - **Trying a moveset against an elite or boss:** run `scenes/debug/boss_test.tscn`. It has every move to pick from, and shows how the last 3 fights went. Escape leaves a fight. The code is `scripts/debug/boss_test.gd`.
-- **Whether a hit staggers, and for how long:** `staggers` and `hitstun` on the hit in the move's file.
+- **A hit's state:** `state` on the hit in the move's file. `hitstun` is how long a stagger lasts, `knockdown_seconds` a knockdown, and `launch` how high airborne goes.
+- **How long a knockdown lasts by default:** `SECONDS` in `KnockdownState`.
+- **Which moves hit someone who is down:** `hits_downed` in the move's file.
+- **How much more aerials do to someone airborne:** `AIRBORNE_AERIAL_DAMAGE_SCALE` in `SkirmishEntity`.
+- **What a move's upgrade does:** `upgrade` in its file, a `MoveUpgrade`. Without one, it can't be upgraded.
 - **Which moves the player can't get:** `CUT_MOVES` in `Run`. Enemies can still use them.
 - **What a move does besides hitting:** `effects` in its file in `abilities/`. A move can have several.
 - **A new kind of effect:** extend `AbilityEffect`, or `ComboBonus` if the moves before it have to charge it. Override what it needs, including the text on the card. Nothing else has to change, unless it needs something no effect does yet.

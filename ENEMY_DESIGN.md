@@ -27,7 +27,8 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 
 - The hero can't dodge. Every solve has to come from the chains.
 - Every fight is one on one.
-- Regular enemies test the player with one rule each, not with their attacks. Rules aren't combined.
+- The run starts with one basic enemy that has no rule, the Thug.
+- The other regular enemies test the player with one rule each, not with their attacks. Rules aren't combined.
 - The player's moves are all work in progress. Enemies are designed first, and the moves are made to fit them.
 - An elite has one regular enemy's rule, with longer chains and a block. An act boss has two at once, and its attacks change as its health drops.
 - Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. The player should expect to lose the first few tries.

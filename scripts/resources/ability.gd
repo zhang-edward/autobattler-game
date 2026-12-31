@@ -15,15 +15,42 @@ const GROUNDED_HEIGHT := 40.0
 @export var ability_range := 150.0
 @export var hits_grounded := true
 @export var hits_aerial := false
+## Whether it goes for someone who is knocked down. Without it, the chain waits for them to get up.
+@export var hits_downed := false
 @export var anim := ""
 @export var startup: PhaseConfig = PhaseConfig.create(0.0)
 @export var recovery: PhaseConfig = PhaseConfig.create(0.0)
 @export var hit_smear_ramp: GradientTexture1D
 @export var hit_smear_texture: Texture2D
 @export var hit_smear_flip := false
+## Null: it can't be upgraded
+@export var upgrade: MoveUpgrade
+@export_storage var is_upgraded := false
 
 func get_hit() -> HitConfig:
 	return null
+
+## Every different one it has
+func get_hits() -> Array[HitConfig]:
+	var hits: Array[HitConfig] = []
+	if get_hit() != null:
+		hits.append(get_hit())
+	return hits
+
+func can_upgrade() -> bool:
+	return upgrade != null and not is_upgraded
+
+## A copy with the upgrade. Copies share their hits and effects, so this one gets its own.
+func upgraded() -> Ability:
+	var copy := duplicate_deep() as Ability
+	if not can_upgrade():
+		return copy
+	copy.is_upgraded = true
+	copy.ability_name += "+"
+	upgrade.apply(copy)
+	for effect in copy.effects:
+		effect.on_upgraded()
+	return copy
 
 static func attack_type_name(type: AttackType) -> String:
 	return AttackType.keys()[type].capitalize()
@@ -32,7 +59,12 @@ func get_hit_count() -> int:
 	return 1
 
 func get_text() -> String:
-	return _join(effects.map(func(e: AbilityEffect) -> String: return e.get_text()))
+	var texts := effects.map(func(e: AbilityEffect) -> String: return e.get_text())
+	if attack_type == AttackType.AERIAL:
+		texts.append("%s× damage to airborne enemies" % String.num(SkirmishEntity.AIRBORNE_AERIAL_DAMAGE_SCALE))
+	if hits_downed:
+		texts.append("Hits downed enemies")
+	return _join(texts)
 
 func get_uses_text() -> String:
 	return _join(effects.map(func(e: AbilityEffect) -> String: return e.get_uses_text()))
@@ -71,6 +103,10 @@ func can_use_from_state(user: SkirmishEntity) -> bool:
 	return user_state != UserState.GROUNDED or not user.is_airborne()
 
 func can_target(target: SkirmishEntity) -> bool:
+	if target.is_knocked_down():
+		return hits_downed
+	if target.is_knocked_airborne():
+		return hits_aerial
 	if target.z >= -GROUNDED_HEIGHT:
 		return hits_grounded
 	return hits_aerial

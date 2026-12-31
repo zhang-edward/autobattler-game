@@ -11,6 +11,7 @@
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
+state = 3
 kind = 1
 damage = 20
 launch = Vector2(200, -150)

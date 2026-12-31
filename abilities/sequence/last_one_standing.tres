@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://prefabs/fx_ramps/void.tres" id="6_ramp"]
 [ext_resource type="Script" path="res://scripts/resources/effects/spent_damage_effect.gd" id="spent_damage_effect"]
 [ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
+[ext_resource type="Script" path="res://scripts/resources/move_upgrade.gd" id="move_upgrade"]
 
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_hit")
@@ -33,6 +34,10 @@ duration = 0.25
 [sub_resource type="Resource" id="Resource_spent_damage_effect"]
 script = ExtResource("spent_damage_effect")
 
+[sub_resource type="Resource" id="Resource_upgrade"]
+script = ExtResource("move_upgrade")
+damage = 3
+
 [resource]
 script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
@@ -46,3 +51,4 @@ startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("6_ramp")
 effects = Array[ExtResource("ability_effect")]([SubResource("Resource_spent_damage_effect")])
+upgrade = SubResource("Resource_upgrade")

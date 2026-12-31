@@ -62,3 +62,7 @@ func on_over(_user: SkirmishEntity) -> void:
 ## Returns whether the fighter gets up at once
 func on_exhausted(_brain: ChainBrain, _ability: Ability) -> bool:
 	return false
+
+## When the move it's on is upgraded. This effect is only that move's by then.
+func on_upgraded() -> void:
+	pass

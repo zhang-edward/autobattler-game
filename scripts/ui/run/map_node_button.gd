@@ -31,7 +31,7 @@ func configure(node_: MapNode, is_available: bool) -> void:
 		fire.custom_minimum_size = Vector2.ONE * CAMPFIRE_SIZE
 		fire.mouse_filter = MOUSE_FILTER_IGNORE
 		_content.add_child(fire)
-		tooltip_text = "+%d health, or remove a move" % Run.CAMPFIRE_HEAL
+		tooltip_text = "+%d health, or upgrade a move" % Run.CAMPFIRE_HEAL
 		return
 	var icon := EnemyIcon.create(node.enemy, ICON_SIZES[node.enemy.tier])
 	icon.enable_tooltip()

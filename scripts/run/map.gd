@@ -15,12 +15,14 @@ const CAMPFIRE_FLOORS: Array[int] = [4, 5, 6]
 
 # TUNE: [first floor, last floor, file name in enemies/]
 const ENEMIES := [
-	[1, 7, "thorns"],
-	[1, 7, "shell"],
-	[1, 7, "regenerator"],
-	[1, 7, "interruptor"],
-	[1, 7, "decay"],
-	[1, 7, "exhaust_punisher"],
+	# The basic one, without a rule
+	[1, 2, "thug"],
+	[3, 7, "thorns"],
+	[3, 7, "shell"],
+	[3, 7, "regenerator"],
+	[3, 7, "interruptor"],
+	[3, 7, "decay"],
+	[3, 7, "exhaust_punisher"],
 ]
 # [first floor, file name in enemies/]
 const ELITES := [

@@ -57,7 +57,7 @@ func _physics_process(delta: float) -> void:
 	for chain in chains:
 		chain.cooldown_left = maxf(chain.cooldown_left - recharge, 0.0)
 	var state: State = entity.state_machine.state
-	if _chain != null and (state == entity.hurt_state or state == entity.ragdoll_state or entity.is_exhausted()):
+	if _chain != null and (state in [entity.hurt_state, entity.ragdoll_state, entity.knockdown_state] or entity.is_exhausted()):
 		_end_chain()
 
 func next_chain() -> Chain:
