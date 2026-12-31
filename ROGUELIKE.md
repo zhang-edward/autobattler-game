@@ -43,7 +43,7 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - A stagger, a grab or exhaustion interrupts the chain. It goes on its full cooldown, and starts from the beginning the next time.
 - While every chain is on cooldown, the hero keeps away from the enemy and doesn't attack.
 - It walks only as close as that move needs, so ranged moves are used from a distance. It attacks as soon as it's in reach.
-- If the next move only hits enemies on the ground and the enemy is in the air, it waits for them to land. If a move only hits enemies in the air and the enemy is on the ground, it misses and the chain goes on. No move is like that now.
+- If the next move is grounded and the enemy is in the air, it waits for them to land. If a move is only aerial and the enemy isn't in the air, it misses and the chain goes on (see Move types).
 - It doesn't dodge, back away or jump. It blocks by itself (see Defense).
 
 ### The run
@@ -89,15 +89,31 @@ A question mark on the map. The player picks one of two options, and then sees t
 - The player can't start a fight without an attack in a chain.
 - Moves used to have placement rules, such as "right after 2 strikes". They were removed.
 
+### Move types
+
+A move's types say who it can hit. A move can have several.
+
+| Type | Hits | Moves |
+|---|---|---|
+| Grounded | Anyone on the ground | Every attack except Air Jab and Air Finisher |
+| Aerial | Anyone in the air | Uppercut, Rising Uppercut, Air Jab, Air Finisher |
+| Downed | Anyone knocked down | Haymaker, Lightning Strike, Grab, Piledriver |
+| Passive | Nobody. It gives a bonus instead of attacking | Breather, Empower, Rally |
+
+- Air Jab and Air Finisher are only aerial, so something has to launch the enemy first, such as Uppercut. If the enemy is on the ground or knocked down, they miss: the full recovery plays, and it breaks combos.
+- Someone who is exhausted counts as on the ground.
+- Moves used to be strikes, aerials, wall slams, grabs or projectiles. Grabs and projectiles still work differently, but they aren't types.
+- The card has a tag for each type. In a chain, a move's border has the colour of its least common type: downed, then aerial, then grounded.
+
 ### Combo bonuses
 
-Some moves do something extra when the moves landed right before them in the same chain were all of one type.
+Some moves do something extra when the moves landed right before them in the same chain all had one type. A move with several types counts for each of them.
 
 | Move | Charged by | Bonus |
 |---|---|---|
-| Big Punch | 1 to 5 strikes | 8 more damage for each |
-| Air Finisher | 2 aerials | Double damage |
-| Dash Kick | 2 aerials | Moves and attacks 1.5 times as fast for 4s |
+| Big Punch | 1 to 5 grounded moves | 8 more damage for each |
+| Air Finisher | 2 aerial moves | Double damage |
+| Dash Kick | 2 aerial moves | Moves and attacks 1.5 times as fast for 4s |
 
 - A miss starts the count over. Waiting, getting hit, or using a move that doesn't attack doesn't.
 - Nothing carries over to the next chain.
@@ -264,8 +280,8 @@ Some of the heavier moves put the target in a state, which interrupts its chain.
 | State | What it does | What it sets up | Moves |
 |---|---|---|---|
 | Stagger | A short stun, as long as the move's `hitstun` (0.35s to 1.1s) | Any move | Dash Kick, Hook |
-| Airborne | Thrown up until they land, 1s to 1.5s | Aerials do 1.5 times the damage. Moves that can't hit someone in the air wait for them to land | Uppercut, Rising Uppercut |
-| Knockdown | On the floor for 1.5s | Only some moves hit someone who is down: Haymaker, Lightning Strike, Grab and Piledriver. The others wait for them to get up | Big Punch, Air Finisher. Enemies: Body Blow, Drop Kick, Energy Blast |
+| Airborne | Thrown up until they land, 1s to 1.5s | Aerial moves do 1.5 times the damage. Moves that can't hit someone in the air wait for them to land | Uppercut, Rising Uppercut |
+| Knockdown | On the floor for 1.5s | Only downed moves hit them. Grounded moves wait for them to get up, and moves that are only aerial miss | Big Punch, Air Finisher. Enemies: Body Blow, Drop Kick, Energy Blast |
 
 - A blocked hit never causes a state. A hit on a shell doesn't either.
 - So the hero, elites and bosses are only open to one while they can't block: exhausted, grabbed, or already in a state. Regular enemies always are.
@@ -339,7 +355,7 @@ Each elite has the rule of one regular enemy (in bold), and it never changes dur
 - Each act boss has the rules of two regular enemies (in bold) for the whole fight. Only its attacks change as its health drops.
 - A boss's shell comes before its block: hits on it don't cause fatigue. The shell shows in place of the fatigue bar until it breaks.
 - **Rushes:** stays close and attacks twice as often.
-- Resisting light hits (`light_resistance`) or the last type that hit them (`type_resistance`) still works in an `EnemyPhase`, but no enemy uses either.
+- Resisting light hits (`light_resistance`) or moves that share a type with the last one that hit them (`type_resistance`) still works in an `EnemyPhase`, but no enemy uses either.
 - Setup and the map say all of this, including what changes later for a boss. When it changes, the new trait's name pops up and the body turns that trait's colour.
 - After 4 or 5 hits in a row while it's staggered or grabbed, a boss breaks out: for 2.5s hits still hurt it, but it can't be staggered or grabbed. It also does this when its traits change. An icon over its head shows how long is left.
 - Every enemy's health is at the top right, with its fatigue if it can block. For elites and bosses, it also marks where a boss's attacks change.
@@ -358,9 +374,11 @@ Act bosses have these. Each marks the floor in red where it will hit, and the ma
 
 The player can get 22:
 
-- **Strikes:** Jab, Lead Jab, Rapid Jab, Dash Kick, Haymaker, Last One Standing, Second Wind, One-Two, Flurry, Warm Up, Breaking Point.
-- **Aerials:** Uppercut, Rising Uppercut, Air Jab, Air Finisher.
-- **Others:** Big Punch (wall slam), Grab, Piledriver, Lightning Strike (projectile), Breather, Empower and Rally (don't attack).
+- **Grounded:** Jab, Lead Jab, Rapid Jab, Dash Kick, Big Punch, Last One Standing, Second Wind, One-Two, Flurry, Warm Up, Breaking Point.
+- **Grounded and aerial:** Uppercut, Rising Uppercut.
+- **Grounded and downed:** Haymaker, Grab, Piledriver, Lightning Strike.
+- **Aerial:** Air Jab, Air Finisher.
+- **Passive:** Breather, Empower, Rally.
 
 Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only gets it from Warm Up. The player can't get the ones in `CUT_MOVES` in `Run`, but enemies use them.
 
@@ -403,10 +421,11 @@ How it fits together:
 
 ## Common changes
 
-- **Trying a moveset against an elite or boss:** run `scenes/debug/boss_test.tscn`. It has every move to pick from, and shows how the last 3 fights went. Escape leaves a fight. The code is `scripts/debug/boss_test.gd`.
+- **Trying a moveset against an elite or boss:** run `scenes/debug/boss_test.tscn`. It has every move to pick from, and shows how the last 3 fights went. The Leave fight button or Escape leaves a fight. The code is `scripts/debug/boss_test.gd`.
+- **Comparing moves:** run `scenes/debug/move_browser.tscn`. It's a table of every move, sorted by the column that's clicked. Selecting a move shows its effects and its damage in each situation, and can try it in a fight, which can be left the same way. The code is `scripts/debug/move_browser.gd`.
 - **A hit's state:** `state` on the hit in the move's file. `hitstun` is how long a stagger lasts, `knockdown_seconds` a knockdown, and `launch` how high airborne goes.
 - **How long a knockdown lasts by default:** `SECONDS` in `KnockdownState`.
-- **Which moves hit someone who is down:** `hits_downed` in the move's file.
+- **Who a move can hit:** `types` in the move's file. Without any, it's passive.
 - **How much more aerials do to someone airborne:** `AIRBORNE_AERIAL_DAMAGE_SCALE` in `SkirmishEntity`.
 - **What a move's upgrade does:** `upgrade` in its file, a `MoveUpgrade`. Without one, it can't be upgraded.
 - **Which moves the player can't get:** `CUT_MOVES` in `Run`. Enemies can still use them.

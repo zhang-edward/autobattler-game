@@ -23,7 +23,7 @@ var ability_index := 0
 var _ability_in_use: Ability
 var is_empowered := false
 # Types of the moves landed in a row in the current chain. A miss clears it.
-var landed_types: Array[Ability.AttackType] = []
+var landed_types: Array[int] = []
 # Null between chains
 var _chain: Chain
 # Every move used or not this fight, with the ones they turned into
@@ -90,7 +90,7 @@ func _end_chain() -> void:
 	chain_ended.emit(chain, was_interrupted)
 
 func _attacks(ability: Ability) -> bool:
-	return ability.attack_type != Ability.AttackType.NONE
+	return not ability.is_passive()
 
 func _has_attacks() -> bool:
 	return chains.any(func(chain: Chain) -> bool: return chain.abilities.any(_attacks))
@@ -113,7 +113,7 @@ func get_intent(_delta: float) -> Intent:
 		intent.direction = _move_between_chains(to_target)
 		return intent
 	# It only hits enemies in the air and they're on the ground, so it misses and the chain goes on
-	var has_no_target := not ability.can_target(target) and not ability.hits_grounded
+	var has_no_target := not ability.can_target(target) and not ability.hits(Ability.Type.GROUNDED)
 	if has_no_target or _can_reach(ability, target):
 		intent.ability = ability
 		intent.target = null if has_no_target else target
@@ -160,7 +160,7 @@ func ability_started(ability: Ability) -> void:
 		effect.on_used(self, ability)
 
 func ability_landed(ability: Ability) -> void:
-	landed_types.append(ability.attack_type)
+	landed_types.append(ability.types)
 
 func ability_missed(_ability: Ability) -> void:
 	landed_types.clear()

@@ -3,13 +3,13 @@ extends AbilityEffect
 
 ## Only works if the moves landed right before it were all of one type.
 
-@export var attack_type: Ability.AttackType
+@export var type: Ability.Type = Ability.Type.GROUNDED
 @export var count := 2
 
 ## How many of the last landed moves count toward it, up to `count`
-func progress(landed: Array[Ability.AttackType]) -> int:
+func progress(landed: Array[int]) -> int:
 	var run := 0
-	while run < mini(count, landed.size()) and landed[-1 - run] == attack_type:
+	while run < mini(count, landed.size()) and (landed[-1 - run] & type) != 0:
 		run += 1
 	return run
 
@@ -22,14 +22,14 @@ func is_charged(progress_: int) -> bool:
 func charging_moves(abilities: Array[Ability], index: int) -> Array[int]:
 	var moves: Array[int] = []
 	for i in range(index - 1, -1, -1):
-		if abilities[i].attack_type == attack_type and moves.size() < count:
+		if abilities[i].hits(type) and moves.size() < count:
 			moves.append(i)
-		elif abilities[i].attack_type != Ability.AttackType.NONE:
+		elif not abilities[i].is_passive():
 			break
 	return moves
 
 func get_text() -> String:
-	return "%d %ss → %s" % [count, Ability.attack_type_name(attack_type).to_lower(), get_effect_text()]
+	return "%d %s moves → %s" % [count, Ability.types_name(type).to_lower(), get_effect_text()]
 
 func get_effect_text() -> String:
 	return ""

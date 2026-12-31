@@ -1,0 +1,182 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/debug/move_browser.gd" id="1_script"]
+[ext_resource type="Theme" path="res://themes/ui_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://prefabs/ui/sequence_setup/ability_card.tscn" id="3_card"]
+
+[sub_resource type="StyleBoxFlat" id="table"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.0863, 0.1176, 0.1725, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.1451, 0.1843, 0.2588, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="selected"]
+bg_color = Color(0.1686, 0.1373, 0.098, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="hovered"]
+bg_color = Color(0.1098, 0.1451, 0.2118, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="title"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.0863, 0.1176, 0.1725, 1)
+
+[sub_resource type="StyleBoxFlat" id="title_hover"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.1451, 0.1843, 0.2588, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[node name="MoveBrowser" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0549, 0.0745, 0.1137, 1)
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 28.0
+offset_right = -32.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 24
+
+[node name="Left" type="VBoxContainer" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Top" type="HBoxContainer" parent="HBox/Left"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="HBox/Left/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BoldLabel"
+theme_override_font_sizes/font_size = 28
+text = "Moves"
+
+[node name="EnemyToggle" type="CheckButton" parent="HBox/Left/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "Enemy moves"
+
+[node name="Table" type="Tree" parent="HBox/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.9098, 0.9255, 0.949, 1)
+theme_override_colors/font_selected_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hovered_color = Color(1, 1, 1, 1)
+theme_override_colors/title_button_color = Color(0.5412, 0.5804, 0.6588, 1)
+theme_override_constants/draw_guides = 0
+theme_override_constants/v_separation = 7
+theme_override_constants/inner_item_margin_left = 8
+theme_override_constants/inner_item_margin_right = 8
+theme_override_constants/item_margin = 0
+theme_override_font_sizes/title_button_font_size = 15
+theme_override_styles/panel = SubResource("table")
+theme_override_styles/focus = SubResource("empty")
+theme_override_styles/hovered = SubResource("hovered")
+theme_override_styles/hovered_selected = SubResource("selected")
+theme_override_styles/hovered_selected_focus = SubResource("selected")
+theme_override_styles/selected = SubResource("selected")
+theme_override_styles/selected_focus = SubResource("selected")
+theme_override_styles/cursor = SubResource("empty")
+theme_override_styles/cursor_unfocused = SubResource("empty")
+theme_override_styles/title_button_normal = SubResource("title")
+theme_override_styles/title_button_hover = SubResource("title_hover")
+theme_override_styles/title_button_pressed = SubResource("title_hover")
+column_titles_visible = true
+hide_root = true
+select_mode = 1
+
+[node name="Details" type="PanelContainer" parent="HBox"]
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+theme_type_variation = &"Card"
+
+[node name="VBox" type="VBoxContainer" parent="HBox/Details"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Buttons" type="HBoxContainer" parent="HBox/Details/VBox"]
+layout_mode = 2
+
+[node name="UpgradeToggle" type="CheckButton" parent="HBox/Details/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 2
+focus_mode = 0
+text = "Upgraded"
+
+[node name="TryButton" type="Button" parent="HBox/Details/VBox/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(170, 42)
+layout_mode = 2
+focus_mode = 0
+theme_type_variation = &"PrimaryButton"
+text = "Try in a fight"
+
+[node name="Card" parent="HBox/Details/VBox" instance=ExtResource("3_card")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="Scroll" type="ScrollContainer" parent="HBox/Details/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Facts" type="VBoxContainer" parent="HBox/Details/VBox/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6

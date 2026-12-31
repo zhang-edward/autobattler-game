@@ -2,24 +2,22 @@ class_name Ability
 extends Resource
 
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
-enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE, NONE}
+## Who a move can hit: anyone on the ground, in the air, or knocked down
+enum Type {GROUNDED = 1, AERIAL = 2, DOWNED = 4}
 enum Rarity {COMMON, UNCOMMON, RARE}
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
 ## How often it's offered as a reward (Run.RARITY_ODDS)
 @export var rarity: Rarity = Rarity.COMMON
-@export var attack_type: AttackType = AttackType.STRIKE
+## A move can have several. None: it's passive, and doesn't attack.
+@export_flags("Grounded:1", "Aerial:2", "Downed:4") var types: int = Type.GROUNDED
 @export var state_scene: PackedScene
 @export var chain_cooldown := 0.0
 @export var effects: Array[AbilityEffect] = []
 @export var user_state: UserState = UserState.GROUNDED
 @export var min_range := 0.0
 @export var ability_range := 150.0
-@export var hits_grounded := true
-@export var hits_aerial := false
-## Whether it goes for someone who is knocked down. Without it, the chain waits for them to get up.
-@export var hits_downed := false
 @export var anim := ""
 @export var startup: PhaseConfig = PhaseConfig.create(0.0)
 @export var recovery: PhaseConfig = PhaseConfig.create(0.0)
@@ -55,18 +53,26 @@ func upgraded() -> Ability:
 		effect.on_upgraded()
 	return copy
 
-static func attack_type_name(type: AttackType) -> String:
-	return AttackType.keys()[type].capitalize()
+func hits(type: Type) -> bool:
+	return (types & type) != 0
+
+func is_passive() -> bool:
+	return types == 0
+
+static func types_name(types_: int) -> String:
+	var names: Array[String] = []
+	for key: String in Type:
+		if (types_ & int(Type[key])) != 0:
+			names.append(key.capitalize())
+	return "Passive" if names.is_empty() else " + ".join(names)
 
 func get_hit_count() -> int:
 	return 1
 
 func get_text() -> String:
 	var texts := effects.map(func(e: AbilityEffect) -> String: return e.get_text())
-	if attack_type == AttackType.AERIAL:
-		texts.append("%s× damage to airborne enemies" % String.num(SkirmishEntity.AIRBORNE_AERIAL_DAMAGE_SCALE))
-	if hits_downed:
-		texts.append("Hits downed enemies")
+	if hits(Type.AERIAL):
+		texts.append("%s× damage vs airborne" % String.num(SkirmishEntity.AIRBORNE_AERIAL_DAMAGE_SCALE))
 	return _join(texts)
 
 func get_uses_text() -> String:
@@ -107,12 +113,12 @@ func can_use_from_state(user: SkirmishEntity) -> bool:
 
 func can_target(target: SkirmishEntity) -> bool:
 	if target.is_knocked_down():
-		return hits_downed
+		return hits(Type.DOWNED)
 	if target.is_knocked_airborne():
-		return hits_aerial
+		return hits(Type.AERIAL)
 	if target.z >= -GROUNDED_HEIGHT:
-		return hits_grounded
-	return hits_aerial
+		return hits(Type.GROUNDED)
+	return hits(Type.AERIAL)
 
 func in_reach(user: SkirmishEntity, target: SkirmishEntity, ignore_min_range := false) -> bool:
 	if not can_target(target):

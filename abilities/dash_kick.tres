@@ -33,7 +33,7 @@ duration = 0.15
 
 [sub_resource type="Resource" id="Resource_bonus"]
 script = ExtResource("bonus")
-attack_type = 1
+type = 2
 count = 2
 
 [sub_resource type="Resource" id="Resource_upgrade"]

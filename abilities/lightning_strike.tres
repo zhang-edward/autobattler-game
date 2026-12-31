@@ -43,10 +43,10 @@ less_cooldown = 1.0
 
 [resource]
 script = ExtResource("ability")
-attack_type = 4
 projectile = SubResource("projectile")
 spawn_point = 1
 active_duration = 0.3
+types = 5
 ability_name = "Lightning Strike"
 state_scene = ExtResource("state")
 chain_cooldown = 3.0
@@ -57,4 +57,3 @@ startup = SubResource("startup")
 recovery = SubResource("recovery")
 hit_smear_ramp = ExtResource("ice")
 upgrade = SubResource("Resource_upgrade")
-hits_downed = true

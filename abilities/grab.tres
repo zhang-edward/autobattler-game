@@ -41,8 +41,8 @@ less_cooldown = 1.0
 
 [resource]
 script = ExtResource("4_ability")
-attack_type = 3
 hitbox = SubResource("Resource_hitbox")
+types = 5
 ability_name = "Grab"
 state_scene = ExtResource("5_state")
 chain_cooldown = 2.0
@@ -53,4 +53,3 @@ startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 effects = Array[ExtResource("ability_effect")]([SubResource("Resource_limited_effect")])
 upgrade = SubResource("Resource_upgrade")
-hits_downed = true

@@ -37,16 +37,15 @@ state_seconds = 0.4
 [resource]
 script = ExtResource("2_j1e43")
 min_range = 40.0
-attack_type = 1
 hit_smear_ramp = ExtResource("fx_ramp")
 hit_smear_texture = ExtResource("fx_smear")
 hit_smear_flip = true
 hitbox = SubResource("Resource_hitbox")
+types = 3
 ability_name = "Uppercut"
 state_scene = ExtResource("3_dewhk")
 chain_cooldown = 2.0
 ability_range = 80.0
-hits_aerial = true
 anim = "male-rig/backarm_uppercut"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")

@@ -34,7 +34,6 @@ velocity = Vector2(80, 0)
 
 [resource]
 script = ExtResource("2_blowab")
-attack_type = 2
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Body Blow"
 state_scene = ExtResource("3_state")

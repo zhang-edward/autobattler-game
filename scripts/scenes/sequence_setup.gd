@@ -70,7 +70,7 @@ func _update() -> void:
 		var card := card_scene.instantiate() as AbilityCard
 		_inventory_list.add_child(card)
 		card.configure(ability)
-	_fight_button.disabled = Run.current().chain_moves().all(func(a: Ability) -> bool: return a.attack_type == Ability.AttackType.NONE)
+	_fight_button.disabled = Run.current().chain_moves().all(func(a: Ability) -> bool: return a.is_passive())
 
 func _update_hover_card(slot: SequenceSlot) -> void:
 	_hover_card.show_next_to(null if get_viewport().gui_is_dragging() else slot)

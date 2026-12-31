@@ -34,7 +34,7 @@ duration = 0.08
 
 [sub_resource type="Resource" id="Resource_bonus"]
 script = ExtResource("bonus")
-attack_type = 1
+type = 2
 count = 2
 
 [sub_resource type="Resource" id="Resource_upgrade"]
@@ -44,16 +44,15 @@ state_seconds = 1.0
 [resource]
 script = ExtResource("4_dsp1l")
 min_range = 40.0
-attack_type = 1
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)
 rarity = 1
+types = 2
 ability_name = "Air Finisher"
 state_scene = ExtResource("5_h1r51")
 chain_cooldown = 1.0
 user_state = 1
 ability_range = 100.0
-hits_aerial = true
 anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")

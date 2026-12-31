@@ -27,7 +27,7 @@ func configure(node: MapNode) -> void:
 func _chain_row(chain: Chain, damage_scale: float) -> Control:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", CHAIN_GAP)
-	var landed: Array[Ability.AttackType] = []
+	var landed: Array[int] = []
 	var extra_damage := 0
 	for ability in chain.abilities:
 		extra_damage += ability.chain_damage()
@@ -36,11 +36,11 @@ func _chain_row(chain: Chain, damage_scale: float) -> Control:
 		move.add_child(UIStyle.label(_effect_text(ability, landed, extra_damage, damage_scale), 15, UIStyle.MUTED))
 		row.add_child(move)
 		if ability.get_hit() != null:
-			landed.append(ability.attack_type)
+			landed.append(ability.types)
 	return row
 
 # What it does if the moves before it land
-func _effect_text(ability: Ability, landed: Array[Ability.AttackType], extra_damage: int, damage_scale: float) -> String:
+func _effect_text(ability: Ability, landed: Array[int], extra_damage: int, damage_scale: float) -> String:
 	var hit := ability.get_hit()
 	if hit == null:
 		return ability.get_preview_text()

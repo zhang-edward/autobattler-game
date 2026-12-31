@@ -7,7 +7,12 @@ var ability: Ability
 var is_draggable := true
 
 @onready var _name_label: Label = %NameLabel
-@onready var _type_pill: Pill = %TypePill
+@onready var _type_pills: Dictionary[Ability.Type, Node] = {
+	Ability.Type.GROUNDED: %GroundedPill,
+	Ability.Type.AERIAL: %AerialPill,
+	Ability.Type.DOWNED: %DownedPill,
+}
+@onready var _passive_pill: Pill = %PassivePill
 @onready var _state_pill: Pill = %StatePill
 @onready var _effect_pill: Pill = %EffectPill
 @onready var _effect_label: Label = %EffectLabel
@@ -21,9 +26,11 @@ func configure(ability_: Ability) -> void:
 	_name_label.text = ability.ability_name
 	_name_label.add_theme_color_override("font_color", UIStyle.RARITY_COLORS[ability.rarity])
 	var hit := ability.get_hit()
-	_type_pill.visible = hit != null
-	_type_pill.text = Ability.attack_type_name(ability.attack_type)
-	_type_pill.color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
+	for type in _type_pills:
+		var pill := _type_pills[type] as Pill
+		pill.visible = ability.hits(type)
+		pill.color = UIStyle.TYPE_COLORS[type]
+	_passive_pill.visible = ability.is_passive()
 	_state_pill.text = hit.get_state_text() if hit != null else ""
 	_state_pill.visible = _state_pill.text != ""
 	_effect_pill.text = ability.get_pill_text()

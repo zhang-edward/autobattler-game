@@ -58,7 +58,7 @@ func _enter_next() -> void:
 		_entity.shell_left = _phase.shell_hits
 	_traits.set_rules(_phase.interrupts_after, _phase.decay, _phase.punish_chain)
 	if _phase.type_resistance <= 0.0:
-		_entity.resisted_type = -1
+		_entity.resisted_types = 0
 	if _phase.tint.a > 0.0:
 		config.tint = _phase.tint
 		_entity.rig.modulate = _entity.base_tint()

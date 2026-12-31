@@ -138,7 +138,7 @@ func add_move(ability: Ability) -> Ability:
 ## What a move turns into. It's an attack if the player would have none without it, as they couldn't fight.
 func random_other_move(ability: Ability) -> Ability:
 	var base_name := ability.ability_name.trim_suffix("+")
-	var is_attack := func(a: Ability) -> bool: return a.attack_type != Ability.AttackType.NONE
+	var is_attack := func(a: Ability) -> bool: return not a.is_passive()
 	var has_attack := owned_moves().any(func(a: Ability) -> bool: return a != ability and is_attack.call(a))
 	var options := all_moves().filter(func(a: Ability) -> bool: return a.ability_name != base_name and (has_attack or is_attack.call(a)))
 	return (options.pick_random() as Ability).duplicate()

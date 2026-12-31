@@ -1,7 +1,7 @@
 class_name KnockdownState
 extends SkirmishState
 
-## On the floor after a hit that knocks down. Only moves with `hits_downed` go for them.
+## On the floor after a hit that knocks down. Only downed moves go for them.
 
 # TUNE: unless the hit says otherwise
 const SECONDS := 1.5

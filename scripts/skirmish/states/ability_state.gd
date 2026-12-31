@@ -111,7 +111,7 @@ func _end_move() -> void:
 	state_machine.transition_to(e.fall_state if e.is_airborne() else e.move_state)
 
 func _spawn_hitbox(config: HitboxConfig) -> void:
-	_hitbox = e.spawn_hitbox(config, ability.hit_smear_ramp, ability.attack_type, _power(config.hit))
+	_hitbox = e.spawn_hitbox(config, ability.hit_smear_ramp, ability.types, _power(config.hit))
 	_hitbox.hit_connected.connect(_handle_hit_connected)
 	if e.brain.doubler != null:
 		_hitbox.hit_connected.connect(_queue_second_hit.bind(_hitbox, config.hit, _power(config.hit), e.move_use))
@@ -126,7 +126,7 @@ func _queue_second_hit(target: SkirmishEntity, _damage: int, hitbox: Hitbox, hit
 
 func _second_hit(target: SkirmishEntity, offset: Vector2, hit: HitConfig, power: float, use: int) -> void:
 	var dealt_before := e.entity_config.damage_dealt
-	if target.take_hit(hit, e, ability.attack_type, power, use, true) and e.entity_config.damage_dealt > dealt_before:
+	if target.take_hit(hit, e, ability.types, power, use, true) and e.entity_config.damage_dealt > dealt_before:
 		EffectManager.spawn_hit_spark(target.global_position + offset, target.global_position - e.global_position, ability.hit_smear_ramp)
 
 func _handle_hit_connected(_target: SkirmishEntity, _damage: int) -> void:

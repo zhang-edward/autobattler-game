@@ -104,8 +104,8 @@ var _is_about_to_go_down := false
 # Hits until their shell breaks. Until then, hits do nothing else.
 var shell_left := 0
 
-# The Ability.AttackType they resist (EntityConfig.type_resistance), or -1
-var resisted_type := -1
+# The Ability.types they resist (EntityConfig.type_resistance), or 0
+var resisted_types := 0
 var _resisted_use := -1
 var _resists_use := false
 var _resisted_popup_use := -1
@@ -247,23 +247,26 @@ func pop_up(text: String, color: Color, height_scale := 1.0) -> void:
 
 # ----- hits -----
 
-func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type: int, power: float) -> Hitbox:
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, types: int, power: float) -> Hitbox:
 	var hitbox := hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type, power)
+	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, types, power)
 	return hitbox
 
 ## Returns whether the hit connected. A blocked hit does.
-## `attack_type` is the move's Ability.AttackType, or -1 for none.
-func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0, use := -1, is_second_hit := false) -> bool:
+## `types` is the move's Ability.types, or 0 for none.
+func take_hit(hit: HitConfig, source: SkirmishEntity, types := 0, power := 1.0, use := -1, is_second_hit := false) -> bool:
 	if not _can_be_hit_by(source, hit):
 		return false
+	# A move that's only aerial misses anyone on the ground
+	if types == Ability.Type.AERIAL and not is_airborne() and not is_knocked_airborne():
+		return false
 	var damage := roundi(hit.damage * power * source.entity_config.damage_scale * entity_config.damage_taken_scale)
-	if attack_type == Ability.AttackType.AERIAL and is_knocked_airborne():
+	if (types & Ability.Type.AERIAL) != 0 and is_knocked_airborne():
 		damage = roundi(damage * AIRBORNE_AERIAL_DAMAGE_SCALE)
 	var is_light := damage < entity_config.flinch_damage and hit.kind != HitConfig.Kind.GRAB
 	var resists_light := is_light and entity_config.light_resistance > 0.0
-	var resists_type := _resists_type(attack_type, use)
+	var resists_type := _resists_type(types, use)
 	if resists_type:
 		damage = maxi(roundi(damage * (1.0 - entity_config.type_resistance)), 1)
 	if resists_light:
@@ -354,12 +357,12 @@ func stagger(seconds: float) -> void:
 		state_machine.transition_to(hurt_state)
 
 # The same for every hit of one move
-func _resists_type(attack_type: int, use: int) -> bool:
-	if entity_config.type_resistance <= 0.0 or attack_type < 0:
+func _resists_type(types: int, use: int) -> bool:
+	if entity_config.type_resistance <= 0.0 or types == 0:
 		return false
 	if use < 0 or use != _resisted_use:
-		_resists_use = attack_type == resisted_type
-		resisted_type = attack_type
+		_resists_use = (types & resisted_types) != 0
+		resisted_types = types
 		_resisted_use = use
 	return _resists_use
 

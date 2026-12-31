@@ -45,7 +45,7 @@ func configure(ability: Ability) -> void:
 	var bonus := ability.get_combo_bonus()
 	if bonus == null:
 		return
-	_pip_color = UIStyle.ATTACK_TYPE_COLORS[bonus.attack_type]
+	_pip_color = UIStyle.TYPE_COLORS[bonus.type]
 	for i in bonus.count:
 		var pip := Panel.new()
 		pip.custom_minimum_size = Vector2(_pip_size, _pip_size)

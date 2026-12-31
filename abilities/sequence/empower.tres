@@ -22,8 +22,8 @@ less_cooldown = 1.0
 [resource]
 script = ExtResource("1_ability")
 rarity = 1
+types = 0
 ability_name = "Empower"
-attack_type = 5
 state_scene = ExtResource("2_state")
 chain_cooldown = 1.5
 anim = "male-rig/level_up"

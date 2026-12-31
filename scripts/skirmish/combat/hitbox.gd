@@ -10,15 +10,15 @@ var _collision_exceptions := {}
 var _source: SkirmishEntity
 var _hit: HitConfig
 var _hit_smear_ramp: GradientTexture1D
-## The move's Ability.AttackType, or -1 for none.
-var _attack_type := -1
+## The move's Ability.types, or 0 for none.
+var _types := 0
 ## Which move it's from (SkirmishEntity.move_use)
 var _use := -1
 var _power := 1.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 
-func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D, attack_type := -1, power := 1.0):
+func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, hit: HitConfig, hit_smear_ramp: GradientTexture1D, types := 0, power := 1.0):
 	position = pos
 	_collision_shape.shape = RectangleShape2D.new()
 	_collision_shape.shape.size = size
@@ -27,7 +27,7 @@ func init(pos: Vector2, size: Vector2, lifetime: float, source: SkirmishEntity, 
 	_use = source.move_use
 	_hit = hit
 	_hit_smear_ramp = hit_smear_ramp
-	_attack_type = attack_type
+	_types = types
 	_power = power
 	area_entered.connect(_handle_area_entered)
 
@@ -50,7 +50,7 @@ func _handle_area_entered(body: Area2D):
 		return
 
 	var dealt_before := _source.entity_config.damage_dealt
-	if target.take_hit(_hit, _source, _attack_type, _power, _use):
+	if target.take_hit(_hit, _source, _types, _power, _use):
 		var damage := _source.entity_config.damage_dealt - dealt_before
 		var hurt_shape := (body as Hurtbox).collision_shape
 		var hit_rect := _collision_shape.global_transform * _collision_shape.shape.get_rect()
