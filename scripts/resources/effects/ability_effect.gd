@@ -40,8 +40,8 @@ func damage_scale(_brain: ChainBrain) -> float:
 func chain_damage() -> int:
 	return 0
 
-## Added to every hit of the moves next to it
-func neighbor_damage() -> int:
+## Added to every hit of the move right after it
+func next_damage() -> int:
 	return 0
 
 ## -1: no limit

@@ -125,10 +125,11 @@ Some moves do something extra when the moves landed right before them in the sam
 
 ### Lead Jab
 
-4 damage. If it lands, the next attack in the chain hits twice.
+4 damage. If it lands, the first hit of the next attack in the chain lands twice. It's for big single hits, such as Big Punch and Haymaker. Moves with many small hits barely gain from it: those are for Rally.
 
 - It skips over moves that don't attack.
-- A move that hits twice burns in the bar while it's used, the same as for combo bonuses.
+- The first hit is the first one that lands. If the whole attack misses, the bonus is lost.
+- The move it helps burns in the bar while it's used, the same as for combo bonuses.
 
 ### Empower
 
@@ -139,7 +140,7 @@ Doesn't attack. Every use adds 1 damage to every move in its chain, for the rest
 
 ### Rally
 
-Doesn't attack. The moves right before and after it in the chain do 4 more damage on every hit. It works as long as they're next to it, whether or not Rally has been used yet.
+Doesn't attack. The move right after it in the chain does 4 more damage on every hit. At the end of a chain, or right before a move that doesn't attack, it does nothing.
 
 ### Rapid Jab and its variations
 

@@ -100,8 +100,8 @@ func get_combo_bonus() -> ComboBonus:
 func chain_damage() -> int:
 	return effects.reduce(func(total: int, e: AbilityEffect) -> int: return total + e.chain_damage(), 0)
 
-func neighbor_damage() -> int:
-	return effects.reduce(func(total: int, e: AbilityEffect) -> int: return total + e.neighbor_damage(), 0)
+func next_damage() -> int:
+	return effects.reduce(func(total: int, e: AbilityEffect) -> int: return total + e.next_damage(), 0)
 
 ## Reach is for fighters of BODY_SCALE. Projectiles fly the same distance at any size.
 func get_range_band() -> Vector2:

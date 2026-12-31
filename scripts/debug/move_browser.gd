@@ -277,10 +277,14 @@ func _add_damage(move: Ability) -> void:
 		_add_fact("Airborne enemy", str(_damage(move, 0, SkirmishEntity.AIRBORNE_AERIAL_DAMAGE_SCALE)))
 	if _is_enemy_only(_selected):
 		return
-	var rally := (load(Run.ABILITIES_PATH + "sequence/rally.tres") as Ability).neighbor_damage()
-	_add_fact("Next to Rally", str(_damage(move, rally)))
-	_add_fact("After Lead Jab", str(_damage(move) * 2))
-	_add_fact("With all of these", str(_damage(move, best_extra + rally, best_scale) * 2))
+	var rally := (load(Run.ABILITIES_PATH + "sequence/rally.tres") as Ability).next_damage()
+	_add_fact("After Rally", str(_damage(move, rally)))
+	_add_fact("After Lead Jab", str(_damage_after_lead_jab(move)))
+	_add_fact("With all of these", str(_damage_after_lead_jab(move, best_extra + rally, best_scale)))
+
+# Its first hit lands twice
+func _damage_after_lead_jab(move: Ability, extra := 0, scale_ := 1.0) -> int:
+	return _damage(move, extra, scale_) + roundi((move.get_hit().damage + extra) * scale_)
 
 func _add_numbers(move: Ability) -> void:
 	_add_heading("NUMBERS")

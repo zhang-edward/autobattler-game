@@ -39,6 +39,7 @@ func _release_due() -> void:
 	while _released < projectile_ability.count and _released * projectile_ability.burst_interval <= _since_active:
 		_release(_power(projectile_ability.projectile.hit), e.move_use)
 		if e.brain.doubler != null:
+			e.brain.doubler = null
 			get_tree().create_timer(SECOND_HIT_DELAY, true, true).timeout.connect(_release.bind(_power(projectile_ability.projectile.hit), e.move_use, true))
 		_released += 1
 

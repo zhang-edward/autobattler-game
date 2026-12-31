@@ -2,7 +2,7 @@ class_name DoubleNextEffect
 extends AbilityEffect
 
 func get_text() -> String:
-	return "Next attack hits twice"
+	return "Next attack's first hit lands twice"
 
 func get_stats_text(stats: MoveStats) -> String:
 	return "Attacks doubled: %d" % stats.doubled

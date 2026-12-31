@@ -32,7 +32,7 @@ var times_used: Dictionary[Ability, int] = {}
 var spent := 0
 var extra_damage := 0
 var damage_scale := 1.0
-# The move that makes this one hit twice, or null
+# The move that makes this one's first hit land twice. Null if there's none, or once it has.
 var doubler: Ability
 var _next_doubler: Ability
 var _closing_in := false
@@ -145,7 +145,7 @@ func ability_started(ability: Ability) -> void:
 	is_empowered = is_next_empowered()
 	_chain = next_chain()
 	_chain.extra_damage += ability.chain_damage()
-	extra_damage = _chain.extra_damage + _chain.neighbor_damage(ability_index)
+	extra_damage = _chain.extra_damage + _chain.damage_from_previous(ability_index)
 	damage_scale = 1.0
 	for effect in active_effects(ability):
 		extra_damage += effect.extra_damage(self)

@@ -120,7 +120,11 @@ func _power(hit: HitConfig) -> float:
 	var extra := float(e.brain.extra_damage) / hit.damage if hit.damage > 0 else 0.0
 	return (1.0 + extra) * e.brain.damage_scale
 
+# Only for the first hit that lands
 func _queue_second_hit(target: SkirmishEntity, _damage: int, hitbox: Hitbox, hit: HitConfig, power: float, use: int) -> void:
+	if e.brain.doubler == null:
+		return
+	e.brain.doubler = null
 	var offset := hitbox.global_position - target.global_position
 	get_tree().create_timer(hit.hitstop + SECOND_HIT_DELAY, true, true).timeout.connect(_second_hit.bind(target, offset, hit, power, use))
 
