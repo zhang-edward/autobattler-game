@@ -20,6 +20,8 @@ enum Status {
 }
 
 @export var kind: Kind = Kind.STRIKE
+## Goes through a block, as grabs always do. A shell still stops it.
+@export var ignores_block := false
 @export var damage: int = 10
 # Only for someone who goes airborne or already is. X is sideways speed. Y is vertical speed: negative goes up, 0 falls back to JUGGLE_LAUNCH.
 @export var launch: Vector2 = Vector2(100.0, 0.0)

@@ -206,7 +206,7 @@ func _add_effects(move: Ability) -> void:
 			if explosion != null:
 				lines.append("Explodes for %d damage if it didn't hit" % explosion.hit.damage)
 	var hit := move.get_hit()
-	if hit != null and hit.kind == HitConfig.Kind.GRAB:
+	if hit != null and (hit.kind == HitConfig.Kind.GRAB or hit.ignores_block):
 		lines.append("Can't be blocked")
 	if hit != null and hit.state != HitConfig.Status.NONE:
 		lines.append(hit.get_state_text())

@@ -71,6 +71,8 @@ func get_hit_count() -> int:
 
 func get_text() -> String:
 	var texts := effects.map(func(e: AbilityEffect) -> String: return e.get_text())
+	if get_hit() != null and get_hit().ignores_block:
+		texts.append("Can't be blocked")
 	if hits(Type.AERIAL):
 		texts.append("%s× damage vs airborne" % String.num(SkirmishEntity.AIRBORNE_AERIAL_DAMAGE_SCALE))
 	return _join(texts)

@@ -446,7 +446,7 @@ func _pop_up_recovered(amount: int) -> void:
 	pop_up("-%d" % amount, UIStyle.PLAYER)
 
 func _blocks(hit: HitConfig) -> bool:
-	if max_fatigue <= 0 or is_exhausted() or hit.kind == HitConfig.Kind.GRAB:
+	if max_fatigue <= 0 or is_exhausted() or hit.kind == HitConfig.Kind.GRAB or hit.ignores_block:
 		return false
 	return state_machine.state not in [ragdoll_state, hurt_state, knockdown_state]
 

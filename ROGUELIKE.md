@@ -96,7 +96,7 @@ A move's types say who it can hit. A move can have several.
 | Type | Hits | Moves |
 |---|---|---|
 | Grounded | Anyone on the ground | Every attack except Air Jab and Air Finisher |
-| Aerial | Anyone in the air | Uppercut, Rising Uppercut, Air Jab, Air Finisher |
+| Aerial | Anyone in the air | Uppercut, Rising Uppercut, Skyhook, Air Jab, Air Finisher |
 | Downed | Anyone knocked down | Haymaker, Lightning Strike, Grab, Piledriver |
 | Passive | Nobody. It gives a bonus instead of attacking | Breather, Empower, Rally |
 
@@ -138,6 +138,13 @@ Doesn't attack. Every use adds 1 damage to every move in its chain, for the rest
 - It counts for moves before and after it. A move that hits several times gets it on every hit.
 - It stays when the chain is interrupted. Two copies in a chain add up.
 
+### Skyhook
+
+6 damage. Throws the enemy up for 1.3s, and can't be blocked. Nobody can block in the air, so the aerial moves after it do full damage, even to elites and bosses.
+
+- A shell still stops it.
+- It doesn't launch a boss that is in the middle of a boss attack or has broken out. It still does its damage.
+
 ### Rally
 
 Doesn't attack. The move right after it in the chain does 4 more damage on every hit. At the end of a chain, or right before a move that doesn't attack, it does nothing.
@@ -159,7 +166,7 @@ Every move adds this to its chain's cooldown:
 | 0.5s | Jab, Lead Jab, Second Wind, Warm Up |
 | 1s | Air Jab, Air Finisher, Last One Standing, One-Two, Breaking Point |
 | 1.5s | Breather, Empower, Rally, Hook |
-| 2s | Grab, Rising Uppercut, Uppercut, Rapid Jab, Flurry |
+| 2s | Grab, Rising Uppercut, Uppercut, Skyhook, Rapid Jab, Flurry |
 | 3s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
 | 5s | Piledriver |
 
@@ -181,7 +188,7 @@ At a campfire, the player can upgrade a move instead of healing. Every move has 
 | Upgrade | Moves |
 |---|---|
 | More damage on every hit | Flurry +1, Rapid Jab +1, Air Jab +2, One-Two +3, Last One Standing +3, Lead Jab +4, Jab +4, Warm Up +4, Second Wind +6, Haymaker +10, Piledriver +20 |
-| Longer state | Hook +0.4s, Uppercut +0.4s, Rising Uppercut +0.4s (both launch higher), Big Punch +1s, Air Finisher +1s |
+| Longer state | Hook +0.4s, Uppercut +0.4s, Rising Uppercut +0.4s, Skyhook +0.4s (all three launch higher), Big Punch +1s, Air Finisher +1s |
 | Less cooldown | Breaking Point -0.5s, Dash Kick -1s, Grab -1s, Lightning Strike -1s, Breather -1s, Empower -1s, Rally -1s |
 
 - Only that copy of the move is upgraded.
@@ -195,7 +202,7 @@ Every move has a rarity. It's for how strong the move gets in a good chain, not 
 |---|---|---|
 | Common | 60% | Jab, One-Two, Air Jab, Rapid Jab, Uppercut, Rising Uppercut, Grab, Lightning Strike, Breather |
 | Uncommon | 32% | Warm Up, Big Punch, Air Finisher, Dash Kick, Haymaker, Piledriver, Second Wind, Flurry, Empower |
-| Rare | 8% | Lead Jab, Rally, Breaking Point, Last One Standing |
+| Rare | 8% | Lead Jab, Rally, Skyhook, Breaking Point, Last One Standing |
 
 - **Common:** simple moves that work in any chain.
 - **Uncommon:** a big hit, a payoff for the right chain, or a strong effect with a cost.
@@ -245,7 +252,7 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 - Fatigue starts at 0 every fight and never goes down by itself. Only moves lower it.
 - It stops at full. They still block, but the next hit they block exhausts them: they go down and can't block or act. After that their fatigue is back at 0. The hero is down for 4s, elites and bosses for 3s. Hits that freeze them make it a little longer.
 - Hits on someone who is down do normal damage to health, and nothing gets them up early.
-- Only grabs go through a block. No enemy on the map has one.
+- Only grabs and Skyhook go through a block. No enemy on the map has either.
 - Nobody can block while they're staggered, airborne, knocked down or grabbed.
 - A blocked hit counts as landed for combo bonuses and for cutting off the recovery. It doesn't stagger, but it does set off Thorns.
 - The hero has 40 fatigue (`Run.MAX_FATIGUE`). Setup shows how much elites and bosses have.
@@ -281,11 +288,11 @@ Some of the heavier moves put the target in a state, which interrupts its chain.
 | State | What it does | What it sets up | Moves |
 |---|---|---|---|
 | Stagger | A short stun, as long as the move's `hitstun` (0.35s to 1.1s) | Any move | Dash Kick, Hook |
-| Airborne | Thrown up until they land, 1s to 1.5s | Aerial moves do 1.5 times the damage. Moves that can't hit someone in the air wait for them to land | Uppercut, Rising Uppercut |
+| Airborne | Thrown up until they land, 1s to 1.5s | Aerial moves do 1.5 times the damage. Moves that can't hit someone in the air wait for them to land | Uppercut, Rising Uppercut, Skyhook |
 | Knockdown | On the floor for 1.5s | Only downed moves hit them. Grounded moves wait for them to get up, and moves that are only aerial miss | Big Punch, Air Finisher. Enemies: Body Blow, Drop Kick, Energy Blast |
 
 - A blocked hit never causes a state. A hit on a shell doesn't either.
-- So the hero, elites and bosses are only open to one while they can't block: exhausted, grabbed, or already in a state. Regular enemies always are.
+- So the hero, elites and bosses are only open to one while they can't block: exhausted, grabbed, or already in a state. Regular enemies always are. Skyhook is the exception, as it can't be blocked.
 - A knockdown on someone in the air slams them down first. They count as down from the moment they're slammed.
 - Any hit on someone airborne keeps them up a little longer.
 - Someone who is exhausted is already down, so staggers and knockdowns do nothing more. Every move still hits them. They can be thrown up, and go back down if they're still exhausted when they land.
@@ -373,10 +380,10 @@ Act bosses have these. Each marks the floor in red where it will hit, and the ma
 
 ### Moves
 
-The player can get 22:
+The player can get 23:
 
 - **Grounded:** Jab, Lead Jab, Rapid Jab, Dash Kick, Big Punch, Last One Standing, Second Wind, One-Two, Flurry, Warm Up, Breaking Point.
-- **Grounded and aerial:** Uppercut, Rising Uppercut.
+- **Grounded and aerial:** Uppercut, Rising Uppercut, Skyhook.
 - **Grounded and downed:** Haymaker, Grab, Piledriver, Lightning Strike.
 - **Aerial:** Air Jab, Air Finisher.
 - **Passive:** Breather, Empower, Rally.
@@ -426,6 +433,7 @@ How it fits together:
 - **Comparing moves:** run `scenes/debug/move_browser.tscn`. It's a table of every move, sorted by the column that's clicked. Selecting a move shows its effects and its damage in each situation, and can try it in a fight, which can be left the same way. The code is `scripts/debug/move_browser.gd`.
 - **A hit's state:** `state` on the hit in the move's file. `hitstun` is how long a stagger lasts, `knockdown_seconds` a knockdown, and `launch` how high airborne goes.
 - **How long a knockdown lasts by default:** `SECONDS` in `KnockdownState`.
+- **Making a hit go through a block:** `ignores_block` on the hit in the move's file.
 - **Who a move can hit:** `types` in the move's file. Without any, it's passive.
 - **How much more aerials do to someone airborne:** `AIRBORNE_AERIAL_DAMAGE_SCALE` in `SkirmishEntity`.
 - **What a move's upgrade does:** `upgrade` in its file, a `MoveUpgrade`. Without one, it can't be upgraded.
