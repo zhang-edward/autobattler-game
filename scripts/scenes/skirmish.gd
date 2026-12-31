@@ -76,7 +76,7 @@ func _spawn_villain(node: MapNode) -> void:
 	$Battlefield.add_child(villain)
 	$Battlefield.move_child(villain, 0)
 	_place(villain, VILLAIN_X)
-	var config := type.create_config(node.floor_index)
+	var config := type.create_config()
 	config.min_startup = villain_min_startup
 	villain.configure_from_entity_config(config)
 	(villain.brain as EnemyBrain).configure(type.chains)

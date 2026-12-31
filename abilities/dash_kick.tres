@@ -45,6 +45,7 @@ script = ExtResource("2_kickab")
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(1500, 0)
 friction = 0.05
+rarity = 1
 ability_name = "Dash Kick"
 state_scene = ExtResource("5_xl7na")
 chain_cooldown = 3.0

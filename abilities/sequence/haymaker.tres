@@ -42,6 +42,7 @@ damage = 10
 [resource]
 script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
+rarity = 1
 ability_name = "Haymaker"
 state_scene = ExtResource("5_state")
 chain_cooldown = 3.0

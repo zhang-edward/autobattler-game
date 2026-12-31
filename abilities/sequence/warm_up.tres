@@ -44,6 +44,7 @@ damage = 4
 script = ExtResource("2_jabab")
 min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
+rarity = 1
 ability_name = "Warm Up"
 state_scene = ExtResource("3_jstate")
 chain_cooldown = 0.5

@@ -49,6 +49,7 @@ script = ExtResource("2_punchab")
 min_range = 40.0
 attack_type = 2
 hitbox = SubResource("Resource_hitbox")
+rarity = 1
 ability_name = "Big Punch"
 state_scene = ExtResource("3_pstate")
 chain_cooldown = 3.0

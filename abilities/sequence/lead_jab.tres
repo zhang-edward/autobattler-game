@@ -41,6 +41,7 @@ damage = 4
 [resource]
 script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
+rarity = 2
 ability_name = "Lead Jab"
 state_scene = ExtResource("5_state")
 chain_cooldown = 0.5

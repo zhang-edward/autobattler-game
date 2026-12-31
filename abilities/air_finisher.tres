@@ -47,6 +47,7 @@ min_range = 40.0
 attack_type = 1
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)
+rarity = 1
 ability_name = "Air Finisher"
 state_scene = ExtResource("5_h1r51")
 chain_cooldown = 1.0

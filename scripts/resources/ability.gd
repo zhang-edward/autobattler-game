@@ -3,9 +3,12 @@ extends Resource
 
 enum UserState {GROUNDED, AERIAL, ANYWHERE}
 enum AttackType {STRIKE, AERIAL, WALL_SLAM, GRAB, PROJECTILE, NONE}
+enum Rarity {COMMON, UNCOMMON, RARE}
 const GROUNDED_HEIGHT := 40.0
 
 @export var ability_name := ""
+## How often it's offered as a reward (Run.RARITY_ODDS)
+@export var rarity: Rarity = Rarity.COMMON
 @export var attack_type: AttackType = AttackType.STRIKE
 @export var state_scene: PackedScene
 @export var chain_cooldown := 0.0

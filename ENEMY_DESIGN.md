@@ -27,9 +27,9 @@ Any of these can also apply **status effects** to enemies, such as burn or poiso
 
 - The hero can't dodge. Every solve has to come from the chains.
 - Every fight is one on one.
-- The run starts with one basic enemy that has no rule, the Thug.
-- The other regular enemies test the player with one rule each, not with their attacks. Rules aren't combined.
+- Regular enemies test the player with one rule each, not with their attacks. Rules aren't combined.
 - The player's moves are all work in progress. Enemies are designed first, and the moves are made to fit them.
+- A regular enemy's rule starts weak in the first column, and is at full strength from the 5th.
 - An elite has one regular enemy's rule, with longer chains and a block. An act boss has two at once, and its attacks change as its health drops.
 - Act bosses are a much harder class of fight. They have attacks of their own that mark the ground first. The player should expect to lose the first few tries.
 
@@ -101,7 +101,6 @@ Suggestions, not decisions.
 - Give each test at least two answers from different sources, such as a move and a relic, so it doesn't come down to owning one thing.
 - Have relics help with a test rather than solve it alone. They're always on, so a full solve would switch that test off for good.
 - Statuses that do more than damage could cover other tests: a slow for Rushdown and Bomber, or one that weakens a shell.
-- Teach a test with a weak version early in a run, then bring it back harder or mixed with another.
 - Offer an answer to a test, as a move or a relic, before the fight that needs it.
 
 ## Template for a new enemy

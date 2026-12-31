@@ -19,6 +19,7 @@ var is_draggable := true
 func configure(ability_: Ability) -> void:
 	ability = ability_
 	_name_label.text = ability.ability_name
+	_name_label.add_theme_color_override("font_color", UIStyle.RARITY_COLORS[ability.rarity])
 	var hit := ability.get_hit()
 	_type_pill.visible = hit != null
 	_type_pill.text = Ability.attack_type_name(ability.attack_type)

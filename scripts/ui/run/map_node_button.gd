@@ -4,6 +4,7 @@ extends Button
 const ICON_SIZES := {EnemyType.Tier.REGULAR: 48.0, EnemyType.Tier.ELITE: 60.0, EnemyType.Tier.BOSS: 92.0}
 const CAMPFIRE := preload("res://assets/icons/campfire.svg")
 const CAMPFIRE_SIZE := 84.0
+const EVENT_FONT_SIZE := 52
 const UNREACHABLE_ALPHA := 0.45
 
 @export var style: StyleBoxFlat
@@ -32,6 +33,10 @@ func configure(node_: MapNode, is_available: bool) -> void:
 		fire.mouse_filter = MOUSE_FILTER_IGNORE
 		_content.add_child(fire)
 		tooltip_text = "+%d health, or upgrade a move" % Run.CAMPFIRE_HEAL
+		return
+	if node.is_event:
+		_content.add_child(UIStyle.label("?", EVENT_FONT_SIZE, UIStyle.GOLD, 700))
+		tooltip_text = "Random event"
 		return
 	var icon := EnemyIcon.create(node.enemy, ICON_SIZES[node.enemy.tier])
 	icon.enable_tooltip()

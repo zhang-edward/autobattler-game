@@ -35,6 +35,7 @@ damage = 1
 [resource]
 script = ExtResource("1")
 hitbox = SubResource("Resource_hitbox")
+rarity = 1
 ability_name = "Flurry"
 jab_count = 16
 jab_interval = 0.07

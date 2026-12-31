@@ -21,6 +21,7 @@ less_cooldown = 1.0
 
 [resource]
 script = ExtResource("1_ability")
+rarity = 2
 ability_name = "Rally"
 attack_type = 5
 state_scene = ExtResource("2_state")

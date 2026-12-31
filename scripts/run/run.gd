@@ -5,22 +5,26 @@ extends RefCounted
 const MAX_HEALTH := 200
 const MAX_FATIGUE := 40
 const REWARD_OPTIONS := 3
-## The player gets another chain after winning this many fights
-const CHAIN_FIGHTS: Array[int] = [2, 5]
-const STARTING_CHAINS := 2
-const ELITE_HEAL := 40
+## Out of 100, for each option
+const RARITY_ODDS: Dictionary[Ability.Rarity, int] = {
+	Ability.Rarity.COMMON: 60,
+	Ability.Rarity.UNCOMMON: 32,
+	Ability.Rarity.RARE: 8,
+}
+## Beating an elite gives another, instead of a move
+const STARTING_CHAINS := 1
 const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"
 const REWARD_FOLDERS: Array[String] = ["", "sequence/"]
-## A run starts with some of these, at random
-const BASIC_MOVES: Array[String] = ["jab", "sequence/one_two", "sequence/lead_jab", "sequence/warm_up", "uppercut", "air_jab", "sequence/breather"]
+## A run starts with some of these, at random, and one of STARTING_SPECIALS. All of them are common.
+const BASIC_MOVES: Array[String] = ["jab", "sequence/one_two", "uppercut", "air_jab", "sequence/breather"]
 const STARTING_BASICS := 3
 ## Only enemies use these.
 const CUT_MOVES: Array[String] = [
 	"light_kick", "body_blow", "drop_kick", "repulse", "fireball", "triple_shot", "energy_blast_default",
 	"enemy_grab",
 ]
-const STARTING_SPECIALS: Array[String] = ["big_punch", "dash_kick", "sequence/haymaker", "sequence/piledriver"]
+const STARTING_SPECIALS: Array[String] = ["rapid_jab_default", "grab", "lightning_strike"]
 
 static var _current: Run
 
@@ -34,6 +38,8 @@ var node: MapNode
 ## The last node finished, or null at the start
 var last_cleared: MapNode
 var fights_won := 0
+## Titles of the random events so far
+var seen_events: Array[String] = []
 ## Set when it's not a real run but a test (see BossTest): the scene fights go back to.
 var debug_scene := ""
 var debug_results: Array[Dictionary] = []
@@ -64,7 +70,7 @@ static func start_debug(scene: String) -> void:
 	_current.inventory = all_moves()
 	for chain in _current.chains:
 		chain.abilities.clear()
-	for i in CHAIN_FIGHTS.size():
+	for i in Map.MAX_ELITES:
 		_current.chains.append(Chain.new())
 
 static func all_moves() -> Array[Ability]:
@@ -85,36 +91,74 @@ func next_nodes() -> Array[MapNode]:
 func clear_node(health_left: int) -> void:
 	health = health_left
 	if node.is_elite():
-		health = mini(health + ELITE_HEAL, MAX_HEALTH)
+		chains.append(Chain.new())
 	node.is_cleared = true
 	last_cleared = node
-	if not node.is_campfire:
+	if node.enemy != null:
 		fights_won += 1
-		if CHAIN_FIGHTS.has(fights_won):
-			chains.append(Chain.new())
 
 func is_won() -> bool:
 	return last_cleared != null and last_cleared.next.is_empty()
 
 ## Different moves, which the player may already own
 func reward_options() -> Array[Ability]:
-	var options := all_moves()
-	options.shuffle()
-	return options.slice(0, REWARD_OPTIONS)
+	var moves := all_moves()
+	var options: Array[Ability] = []
+	while options.size() < REWARD_OPTIONS:
+		var rarity := _roll_rarity()
+		var move: Ability = moves.filter(func(a: Ability) -> bool: return a.rarity == rarity).pick_random()
+		# Null if every move of that rarity is already an option
+		if move != null:
+			moves.erase(move)
+			options.append(move)
+	return options
 
-func add_move(ability: Ability) -> void:
-	inventory.append(ability.duplicate())
+static func _roll_rarity() -> Ability.Rarity:
+	var roll := randi_range(1, 100)
+	for rarity in RARITY_ODDS:
+		roll -= RARITY_ODDS[rarity]
+		if roll <= 0:
+			return rarity
+	return Ability.Rarity.COMMON
+
+## One the player hasn't seen this run, while there are any
+func next_event() -> RandomEvent:
+	var options := RandomEvent.all().filter(func(e: RandomEvent) -> bool: return e.can_happen())
+	var unseen := options.filter(func(e: RandomEvent) -> bool: return not seen_events.has(e.title))
+	var event: RandomEvent = (options if unseen.is_empty() else unseen).pick_random()
+	seen_events.append(event.title)
+	return event
+
+## Returns the player's own copy
+func add_move(ability: Ability) -> Ability:
+	var copy := ability.duplicate() as Ability
+	inventory.append(copy)
+	return copy
+
+## What a move turns into. It's an attack if the player would have none without it, as they couldn't fight.
+func random_other_move(ability: Ability) -> Ability:
+	var base_name := ability.ability_name.trim_suffix("+")
+	var is_attack := func(a: Ability) -> bool: return a.attack_type != Ability.AttackType.NONE
+	var has_attack := owned_moves().any(func(a: Ability) -> bool: return a != ability and is_attack.call(a))
+	var options := all_moves().filter(func(a: Ability) -> bool: return a.ability_name != base_name and (has_attack or is_attack.call(a)))
+	return (options.pick_random() as Ability).duplicate()
 
 func upgradable_moves() -> Array[Ability]:
-	return (chain_moves() + inventory).filter(func(a: Ability) -> bool: return a.can_upgrade())
+	return owned_moves().filter(func(a: Ability) -> bool: return a.can_upgrade())
 
-## Puts the upgraded move where the old one was
 func upgrade_move(ability: Ability) -> void:
+	replace_move(ability, ability.upgraded())
+
+## Puts the new move where the old one was
+func replace_move(old: Ability, new: Ability) -> void:
 	var lists: Array = chains.map(func(chain: Chain) -> Array: return chain.abilities) + [inventory]
 	for list: Array in lists:
-		var index := list.find(ability)
+		var index := list.find(old)
 		if index != -1:
-			list[index] = ability.upgraded()
+			list[index] = new
+
+func owned_moves() -> Array[Ability]:
+	return chain_moves() + inventory
 
 func chain_moves() -> Array[Ability]:
 	var moves: Array[Ability] = []

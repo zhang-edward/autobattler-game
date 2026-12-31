@@ -44,6 +44,7 @@ damage = 20
 script = ExtResource("4_ability")
 attack_type = 3
 hitbox = SubResource("Resource_hitbox")
+rarity = 1
 ability_name = "Piledriver"
 state_scene = ExtResource("5_state")
 chain_cooldown = 5.0

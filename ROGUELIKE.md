@@ -9,7 +9,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 - The player's only job in a fight is done before it: building the chains. Targeting, moving and attacking are automatic.
 - A chain is moves the hero does in order. After the last one, the chain is on cooldown.
 - Every move adds its own cooldown to the chain's. So a longer chain takes longer to come back.
-- The player starts with 2 chains and gets 2 more during a run.
+- The player starts with 1 chain, and gets another for every elite they beat.
 - Moves that aren't in a chain are in the inventory. Before each fight, the player can put any of their moves in any chain, in any order. The order matters because of combo bonuses, and because some moves help the next one.
 - A chain can have any number of moves.
 - Think in setup, glance in the fight. Numbers and rules are for setup. In a fight, whether a move is ready to do something extra should be a yes or no the player can see.
@@ -26,7 +26,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 | 5. Moves with limited uses | Done, being playtested |
 | 6. Moves that add, remove or change other moves | Started: Rally and Warm Up |
 | 7. Defense: fatigue and guard breaks | Done, being playtested |
-| 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Nodes are regular fights, elites, a campfire and the act boss |
+| 8. The run: map, fights, move rewards, win and death screens | Done, being playtested. Nodes are regular fights, elites, random events, a campfire and the act boss |
 | 9. Chains, cooldowns and the inventory | Done, being playtested |
 
 Run the project to play. It opens the map, `scenes/map.tscn`. The loop is map, setup, fight, stats, a move reward, and back to the map.
@@ -49,17 +49,34 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 ### The run
 
 - The map has 9 columns. The player moves along the map's paths from left to right, and every path ends at a campfire and then the act boss. Beating the boss wins the run. Each run has one of the 3 bosses at random.
-- The map shows the enemy on every node. On the map and in setup, every enemy is the same horned monster icon, in its type's colour. Elites have more horns, and bosses a crown. Hovering one on the map shows its name and what's special about it.
-- Every fight is against one enemy. Regular enemies have 15% more health for every column after the first.
+- The map shows the enemy on every fight's node. On the map and in setup, every enemy is the same horned monster icon, in its type's colour. Elites have more horns, and bosses a crown. Hovering one on the map shows its name and what's special about it.
+- Every fight is against one enemy. Enemies get stronger the deeper they are (see Getting stronger).
 - 2 or 3 nodes from the 3rd column on are elites, a harder fight. There's always a path around one, and never two in a row.
-- The player has 200 health for the whole run. Between fights, beating an elite heals 40 and a campfire heals 80. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
+- The player has 200 health for the whole run. A campfire heals 80, and nothing else does. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
 - A campfire is a choice: heal, or upgrade a move (see Upgrades).
-- After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory. Buttons there open popups with their chains and inventory, and with the map.
-- The player starts with 2 chains, and gets another after winning 2 and 5 fights.
+- 2 nodes on columns 2 to 7 are random events (see Random events), never two in a row. They take the place of a regular fight.
+- After every fight except an elite, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory. Buttons there open popups with their chains and inventory, and with the map.
+- The player starts with 1 chain. Beating an elite gives another, and no move. It's the only way to get more.
 - The chains are kept from fight to fight.
-- A run starts with 4 moves in the first chain: 3 different ones at random from Jab, One-Two, Lead Jab, Warm Up, Uppercut, Air Jab and Breather, and 1 from Big Punch, Dash Kick, Haymaker and Piledriver.
-- The three rewards are fully random.
+- A run starts with 4 moves in the first chain: 3 different ones at random from Jab, One-Two, Uppercut, Air Jab and Breather, and 1 from Rapid Jab, Grab and Lightning Strike. Starting moves are always common.
+- How often a move is offered depends on its rarity (see Rarities).
 - Runs aren't saved when the game closes.
+
+### Random events
+
+A question mark on the map. The player picks one of two options, and then sees the moves they got.
+
+| Event | Big option | Small option |
+|---|---|---|
+| Unstable Serum | Lose 60 health, upgrade 2 moves | Upgrade a random move |
+| Cloning Lab | Lose 40 health, copy a move | Copy a random move |
+| Glowing Meteor | All moves turn into random upgraded moves | Turn a move into a random move |
+
+- The player chooses the moves, unless it says random.
+- The event is picked when the player gets there. They don't repeat in a run, and one where no option can be chosen doesn't come up.
+- An option that would take the player's last health can't be chosen.
+- A copy keeps its upgrade and goes to the inventory. A move that turns into another stays in its place in the chain.
+- If the player would have no attacks left, the move turns into an attack.
 
 ### Setup
 
@@ -153,6 +170,25 @@ At a campfire, the player can upgrade a move instead of healing. Every move has 
 - Only that copy of the move is upgraded.
 - An upgraded Warm Up turns into an upgraded Hook, and that into an upgraded Big Punch.
 
+### Rarities
+
+Every move has a rarity. It's for how strong the move gets in a good chain, not for its damage alone.
+
+| Rarity | Odds | Moves |
+|---|---|---|
+| Common | 60% | Jab, One-Two, Air Jab, Rapid Jab, Uppercut, Rising Uppercut, Grab, Lightning Strike, Breather |
+| Uncommon | 32% | Warm Up, Big Punch, Air Finisher, Dash Kick, Haymaker, Piledriver, Second Wind, Flurry, Empower |
+| Rare | 8% | Lead Jab, Rally, Breaking Point, Last One Standing |
+
+- **Common:** simple moves that work in any chain.
+- **Uncommon:** a big hit, a payoff for the right chain, or a strong effect with a cost.
+- **Rare:** a move to build a chain around, since it multiplies other moves or has a very high ceiling.
+- Each of the 3 rewards after a fight rolls its rarity with these odds, then is a random move of that rarity. The 3 are always different moves.
+- A run only starts with common moves.
+- Random events ignore rarity.
+- The colour of a move's name on its card shows its rarity: white, blue or gold.
+- Hook is uncommon, like the Warm Up it comes from. Moves only enemies use are left as common.
+
 ### Limited moves
 
 A move with "Limited 2" works twice per fight. After that it's spent, and leaves its chain. Uses count whether the move hits or misses, and everything resets after the fight.
@@ -240,18 +276,15 @@ Some of the heavier moves put the target in a state, which interrupts its chain.
 
 ### Enemies
 
-- Regular enemies also get more health the later their column is (see The run).
 - Every enemy has 1.125 times the health in the tables below, and its hits do 0.67 times the damage of their moves. This was set when the hero attacked without a break, before cooldowns.
 - Their attacks take at least 0.5s to wind up.
 - They fight with chains, by the same rules as the hero: they do the first ready one in order, every move adds its cooldown, combo bonuses count, and a stagger, a grab or exhaustion interrupts it. Their chains recharge twice as fast as the player's. A chain in the tables is moves joined by →.
 - Their moves don't have limited uses, and while every chain is on cooldown they stay close.
 - Regular enemies never block.
-- The first 2 columns only have Thugs, the basic enemy, with nothing special about them.
-- From the 3rd column on, every regular enemy is a test of how the player built their chains. It has one rule that asks for something, and one short chain of plain Jabs and Light Kicks.
+- Every regular enemy is a test of how the player built their chains. It has one rule that asks for something, and one short chain of plain Jabs and Light Kicks.
 
 | Enemy | Health | Chain | Rule | Asks for |
 |---|---|---|---|---|
-| Thug | 190 | Light Kick → Jab | None | |
 | Thorns | 230 | Light Kick → Jab → Light Kick | Each hit the player lands costs them 2 health | A few big hits |
 | Shell | 200 | Jab → Light Kick → Jab | Its shell takes 15 hits to break. Until then, hits do nothing else. After that, hits do 50% more damage | Many hits |
 | Regenerator | 260 | Light Kick → Light Kick → Jab | Heals 12 a second once it hasn't been hit for 1s | No gaps between attacks |
@@ -264,6 +297,25 @@ Some of the heavier moves put the target in a state, which interrupts its chain.
 - Brawler, Berserker and Grappler are still in `enemies/`, but they aren't on the map.
 
 Thorns damage doesn't interrupt the player, but it can kill them.
+
+### Getting stronger
+
+The player can't choose their first moves, so the first enemies are weak enough to beat without the right answer to their rule. The health and rules in the table above are at full strength. Regular enemies have this share of them:
+
+| Column | Health | Damage | Thorns | Shell | Regenerator | Interruptor | Decay |
+|---|---|---|---|---|---|---|---|
+| 1 | 45% | 50% | 1 | 6 hits | 5 a second | 6th move | 4% |
+| 2 | 63% | 58% | 1 | 8 hits | 7 a second | 6th move | 6% |
+| 3 | 80% | 67% | 1 | 11 hits | 8 a second | 5th move | 7% |
+| 4 | 98% | 75% | 2 | 13 hits | 10 a second | 5th move | 9% |
+| 5 | 115% | 83% | 2 | 15 hits | 12 a second | 4th move | 10% |
+| 6 | 133% | 92% | 2 | 15 hits | 12 a second | 4th move | 10% |
+| 7 | 150% | 100% | 2 | 15 hits | 12 a second | 4th move | 10% |
+
+- The Exhaust Punisher's combo only gets weaker through its damage.
+- Elites have 10% more health for every column after the 3rd. Their damage and rule stay the same.
+- Bosses are always the same.
+- Setup and the map show an enemy's numbers for its column.
 
 ### Elites and bosses
 
@@ -324,6 +376,7 @@ Moves are in `abilities/`. Hook is in `abilities/evolved/`, as the player only g
 | Boss attacks | `scripts/resources/boss_attacks/`, `scripts/skirmish/states/boss_attack_state.gd`, `scripts/skirmish/fx/telegraph.gd`, `scripts/skirmish/combat/shockwave.gd` |
 | Health and fatigue bars | `scripts/ui/hero_bar.gd`, `scripts/ui/enemy_bar.gd` and `scripts/ui/fatigue_bar.gd`, in `scenes/skirmish.tscn` |
 | Map, reward, campfire and end screens | `scenes/map.tscn`, `scenes/move_reward.tscn`, `scenes/campfire.tscn`, `scenes/run_end.tscn`, `prefabs/ui/run/`, `scripts/ui/run/`, `scripts/ui/screen_popup.gd` |
+| Random events | `scripts/run/random_event.gd`, `scripts/run/event_option.gd`, `scenes/random_event.tscn`, `scripts/scenes/random_event_screen.gd` |
 | The map, on its own screen and on the reward screen | `scripts/ui/run/map_area.gd`, `scripts/ui/run/map_node_button.gd` |
 | Setup screen | `scenes/sequence_setup.tscn`, `scripts/scenes/sequence_setup.gd`, `prefabs/ui/sequence_setup/`, `scripts/ui/ability_card.gd` |
 | What moves do besides hitting, combo bonuses included | `scripts/resources/effects/`. `ability_effect.gd` lists everything an effect can do |
@@ -361,25 +414,29 @@ How it fits together:
 - **A new kind of effect:** extend `AbilityEffect`, or `ComboBonus` if the moves before it have to charge it. Override what it needs, including the text on the card. Nothing else has to change, unless it needs something no effect does yet.
 - **A move's uses and what it becomes:** `LimitedEffect` and `TurnIntoEffect` in its effects.
 - **How much cooldown a move adds:** `chain_cooldown` in its file in `abilities/`. Enemies use the same number.
-- **How many chains the player has:** `STARTING_CHAINS` and `CHAIN_FIGHTS` in `Run`.
+- **How many chains the player has:** `STARTING_CHAINS` in `Run`. `clear_node` there adds one for an elite.
 - **When overtime starts:** `FIGHT_SECONDS` in `Skirmish`.
 - **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Skirmish`.
 - **How far the hero keeps away between chains:** `BACK_OFF_START` and `BACK_OFF_STOP` in `PlayerBrain`.
-- **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIALS` in `Run`.
+- **What a run can start with:** `BASIC_MOVES`, `STARTING_BASICS` and `STARTING_SPECIALS` in `Run`. Only put common moves there.
 - **How much Empower and Rally add:** `damage` in the effect in their files.
 - **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
 - **Health and number of rewards:** the constants in `Run`.
+- **A move's rarity:** `rarity` in its file in `abilities/`. The odds are `RARITY_ODDS` in `Run`, which have to add up to 100, and the colours `RARITY_COLORS` in `UIStyle`.
 - **Run length and number of paths:** the constants in `Map`.
 - **A regular enemy's rule:** `thorns_damage`, `shell_hits`, `interrupts_after`, `decay` and `punish_chain` in its file in `enemies/`. A boss has them in its phases. The numbers that aren't there are in `EnemyTraits`, `EnemyPhases` (`REGEN_DELAY`) and `SkirmishEntity` (`BROKEN_SHELL_DAMAGE_SCALE`).
 - **Which enemies show up and when:** `ENEMIES`, `ELITES` and `BOSSES` in `Map`.
 - **An elite's or boss's traits:** `phases` in its file in `enemies/`. Elites only have one. Each of a boss's phases replaces the one before.
 - **A boss's attacks:** `attacks` and `attack_seconds` in its phases. For a new kind of attack, extend `BossAttack`.
-- **Healing:** `ELITE_HEAL` and `CAMPFIRE_HEAL` in `Run`.
+- **Healing:** `CAMPFIRE_HEAL` in `Run`.
 - **Number of campfires, and where:** `CAMPFIRES` and `CAMPFIRE_FLOORS` in `Map`.
+- **Number of random events, and where:** `EVENTS` and `EVENT_FLOORS` in `Map`.
+- **A random event's options and numbers, or a new event:** `all` in `RandomEvent`. For a new kind of change to a move, add to `Change` in `EventOption`.
 - **Where the floor is, and where the fighters start:** `FLOOR_Y`, `HERO_X` and `VILLAIN_X` in `Skirmish`. The background's bands are in `skirmish.tscn`.
 - **An enemy's health, chains and special traits:** its file in `enemies/`. A new file there also has to be added to `ENEMIES`.
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Skirmish node. Both are 0.5, and lower is faster.
-- **Health and damage of all enemies:** `HEALTH_SCALE`, `HEALTH_PER_FLOOR` and `DAMAGE_SCALE` in `EnemyType`. Health in `enemies/` is before scaling.
+- **Health and damage of all enemies:** `HEALTH_SCALE` and `DAMAGE_SCALE` in `EnemyType`. Health in `enemies/` is before scaling.
+- **How enemies get stronger along the map:** the constants from `FIRST_HEALTH` to `ELITE_HEALTH_PER_FLOOR` in `EnemyType`, and `at_floor` there.
 - **Enemy wind-up:** `villain_min_startup` on the Skirmish node.
 - **How much fatigue a move adds or takes away:** `FatigueEffect` in its effects.
 - **How much fatigue is full:** `MAX_FATIGUE` in `Run` for the hero, and `max_fatigue` in the enemy's file.

@@ -46,6 +46,7 @@ state_seconds = 0.4
 script = ExtResource("2_jabab")
 min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
+rarity = 1
 ability_name = "Hook"
 state_scene = ExtResource("3_jstate")
 chain_cooldown = 1.5

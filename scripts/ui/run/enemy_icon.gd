@@ -24,7 +24,7 @@ func _make_custom_tooltip(_for_text: String) -> Object:
 	if type.get_trait_text() != "":
 		rows.add_child(UIStyle.label(type.get_trait_text(), 16, UIStyle.GOLD))
 	if type.tier == EnemyType.Tier.ELITE:
-		rows.add_child(UIStyle.label("Win for +%d health" % Run.ELITE_HEAL, 16, UIStyle.WIN))
+		rows.add_child(UIStyle.label("Win for another chain", 16, UIStyle.WIN))
 	return rows
 
 static func create(type_: EnemyType, icon_size: float) -> EnemyIcon:

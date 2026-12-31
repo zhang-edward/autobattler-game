@@ -41,6 +41,7 @@ damage = 3
 [resource]
 script = ExtResource("4_ability")
 hitbox = SubResource("Resource_hitbox")
+rarity = 2
 ability_name = "Last One Standing"
 state_scene = ExtResource("5_state")
 chain_cooldown = 1.0

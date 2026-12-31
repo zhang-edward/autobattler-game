@@ -13,7 +13,7 @@ abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResourc
 [resource]
 script = ExtResource("type")
 enemy_name = "Thorns"
-trait_text = "Each hit you land costs you 2 health"
+trait_text = "Each hit you land costs you {thorns} health"
 health = 230
 chains = Array[ExtResource("chain")]([SubResource("chain_1")])
 tint = Color(0.75, 0.45, 0.95, 1)

@@ -32,6 +32,12 @@ const ATTACK_TYPE_COLORS := {
 	Ability.AttackType.NONE: MUTED,
 }
 
+const RARITY_COLORS := {
+	Ability.Rarity.COMMON: TEXT,
+	Ability.Rarity.UNCOMMON: OPPONENT,
+	Ability.Rarity.RARE: GOLD,
+}
+
 const RADIUS := 12
 
 static func box(color := PANEL, radius := RADIUS, border := BORDER, border_width := 1) -> StyleBoxFlat:
