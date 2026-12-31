@@ -25,6 +25,10 @@ const KNOCKBACK_SCALE := 0.0
 # For hits without a launch of their own
 const JUGGLE_LAUNCH := -100.0
 const EXHAUSTED_HITSTOP := 0.3
+# TUNE: how much more damage aerials do to someone in the air
+const AIRBORNE_AERIAL_DAMAGE_SCALE := 1.5
+# TUNE: how fast a knockdown sends someone in the air to the floor
+const SLAM_SPEED := 600.0
 
 # TUNE: how much more damage hits do once the shell is broken
 const BROKEN_SHELL_DAMAGE_SCALE := 1.5
@@ -52,6 +56,7 @@ const SHADOW_HEIGHT_RANGE := 400.0
 @export var fall_state: FallState
 @export var ragdoll_state: RagdollState
 @export var exhausted_state: ExhaustedState
+@export var knockdown_state: KnockdownState
 @export var magnet_state: MagnetState
 @export var brain: ChainBrain:
 	set(value):
@@ -99,8 +104,8 @@ var _is_about_to_go_down := false
 # Hits until their shell breaks. Until then, hits do nothing else.
 var shell_left := 0
 
-# The Ability.AttackType they resist (EntityConfig.type_resistance), or -1
-var resisted_type := -1
+# The Ability.types they resist (EntityConfig.type_resistance), or 0
+var resisted_types := 0
 var _resisted_use := -1
 var _resists_use := false
 var _resisted_popup_use := -1
@@ -169,6 +174,14 @@ func facing() -> float:
 func is_airborne() -> bool:
 	return z < 0.0
 
+## In the air because of a hit, not a move of their own. Bouncing off the floor counts.
+func is_knocked_airborne() -> bool:
+	return state_machine.state == ragdoll_state and ragdoll_state.phase == RagdollState.Phase.AIRBORNE
+
+## On the floor from a hit, or being slammed down to it
+func is_knocked_down() -> bool:
+	return state_machine.state == knockdown_state or (state_machine.state == ragdoll_state and ragdoll_state.downed_seconds > 0.0)
+
 func base_tint() -> Color:
 	if entity_config.tint.a > 0.0:
 		return entity_config.tint
@@ -234,21 +247,26 @@ func pop_up(text: String, color: Color, height_scale := 1.0) -> void:
 
 # ----- hits -----
 
-func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, attack_type: int, power: float) -> Hitbox:
+func spawn_hitbox(config: HitboxConfig, hit_smear_ramp: GradientTexture1D, types: int, power: float) -> Hitbox:
 	var hitbox := hitbox_scene.instantiate() as Hitbox
 	rig_wrapper.add_child(hitbox)
-	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, attack_type, power)
+	hitbox.init(config.offset * BODY_SCALE, config.size * BODY_SCALE, config.lifetime, self, config.hit, hit_smear_ramp, types, power)
 	return hitbox
 
 ## Returns whether the hit connected. A blocked hit does.
-## `attack_type` is the move's Ability.AttackType, or -1 for none.
-func take_hit(hit: HitConfig, source: SkirmishEntity, attack_type := -1, power := 1.0, use := -1, is_second_hit := false) -> bool:
+## `types` is the move's Ability.types, or 0 for none.
+func take_hit(hit: HitConfig, source: SkirmishEntity, types := 0, power := 1.0, use := -1, is_second_hit := false) -> bool:
 	if not _can_be_hit_by(source, hit):
 		return false
+	# A move that's only aerial misses anyone on the ground
+	if types == Ability.Type.AERIAL and not is_airborne() and not is_knocked_airborne():
+		return false
 	var damage := roundi(hit.damage * power * source.entity_config.damage_scale * entity_config.damage_taken_scale)
+	if (types & Ability.Type.AERIAL) != 0 and is_knocked_airborne():
+		damage = roundi(damage * AIRBORNE_AERIAL_DAMAGE_SCALE)
 	var is_light := damage < entity_config.flinch_damage and hit.kind != HitConfig.Kind.GRAB
 	var resists_light := is_light and entity_config.light_resistance > 0.0
-	var resists_type := _resists_type(attack_type, use)
+	var resists_type := _resists_type(types, use)
 	if resists_type:
 		damage = maxi(roundi(damage * (1.0 - entity_config.type_resistance)), 1)
 	if resists_light:
@@ -293,51 +311,58 @@ func _can_be_hit_by(source: SkirmishEntity, hit: HitConfig) -> bool:
 	if is_dead or not is_active or not is_instance_valid(source) or source.is_dead or not source.is_active:
 		return false
 	# Hitboxes stop working when their owner is knocked out of the move
-	return hit.kind == HitConfig.Kind.PROJECTILE or source.state_machine.state != source.ragdoll_state
+	return hit.kind == HitConfig.Kind.PROJECTILE or source.state_machine.state not in [source.ragdoll_state, source.knockdown_state]
 
 func _is_in_combo() -> bool:
-	return state_machine.state in [hurt_state, ragdoll_state, exhausted_state]
+	return state_machine.state in [hurt_state, ragdoll_state, exhausted_state, knockdown_state]
 
 func _react_to_hit(hit: HitConfig, source: SkirmishEntity, is_light: bool, is_unstoppable: bool) -> void:
 	var dir := signf(position.x - source.position.x)
-	var staggers := hit.staggers and not is_unstoppable and not is_light
+	var state: HitConfig.Status = HitConfig.Status.NONE if is_dead or is_unstoppable or is_light else hit.state
 	var is_ragdoll := state_machine.state == ragdoll_state and not is_unstoppable
-	var goes_down := is_ragdoll or (is_airborne() and staggers)
+	var goes_down := is_ragdoll or state == HitConfig.Status.AIRBORNE or (is_airborne() and state != HitConfig.Status.NONE)
 	if is_dead and not goes_down:
 		state_machine.transition_to(death_state)
 	elif hit.kind == HitConfig.Kind.GRAB and not is_unstoppable:
 		# GrabState holds them from here
 		launch_entity(Vector2.ZERO, 0.0, source)
+	elif goes_down and state != HitConfig.Status.AIRBORNE and not is_exhausted() and (state == HitConfig.Status.KNOCKDOWN or is_knocked_down()):
+		launch_entity(Vector2.ZERO, SLAM_SPEED, source, hit.knockdown_seconds if state == HitConfig.Status.KNOCKDOWN else ragdoll_state.downed_seconds)
 	elif goes_down:
 		launch_entity(Vector2(dir * hit.launch.x * KNOCKBACK_SCALE, 0.0), hit.launch.y if hit.launch.y != 0.0 else JUGGLE_LAUNCH, source)
 	elif state_machine.state == exhausted_state:
 		exhausted_state.take_hit()
-	elif staggers:
+	elif is_knocked_down():
+		knockdown_state.take_hit()
+	elif state == HitConfig.Status.KNOCKDOWN:
+		state_machine.transition_to(knockdown_state, {"seconds": hit.knockdown_seconds})
+	elif state == HitConfig.Status.STAGGER:
 		state_machine.transition_to(hurt_state, {"dir": Vector2(dir, 0.0), "hitstun": hit.hitstun, "pushback": hit.pushback})
 
-func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity) -> void:
+## `downed_seconds`: how long they're knocked down once they land
+func launch_entity(impulse: Vector2, launch: float, launched_by: SkirmishEntity, downed_seconds := 0.0) -> void:
 	if state_machine.state == ragdoll_state:
 		# Entering the state again would put them back on the floor
-		ragdoll_state.relaunch(impulse, launch)
+		ragdoll_state.relaunch(impulse, launch, downed_seconds)
 		ragdoll_state.launched_by = launched_by
 	else:
-		state_machine.transition_to(ragdoll_state, {"impulse": impulse, "launch": launch, "launched_by": launched_by})
+		state_machine.transition_to(ragdoll_state, {"impulse": impulse, "launch": launch, "launched_by": launched_by, "downed_seconds": downed_seconds})
 
 func stagger(seconds: float) -> void:
 	if is_committed or entity_config.is_unstoppable():
 		return
 	stagger_left = seconds
 	stagger_seconds = seconds
-	if not is_dead and not is_airborne() and state_machine.state != hurt_state and state_machine.state != ragdoll_state:
+	if not is_dead and not is_airborne() and state_machine.state not in [hurt_state, ragdoll_state, knockdown_state]:
 		state_machine.transition_to(hurt_state)
 
 # The same for every hit of one move
-func _resists_type(attack_type: int, use: int) -> bool:
-	if entity_config.type_resistance <= 0.0 or attack_type < 0:
+func _resists_type(types: int, use: int) -> bool:
+	if entity_config.type_resistance <= 0.0 or types == 0:
 		return false
 	if use < 0 or use != _resisted_use:
-		_resists_use = attack_type == resisted_type
-		resisted_type = attack_type
+		_resists_use = (types & resisted_types) != 0
+		resisted_types = types
 		_resisted_use = use
 	return _resists_use
 
@@ -421,9 +446,9 @@ func _pop_up_recovered(amount: int) -> void:
 	pop_up("-%d" % amount, UIStyle.PLAYER)
 
 func _blocks(hit: HitConfig) -> bool:
-	if max_fatigue <= 0 or is_exhausted() or hit.kind == HitConfig.Kind.GRAB:
+	if max_fatigue <= 0 or is_exhausted() or hit.kind == HitConfig.Kind.GRAB or hit.ignores_block:
 		return false
-	return state_machine.state != ragdoll_state and state_machine.state != hurt_state
+	return state_machine.state not in [ragdoll_state, hurt_state, knockdown_state]
 
 func _block(hit: HitConfig, source: SkirmishEntity, damage: int, use: int, is_second_hit: bool) -> void:
 	var dir := signf(position.x - source.position.x)
@@ -462,7 +487,7 @@ func _update_exhaustion(delta: float) -> void:
 		exhausted_time_left = maxf(exhausted_time_left - delta, 0.0)
 		if exhausted_time_left <= 0.0:
 			rig.modulate = base_tint()
-			if state_machine.state == ragdoll_state:
+			if state_machine.state == ragdoll_state and not is_airborne():
 				hurtbox.set_deferred("monitorable", false)
 	elif _is_about_to_go_down and not is_airborne() and _is_free():
 		_is_about_to_go_down = false

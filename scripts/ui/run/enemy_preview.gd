@@ -16,31 +16,31 @@ func configure(node: MapNode) -> void:
 	add_child(icon)
 	move_child(icon, 0)
 	_name_label.text = type.enemy_name
-	_health_label.text = "%d health" % type.get_max_health(node.floor_index)
+	_health_label.text = "%d health" % type.get_max_health()
 	if type.max_fatigue > 0:
 		_health_label.text += " · %d fatigue" % type.max_fatigue
 	_trait_label.visible = type.get_trait_text() != ""
 	_trait_label.text = type.get_trait_text()
 	for chain in type.chains:
-		_chains.add_child(_chain_row(chain))
+		_chains.add_child(_chain_row(chain, type.get_damage_scale()))
 
-func _chain_row(chain: Chain) -> Control:
+func _chain_row(chain: Chain, damage_scale: float) -> Control:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", CHAIN_GAP)
-	var landed: Array[Ability.AttackType] = []
+	var landed: Array[int] = []
 	var extra_damage := 0
 	for ability in chain.abilities:
 		extra_damage += ability.chain_damage()
 		var move := UIStyle.hbox(6)
 		move.add_child(UIStyle.label(ability.ability_name, 15, UIStyle.TEXT, 600))
-		move.add_child(UIStyle.label(_effect_text(ability, landed, extra_damage), 15, UIStyle.MUTED))
+		move.add_child(UIStyle.label(_effect_text(ability, landed, extra_damage, damage_scale), 15, UIStyle.MUTED))
 		row.add_child(move)
 		if ability.get_hit() != null:
-			landed.append(ability.attack_type)
+			landed.append(ability.types)
 	return row
 
 # What it does if the moves before it land
-func _effect_text(ability: Ability, landed: Array[Ability.AttackType], extra_damage: int) -> String:
+func _effect_text(ability: Ability, landed: Array[int], extra_damage: int, damage_scale: float) -> String:
 	var hit := ability.get_hit()
 	if hit == null:
 		return ability.get_preview_text()
@@ -48,7 +48,10 @@ func _effect_text(ability: Ability, landed: Array[Ability.AttackType], extra_dam
 	var bonus := ability.get_combo_bonus() as StackingDamageBonus
 	if bonus != null:
 		damage += bonus.damage_after(landed)
-	var text := str(roundi(damage * EnemyType.DAMAGE_SCALE))
+	var text := str(roundi(damage * damage_scale))
 	if ability.get_hit_count() > 1:
 		text = "%d × %s" % [ability.get_hit_count(), text]
-	return text + " dmg"
+	text += " dmg"
+	if hit.state != HitConfig.Status.NONE:
+		text += " · " + hit.get_state_text().to_lower()
+	return text

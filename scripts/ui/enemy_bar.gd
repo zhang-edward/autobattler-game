@@ -42,8 +42,8 @@ func _process(_delta: float) -> void:
 	# They share a spot, as hits on a shell don't cause fatigue
 	_shell_bar.visible = _has_shell and (_enemy.shell_left > 0 or _enemy.max_fatigue == 0)
 	_fatigue_bar.visible = _enemy.max_fatigue > 0 and not _shell_bar.visible
-	if _enemy.resisted_type >= 0:
-		_show_pill("Resists " + Ability.attack_type_name(_enemy.resisted_type), UIStyle.ATTACK_TYPE_COLORS[_enemy.resisted_type])
+	if _enemy.resisted_types != 0:
+		_show_pill("Resists " + Ability.types_name(_enemy.resisted_types), UIStyle.types_color(_enemy.resisted_types))
 	else:
 		_pill.visible = false
 

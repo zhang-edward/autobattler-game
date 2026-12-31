@@ -38,7 +38,6 @@ duration = 0.5
 
 [resource]
 script = ExtResource("ability")
-attack_type = 4
 projectile = SubResource("projectile")
 count = 3
 burst_interval = 0.12

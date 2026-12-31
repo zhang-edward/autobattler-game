@@ -16,4 +16,4 @@ func on_end(projectile: Projectile) -> void:
 		if projectile.has_hit(target):
 			continue
 		if absf(target.position.x - projectile.position.x) <= radius * SkirmishEntity.BODY_SCALE:
-			target.take_hit(hit, source, projectile.attack_type, projectile.power, projectile.use, projectile.is_second_hit)
+			target.take_hit(hit, source, projectile.types, projectile.power, projectile.use, projectile.is_second_hit)

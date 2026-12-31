@@ -7,12 +7,13 @@
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="5_xl7na"]
 [ext_resource type="Script" path="res://scripts/resources/effects/speed_bonus.gd" id="bonus"]
 [ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
+[ext_resource type="Script" path="res://scripts/resources/move_upgrade.gd" id="move_upgrade"]
 
 [sub_resource type="Resource" id="Resource_dashkick"]
 script = ExtResource("1_hitcfg")
+state = 1
 damage = 20
 hitstun = 1.1
-staggers = true
 
 [sub_resource type="Resource" id="Resource_hitbox"]
 script = ExtResource("4_hitbox")
@@ -32,14 +33,19 @@ duration = 0.15
 
 [sub_resource type="Resource" id="Resource_bonus"]
 script = ExtResource("bonus")
-attack_type = 1
+type = 2
 count = 2
+
+[sub_resource type="Resource" id="Resource_upgrade"]
+script = ExtResource("move_upgrade")
+less_cooldown = 1.0
 
 [resource]
 script = ExtResource("2_kickab")
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(1500, 0)
 friction = 0.05
+rarity = 1
 ability_name = "Dash Kick"
 state_scene = ExtResource("5_xl7na")
 chain_cooldown = 3.0
@@ -49,3 +55,4 @@ anim = "male-rig/dash_kick"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 effects = Array[ExtResource("ability_effect")]([SubResource("Resource_bonus")])
+upgrade = SubResource("Resource_upgrade")

@@ -13,8 +13,8 @@ var direction := 1.0
 ## Height on top of the config's height; negative is up
 var z := 0.0
 var hit_smear_ramp: GradientTexture1D
-## The move's Ability.AttackType, or -1 for none.
-var attack_type := -1
+## The move's Ability.types, or 0 for none.
+var types := 0
 var power := 1.0
 ## Which move it's from (SkirmishEntity.move_use)
 var use := -1
@@ -27,14 +27,14 @@ var _ended := false
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _visual: Polygon2D = $Polygon2D
 
-func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, attack_type_ := -1, power_ := 1.0) -> void:
+func init(config_: ProjectileConfig, source_: SkirmishEntity, pos: Vector2, direction_: float, hit_smear_ramp_: GradientTexture1D, types_ := 0, power_ := 1.0) -> void:
 	config = config_
 	source = source_
 	use = source.move_use
 	position = pos
 	direction = direction_
 	hit_smear_ramp = hit_smear_ramp_
-	attack_type = attack_type_
+	types = types_
 	power = power_
 	motion = config.motion.duplicate() if config.motion != null else StraightMotion.new()
 	for behavior in config.behaviors:
@@ -127,7 +127,7 @@ func _try_hit(area: Area2D) -> void:
 		return
 	_hit_targets.append(target)
 	var dealt_before := source.entity_config.damage_dealt
-	if not target.take_hit(config.hit, source, attack_type, power, use, is_second_hit):
+	if not target.take_hit(config.hit, source, types, power, use, is_second_hit):
 		end()
 		return
 	if source.entity_config.damage_dealt > dealt_before:

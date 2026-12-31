@@ -7,22 +7,32 @@ var ability: Ability
 var is_draggable := true
 
 @onready var _name_label: Label = %NameLabel
-@onready var _type_pill: Pill = %TypePill
-@onready var _stagger_pill: Pill = %StaggerPill
+@onready var _type_pills: Dictionary[Ability.Type, Node] = {
+	Ability.Type.GROUNDED: %GroundedPill,
+	Ability.Type.AERIAL: %AerialPill,
+	Ability.Type.DOWNED: %DownedPill,
+}
+@onready var _passive_pill: Pill = %PassivePill
+@onready var _state_pill: Pill = %StatePill
 @onready var _effect_pill: Pill = %EffectPill
 @onready var _effect_label: Label = %EffectLabel
 @onready var _uses_label: Label = %UsesLabel
+@onready var _upgrade_label: Label = %UpgradeLabel
 @onready var _damage_label: Label = %DamageLabel
 @onready var _cooldown_label: Label = %CooldownLabel
 
 func configure(ability_: Ability) -> void:
 	ability = ability_
 	_name_label.text = ability.ability_name
+	_name_label.add_theme_color_override("font_color", UIStyle.RARITY_COLORS[ability.rarity])
 	var hit := ability.get_hit()
-	_type_pill.visible = hit != null
-	_type_pill.text = Ability.attack_type_name(ability.attack_type)
-	_type_pill.color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
-	_stagger_pill.visible = hit != null and hit.staggers
+	for type in _type_pills:
+		var pill := _type_pills[type] as Pill
+		pill.visible = ability.hits(type)
+		pill.color = UIStyle.TYPE_COLORS[type]
+	_passive_pill.visible = ability.is_passive()
+	_state_pill.text = hit.get_state_text() if hit != null else ""
+	_state_pill.visible = _state_pill.text != ""
 	_effect_pill.text = ability.get_pill_text()
 	_effect_pill.visible = _effect_pill.text != ""
 	_effect_label.text = ability.get_text()
@@ -34,6 +44,11 @@ func configure(ability_: Ability) -> void:
 	if hit != null:
 		var hits := ability.get_hit_count()
 		_damage_label.text = "%s%d dmg" % ["%d × " % hits if hits > 1 else "", hit.damage]
+
+## What upgrading the move would change
+func show_upgrade() -> void:
+	_upgrade_label.text = ability.upgrade.get_text(ability)
+	_upgrade_label.show()
 
 ## Shows the slot's move right below it, or above if there's no room. Hides without a slot.
 func show_next_to(slot: SequenceSlot) -> void:

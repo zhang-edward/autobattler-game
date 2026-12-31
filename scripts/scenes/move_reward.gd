@@ -1,6 +1,8 @@
 class_name MoveReward
 extends Control
 
+## After a fight: a choice of moves, or another chain for an elite.
+
 const MAP_SCENE := "res://scenes/map.tscn"
 const INVENTORY_DIAMETER := 88.0
 
@@ -8,7 +10,7 @@ const INVENTORY_DIAMETER := 88.0
 @export var chain_scene: PackedScene
 @export var slot_scene: PackedScene
 
-@onready var _heal_label: Label = %HealLabel
+@onready var _title: Label = %Title
 @onready var _options: Container = %Options
 @onready var _skip_button: Button = %SkipButton
 @onready var _moves_button: Button = %MovesButton
@@ -22,20 +24,26 @@ const INVENTORY_DIAMETER := 88.0
 
 func _ready() -> void:
 	var beaten := Run.current().last_cleared
-	_heal_label.visible = beaten != null and beaten.is_elite()
-	_heal_label.text = "+%d health" % Run.ELITE_HEAL
-	for ability in Run.current().reward_options():
-		var card := card_scene.instantiate() as AbilityCard
-		card.is_draggable = false
-		_options.add_child(card)
-		card.configure(ability)
-		card.pressed.connect(_take.bind(ability))
+	if beaten != null and beaten.is_elite():
+		_title.text = "+1 chain"
+		_options.hide()
+		_skip_button.text = "Continue"
+	else:
+		_add_options()
 	_skip_button.pressed.connect(_leave)
 	_moves_button.pressed.connect(_moves_popup.show)
 	_map_button.pressed.connect(_map_popup.show)
 	_moves_popup.hidden.connect(_hover_card.hide)
 	UIStyle.ignore_mouse(_hover_card)
 	_show_moves()
+
+func _add_options() -> void:
+	for ability in Run.current().reward_options():
+		var card := card_scene.instantiate() as AbilityCard
+		card.is_draggable = false
+		_options.add_child(card)
+		card.configure(ability)
+		card.pressed.connect(_take.bind(ability))
 
 func _show_moves() -> void:
 	var run := Run.current()

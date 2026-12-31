@@ -8,9 +8,11 @@
 [ext_resource type="PackedScene" uid="uid://cmmbch4wk2luj" path="res://abilities/melee_state.tscn" id="5_h1r51"]
 [ext_resource type="Script" path="res://scripts/resources/effects/damage_bonus.gd" id="bonus"]
 [ext_resource type="Script" path="res://scripts/resources/effects/ability_effect.gd" id="ability_effect"]
+[ext_resource type="Script" path="res://scripts/resources/move_upgrade.gd" id="move_upgrade"]
 
 [sub_resource type="Resource" id="Resource_airjab"]
 script = ExtResource("1_8xc6n")
+state = 3
 damage = 8
 launch = Vector2(680, -350)
 hitstun = 0.4
@@ -32,23 +34,28 @@ duration = 0.08
 
 [sub_resource type="Resource" id="Resource_bonus"]
 script = ExtResource("bonus")
-attack_type = 1
+type = 2
 count = 2
+
+[sub_resource type="Resource" id="Resource_upgrade"]
+script = ExtResource("move_upgrade")
+state_seconds = 1.0
 
 [resource]
 script = ExtResource("4_dsp1l")
 min_range = 40.0
-attack_type = 1
 hitbox = SubResource("Resource_hitbox")
 velocity = Vector2(250, -300)
+rarity = 1
+types = 2
 ability_name = "Air Finisher"
 state_scene = ExtResource("5_h1r51")
 chain_cooldown = 1.0
 user_state = 1
 ability_range = 100.0
-hits_aerial = true
 anim = "male-rig/punch_big"
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")
 hit_smear_ramp = ExtResource("1_gh2va")
 effects = Array[ExtResource("ability_effect")]([SubResource("Resource_bonus")])
+upgrade = SubResource("Resource_upgrade")

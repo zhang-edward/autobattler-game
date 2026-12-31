@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://r404gkam4g2g" path="res://scripts/skirmish/states/exhausted_state.gd" id="32_exhausted"]
 [ext_resource type="Script" uid="uid://crl1ggswqhddm" path="res://scripts/skirmish/states/magnet_state.gd" id="33_magnet"]
 [ext_resource type="PackedScene" uid="uid://dtegyi1pm3r78" path="res://prefabs/ui/skirmish/skirmish_entity_ui.tscn" id="34_ui"]
+[ext_resource type="Script" path="res://scripts/skirmish/states/knockdown_state.gd" id="36_knockdown"]
 [ext_resource type="Texture2D" uid="uid://prbnxf5wpql4" path="res://sprites/speed_line.png" id="35_speed_line"]
 
 [sub_resource type="Curve" id="Curve_speed_line_stretch"]
@@ -31,7 +32,7 @@ height = 116.0
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 8.0
 
-[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "fall_state", "ragdoll_state", "exhausted_state", "magnet_state")]
+[node name="SkirmishEntity" type="CharacterBody2D" unique_id=1393326368 node_paths=PackedStringArray("rig", "shadow", "hurtbox", "state_machine", "hurt_state", "death_state", "move_state", "fall_state", "ragdoll_state", "exhausted_state", "knockdown_state", "magnet_state")]
 collision_layer = 0
 collision_mask = 3072
 script = ExtResource("1_entity")
@@ -46,6 +47,7 @@ move_state = NodePath("StateMachine/MoveState")
 fall_state = NodePath("StateMachine/FallState")
 ragdoll_state = NodePath("StateMachine/RagdollState")
 exhausted_state = NodePath("StateMachine/ExhaustedState")
+knockdown_state = NodePath("StateMachine/KnockdownState")
 magnet_state = NodePath("StateMachine/MagnetState")
 
 [node name="Shadow" type="Sprite2D" parent="." unique_id=1626133202]
@@ -121,6 +123,10 @@ script = ExtResource("19_pkptp")
 
 [node name="ExhaustedState" type="Node" parent="StateMachine" unique_id=1520384918 node_paths=PackedStringArray("move_state")]
 script = ExtResource("32_exhausted")
+move_state = NodePath("../MoveState")
+
+[node name="KnockdownState" type="Node" parent="StateMachine" unique_id=1520384919 node_paths=PackedStringArray("move_state")]
+script = ExtResource("36_knockdown")
 move_state = NodePath("../MoveState")
 
 [node name="MagnetState" type="Node" parent="StateMachine" unique_id=1940275317 node_paths=PackedStringArray("speed_lines")]

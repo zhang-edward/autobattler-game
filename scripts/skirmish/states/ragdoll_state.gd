@@ -37,12 +37,18 @@ var recovering_timer := 0.0
 var _bounce_anim_timer := 0.0
 var _wall_slam_animation_resume_tween: Tween
 var launched_by: SkirmishEntity
+# How long they stay down once they land. 0: they get right up.
+var downed_seconds := 0.0
+# Only when dropped by a grab. After a launch or a slam, the first landing ends it.
+var _bounces := false
 
 func enter(msg := {}) -> void:
-	relaunch(msg.get("impulse", Vector2.ZERO), msg.get("launch", 0.0))
+	relaunch(msg.get("impulse", Vector2.ZERO), msg.get("launch", 0.0), msg.get("downed_seconds", 0.0))
 	launched_by = msg["launched_by"]
 
-func relaunch(impulse: Vector2, launch: float) -> void:
+func relaunch(impulse: Vector2, launch: float, downed_seconds_ := 0.0) -> void:
+	downed_seconds = downed_seconds_
+	_bounces = launch == 0.0
 	e.absolute_velocity = impulse
 	e.z_velocity = launch
 	# Reset hurtbox if previously lying down
@@ -88,7 +94,10 @@ func _enter_phase(next_phase: Phase) -> void:
 	match phase:
 		Phase.SLIDING:
 			if not e.is_dead and not e.is_exhausted():
-				state_machine.transition_to(move_state)
+				if downed_seconds > 0.0:
+					state_machine.transition_to(e.knockdown_state, {"seconds": downed_seconds})
+				else:
+					state_machine.transition_to(move_state)
 		Phase.RECOVERING:
 			e.rig.play_animation(ANIM_CRUMPLE)
 			recovering_timer = recovering_seconds
@@ -148,7 +157,7 @@ func _land() -> void:
 		state_machine.transition_to(e.death_state)
 		return
 
-	if e.z_velocity >= min_bounce_speed:
+	if e.z_velocity >= min_bounce_speed and _bounces:
 		e.z_velocity *= -floor_restitution
 		e.absolute_velocity *= floor_skid_retention
 		_bounce_anim_timer = BOUNCE_ANIM_DELAY

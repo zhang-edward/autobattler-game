@@ -23,13 +23,16 @@ const LOSS := Color("f28b7a")
 const GOLD := Color("f2c94c")
 const DARK_TEXT := Color("1a1407")
 
-const ATTACK_TYPE_COLORS := {
-	Ability.AttackType.STRIKE: WIN,
-	Ability.AttackType.AERIAL: Color("6ec6f5"),
-	Ability.AttackType.WALL_SLAM: GOLD,
-	Ability.AttackType.GRAB: Color("f07fb0"),
-	Ability.AttackType.PROJECTILE: Color("b49cf5"),
-	Ability.AttackType.NONE: MUTED,
+const TYPE_COLORS := {
+	Ability.Type.GROUNDED: WIN,
+	Ability.Type.AERIAL: Color("6ec6f5"),
+	Ability.Type.DOWNED: Color("f07fb0"),
+}
+
+const RARITY_COLORS := {
+	Ability.Rarity.COMMON: TEXT,
+	Ability.Rarity.UNCOMMON: OPPONENT,
+	Ability.Rarity.RARE: GOLD,
 }
 
 const RADIUS := 12
@@ -55,6 +58,13 @@ static func label(text: String, size := 16, color := TEXT, weight := 400) -> Lab
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	return l
+
+## One colour for all of a move's types: the least common one it has
+static func types_color(types: int) -> Color:
+	for type: Ability.Type in [Ability.Type.DOWNED, Ability.Type.AERIAL, Ability.Type.GROUNDED]:
+		if (types & type) != 0:
+			return TYPE_COLORS[type]
+	return MUTED
 
 ## Lets clicks and hovers through `node` and everything in it
 static func ignore_mouse(node: Control) -> void:

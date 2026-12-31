@@ -41,6 +41,7 @@ var _overtime_hits := 0
 @onready var _skirmish_log: SkirmishLog = %SkirmishLog
 @onready var _speed_controls: SkirmishSpeedControls = %SpeedControls
 @onready var _stats_panel: SkirmishStatsPanel = %StatsPanel
+@onready var _leave_button: Button = %LeaveButton
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_update_walls)
@@ -65,6 +66,10 @@ func _ready() -> void:
 	_ability_bar.configure(hero.brain as PlayerBrain)
 	_hero_bar.configure(hero)
 
+	# Only a test fight can be left. Its shortcut is Escape, and it works while paused.
+	_leave_button.visible = run.debug_scene != ""
+	_leave_button.pressed.connect(_leave)
+
 	_skirmish_log.start(self)
 	_spawn_villain(run.node)
 	_place(hero, HERO_X)
@@ -76,7 +81,7 @@ func _spawn_villain(node: MapNode) -> void:
 	$Battlefield.add_child(villain)
 	$Battlefield.move_child(villain, 0)
 	_place(villain, VILLAIN_X)
-	var config := type.create_config(node.floor_index)
+	var config := type.create_config()
 	config.min_startup = villain_min_startup
 	villain.configure_from_entity_config(config)
 	(villain.brain as EnemyBrain).configure(type.chains)
@@ -99,11 +104,9 @@ func _spawn_villain(node: MapNode) -> void:
 func _place(fighter: SkirmishEntity, x: float) -> void:
 	fighter.position = Vector2(x, FLOOR_Y) * get_viewport_rect().size
 
-# A test fight can be left early
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and Run.current().debug_scene != "" and not _finished:
-		_finished = true
-		get_tree().change_scene_to_file(Run.current().debug_scene)
+func _leave() -> void:
+	_finished = true
+	get_tree().change_scene_to_file(Run.current().debug_scene)
 
 func _physics_process(delta: float) -> void:
 	if _finished:

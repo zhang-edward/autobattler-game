@@ -72,6 +72,12 @@ corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
+[sub_resource type="InputEventAction" id="InputEventAction_leave"]
+action = &"ui_cancel"
+
+[sub_resource type="Shortcut" id="Shortcut_leave"]
+events = [SubResource("InputEventAction_leave")]
+
 [node name="Skirmish" type="Node2D" node_paths=PackedStringArray("hero")]
 script = ExtResource("1_skirmish")
 hero = NodePath("Battlefield/Hero")
@@ -355,6 +361,22 @@ offset_top = 128.0
 offset_right = 105.0
 offset_bottom = 164.0
 grow_horizontal = 2
+
+[node name="LeaveButton" type="Button" parent="HUD/Root"]
+unique_name_in_owner = true
+process_mode = 3
+visible = false
+layout_mode = 0
+offset_left = 32.0
+offset_top = 136.0
+offset_right = 172.0
+offset_bottom = 176.0
+focus_mode = 0
+theme = ExtResource("13_theme")
+theme_type_variation = &"SecondaryButton"
+shortcut = SubResource("Shortcut_leave")
+shortcut_in_tooltip = false
+text = "Leave fight"
 
 [node name="StatsPanel" parent="HUD/Root" instance=ExtResource("stats_panel")]
 unique_name_in_owner = true

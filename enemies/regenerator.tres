@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="phase_1"]
 script = ExtResource("phase")
-trait_text = "Heals 12 a second when you stop hitting it for 1 second"
+trait_text = "Heals {regen} a second when you stop hitting it for 1 second"
 regen_per_second = 12
 
 [sub_resource type="Resource" id="chain_1"]

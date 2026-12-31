@@ -13,7 +13,7 @@ abilities = Array[ExtResource("ability")]([ExtResource("light_kick"), ExtResourc
 [resource]
 script = ExtResource("type")
 enemy_name = "Interruptor"
-trait_text = "Interrupts your chain on the 4th move in a row"
+trait_text = "Interrupts your chain on the {interrupted_move}th move in a row"
 health = 240
 chains = Array[ExtResource("chain")]([SubResource("chain_1")])
 tint = Color(1, 0.85, 0.35, 1)

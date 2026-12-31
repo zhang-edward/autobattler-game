@@ -13,7 +13,7 @@ abilities = Array[ExtResource("ability")]([ExtResource("jab"), ExtResource("jab"
 [resource]
 script = ExtResource("type")
 enemy_name = "Decay"
-trait_text = "You do 10% less damage every 5 seconds"
+trait_text = "You do {decay}% less damage every 5 seconds"
 health = 240
 chains = Array[ExtResource("chain")]([SubResource("chain_1")])
 tint = Color(0.35, 0.8, 0.8, 1)

@@ -52,7 +52,6 @@ duration = 0.8
 
 [resource]
 script = ExtResource("ability")
-attack_type = 4
 projectile = SubResource("projectile")
 active_duration = 0.3
 ability_name = "Fireball"

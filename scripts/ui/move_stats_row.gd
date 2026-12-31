@@ -12,7 +12,7 @@ func configure(ability: Ability, stats: MoveStats, most: int, shows_fatigue: boo
 	_name_label.text = ability.ability_name
 	_bar.anchor_right = float(stats.damage) / most
 	_damage_label.text = _number(stats.damage)
-	_hit_label.text = "%d / %d" % [stats.landed, stats.uses] if ability.attack_type != Ability.AttackType.NONE else ""
+	_hit_label.text = "%d / %d" % [stats.landed, stats.uses] if not ability.is_passive() else ""
 	_fatigue_label.text = _number(stats.fatigue)
 	_fatigue_label.visible = shows_fatigue
 	_effect_label.text = ability.get_stats_text(stats)

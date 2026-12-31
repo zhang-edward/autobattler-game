@@ -40,8 +40,8 @@ func damage_scale(_brain: ChainBrain) -> float:
 func chain_damage() -> int:
 	return 0
 
-## Added to every hit of the moves next to it
-func neighbor_damage() -> int:
+## Added to every hit of the move right after it
+func next_damage() -> int:
 	return 0
 
 ## -1: no limit
@@ -62,3 +62,7 @@ func on_over(_user: SkirmishEntity) -> void:
 ## Returns whether the fighter gets up at once
 func on_exhausted(_brain: ChainBrain, _ability: Ability) -> bool:
 	return false
+
+## When the move it's on is upgraded. This effect is only that move's by then.
+func on_upgraded() -> void:
+	pass

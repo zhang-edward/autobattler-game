@@ -41,7 +41,7 @@ func _on_ability_used(_ability: Ability, _was_empowered: bool) -> void:
 		_interrupt.call_deferred()
 
 func _interrupt() -> void:
-	if _enemy.is_dead or _hero.is_dead or _hero.state_machine.state == _hero.ragdoll_state:
+	if _enemy.is_dead or _hero.is_dead or _hero.state_machine.state in [_hero.ragdoll_state, _hero.knockdown_state]:
 		return
 	var away := Vector2(signf(_hero.position.x - _enemy.position.x), 0.0)
 	_hero.state_machine.transition_to(_hero.hurt_state, {"dir": away, "hitstun": INTERRUPTED_SECONDS})

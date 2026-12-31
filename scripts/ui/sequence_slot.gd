@@ -49,7 +49,7 @@ func set_dimmed(dimmed: bool) -> void:
 
 func _update_style() -> void:
 	var box := style.duplicate() as StyleBoxFlat
-	box.border_color = UIStyle.ATTACK_TYPE_COLORS[ability.attack_type]
+	box.border_color = UIStyle.types_color(ability.types)
 	if is_charged:
 		box.shadow_color = Color(UIStyle.GOLD, 0.55)
 		box.shadow_size = GLOW_SIZE

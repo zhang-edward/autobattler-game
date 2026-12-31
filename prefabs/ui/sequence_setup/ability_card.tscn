@@ -29,7 +29,7 @@ corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
 [node name="AbilityCard" type="Button"]
-custom_minimum_size = Vector2(212, 174)
+custom_minimum_size = Vector2(232, 204)
 focus_mode = 0
 mouse_filter = 1
 theme = ExtResource("2_theme")
@@ -60,24 +60,49 @@ theme_type_variation = &"BoldLabel"
 theme_override_font_sizes/font_size = 20
 text = "Big Punch"
 
-[node name="Pills" type="HBoxContainer" parent="VBox"]
+[node name="Pills" type="HFlowContainer" parent="VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
 
-[node name="TypePill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+[node name="GroundedPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-text = "Wall Slam"
+text = "Grounded"
 filled = true
 font_size = 13
 
-[node name="StaggerPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+[node name="AerialPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
-text = "Stagger"
+text = "Aerial"
+filled = true
+font_size = 13
+
+[node name="DownedPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Downed"
+filled = true
+font_size = 13
+
+[node name="PassivePill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "Passive"
+filled = true
+font_size = 13
+
+[node name="StatePill" parent="VBox/Pills" instance=ExtResource("3_pill")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+text = "25% Stagger"
 font_size = 13
 
 [node name="EffectPill" parent="VBox/Pills" instance=ExtResource("3_pill")]
@@ -92,7 +117,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
 theme_override_font_sizes/font_size = 15
-text = "3 strikes → AOE blast"
+text = "2 aerial moves → 2× damage"
 autowrap_mode = 3
 
 [node name="UsesLabel" type="Label" parent="VBox"]
@@ -103,6 +128,15 @@ theme_type_variation = &"MutedLabel"
 theme_override_constants/line_spacing = 0
 theme_override_font_sizes/font_size = 14
 autowrap_mode = 3
+
+[node name="UpgradeLabel" type="Label" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"BoldLabel"
+theme_override_colors/font_color = Color(0.94902, 0.788235, 0.298039, 1)
+theme_override_font_sizes/font_size = 15
+text = "10% → 25% Stagger"
 
 [node name="Numbers" type="HBoxContainer" parent="VBox"]
 layout_mode = 2

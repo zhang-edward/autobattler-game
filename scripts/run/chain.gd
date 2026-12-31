@@ -13,10 +13,6 @@ func cooldown() -> float:
 		total += ability.chain_cooldown
 	return total
 
-func neighbor_damage(index: int) -> int:
-	var total := 0
-	if index > 0:
-		total += abilities[index - 1].neighbor_damage()
-	if index < abilities.size() - 1:
-		total += abilities[index + 1].neighbor_damage()
-	return total
+## What the move right before it adds to its hits
+func damage_from_previous(index: int) -> int:
+	return abilities[index - 1].next_damage() if index > 0 else 0

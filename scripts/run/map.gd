@@ -12,6 +12,8 @@ const MAX_ELITES := 3
 # Besides the one before the boss
 const CAMPFIRES := 2
 const CAMPFIRE_FLOORS: Array[int] = [4, 5, 6]
+const EVENTS := 2
+const EVENT_FLOORS: Array[int] = [2, 3, 4, 5, 6, 7]
 
 # TUNE: [first floor, last floor, file name in enemies/]
 const ENEMIES := [
@@ -37,19 +39,25 @@ var floors: Array[Array] = []
 func _init() -> void:
 	var elites: Array[MapNode] = []
 	var campfires: Array[MapNode] = []
-	while elites.size() < MIN_ELITES or campfires.size() < CAMPFIRES:
+	var events: Array[MapNode] = []
+	while elites.size() < MIN_ELITES or campfires.size() < CAMPFIRES or events.size() < EVENTS:
 		floors.clear()
 		for i in FLOORS:
 			floors.append([])
 		_add_paths()
 		elites = _pick_elites()
-		campfires = _pick_campfires(elites)
+		campfires = _pick_apart(CAMPFIRES, CAMPFIRE_FLOORS, elites)
+		events = _pick_apart(EVENTS, EVENT_FLOORS, elites + campfires)
+	for node in campfires:
+		node.is_campfire = true
+	for node in events:
+		node.is_event = true
 	for floor_nodes in floors.slice(0, CAMPFIRE_FLOOR):
 		floor_nodes.sort_custom(func(a: MapNode, b: MapNode) -> bool: return a.lane < b.lane)
-		_add_enemies(floor_nodes.filter(func(n: MapNode) -> bool: return not elites.has(n) and not n.is_campfire))
+		_add_enemies(floor_nodes.filter(func(n: MapNode) -> bool: return not elites.has(n) and not n.is_campfire and not n.is_event))
 	_add_elites(elites)
 	floors[CAMPFIRE_FLOOR][0].is_campfire = true
-	floors[-1][0].enemy = _load_enemy(BOSSES.pick_random())
+	floors[-1][0].enemy = _load_enemy(BOSSES.pick_random(), FLOORS - 1)
 
 # Each one different, starting with the first since it has the fewest options
 func _add_elites(elites: Array[MapNode]) -> void:
@@ -59,7 +67,7 @@ func _add_elites(elites: Array[MapNode]) -> void:
 	for node in elites:
 		var encounter: Array = options.filter(func(o: Array) -> bool: return o[0] <= node.floor_index + 1).front()
 		options.erase(encounter)
-		node.enemy = _load_enemy(encounter[1])
+		node.enemy = _load_enemy(encounter[1], node.floor_index)
 
 # Only where every node leading to it also leads somewhere else, and never two in a row
 func _pick_elites() -> Array[MapNode]:
@@ -77,18 +85,18 @@ func _pick_elites() -> Array[MapNode]:
 			elites.append(node)
 	return elites
 
-func _pick_campfires(elites: Array[MapNode]) -> Array[MapNode]:
-	var campfires: Array[MapNode] = []
-	var candidates: Array = CAMPFIRE_FLOORS.reduce(func(all: Array, floor_number: int) -> Array: return all + floors[floor_number - 1], [])
+# Never two in a row, and none that are taken
+func _pick_apart(count: int, floor_numbers: Array[int], taken: Array[MapNode]) -> Array[MapNode]:
+	var picked: Array[MapNode] = []
+	var candidates: Array = floor_numbers.reduce(func(all: Array, floor_number: int) -> Array: return all + floors[floor_number - 1], [])
 	candidates.shuffle()
 	for node: MapNode in candidates:
-		if campfires.size() == CAMPFIRES:
+		if picked.size() == count:
 			break
-		if elites.has(node) or campfires.any(func(c: MapNode) -> bool: return c.next.has(node) or node.next.has(c)):
+		if taken.has(node) or picked.any(func(p: MapNode) -> bool: return p.next.has(node) or node.next.has(p)):
 			continue
-		node.is_campfire = true
-		campfires.append(node)
-	return campfires
+		picked.append(node)
+	return picked
 
 func _add_paths() -> void:
 	var campfire := MapNode.new(CAMPFIRE_FLOOR, (LANES - 1) * 0.5)
@@ -134,7 +142,7 @@ func _add_enemies(floor_nodes: Array) -> void:
 		if options.is_empty():
 			options = ENEMIES.filter(func(e: Array) -> bool: return e[0] <= node.floor_index + 1 and node.floor_index + 1 <= e[1])
 			options.shuffle()
-		node.enemy = _load_enemy(options.pop_back()[2])
+		node.enemy = _load_enemy(options.pop_back()[2], node.floor_index)
 
-func _load_enemy(enemy_name: String) -> EnemyType:
-	return load("res://enemies/%s.tres" % enemy_name)
+func _load_enemy(enemy_name: String, floor_index: int) -> EnemyType:
+	return (load("res://enemies/%s.tres" % enemy_name) as EnemyType).at_floor(floor_index)

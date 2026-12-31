@@ -11,6 +11,7 @@
 
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
+state = 3
 kind = 1
 damage = 20
 launch = Vector2(200, -150)
@@ -35,7 +36,6 @@ duration = 1.2
 
 [resource]
 script = ExtResource("ability")
-attack_type = 4
 projectile = SubResource("projectile")
 active_duration = 0.5
 ability_name = "Energy Blast"
