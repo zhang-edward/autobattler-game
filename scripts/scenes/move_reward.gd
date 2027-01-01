@@ -1,7 +1,7 @@
 class_name MoveReward
 extends Control
 
-## After a fight: a choice of moves, or another chain for an elite.
+## After a fight: a choice of moves. An elite also gives another chain.
 
 const MAP_SCENE := "res://scenes/map.tscn"
 const INVENTORY_DIAMETER := 88.0
@@ -25,11 +25,8 @@ const INVENTORY_DIAMETER := 88.0
 func _ready() -> void:
 	var beaten := Run.current().last_cleared
 	if beaten != null and beaten.is_elite():
-		_title.text = "+1 chain"
-		_options.hide()
-		_skip_button.text = "Continue"
-	else:
-		_add_options()
+		_title.text = "+1 chain and a move"
+	_add_options()
 	_skip_button.pressed.connect(_leave)
 	_moves_button.pressed.connect(_moves_popup.show)
 	_map_button.pressed.connect(_map_popup.show)

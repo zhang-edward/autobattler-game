@@ -15,7 +15,7 @@ gradient = SubResource("Gradient_itspi")
 
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_hit")
-damage = 8
+damage = 12
 hitstun = 0.35
 
 [sub_resource type="Resource" id="Resource_hitbox"]
@@ -39,7 +39,7 @@ min_range = 40.0
 hitbox = SubResource("Resource_hitbox")
 ability_name = "Light Kick"
 state_scene = ExtResource("5_state")
-chain_cooldown = 0.5
+chain_cooldown = 0.3
 ability_range = 80.0
 anim = "male-rig/kick_light"
 startup = SubResource("Resource_startup")

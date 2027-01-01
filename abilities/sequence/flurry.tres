@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("3")
-damage = 1
+damage = 2
 hitstop = 0.03
 hitstun = 0.6
 
@@ -40,7 +40,7 @@ ability_name = "Flurry"
 jab_count = 16
 jab_interval = 0.07
 state_scene = ExtResource("2")
-chain_cooldown = 2.0
+chain_cooldown = 1.3
 min_range = 40.0
 startup = SubResource("Resource_startup")
 recovery = SubResource("Resource_recovery")

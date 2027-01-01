@@ -9,7 +9,7 @@ This file covers the new direction. `RUN_DESIGN.md` has notes on the run and its
 - The player's only job in a fight is done before it: building the chains. Targeting, moving and attacking are automatic.
 - A chain is moves the hero does in order. After the last one, the chain is on cooldown.
 - Every move adds its own cooldown to the chain's. So a longer chain takes longer to come back.
-- The player starts with 1 chain, and gets another for every elite they beat.
+- The player starts with 1 chain, and gets another for every elite they beat. A random event can give one too.
 - Moves that aren't in a chain are in the inventory. Before each fight, the player can put any of their moves in any chain, in any order. The order matters because of combo bonuses, and because some moves help the next one.
 - A chain can have any number of moves.
 - Think in setup, glance in the fight. Numbers and rules are for setup. In a fight, whether a move is ready to do something extra should be a yes or no the player can see.
@@ -55,8 +55,8 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 - The player has 200 health for the whole run. A campfire heals 80, and nothing else does. Besides the one before the boss, there are 2 campfires on columns 4 to 6, never two in a row. Going there means missing that column's fight. At 0, the run is over, even if the enemy dies at the same time.
 - A campfire is a choice: heal, or upgrade a move (see Upgrades).
 - 2 nodes on columns 2 to 7 are random events (see Random events), never two in a row. They take the place of a regular fight.
-- After every fight except an elite, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory. Buttons there open popups with their chains and inventory, and with the map.
-- The player starts with 1 chain. Beating an elite gives another, and no move. It's the only way to get more.
+- After every fight, the player picks 1 of 3 different moves, or skips. They can be moves the player already has, and every copy has its own uses. The new move goes to the inventory. Buttons there open popups with their chains and inventory, and with the map.
+- The player starts with 1 chain. Beating an elite gives another, on top of the move. The only other way to get one is the Combat Simulator event.
 - The chains are kept from fight to fight.
 - A run starts with 4 moves in the first chain: 3 different ones at random from Jab, One-Two, Uppercut, Air Jab and Breather, and 1 from Rapid Jab, Grab and Lightning Strike. Starting moves are always common.
 - How often a move is offered depends on its rarity (see Rarities).
@@ -64,13 +64,14 @@ The player can't control the hero in a fight, only how fast it plays. Space paus
 
 ### Random events
 
-A question mark on the map. The player picks one of two options, and then sees the moves they got.
+A question mark on the map. The player picks one of two options, and then sees what they got.
 
 | Event | Big option | Small option |
 |---|---|---|
 | Unstable Serum | Lose 60 health, upgrade 2 moves | Upgrade a random move |
 | Cloning Lab | Lose 40 health, copy a move | Copy a random move |
 | Glowing Meteor | All moves turn into random upgraded moves | Turn a move into a random move |
+| Combat Simulator | Lose 80 health, get another chain | Upgrade a random move |
 
 - The player chooses the moves, unless it says random.
 - The event is picked when the player gets there. They don't repeat in a run, and one where no option can be chosen doesn't come up.
@@ -125,7 +126,7 @@ Some moves do something extra when the moves landed right before them in the sam
 
 ### Lead Jab
 
-4 damage. If it lands, the first hit of the next attack in the chain lands twice. It's for big single hits, such as Big Punch and Haymaker. Moves with many small hits barely gain from it: those are for Rally.
+8 damage. If it lands, the first hit of the next attack in the chain lands twice. It's for big single hits, such as Big Punch and Haymaker. Moves with many small hits barely gain from it: those are for Rally.
 
 - It skips over moves that don't attack.
 - The first hit is the first one that lands. If the whole attack misses, the bonus is lost.
@@ -140,7 +141,7 @@ Doesn't attack. Every use adds 1 damage to every move in its chain, for the rest
 
 ### Skyhook
 
-6 damage. Throws the enemy up for 1.3s, and can't be blocked. Nobody can block in the air, so the aerial moves after it do full damage, even to elites and bosses.
+10 damage. Throws the enemy up for 1.3s, and can't be blocked. Nobody can block in the air, so the aerial moves after it do full damage, even to elites and bosses.
 
 - A shell still stops it.
 - It doesn't launch a boss that is in the middle of a boss attack or has broken out. It still does its damage.
@@ -153,9 +154,9 @@ Doesn't attack. The move right after it in the chain does 4 more damage on every
 
 | Move | Hits |
 |---|---|
-| One-Two | 2 × 7 |
-| Rapid Jab | 8 × 3 |
-| Flurry | 16 × 1 |
+| One-Two | 2 × 9 |
+| Rapid Jab | 8 × 4 |
+| Flurry | 16 × 2 |
 
 ### Cooldowns
 
@@ -163,12 +164,12 @@ Every move adds this to its chain's cooldown:
 
 | Adds | Moves |
 |---|---|
-| 0.5s | Jab, Lead Jab, Second Wind, Warm Up |
-| 1s | Air Jab, Air Finisher, Last One Standing, One-Two, Breaking Point |
-| 1.5s | Breather, Empower, Rally, Hook |
-| 2s | Grab, Rising Uppercut, Uppercut, Skyhook, Rapid Jab, Flurry |
-| 3s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
-| 5s | Piledriver |
+| 0.3s | Jab, Lead Jab, Second Wind, Warm Up |
+| 0.7s | Air Jab, Air Finisher, Last One Standing, One-Two, Breaking Point |
+| 1s | Breather, Empower, Rally, Hook |
+| 1.3s | Grab, Rising Uppercut, Uppercut, Skyhook, Rapid Jab, Flurry |
+| 2s | Big Punch, Dash Kick, Haymaker, Lightning Strike |
+| 3.3s | Piledriver |
 
 - A move that's spent no longer counts for its chain's cooldown, and one that turns into another move counts as the new one.
 - A speed boost makes the chains recharge faster too.
@@ -189,7 +190,7 @@ At a campfire, the player can upgrade a move instead of healing. Every move has 
 |---|---|
 | More damage on every hit | Flurry +1, Rapid Jab +1, Air Jab +2, One-Two +3, Last One Standing +3, Lead Jab +4, Jab +4, Warm Up +4, Second Wind +6, Haymaker +10, Piledriver +20 |
 | Longer state | Hook +0.4s, Uppercut +0.4s, Rising Uppercut +0.4s, Skyhook +0.4s (all three launch higher), Big Punch +1s, Air Finisher +1s |
-| Less cooldown | Breaking Point -0.5s, Dash Kick -1s, Grab -1s, Lightning Strike -1s, Breather -1s, Empower -1s, Rally -1s |
+| Less cooldown | Breaking Point -0.3s, Dash Kick -0.7s, Grab -0.7s, Lightning Strike -0.7s, Breather -0.7s, Empower -0.7s, Rally -0.7s |
 
 - Only that copy of the move is upgraded.
 - An upgraded Warm Up turns into an upgraded Hook, and that into an upgraded Big Punch.
@@ -198,18 +199,18 @@ At a campfire, the player can upgrade a move instead of healing. Every move has 
 
 Every move has a rarity. It's for how strong the move gets in a good chain, not for its damage alone.
 
-| Rarity | Odds | Moves |
-|---|---|---|
-| Common | 60% | Jab, One-Two, Air Jab, Rapid Jab, Uppercut, Rising Uppercut, Grab, Lightning Strike, Breather |
-| Uncommon | 32% | Warm Up, Big Punch, Air Finisher, Dash Kick, Haymaker, Piledriver, Second Wind, Flurry, Empower |
-| Rare | 8% | Lead Jab, Rally, Skyhook, Breaking Point, Last One Standing |
+| Rarity | Odds | Odds after an elite | Moves |
+|---|---|---|---|
+| Common | 65% | 35% | Jab, One-Two, Air Jab, Rapid Jab, Uppercut, Rising Uppercut, Grab, Lightning Strike, Breather |
+| Uncommon | 35% | 40% | Warm Up, Big Punch, Air Finisher, Dash Kick, Haymaker, Piledriver, Second Wind, Flurry, Empower |
+| Rare | Never | 25% | Lead Jab, Rally, Skyhook, Breaking Point, Last One Standing |
 
 - **Common:** simple moves that work in any chain.
 - **Uncommon:** a big hit, a payoff for the right chain, or a strong effect with a cost.
 - **Rare:** a move to build a chain around, since it multiplies other moves or has a very high ceiling.
 - Each of the 3 rewards after a fight rolls its rarity with these odds, then is a random move of that rarity. The 3 are always different moves.
 - A run only starts with common moves.
-- Random events ignore rarity.
+- Random events ignore rarity, so a move can still turn into a rare one there.
 - The colour of a move's name on its card shows its rarity: white, blue or gold.
 - Hook is uncommon, like the Warm Up it comes from. Moves only enemies use are left as common.
 
@@ -219,12 +220,12 @@ A move with "Limited 2" works twice per fight. After that it's spent, and leaves
 
 | Move | Limited | What it does |
 |---|---|---|
-| Piledriver | 1 | A grab for 60 damage |
-| Grab | 3 | A grab for 10 damage |
+| Piledriver | 1 | A grab for 64 damage |
+| Grab | 3 | A grab for 14 damage |
 | Second Wind | 3 | Only recovering from exhaustion counts as a use (see Defense) |
 
-- Last One Standing does 6 damage, and twice as much for every move spent so far in the fight.
-- Some moves turn into another one in the same place instead, for the rest of the fight. That doesn't count as spent. Warm Up (8 damage) turns into Hook (14) after one use, and Hook into Big Punch.
+- Last One Standing does 10 damage, and twice as much for every move spent so far in the fight.
+- Some moves turn into another one in the same place instead, for the rest of the fight. That doesn't count as spent. Warm Up (12 damage) turns into Hook (18) after one use, and Hook into Big Punch.
 - When a move leaves, the moves around it close up. If there are no attacks left in any chain, the hero does nothing.
 - The number on a limited move in the move bar is its uses left.
 
@@ -261,9 +262,9 @@ The hero, elites and bosses block by themselves and have a fatigue meter. Regula
 | Move | What it does |
 |---|---|
 | Breather | Doesn't attack. Takes away 15 fatigue |
-| Haymaker | 35 damage. Adds 10 fatigue |
-| Breaking Point | 5 damage, or 50 while fatigue is full. It doesn't use the fatigue up |
-| Second Wind | 6 damage. When the hero is exhausted, they get up at once with 0 fatigue and the chain goes on. Works from any chain, 3 times per copy |
+| Haymaker | 39 damage. Adds 10 fatigue |
+| Breaking Point | 9 damage, or 54 while fatigue is full. It doesn't use the fatigue up |
+| Second Wind | 10 damage. When the hero is exhausted, they get up at once with 0 fatigue and the chain goes on. Works from any chain, 3 times per copy |
 
 - A move changes fatigue whether it hits or misses.
 - When a fighter loses fatigue, the amount shows above their head in the fatigue bar's colour.
@@ -314,7 +315,7 @@ Some of the heavier moves put the target in a state, which interrupts its chain.
 | Regenerator | 260 | Light Kick → Light Kick → Jab | Heals 12 a second once it hasn't been hit for 1s | No gaps between attacks |
 | Interruptor | 240 | Light Kick → Jab → Jab | Staggers the player when they start a 4th move in a row in a chain, which puts the chain on its full cooldown | Short chains |
 | Decay | 240 | Jab → Jab → Light Kick | The player does 10% less damage every 5s, down to 20% of it | A lot of damage early |
-| Exhaust Punisher | 240 | Jab → Light Kick → Jab | When the player gets exhausted, it drops what it's doing for a long combo: Jab → Light Kick → Jab → Rapid Jab → Light Kick → Big Punch, about 75 to 90 damage | Keeping fatigue down |
+| Exhaust Punisher | 240 | Jab → Light Kick → Jab | When the player gets exhausted, it drops what it's doing for a long combo: Jab → Light Kick → Jab → Rapid Jab → Light Kick → Big Punch, about 100 to 115 damage | Keeping fatigue down |
 
 - The shell only counts hits, not damage. How much is left shows under the enemy's health.
 - Overtime damage goes through the shell.
@@ -442,7 +443,7 @@ How it fits together:
 - **A new kind of effect:** extend `AbilityEffect`, or `ComboBonus` if the moves before it have to charge it. Override what it needs, including the text on the card. Nothing else has to change, unless it needs something no effect does yet.
 - **A move's uses and what it becomes:** `LimitedEffect` and `TurnIntoEffect` in its effects.
 - **How much cooldown a move adds:** `chain_cooldown` in its file in `abilities/`. Enemies use the same number.
-- **How many chains the player has:** `STARTING_CHAINS` in `Run`. `clear_node` there adds one for an elite.
+- **How many chains the player has:** `STARTING_CHAINS` in `Run`. `clear_node` there adds one for an elite, and the Combat Simulator in `RandomEvent` gives one.
 - **When overtime starts:** `FIGHT_SECONDS` in `Skirmish`.
 - **How fast overtime kills:** `OVERTIME_HIT_SECONDS` and `OVERTIME_HITS_PER_STEP` in `Skirmish`.
 - **How far the hero keeps away between chains:** `BACK_OFF_START` and `BACK_OFF_STOP` in `PlayerBrain`.
@@ -450,7 +451,7 @@ How it fits together:
 - **How much Empower and Rally add:** `damage` in the effect in their files.
 - **How many hits a rapid jab has:** `jab_count` and `jab_interval` in its file.
 - **Health and number of rewards:** the constants in `Run`.
-- **A move's rarity:** `rarity` in its file in `abilities/`. The odds are `RARITY_ODDS` in `Run`, which have to add up to 100, and the colours `RARITY_COLORS` in `UIStyle`.
+- **A move's rarity:** `rarity` in its file in `abilities/`. The odds are `RARITY_ODDS` in `Run`, and `ELITE_RARITY_ODDS` after an elite. Each has to add up to 100. The colours are `RARITY_COLORS` in `UIStyle`.
 - **Run length and number of paths:** the constants in `Map`.
 - **A regular enemy's rule:** `thorns_damage`, `shell_hits`, `interrupts_after`, `decay` and `punish_chain` in its file in `enemies/`. A boss has them in its phases. The numbers that aren't there are in `EnemyTraits`, `EnemyPhases` (`REGEN_DELAY`) and `SkirmishEntity` (`BROKEN_SHELL_DAMAGE_SCALE`).
 - **Which enemies show up and when:** `ENEMIES`, `ELITES` and `BOSSES` in `Map`.
@@ -459,7 +460,7 @@ How it fits together:
 - **Healing:** `CAMPFIRE_HEAL` in `Run`.
 - **Number of campfires, and where:** `CAMPFIRES` and `CAMPFIRE_FLOORS` in `Map`.
 - **Number of random events, and where:** `EVENTS` and `EVENT_FLOORS` in `Map`.
-- **A random event's options and numbers, or a new event:** `all` in `RandomEvent`. For a new kind of change to a move, add to `Change` in `EventOption`.
+- **A random event's options and numbers, or a new event:** `all` in `RandomEvent`. For a new kind of change, add to `Change` in `EventOption`.
 - **Where the floor is, and where the fighters start:** `FLOOR_Y`, `HERO_X` and `VILLAIN_X` in `Skirmish`. The background's bands are in `skirmish.tscn`.
 - **An enemy's health, chains and special traits:** its file in `enemies/`. A new file there also has to be added to `ENEMIES`.
 - **Player's wind-up and dash speed:** `hero_startup_scale` and `hero_dash_time_scale` on the Skirmish node. Both are 0.5, and lower is faster.

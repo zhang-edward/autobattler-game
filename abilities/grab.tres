@@ -12,7 +12,7 @@
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_hit")
 kind = 2
-damage = 10
+damage = 14
 launch = Vector2(400, -500)
 hitstun = 0.55
 
@@ -37,7 +37,7 @@ uses = 3
 
 [sub_resource type="Resource" id="Resource_upgrade"]
 script = ExtResource("move_upgrade")
-less_cooldown = 1.0
+less_cooldown = 0.7
 
 [resource]
 script = ExtResource("4_ability")
@@ -45,7 +45,7 @@ hitbox = SubResource("Resource_hitbox")
 types = 5
 ability_name = "Grab"
 state_scene = ExtResource("5_state")
-chain_cooldown = 2.0
+chain_cooldown = 1.3
 min_range = 40.0
 ability_range = 80.0
 anim = "male-rig/grab_new"

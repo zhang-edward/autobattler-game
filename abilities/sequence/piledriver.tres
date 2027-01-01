@@ -12,7 +12,7 @@
 [sub_resource type="Resource" id="Resource_hit"]
 script = ExtResource("1_hit")
 kind = 2
-damage = 60
+damage = 64
 hitstop = 0.25
 launch = Vector2(100, -700)
 hitstun = 0.55
@@ -47,7 +47,7 @@ rarity = 1
 types = 5
 ability_name = "Piledriver"
 state_scene = ExtResource("5_state")
-chain_cooldown = 5.0
+chain_cooldown = 3.3
 min_range = 40.0
 ability_range = 80.0
 anim = "male-rig/grab_new"

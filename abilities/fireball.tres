@@ -14,13 +14,13 @@
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
 kind = 1
-damage = 16
+damage = 20
 hitstun = 0.9
 
 [sub_resource type="Resource" id="blast_hit"]
 script = ExtResource("hit")
 kind = 1
-damage = 10
+damage = 14
 hitstun = 0.95
 
 [sub_resource type="Resource" id="motion"]
@@ -56,7 +56,7 @@ projectile = SubResource("projectile")
 active_duration = 0.3
 ability_name = "Fireball"
 state_scene = ExtResource("state")
-chain_cooldown = 2.0
+chain_cooldown = 1.3
 min_range = 200.0
 ability_range = 400.0
 anim = "male-rig/frontarm_jab"

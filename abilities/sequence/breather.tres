@@ -17,14 +17,14 @@ amount = -15
 
 [sub_resource type="Resource" id="Resource_upgrade"]
 script = ExtResource("move_upgrade")
-less_cooldown = 1.0
+less_cooldown = 0.7
 
 [resource]
 script = ExtResource("1_ability")
 types = 0
 ability_name = "Breather"
 state_scene = ExtResource("2_state")
-chain_cooldown = 1.5
+chain_cooldown = 1.0
 anim = "male-rig/level_up"
 recovery = SubResource("Resource_recovery")
 effects = Array[ExtResource("ability_effect")]([SubResource("Resource_fatigue_effect")])

@@ -19,7 +19,7 @@ duration = 0.08
 
 [sub_resource type="Resource" id="Resource_jab_hit"]
 script = ExtResource("1_hitcfg")
-damage = 6
+damage = 8
 launch = Vector2(30, -350)
 hitstun = 0.4
 
@@ -38,7 +38,7 @@ velocity = Vector2(250, -300)
 
 [sub_resource type="Resource" id="Resource_punch_hit"]
 script = ExtResource("1_hitcfg")
-damage = 6
+damage = 8
 launch = Vector2(30, -350)
 hitstun = 0.4
 
@@ -65,7 +65,7 @@ steps = Array[ExtResource("6_step")]([SubResource("Resource_jab_step"), SubResou
 types = 2
 ability_name = "Air Jab"
 state_scene = ExtResource("3_state")
-chain_cooldown = 1.0
+chain_cooldown = 0.7
 user_state = 1
 min_range = 40.0
 ability_range = 100.0

@@ -12,7 +12,7 @@
 [sub_resource type="Resource" id="Resource_dashkick"]
 script = ExtResource("1_hitcfg")
 state = 1
-damage = 20
+damage = 24
 hitstun = 1.1
 
 [sub_resource type="Resource" id="Resource_hitbox"]
@@ -38,7 +38,7 @@ count = 2
 
 [sub_resource type="Resource" id="Resource_upgrade"]
 script = ExtResource("move_upgrade")
-less_cooldown = 1.0
+less_cooldown = 0.7
 
 [resource]
 script = ExtResource("2_kickab")
@@ -48,7 +48,7 @@ friction = 0.05
 rarity = 1
 ability_name = "Dash Kick"
 state_scene = ExtResource("5_xl7na")
-chain_cooldown = 3.0
+chain_cooldown = 2.0
 min_range = 150.0
 ability_range = 250.0
 anim = "male-rig/dash_kick"

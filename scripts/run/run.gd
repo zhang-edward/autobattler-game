@@ -5,13 +5,17 @@ extends RefCounted
 const MAX_HEALTH := 200
 const MAX_FATIGUE := 40
 const REWARD_OPTIONS := 3
-## Out of 100, for each option
+## Out of 100, for each option. Only elites give rare moves.
 const RARITY_ODDS: Dictionary[Ability.Rarity, int] = {
-	Ability.Rarity.COMMON: 60,
-	Ability.Rarity.UNCOMMON: 32,
-	Ability.Rarity.RARE: 8,
+	Ability.Rarity.COMMON: 65,
+	Ability.Rarity.UNCOMMON: 35,
 }
-## Beating an elite gives another, instead of a move
+const ELITE_RARITY_ODDS: Dictionary[Ability.Rarity, int] = {
+	Ability.Rarity.COMMON: 35,
+	Ability.Rarity.UNCOMMON: 40,
+	Ability.Rarity.RARE: 25,
+}
+## Beating an elite gives another, and so can a random event
 const STARTING_CHAINS := 1
 const CAMPFIRE_HEAL := 80
 const ABILITIES_PATH := "res://abilities/"
@@ -102,10 +106,11 @@ func is_won() -> bool:
 
 ## Different moves, which the player may already own
 func reward_options() -> Array[Ability]:
+	var odds := ELITE_RARITY_ODDS if last_cleared != null and last_cleared.is_elite() else RARITY_ODDS
 	var moves := all_moves()
 	var options: Array[Ability] = []
 	while options.size() < REWARD_OPTIONS:
-		var rarity := _roll_rarity()
+		var rarity := _roll_rarity(odds)
 		var move: Ability = moves.filter(func(a: Ability) -> bool: return a.rarity == rarity).pick_random()
 		# Null if every move of that rarity is already an option
 		if move != null:
@@ -113,10 +118,10 @@ func reward_options() -> Array[Ability]:
 			options.append(move)
 	return options
 
-static func _roll_rarity() -> Ability.Rarity:
+static func _roll_rarity(odds: Dictionary[Ability.Rarity, int]) -> Ability.Rarity:
 	var roll := randi_range(1, 100)
-	for rarity in RARITY_ODDS:
-		roll -= RARITY_ODDS[rarity]
+	for rarity in odds:
+		roll -= odds[rarity]
 		if roll <= 0:
 			return rarity
 	return Ability.Rarity.COMMON

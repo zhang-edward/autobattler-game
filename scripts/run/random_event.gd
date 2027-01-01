@@ -22,6 +22,9 @@ static func all() -> Array[RandomEvent]:
 		RandomEvent.new("Glowing Meteor",
 			EventOption.new("Turn all your moves into random upgraded moves", EventOption.Change.TRANSFORM_UPGRADED, EventOption.ALL_MOVES, true),
 			EventOption.new("Turn a move into a random move", EventOption.Change.TRANSFORM, 1, false)),
+		RandomEvent.new("Combat Simulator",
+			EventOption.new("+1 chain", EventOption.Change.ADD_CHAIN, 0, true, 80),
+			EventOption.new("Upgrade a random move", EventOption.Change.UPGRADE, 1, true)),
 	]
 
 func can_happen() -> bool:

@@ -13,7 +13,7 @@
 script = ExtResource("hit")
 state = 3
 kind = 1
-damage = 20
+damage = 24
 launch = Vector2(200, -150)
 hitstun = 1.25
 
@@ -40,7 +40,7 @@ projectile = SubResource("projectile")
 active_duration = 0.5
 ability_name = "Energy Blast"
 state_scene = ExtResource("state")
-chain_cooldown = 3.0
+chain_cooldown = 2.0
 min_range = 250.0
 ability_range = 500.0
 anim = "male-rig/frontarm_jab"

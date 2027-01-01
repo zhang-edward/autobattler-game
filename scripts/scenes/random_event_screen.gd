@@ -1,7 +1,7 @@
 class_name RandomEventScreen
 extends Control
 
-## The player picks an option, then its moves if it needs any. After that it shows the new moves.
+## The player picks an option, then its moves if it needs any. After that it shows what they got.
 
 const MAP_SCENE := "res://scenes/map.tscn"
 const OPTION_SIZE := Vector2(420, 88)
@@ -71,10 +71,13 @@ func _apply(moves: Array[Ability]) -> void:
 	var results := _option.apply(moves)
 	_health_bar.refresh()
 	_options.hide()
+	_continue_button.show()
+	if _option.change == EventOption.Change.ADD_CHAIN:
+		_title.text = _option.text
+		return
 	_show_cards(results)
 	for card: AbilityCard in _cards.get_children():
 		UIStyle.ignore_mouse(card)
-	_continue_button.show()
 	# Only as tall as the new moves need, to keep the button close to them
 	await get_tree().process_frame
 	_scroll.custom_minimum_size.y = minf(_cards.get_combined_minimum_size().y, _scroll.custom_minimum_size.y)

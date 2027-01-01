@@ -1,9 +1,9 @@
 class_name EventOption
 extends RefCounted
 
-## One of the choices in a random event. It changes some of the player's moves, and can cost health.
+## One of the choices in a random event. It changes some of the player's moves or gives a chain, and can cost health.
 
-enum Change {UPGRADE, COPY, TRANSFORM, TRANSFORM_UPGRADED}
+enum Change {UPGRADE, COPY, TRANSFORM, TRANSFORM_UPGRADED, ADD_CHAIN}
 const ALL_MOVES := 0
 
 var text: String
@@ -22,13 +22,15 @@ func _init(text_: String, change_: Change, count_: int, is_random_: bool, health
 	health_cost = health_cost_
 
 func can_choose() -> bool:
-	return Run.current().health > health_cost and not candidates().is_empty()
+	return Run.current().health > health_cost and (change == Change.ADD_CHAIN or not candidates().is_empty())
 
 func needs_choice() -> bool:
-	return count != ALL_MOVES and not is_random
+	return change != Change.ADD_CHAIN and count != ALL_MOVES and not is_random
 
 ## The moves it could change
 func candidates() -> Array[Ability]:
+	if change == Change.ADD_CHAIN:
+		return []
 	return Run.current().upgradable_moves() if change == Change.UPGRADE else Run.current().owned_moves()
 
 ## How many the player has to choose
@@ -47,6 +49,8 @@ func pick_moves() -> Array[Ability]:
 func apply(moves: Array[Ability]) -> Array[Ability]:
 	var run := Run.current()
 	run.health -= health_cost
+	if change == Change.ADD_CHAIN:
+		run.chains.append(Chain.new())
 	var results: Array[Ability] = []
 	for move in moves:
 		results.append(_change_move(run, move))

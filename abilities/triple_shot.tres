@@ -12,7 +12,7 @@
 [sub_resource type="Resource" id="hit"]
 script = ExtResource("hit")
 kind = 1
-damage = 6
+damage = 7
 pushback = 60.0
 hitstun = 0.7
 
@@ -44,7 +44,7 @@ burst_interval = 0.12
 active_duration = 0.3
 ability_name = "Triple Shot"
 state_scene = ExtResource("state")
-chain_cooldown = 2.0
+chain_cooldown = 1.3
 min_range = 200.0
 ability_range = 500.0
 anim = "male-rig/frontarm_jab"

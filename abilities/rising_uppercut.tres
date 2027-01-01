@@ -12,7 +12,7 @@
 [sub_resource type="Resource" id="Resource_vaxc4"]
 script = ExtResource("1_37t0l")
 state = 2
-damage = 8
+damage = 12
 launch = Vector2(100, -500)
 hitstop = 0.18
 hitstun = 0.7
@@ -46,7 +46,7 @@ velocity = Vector2(100, -600)
 types = 3
 ability_name = "Rising Uppercut"
 state_scene = ExtResource("3_dewhk")
-chain_cooldown = 2.0
+chain_cooldown = 1.3
 ability_range = 100.0
 anim = "male-rig/backarm_uppercut"
 startup = SubResource("Resource_startup")

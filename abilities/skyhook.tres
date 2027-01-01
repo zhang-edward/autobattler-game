@@ -13,7 +13,7 @@
 script = ExtResource("hit")
 ignores_block = true
 state = 2
-damage = 6
+damage = 10
 launch = Vector2(100, -650)
 hitstop = 0.18
 hitstun = 0.65
@@ -44,7 +44,7 @@ rarity = 2
 types = 3
 ability_name = "Skyhook"
 state_scene = ExtResource("state")
-chain_cooldown = 2.0
+chain_cooldown = 1.3
 ability_range = 80.0
 anim = "male-rig/backarm_uppercut"
 startup = SubResource("Resource_startup")

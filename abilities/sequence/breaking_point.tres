@@ -12,7 +12,7 @@
 
 [sub_resource type="Resource" id="Resource_jab"]
 script = ExtResource("1_hitcfg")
-damage = 5
+damage = 9
 launch = Vector2(100, -400)
 hitstun = 0.35
 
@@ -37,7 +37,7 @@ damage = 45
 
 [sub_resource type="Resource" id="Resource_upgrade"]
 script = ExtResource("move_upgrade")
-less_cooldown = 0.5
+less_cooldown = 0.3
 
 [resource]
 script = ExtResource("2_jabab")
@@ -46,7 +46,7 @@ hitbox = SubResource("Resource_hitbox")
 rarity = 2
 ability_name = "Breaking Point"
 state_scene = ExtResource("3_jstate")
-chain_cooldown = 1.0
+chain_cooldown = 0.7
 ability_range = 80.0
 anim = "male-rig/frontarm_jab"
 startup = SubResource("Resource_startup")
